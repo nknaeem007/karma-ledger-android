@@ -1,9 +1,9 @@
 
 "use client";
 
-import { useState, useContext } from 'react';
+import { useState, useContext, useEffect } from 'react';
 import { useParams } from 'next/navigation';
-import { EmployeeContext } from '@/context/EmployeeContext';
+import { EmployeeContext, Transaction } from '@/context/EmployeeContext';
 import { Card, CardHeader, CardTitle, CardDescription, CardContent } from "@/components/ui/card";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { IndianRupee } from 'lucide-react';
@@ -17,18 +17,20 @@ import {
 } from '@/components/ui/table';
 import { Badge } from '@/components/ui/badge';
 
-const mockTransactions = [
-    { id: 't1', type: 'Credit', amount: 2500, date: '2024-05-20', note: 'Weekly Salary' },
-    { id: 't2', type: 'Debit', amount: 500, date: '2024-05-22', note: 'Advance for tools' },
-    { id: 't3', type: 'Credit', amount: 2500, date: '2024-05-13', note: 'Weekly Salary' },
-    { id: 't4', type: 'Debit', amount: 150, date: '2024-05-15', note: 'Lunch expense' },
-];
-
 export default function EmployeeDetailPage() {
     const { id } = useParams();
-    const { employees } = useContext(EmployeeContext);
+    const { employees, transactions } = useContext(EmployeeContext);
     
     const employee = employees.find(e => e.id === id);
+
+    const [employeeTransactions, setEmployeeTransactions] = useState<Transaction[]>([]);
+
+    useEffect(() => {
+        if (id) {
+            setEmployeeTransactions(transactions.filter(t => t.employeeId === id));
+        }
+    }, [id, transactions]);
+
 
     if (!employee) {
         return (
@@ -58,7 +60,7 @@ export default function EmployeeDetailPage() {
                             <div className="mt-4 flex items-center justify-center sm:justify-start gap-2">
                                 <IndianRupee className="h-6 w-6 text-muted-foreground" />
                                 <span className={`text-3xl font-bold ${employee.balance >= 0 ? 'text-foreground' : 'text-destructive'}`}>
-                                    {Math.abs(employee.balance).toLocaleString('en-IN')}
+                                    {Math.abs(employee.balance).toLocaleString('en-IN', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
                                 </span>
                                 <span className="text-sm text-muted-foreground mt-2">Current Balance</span>
                             </div>
@@ -83,7 +85,7 @@ export default function EmployeeDetailPage() {
                         </TableRow>
                         </TableHeader>
                         <TableBody>
-                        {mockTransactions.map((transaction) => (
+                        {employeeTransactions.length > 0 ? employeeTransactions.map((transaction) => (
                             <TableRow key={transaction.id}>
                                 <TableCell>
                                     <Badge variant={transaction.type === 'Credit' ? 'secondary' : 'destructive'}>
@@ -91,10 +93,14 @@ export default function EmployeeDetailPage() {
                                     </Badge>
                                 </TableCell>
                                 <TableCell className="text-right font-mono">₹{transaction.amount.toLocaleString('en-IN')}</TableCell>
-                                <TableCell className="hidden md:table-cell text-center">{transaction.date}</TableCell>
+                                <TableCell className="hidden md:table-cell text-center">{new Date(transaction.date).toLocaleDateString()}</TableCell>
                                 <TableCell className="hidden sm:table-cell">{transaction.note}</TableCell>
                             </TableRow>
-                        ))}
+                        )) : (
+                            <TableRow>
+                                <TableCell colSpan={4} className="text-center">No transactions yet.</TableCell>
+                            </TableRow>
+                        )}
                         </TableBody>
                     </Table>
                 </CardContent>

@@ -3,7 +3,7 @@
 
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
-import { useState } from 'react';
+import { useState, useContext } from 'react';
 import {
   Home,
   Users,
@@ -35,7 +35,8 @@ import {
   DropdownMenuTrigger,
   DropdownMenuSeparator,
 } from './ui/dropdown-menu';
-import { AddTransactionDialog } from './AddTransactionDialog';
+import { AddTransactionDialog, NewTransactionData } from './AddTransactionDialog';
+import { EmployeeContext } from '@/context/EmployeeContext';
 
 const menuItems = [
   { href: '/', label: 'Dashboard', icon: Home },
@@ -49,10 +50,10 @@ export function AppLayout({ children }: { children: React.ReactNode }) {
   const pathname = usePathname();
   const [isFabMenuOpen, setIsFabMenuOpen] = useState(false);
   const [dialogType, setDialogType] = useState<'Credit' | 'Debit' | null>(null);
+  const { addTransaction } = useContext(EmployeeContext);
 
-  const handleAddTransaction = (transaction: any) => {
-    // In a real app, you would update state or call an API
-    console.log("New Transaction:", transaction);
+  const handleAddTransaction = (transaction: NewTransactionData) => {
+    addTransaction(transaction);
     setDialogType(null);
   };
   

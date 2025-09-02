@@ -34,7 +34,7 @@ import {
 import { Textarea } from '@/components/ui/textarea';
 import { useToast } from '@/hooks/use-toast';
 import { Loader2, Plus, Minus, Paperclip, IndianRupee } from 'lucide-react';
-import { EmployeeContext } from '@/context/EmployeeContext';
+import { EmployeeContext, Transaction } from '@/context/EmployeeContext';
 
 const formSchema = z.object({
   employeeId: z.string({ required_error: "Please select an employee." }),
@@ -43,9 +43,11 @@ const formSchema = z.object({
   attachment: z.any().optional(),
 });
 
+export type NewTransactionData = Omit<Transaction, 'id' | 'date'>;
+
 type AddTransactionDialogProps = {
   type: 'Credit' | 'Debit';
-  onAddTransaction: (transaction: any) => void;
+  onAddTransaction: (transaction: NewTransactionData) => void;
   useFab?: boolean;
   open?: boolean;
   onOpenChange?: (open: boolean) => void;
@@ -75,10 +77,9 @@ export function AddTransactionDialog({ type, onAddTransaction, useFab = false, o
     // Simulate API call
     await new Promise(resolve => setTimeout(resolve, 1500));
     
-    const newTransaction = {
+    const newTransaction: NewTransactionData = {
       ...values,
       type,
-      date: new Date().toISOString(),
     };
 
     onAddTransaction(newTransaction);

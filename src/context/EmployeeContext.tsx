@@ -66,21 +66,45 @@ const initialEmployees = [
   },
 ];
 
+const initialTransactions = [
+    { id: 't1', employeeId: '1', type: 'Credit' as const, amount: 2500, date: '2024-05-20', note: 'Weekly Salary' },
+    { id: 't2', employeeId: '1', type: 'Debit' as const, amount: 500, date: '2024-05-22', note: 'Advance for tools' },
+    { id: 't3', employeeId: '2', type: 'Credit' as const, amount: 2500, date: '2024-05-13', note: 'Weekly Salary' },
+    { id: 't4', employeeId: '4', type: 'Debit' as const, amount: 150, date: '2024-05-15', note: 'Lunch expense' },
+];
+
+
 type Employee = typeof initialEmployees[0];
 type NewEmployeeData = Omit<Employee, 'id' | 'balance' | 'lastPayment' | 'avatar' | 'initials'>;
+export type Transaction = {
+    id: string;
+    employeeId: string;
+    type: 'Credit' | 'Debit';
+    amount: number;
+    date: string;
+    note: string;
+    attachment?: any;
+};
+export type NewTransactionData = Omit<Transaction, 'id' | 'date'>;
+
 
 interface EmployeeContextType {
     employees: Employee[];
     addEmployee: (employeeData: NewEmployeeData) => void;
+    transactions: Transaction[];
+    addTransaction: (transactionData: NewTransactionData) => void;
 }
 
 export const EmployeeContext = createContext<EmployeeContextType>({
     employees: initialEmployees,
     addEmployee: () => {},
+    transactions: initialTransactions,
+    addTransaction: () => {},
 });
 
 export const EmployeeProvider = ({ children }: { children: ReactNode }) => {
     const [employees, setEmployees] = useState<Employee[]>(initialEmployees);
+    const [transactions, setTransactions] = useState<Transaction[]>(initialTransactions);
 
     const addEmployee = (newEmployeeData: NewEmployeeData) => {
         const newEmployee: Employee = {
@@ -94,8 +118,30 @@ export const EmployeeProvider = ({ children }: { children: ReactNode }) => {
         setEmployees(prevEmployees => [...prevEmployees, newEmployee]);
     };
 
+    const addTransaction = (transactionData: NewTransactionData) => {
+        const newTransaction: Transaction = {
+            ...transactionData,
+            id: `t${transactions.length + 1}`,
+            date: new Date().toISOString(),
+        };
+
+        setTransactions(prevTransactions => [...prevTransactions, newTransaction]);
+
+        setEmployees(prevEmployees => 
+            prevEmployees.map(emp => {
+                if (emp.id === transactionData.employeeId) {
+                    const newBalance = transactionData.type === 'Credit' 
+                        ? emp.balance + transactionData.amount
+                        : emp.balance - transactionData.amount;
+                    return { ...emp, balance: newBalance };
+                }
+                return emp;
+            })
+        );
+    };
+
     return (
-        <EmployeeContext.Provider value={{ employees, addEmployee }}>
+        <EmployeeContext.Provider value={{ employees, addEmployee, transactions, addTransaction }}>
             {children}
         </EmployeeContext.Provider>
     );

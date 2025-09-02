@@ -1,3 +1,4 @@
+
 "use client";
 
 import { useContext } from 'react';
@@ -59,7 +60,7 @@ export default function EmployeesPage() {
                 <CardContent className="text-center flex-grow">
                    <p className="text-sm text-muted-foreground">Current Balance</p>
                    <p className={`text-2xl font-bold ${employee.balance >= 0 ? 'text-foreground' : 'text-destructive'}`}>
-                     ₹{Math.abs(employee.balance).toLocaleString('en-IN')}
+                     ₹{Math.abs(employee.balance).toLocaleString('en-IN', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
                    </p>
                 </CardContent>
                 <CardFooter className="flex justify-center">
