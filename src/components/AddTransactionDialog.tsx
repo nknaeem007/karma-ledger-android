@@ -1,0 +1,165 @@
+
+"use client";
+
+import { useState } from 'react';
+import { useForm } from 'react-hook-form';
+import { zodResolver } from '@hookform/resolvers/zod';
+import { z } from 'zod';
+import { Button } from '@/components/ui/button';
+import {
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogFooter,
+  DialogHeader,
+  DialogTitle,
+  DialogTrigger,
+} from '@/components/ui/dialog';
+import { Input } from '@/components/ui/input';
+import {
+  Form,
+  FormControl,
+  FormField,
+  FormItem,
+  FormLabel,
+  FormMessage,
+} from '@/components/ui/form';
+import { Textarea } from '@/components/ui/textarea';
+import { useToast } from '@/hooks/use-toast';
+import { Loader2, Plus, Minus, Paperclip, IndianRupee } from 'lucide-react';
+
+const formSchema = z.object({
+  amount: z.coerce.number().positive({ message: 'Amount must be positive.' }),
+  note: z.string().min(2, { message: 'Note must be at least 2 characters.' }),
+  attachment: z.any().optional(),
+});
+
+type AddTransactionDialogProps = {
+  employee: { id: string; name: string };
+  type: 'Credit' | 'Debit';
+  onAddTransaction: (transaction: any) => void;
+};
+
+export function AddTransactionDialog({ employee, type, onAddTransaction }: AddTransactionDialogProps) {
+  const { toast } = useToast();
+  const [open, setOpen] = useState(false);
+  const [isLoading, setIsLoading] = useState(false);
+
+  const form = useForm<z.infer<typeof formSchema>>({
+    resolver: zodResolver(formSchema),
+    defaultValues: {
+      amount: 0,
+      note: '',
+    },
+  });
+
+  async function onSubmit(values: z.infer<typeof formSchema>) {
+    setIsLoading(true);
+
+    // Simulate API call
+    await new Promise(resolve => setTimeout(resolve, 1500));
+    
+    const newTransaction = {
+      ...values,
+      type,
+      employeeId: employee.id,
+      date: new Date().toISOString(),
+    };
+
+    onAddTransaction(newTransaction);
+    
+    setIsLoading(false);
+    setOpen(false);
+    form.reset();
+
+    toast({
+      title: `Transaction Added`,
+      description: `${type} of ₹${values.amount} for ${employee.name} has been recorded.`,
+    });
+  }
+
+  const isCredit = type === 'Credit';
+
+  return (
+    <Dialog open={open} onOpenChange={setOpen}>
+      <DialogTrigger asChild>
+        <Button variant={isCredit ? 'default' : 'destructive'}>
+          {isCredit ? <Plus className="mr-2 h-4 w-4" /> : <Minus className="mr-2 h-4 w-4" />}
+          Add {type}
+        </Button>
+      </DialogTrigger>
+      <DialogContent className="sm:max-w-md">
+        <DialogHeader>
+          <DialogTitle>Add {type} for {employee.name}</DialogTitle>
+          <DialogDescription>
+            Record a new {type.toLowerCase()} transaction. Fill in the details below.
+          </DialogDescription>
+        </DialogHeader>
+        <Form {...form}>
+          <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-4">
+            <FormField
+              control={form.control}
+              name="amount"
+              render={({ field }) => (
+                <FormItem>
+                  <FormLabel>Amount</FormLabel>
+                   <div className="relative">
+                     <IndianRupee className="absolute left-2.5 top-2.5 h-4 w-4 text-muted-foreground" />
+                     <FormControl>
+                        <Input type="number" placeholder="0.00" className="pl-8" {...field} />
+                    </FormControl>
+                   </div>
+                  <FormMessage />
+                </FormItem>
+              )}
+            />
+            <FormField
+              control={form.control}
+              name="note"
+              render={({ field }) => (
+                <FormItem>
+                  <FormLabel>Note / Description</FormLabel>
+                  <FormControl>
+                    <Textarea
+                      placeholder={`e.g. ${isCredit ? 'Weekly Salary' : 'Advance for expenses'}`}
+                      className="resize-none"
+                      {...field}
+                    />
+  
+                  </FormControl>
+                  <FormMessage />
+                </FormItem>
+              )}
+            />
+             <FormField
+              control={form.control}
+              name="attachment"
+              render={({ field }) => (
+                <FormItem>
+                  <FormLabel>Attachment (Optional)</FormLabel>
+                   <div className="relative">
+                     <Paperclip className="absolute left-2.5 top-2.5 h-4 w-4 text-muted-foreground" />
+                     <FormControl>
+                        <Input type="file" className="pl-8 file:text-foreground" onChange={(e) => field.onChange(e.target.files?.[0])} />
+                    </FormControl>
+                   </div>
+                  <FormMessage />
+                </FormItem>
+              )}
+            />
+            <DialogFooter>
+              <Button type="submit" disabled={isLoading} className="w-full">
+                {isLoading ? (
+                  <Loader2 className="mr-2 h-4 w-4 animate-spin" />
+                ) : (
+                  isCredit ? <Plus className="mr-2 h-4 w-4" /> : <Minus className="mr-2 h-4 w-4" />
+                )}
+                Confirm {type}
+              </Button>
+            </DialogFooter>
+          </form>
+        </Form>
+      </DialogContent>
+    </Dialog>
+  );
+}
