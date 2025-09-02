@@ -1,13 +1,18 @@
+
 "use client";
 
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
+import { useState } from 'react';
 import {
   Home,
   Users,
   MessageSquareText,
   Settings,
   Wallet,
+  Plus,
+  X,
+  Minus
 } from 'lucide-react';
 import {
   SidebarProvider,
@@ -30,6 +35,7 @@ import {
   DropdownMenuTrigger,
   DropdownMenuSeparator,
 } from './ui/dropdown-menu';
+import { AddTransactionDialog } from './AddTransactionDialog';
 
 const menuItems = [
   { href: '/', label: 'Dashboard', icon: Home },
@@ -41,6 +47,19 @@ const settingsMenuItem = { href: '/settings', label: 'Settings', icon: Settings 
 
 export function AppLayout({ children }: { children: React.ReactNode }) {
   const pathname = usePathname();
+  const [isFabMenuOpen, setIsFabMenuOpen] = useState(false);
+  const [dialogType, setDialogType] = useState<'Credit' | 'Debit' | null>(null);
+
+  const handleAddTransaction = (transaction: any) => {
+    // In a real app, you would update state or call an API
+    console.log("New Transaction:", transaction);
+    setDialogType(null);
+  };
+  
+  const openDialog = (type: 'Credit' | 'Debit') => {
+    setDialogType(type);
+    setIsFabMenuOpen(false);
+  }
 
   return (
     <SidebarProvider>
@@ -125,6 +144,45 @@ export function AppLayout({ children }: { children: React.ReactNode }) {
           </div>
         </header>
         <main className="flex-1 p-4 sm:p-6">{children}</main>
+        
+        <div className="fixed bottom-6 right-6 z-40 flex flex-col items-center gap-2">
+            {isFabMenuOpen && (
+                <div className="flex flex-col-reverse items-center gap-2">
+                   <Button
+                        variant="default"
+                        className="rounded-full w-12 h-12 shadow-md"
+                        size="icon"
+                        onClick={() => openDialog('Credit')}
+                    >
+                        <Plus className="h-5 w-5" />
+                    </Button>
+                     <Button
+                        variant="destructive"
+                        className="rounded-full w-12 h-12 shadow-md"
+                        size="icon"
+                        onClick={() => openDialog('Debit')}
+                    >
+                        <Minus className="h-5 w-5" />
+                    </Button>
+                </div>
+            )}
+            <Button
+                className="rounded-full w-14 h-14 shadow-lg"
+                size="icon"
+                onClick={() => setIsFabMenuOpen(!isFabMenuOpen)}
+            >
+                {isFabMenuOpen ? <X className="h-6 w-6" /> : <Plus className="h-6 w-6" />}
+            </Button>
+        </div>
+
+        {dialogType && (
+          <AddTransactionDialog
+            type={dialogType}
+            onAddTransaction={handleAddTransaction}
+            open={!!dialogType}
+            onOpenChange={(isOpen) => !isOpen && setDialogType(null)}
+          />
+        )}
       </SidebarInset>
     </SidebarProvider>
   );

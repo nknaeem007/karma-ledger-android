@@ -6,9 +6,7 @@ import { useParams } from 'next/navigation';
 import { EmployeeContext } from '@/context/EmployeeContext';
 import { Card, CardHeader, CardTitle, CardDescription, CardContent } from "@/components/ui/card";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
-import { Button } from '@/components/ui/button';
-import { Plus, X, IndianRupee } from 'lucide-react';
-import { AddTransactionDialog } from '@/components/AddTransactionDialog';
+import { IndianRupee } from 'lucide-react';
 import {
   Table,
   TableBody,
@@ -29,7 +27,6 @@ const mockTransactions = [
 export default function EmployeeDetailPage() {
     const { id } = useParams();
     const { employees } = useContext(EmployeeContext);
-    const [isFabMenuOpen, setIsFabMenuOpen] = useState(false);
     
     const employee = employees.find(e => e.id === id);
 
@@ -44,11 +41,6 @@ export default function EmployeeDetailPage() {
                 </Card>
             </div>
         )
-    }
-
-    const handleAddTransaction = (transaction: any) => {
-        // In a real app, you would update the state or call an API
-        console.log("New Transaction:", transaction);
     }
 
     return (
@@ -107,22 +99,6 @@ export default function EmployeeDetailPage() {
                     </Table>
                 </CardContent>
             </Card>
-
-            <div className="fixed bottom-6 right-6 z-40 flex flex-col items-center gap-2">
-                {isFabMenuOpen && (
-                    <div className="flex flex-col-reverse items-center gap-2">
-                        <AddTransactionDialog employee={employee} type="Credit" onAddTransaction={handleAddTransaction} useFab />
-                        <AddTransactionDialog employee={employee} type="Debit" onAddTransaction={handleAddTransaction} useFab />
-                    </div>
-                )}
-                <Button
-                    className="rounded-full w-14 h-14 shadow-lg"
-                    size="icon"
-                    onClick={() => setIsFabMenuOpen(!isFabMenuOpen)}
-                >
-                    {isFabMenuOpen ? <X className="h-6 w-6" /> : <Plus className="h-6 w-6" />}
-                </Button>
-            </div>
         </div>
     )
 }

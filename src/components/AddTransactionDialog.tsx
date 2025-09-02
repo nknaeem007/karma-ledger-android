@@ -1,7 +1,7 @@
 
 "use client";
 
-import { useState } from 'react';
+import { useState, useContext } from 'react';
 import { useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { z } from 'zod';
@@ -24,27 +24,42 @@ import {
   FormLabel,
   FormMessage,
 } from '@/components/ui/form';
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@/components/ui/select";
 import { Textarea } from '@/components/ui/textarea';
 import { useToast } from '@/hooks/use-toast';
 import { Loader2, Plus, Minus, Paperclip, IndianRupee } from 'lucide-react';
+import { EmployeeContext } from '@/context/EmployeeContext';
 
 const formSchema = z.object({
+  employeeId: z.string({ required_error: "Please select an employee." }),
   amount: z.coerce.number().positive({ message: 'Amount must be positive.' }),
   note: z.string().min(2, { message: 'Note must be at least 2 characters.' }),
   attachment: z.any().optional(),
 });
 
 type AddTransactionDialogProps = {
-  employee: { id: string; name: string };
   type: 'Credit' | 'Debit';
   onAddTransaction: (transaction: any) => void;
   useFab?: boolean;
+  open?: boolean;
+  onOpenChange?: (open: boolean) => void;
+  trigger?: React.ReactNode;
 };
 
-export function AddTransactionDialog({ employee, type, onAddTransaction, useFab = false }: AddTransactionDialogProps) {
+export function AddTransactionDialog({ type, onAddTransaction, useFab = false, open: openProp, onOpenChange, trigger: triggerProp }: AddTransactionDialogProps) {
   const { toast } = useToast();
-  const [open, setOpen] = useState(false);
+  const { employees } = useContext(EmployeeContext);
+  const [internalOpen, setInternalOpen] = useState(false);
   const [isLoading, setIsLoading] = useState(false);
+
+  const open = openProp ?? internalOpen;
+  const setOpen = onOpenChange ?? setInternalOpen;
 
   const form = useForm<z.infer<typeof formSchema>>({
     resolver: zodResolver(formSchema),
@@ -63,7 +78,6 @@ export function AddTransactionDialog({ employee, type, onAddTransaction, useFab 
     const newTransaction = {
       ...values,
       type,
-      employeeId: employee.id,
       date: new Date().toISOString(),
     };
 
@@ -73,15 +87,18 @@ export function AddTransactionDialog({ employee, type, onAddTransaction, useFab 
     setOpen(false);
     form.reset();
 
+    const employee = employees.find(e => e.id === values.employeeId);
     toast({
       title: `Transaction Added`,
-      description: `${type} of ₹${values.amount} for ${employee.name} has been recorded.`,
+      description: `${type} of ₹${values.amount} for ${employee?.name} has been recorded.`,
     });
   }
 
   const isCredit = type === 'Credit';
 
-  const trigger = useFab ? (
+  const trigger = triggerProp ? (
+    <DialogTrigger asChild>{triggerProp}</DialogTrigger>
+  ) : useFab ? (
      <DialogTrigger asChild>
       <Button
         variant={isCredit ? 'default' : 'destructive'}
@@ -98,20 +115,42 @@ export function AddTransactionDialog({ employee, type, onAddTransaction, useFab 
           Add {type}
         </Button>
     </DialogTrigger>
-  )
+  );
 
   return (
     <Dialog open={open} onOpenChange={setOpen}>
       {trigger}
       <DialogContent className="sm:max-w-md">
         <DialogHeader>
-          <DialogTitle>Add {type} for {employee.name}</DialogTitle>
+          <DialogTitle>Add {type}</DialogTitle>
           <DialogDescription>
             Record a new {type.toLowerCase()} transaction. Fill in the details below.
           </DialogDescription>
         </DialogHeader>
         <Form {...form}>
           <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-4">
+             <FormField
+              control={form.control}
+              name="employeeId"
+              render={({ field }) => (
+                <FormItem>
+                  <FormLabel>Employee</FormLabel>
+                  <Select onValueChange={field.onChange} defaultValue={field.value}>
+                    <FormControl>
+                      <SelectTrigger>
+                        <SelectValue placeholder="Select an employee" />
+                      </SelectTrigger>
+                    </FormControl>
+                    <SelectContent>
+                      {employees.map(employee => (
+                        <SelectItem key={employee.id} value={employee.id}>{employee.name}</SelectItem>
+                      ))}
+                    </SelectContent>
+                  </Select>
+                  <FormMessage />
+                </FormItem>
+              )}
+            />
             <FormField
               control={form.control}
               name="amount"
@@ -140,7 +179,6 @@ export function AddTransactionDialog({ employee, type, onAddTransaction, useFab 
                       className="resize-none"
                       {...field}
                     />
-  
                   </FormControl>
                   <FormMessage />
                 </FormItem>
