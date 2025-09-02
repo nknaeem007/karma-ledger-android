@@ -13,6 +13,7 @@ import {
   DialogFooter,
   DialogHeader,
   DialogTitle,
+  DialogTrigger,
 } from '@/components/ui/dialog';
 import { Input } from '@/components/ui/input';
 import {
@@ -134,17 +135,19 @@ export function AddTransactionDialog({ type, onAddTransaction, useFab = false, o
         {isCredit ? <Plus className="h-5 w-5" /> : <Minus className="h-5 w-5" />}
       </Button>
   ) : (
-      <Button variant={isCredit ? 'default' : 'destructive'} onClick={() => setOpen(true)}>
-          {isCredit ? <Plus className="mr-2 h-4 w-4" /> : <Minus className="mr-2 h-4 w-4" />}
-          Add {type}
-      </Button>
+      <DialogTrigger asChild>
+        <Button variant={isCredit ? 'default' : 'destructive'} onClick={() => setOpen(true)}>
+            {isCredit ? <Plus className="mr-2 h-4 w-4" /> : <Minus className="mr-2 h-4 w-4" />}
+            Add {type}
+        </Button>
+      </DialogTrigger>
   );
 
 
   return (
     <Dialog open={open} onOpenChange={setOpen}>
       {trigger}
-      <DialogContent className="w-[90vw] max-w-md rounded-lg">
+      <DialogContent className="w-[90vw] max-w-sm rounded-lg">
         <DialogHeader>
           <DialogTitle>Add {type}</DialogTitle>
           <DialogDescription>
