@@ -49,7 +49,7 @@ const formSchema = z.object({
   attachment: z.any().optional(),
 });
 
-export type NewTransactionData = Omit<Transaction, 'id' | 'date'> & { date?: string };
+export type NewTransactionData = Omit<Transaction, 'id'>;
 
 type AddTransactionDialogProps = {
   type: 'Credit' | 'Debit';
@@ -141,7 +141,7 @@ export function AddTransactionDialog({ type, onAddTransaction, useFab = false, o
   return (
     <Dialog open={open} onOpenChange={setOpen}>
       {trigger}
-      <DialogContent className="max-w-[90vw] sm:max-w-md rounded-lg">
+      <DialogContent className="max-w-[90vw] sm:max-w-[425px] rounded-lg">
         <DialogHeader>
           <DialogTitle>Add {type}</DialogTitle>
           <DialogDescription>
