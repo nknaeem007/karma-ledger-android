@@ -40,35 +40,31 @@ export default function EmployeesPage() {
                 <Search className="absolute left-2.5 top-3 h-4 w-4 text-muted-foreground" />
                 <Input placeholder="Search employees by name, company..." className="pl-8" />
             </div>
-            {/* Filters can go here */}
           </div>
         </CardHeader>
         <CardContent>
-          <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
+          <div className="grid gap-6 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
             {employees.map(employee => (
-              <Card key={employee.id} className="flex flex-col">
-                <CardHeader className="flex flex-col items-center gap-4">
-                  <Avatar className="h-20 w-20">
-                    <AvatarImage src={employee.avatar} alt={employee.name} data-ai-hint="person portrait" />
-                    <AvatarFallback>{employee.initials}</AvatarFallback>
-                  </Avatar>
-                  <div className="text-center">
-                    <CardTitle className="font-headline">{employee.name}</CardTitle>
-                    <CardDescription>{employee.company} - {employee.group}</CardDescription>
-                  </div>
-                </CardHeader>
-                <CardContent className="text-center flex-grow">
-                   <p className="text-sm text-muted-foreground">Current Balance</p>
-                   <p className={`text-2xl font-bold ${employee.balance >= 0 ? 'text-foreground' : 'text-destructive'}`}>
-                     ₹{Math.abs(employee.balance).toLocaleString('en-IN', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
-                   </p>
-                </CardContent>
-                <CardFooter className="flex justify-center">
-                  <Button variant="outline" asChild>
-                    <Link href={`/employees/${employee.id}`}>View Profile</Link>
-                  </Button>
-                </CardFooter>
-              </Card>
+              <Link href={`/employees/${employee.id}`} key={employee.id} className="block">
+                <Card className="flex flex-col h-full hover:border-primary transition-colors duration-300">
+                  <CardContent className="p-6 flex flex-col items-center gap-4 text-center">
+                    <Avatar className="h-24 w-24 border-2 border-primary/50">
+                      <AvatarImage src={employee.avatar} alt={employee.name} data-ai-hint="person portrait" />
+                      <AvatarFallback>{employee.initials}</AvatarFallback>
+                    </Avatar>
+                    <div className="flex-grow">
+                      <CardTitle className="font-headline text-xl">{employee.name}</CardTitle>
+                      <CardDescription>{employee.company} - {employee.group}</CardDescription>
+                    </div>
+                     <div>
+                       <p className="text-sm text-muted-foreground">Current Balance</p>
+                       <p className={`text-2xl font-bold ${employee.balance >= 0 ? 'text-green-400' : 'text-red-400'}`}>
+                         ₹{Math.abs(employee.balance).toLocaleString('en-IN', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
+                       </p>
+                    </div>
+                  </CardContent>
+                </Card>
+              </Link>
             ))}
           </div>
         </CardContent>

@@ -9,6 +9,9 @@ import { DateRange } from "react-day-picker";
 import {
   Filter,
   Calendar as CalendarIcon,
+  ArrowUpRight,
+  ArrowDownLeft,
+  Scale
 } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import {
@@ -38,7 +41,7 @@ import {
   DropdownMenuPortal,
 } from '@/components/ui/dropdown-menu';
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
-import { EmployeeContext } from '@/context/EmployeeContext';
+import { EmployeeContext, Transaction } from '@/context/EmployeeContext';
 import {
   Popover,
   PopoverContent,
@@ -49,19 +52,63 @@ import { cn } from '@/lib/utils';
 
 export default function DashboardPage() {
   noStore();
-  const { transactions } = React.useContext(EmployeeContext);
-  const { employees } = React.useContext(EmployeeContext);
+  const { transactions, employees } = React.useContext(EmployeeContext);
   const [date, setDate] = React.useState<DateRange | undefined>({
-    from: new Date(2023, 10, 20),
-    to: addDays(new Date(2023, 10, 20), 5),
+    from: new Date(2023, 0, 1),
+    to: new Date(),
   });
 
   const getEmployeeInfo = (employeeId: string) => {
     return employees.find(e => e.id === employeeId);
   }
 
+  const filteredTransactions = React.useMemo(() => {
+    if (!date?.from) return transactions;
+    const toDate = date.to ? addDays(date.to, 1) : addDays(date.from, 1);
+    return transactions.filter(t => {
+      const transactionDate = new Date(t.date);
+      return transactionDate >= date.from! && transactionDate < toDate;
+    })
+  }, [date, transactions]);
+
+  const totalCredit = React.useMemo(() => filteredTransactions.filter(t => t.type === 'Credit').reduce((sum, t) => sum + t.amount, 0), [filteredTransactions]);
+  const totalDebit = React.useMemo(() => filteredTransactions.filter(t => t.type === 'Debit').reduce((sum, t) => sum + t.amount, 0), [filteredTransactions]);
+  const netBalance = totalCredit - totalDebit;
+
   return (
-    <div className="relative flex flex-col gap-4 pb-16">
+    <div className="relative flex flex-col gap-8 pb-16">
+      <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-3">
+        <Card>
+          <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
+            <CardTitle className="text-sm font-medium">Total Credit</CardTitle>
+            <ArrowUpRight className="h-4 w-4 text-green-500" />
+          </CardHeader>
+          <CardContent>
+            <div className="text-2xl font-bold">₹{totalCredit.toLocaleString('en-IN')}</div>
+          </CardContent>
+        </Card>
+        <Card>
+          <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
+            <CardTitle className="text-sm font-medium">Total Debit</CardTitle>
+            <ArrowDownLeft className="h-4 w-4 text-red-500" />
+          </CardHeader>
+          <CardContent>
+            <div className="text-2xl font-bold">₹{totalDebit.toLocaleString('en-IN')}</div>
+          </CardContent>
+        </Card>
+        <Card>
+          <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
+            <CardTitle className="text-sm font-medium">Net Balance</CardTitle>
+            <Scale className="h-4 w-4 text-muted-foreground" />
+          </CardHeader>
+          <CardContent>
+            <div className={`text-2xl font-bold ${netBalance >= 0 ? 'text-green-500' : 'text-red-500'}`}>
+              ₹{netBalance.toLocaleString('en-IN')}
+            </div>
+          </CardContent>
+        </Card>
+      </div>
+
       <Card>
         <CardHeader className="flex-row items-center justify-between">
           <div>
@@ -76,10 +123,10 @@ export default function DashboardPage() {
               </Button>
             </DropdownMenuTrigger>
             <DropdownMenuContent align="end">
-              <DropdownMenuItem>Daily</DropdownMenuItem>
-              <DropdownMenuItem>Weekly</DropdownMenuItem>
-              <DropdownMenuItem>Monthly</DropdownMenuItem>
-              <DropdownMenuItem>Yearly</DropdownMenuItem>
+              <DropdownMenuItem onClick={() => setDate({from: new Date(), to: new Date()})}>Daily</DropdownMenuItem>
+              <DropdownMenuItem onClick={() => setDate({from: addDays(new Date(), -7), to: new Date()})}>Weekly</DropdownMenuItem>
+              <DropdownMenuItem onClick={() => setDate({from: addDays(new Date(), -30), to: new Date()})}>Monthly</DropdownMenuItem>
+              <DropdownMenuItem onClick={() => setDate({from: addDays(new Date(), -365), to: new Date()})}>Yearly</DropdownMenuItem>
               <DropdownMenuSub>
                 <DropdownMenuSubTrigger>Custom</DropdownMenuSubTrigger>
                 <DropdownMenuPortal>
@@ -127,46 +174,32 @@ export default function DashboardPage() {
           </DropdownMenu>
         </CardHeader>
         <CardContent>
-          <Table>
-            <TableHeader>
-              <TableRow>
-                <TableHead>Employee</TableHead>
-                <TableHead className="text-center">Type</TableHead>
-                <TableHead className="text-right">Amount</TableHead>
-                <TableHead className="hidden md:table-cell text-center">Date</TableHead>
-                <TableHead className="hidden sm:table-cell">Note</TableHead>
-              </TableRow>
-            </TableHeader>
-            <TableBody>
-              {transactions.map((transaction) => {
-                const employee = getEmployeeInfo(transaction.employeeId);
-                if (!employee) return null;
-                return (
-                  <TableRow key={transaction.id}>
-                    <TableCell>
-                      <Link href={`/employees/${employee.id}`}>
-                        <div className="flex items-center gap-3 hover:underline">
-                          <Avatar className="h-9 w-9">
-                            <AvatarImage src={employee.avatar} alt={employee.name} data-ai-hint="person portrait"/>
-                            <AvatarFallback>{employee.initials}</AvatarFallback>
-                          </Avatar>
-                          <div className="font-medium">{employee.name}</div>
-                        </div>
-                      </Link>
-                    </TableCell>
-                    <TableCell className="text-center">
-                      <Badge variant={transaction.type === 'Credit' ? 'secondary' : 'destructive'}>
-                        {transaction.type}
-                      </Badge>
-                    </TableCell>
-                    <TableCell className="text-right font-mono">₹{transaction.amount.toLocaleString('en-IN')}</TableCell>
-                    <TableCell className="hidden md:table-cell text-center">{format(new Date(transaction.date), 'PP')}</TableCell>
-                    <TableCell className="hidden sm:table-cell">{transaction.note}</TableCell>
-                  </TableRow>
-                );
-              })}
-            </TableBody>
-          </Table>
+          <div className="space-y-4">
+            {filteredTransactions.map((transaction) => {
+              const employee = getEmployeeInfo(transaction.employeeId);
+              if (!employee) return null;
+              return (
+                 <Link href={`/employees/${employee.id}`} key={transaction.id} className="block">
+                    <div className="flex items-center p-2 -mx-2 rounded-lg hover:bg-muted/50 transition-colors">
+                      <Avatar className="h-9 w-9">
+                        <AvatarImage src={employee.avatar} alt={employee.name} data-ai-hint="person portrait" />
+                        <AvatarFallback>{employee.initials}</AvatarFallback>
+                      </Avatar>
+                      <div className="ml-4 flex-grow">
+                        <p className="font-medium">{employee.name}</p>
+                        <p className="text-sm text-muted-foreground">{transaction.note}</p>
+                      </div>
+                      <div className="text-right">
+                         <p className={`font-mono font-semibold ${transaction.type === 'Credit' ? 'text-green-500' : 'text-red-500'}`}>
+                           {transaction.type === 'Credit' ? '+' : '-'}₹{transaction.amount.toLocaleString('en-IN')}
+                         </p>
+                         <p className="text-sm text-muted-foreground">{format(new Date(transaction.date), 'PP')}</p>
+                      </div>
+                    </div>
+                 </Link>
+              );
+            })}
+          </div>
         </CardContent>
       </Card>
     </div>

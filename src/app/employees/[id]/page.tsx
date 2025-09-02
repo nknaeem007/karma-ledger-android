@@ -6,7 +6,7 @@ import { useParams } from 'next/navigation';
 import { EmployeeContext, Transaction } from '@/context/EmployeeContext';
 import { Card, CardHeader, CardTitle, CardDescription, CardContent } from "@/components/ui/card";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
-import { IndianRupee, Plus, Minus, X } from 'lucide-react';
+import { IndianRupee, Plus, Minus, X, ArrowUpRight, ArrowDownLeft } from 'lucide-react';
 import {
   Table,
   TableBody,
@@ -19,6 +19,8 @@ import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { AddTransactionDialog, NewTransactionData } from '@/components/AddTransactionDialog';
 import { format } from 'date-fns';
+import { ChartContainer, ChartTooltip, ChartTooltipContent, ChartConfig } from '@/components/ui/chart';
+import { Bar, BarChart, CartesianGrid, XAxis, YAxis, Tooltip } from 'recharts';
 
 export default function EmployeeDetailPage() {
     const { id } = useParams();
@@ -30,12 +32,32 @@ export default function EmployeeDetailPage() {
 
     const employeeTransactions = useMemo(() => {
         if (!id) return [];
-        return transactions.filter(t => t.employeeId === id);
+        return transactions.filter(t => t.employeeId === id).sort((a,b) => new Date(b.date).getTime() - new Date(a.date).getTime());
     }, [id, transactions]);
+
+    const chartData = useMemo(() => {
+        return employeeTransactions.slice(0, 10).reverse().map(t => ({
+            date: format(new Date(t.date), 'MMM d'),
+            Credit: t.type === 'Credit' ? t.amount : 0,
+            Debit: t.type === 'Debit' ? t.amount : 0,
+        }));
+    }, [employeeTransactions]);
+
+    const chartConfig: ChartConfig = {
+        Credit: {
+            label: 'Credit',
+            color: 'hsl(var(--chart-2))',
+        },
+        Debit: {
+            label: 'Debit',
+            color: 'hsl(var(--chart-5))',
+        }
+    } satisfies ChartConfig;
+
 
     const handleAddTransaction = (transaction: NewTransactionData) => {
         if (!id) return;
-        addTransaction({ ...transaction, employeeId: id });
+        addTransaction({ ...transaction, employeeId: id as string });
         setDialogType(null);
     };
 
@@ -62,16 +84,16 @@ export default function EmployeeDetailPage() {
             <Card>
                 <CardHeader>
                     <div className="flex flex-col sm:flex-row items-center gap-6">
-                        <Avatar className="h-28 w-28 border-4 border-background shadow-lg">
+                        <Avatar className="h-32 w-32 border-4 border-primary/50 shadow-lg">
                             <AvatarImage src={employee.avatar} alt={employee.name} data-ai-hint="person portrait"/>
                             <AvatarFallback>{employee.initials}</AvatarFallback>
                         </Avatar>
                         <div className="flex-1 text-center sm:text-left">
-                            <CardTitle className="text-3xl font-bold font-headline">{employee.name}</CardTitle>
-                            <CardDescription className="text-lg">{employee.company} - {employee.group}</CardDescription>
+                            <CardTitle className="text-4xl font-bold font-headline">{employee.name}</CardTitle>
+                            <CardDescription className="text-lg text-muted-foreground">{employee.company} - {employee.group}</CardDescription>
                             <div className="mt-4 flex items-center justify-center sm:justify-start gap-2">
-                                <IndianRupee className="h-6 w-6 text-muted-foreground" />
-                                <span className={`text-3xl font-bold ${employee.balance >= 0 ? 'text-foreground' : 'text-destructive'}`}>
+                                <IndianRupee className="h-8 w-8 text-muted-foreground" />
+                                <span className={`text-4xl font-bold ${employee.balance >= 0 ? 'text-green-400' : 'text-red-400'}`}>
                                     {Math.abs(employee.balance).toLocaleString('en-IN', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
                                 </span>
                                 <span className="text-sm text-muted-foreground mt-2">Current Balance</span>
@@ -83,38 +105,58 @@ export default function EmployeeDetailPage() {
 
             <Card>
                 <CardHeader>
+                    <CardTitle>Transaction Overview</CardTitle>
+                    <CardDescription>A visual summary of the last 10 transactions.</CardDescription>
+                </CardHeader>
+                <CardContent>
+                    <ChartContainer config={chartConfig} className="w-full h-[250px]">
+                        <BarChart accessibilityLayer data={chartData}>
+                            <CartesianGrid vertical={false} />
+                            <XAxis
+                                dataKey="date"
+                                tickLine={false}
+                                tickMargin={10}
+                                axisLine={false}
+                                tickFormatter={(value) => value}
+                            />
+                            <YAxis tickLine={false} axisLine={false} />
+                             <Tooltip
+                                cursor={false}
+                                content={<ChartTooltipContent indicator="dot" />}
+                                />
+                            <Bar dataKey="Credit" fill="var(--color-Credit)" radius={4} />
+                            <Bar dataKey="Debit" fill="var(--color-Debit)" radius={4} />
+                        </BarChart>
+                    </ChartContainer>
+                </CardContent>
+            </Card>
+
+            <Card>
+                <CardHeader>
                     <CardTitle>Transaction History</CardTitle>
                     <CardDescription>A record of all payments and advances for {employee.name}.</CardDescription>
                 </CardHeader>
                 <CardContent>
-                     <Table>
-                        <TableHeader>
-                        <TableRow>
-                            <TableHead>Type</TableHead>
-                            <TableHead className="text-right">Amount</TableHead>
-                            <TableHead className="hidden md:table-cell text-center">Date</TableHead>
-                            <TableHead className="hidden sm:table-cell">Note</TableHead>
-                        </TableRow>
-                        </TableHeader>
-                        <TableBody>
+                     <div className="space-y-4">
                         {employeeTransactions.length > 0 ? employeeTransactions.map((transaction) => (
-                            <TableRow key={transaction.id}>
-                                <TableCell>
-                                    <Badge variant={transaction.type === 'Credit' ? 'secondary' : 'destructive'}>
-                                    {transaction.type}
-                                    </Badge>
-                                </TableCell>
-                                <TableCell className="text-right font-mono">₹{transaction.amount.toLocaleString('en-IN')}</TableCell>
-                                <TableCell className="hidden md:table-cell text-center">{format(new Date(transaction.date), 'PP')}</TableCell>
-                                <TableCell className="hidden sm:table-cell">{transaction.note}</TableCell>
-                            </TableRow>
+                             <div key={transaction.id} className="flex items-center p-2 -mx-2 rounded-lg">
+                                <div className={`flex items-center justify-center w-10 h-10 rounded-full ${transaction.type === 'Credit' ? 'bg-green-900/50 text-green-400' : 'bg-red-900/50 text-red-400'}`}>
+                                    {transaction.type === 'Credit' ? <ArrowUpRight className="h-5 w-5" /> : <ArrowDownLeft className="h-5 w-5" />}
+                                </div>
+                                <div className="ml-4 flex-grow">
+                                  <p className="font-medium">{transaction.note}</p>
+                                  <p className="text-sm text-muted-foreground">{format(new Date(transaction.date), 'PPpp')}</p>
+                                </div>
+                                <div className="text-right font-mono text-lg">
+                                   <span className={transaction.type === 'Credit' ? 'text-green-400' : 'text-red-400'}>
+                                        {transaction.type === 'Credit' ? '+' : '-'}₹{transaction.amount.toLocaleString('en-IN')}
+                                   </span>
+                                </div>
+                            </div>
                         )) : (
-                            <TableRow>
-                                <TableCell colSpan={4} className="text-center">No transactions yet.</TableCell>
-                            </TableRow>
+                            <div className="text-center py-8 text-muted-foreground">No transactions yet.</div>
                         )}
-                        </TableBody>
-                    </Table>
+                        </div>
                 </CardContent>
             </Card>
 
@@ -140,7 +182,7 @@ export default function EmployeeDetailPage() {
                     </div>
                 )}
                 <Button
-                    className="rounded-full w-14 h-14 shadow-lg"
+                    className="rounded-full w-14 h-14 shadow-lg bg-primary text-primary-foreground hover:bg-primary/90"
                     size="icon"
                     onClick={() => setIsFabMenuOpen(!isFabMenuOpen)}
                 >

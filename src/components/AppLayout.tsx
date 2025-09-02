@@ -151,7 +151,7 @@ export function AppLayout({ children }: { children: React.ReactNode }) {
                 <div className="flex flex-col-reverse items-center gap-2">
                    <Button
                         variant="default"
-                        className="rounded-full w-12 h-12 shadow-md"
+                        className="rounded-full w-12 h-12 shadow-md bg-green-500 hover:bg-green-600 text-white"
                         size="icon"
                         onClick={() => openDialog('Credit')}
                     >
@@ -168,7 +168,7 @@ export function AppLayout({ children }: { children: React.ReactNode }) {
                 </div>
             )}
             <Button
-                className="rounded-full w-14 h-14 shadow-lg"
+                className="rounded-full w-14 h-14 shadow-lg bg-primary text-primary-foreground hover:bg-primary/90"
                 size="icon"
                 onClick={() => setIsFabMenuOpen(!isFabMenuOpen)}
             >
