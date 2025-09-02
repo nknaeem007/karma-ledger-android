@@ -1,7 +1,7 @@
 
 "use client";
 
-import { useState, useContext } from 'react';
+import { useState, useContext, useEffect } from 'react';
 import { useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { z } from 'zod';
@@ -81,14 +81,14 @@ export function AddTransactionDialog({ type, onAddTransaction, useFab = false, o
   });
 
   // If employeeId prop changes, reset the form
-  useState(() => {
+  useEffect(() => {
     form.reset({
         employeeId: employeeId || '',
         amount: 0,
         note: '',
         date: new Date(),
     })
-  });
+  }, [employeeId, form]);
 
   async function onSubmit(values: z.infer<typeof formSchema>) {
     setIsLoading(true);
@@ -141,7 +141,7 @@ export function AddTransactionDialog({ type, onAddTransaction, useFab = false, o
   return (
     <Dialog open={open} onOpenChange={setOpen}>
       {trigger}
-      <DialogContent className="sm:max-w-md">
+      <DialogContent className="max-w-[90vw] sm:max-w-md rounded-lg">
         <DialogHeader>
           <DialogTitle>Add {type}</DialogTitle>
           <DialogDescription>
