@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from 'react';
+import { useContext } from 'react';
 import { unstable_noStore as noStore } from 'next/cache';
 import { Search } from 'lucide-react';
 import {
@@ -16,87 +16,11 @@ import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
 import Link from 'next/link';
 import { AddEmployeeDialog } from '@/components/AddEmployeeDialog';
 import { Button } from '@/components/ui/button';
-
-const initialEmployees = [
-  {
-    id: '1',
-    name: 'Ramesh Kumar',
-    company: 'BuildCo',
-    group: 'Team A',
-    balance: -500.00,
-    lastPayment: '2023-10-25',
-    avatar: 'https://picsum.photos/100/100?random=1',
-    initials: 'RK'
-  },
-  {
-    id: '2',
-    name: 'Suresh Singh',
-    company: 'InfraWorks',
-    group: 'Team B',
-    balance: 1250.00,
-    lastPayment: '2023-10-24',
-    avatar: 'https://picsum.photos/100/100?random=2',
-    initials: 'SS'
-  },
-  {
-    id: '3',
-    name: 'Priya Sharma',
-    company: 'BuildCo',
-    group: 'Team A',
-    balance: 0.00,
-    lastPayment: '2023-10-23',
-    avatar: 'https://picsum.photos/100/100?random=3',
-    initials: 'PS'
-  },
-  {
-    id: '4',
-    name: 'Amit Patel',
-    company: 'InfraWorks',
-    group: 'Team C',
-    balance: -200.00,
-    lastPayment: '2023-10-22',
-    avatar: 'https://picsum.photos/100/100?random=4',
-    initials: 'AP'
-  },
-  {
-    id: '5',
-    name: 'Sunita Devi',
-    company: 'ConstructX',
-    group: 'Team A',
-    balance: 750.00,
-    lastPayment: '2023-10-28',
-    avatar: 'https://picsum.photos/100/100?random=5',
-    initials: 'SD'
-  },
-  {
-    id: '6',
-    name: 'Vikram Rathore',
-    company: 'BuildCo',
-    group: 'Team B',
-    balance: -150.00,
-    lastPayment: '2023-10-27',
-    avatar: 'https://picsum.photos/100/100?random=6',
-    initials: 'VR'
-  },
-];
-
-type Employee = typeof initialEmployees[0];
+import { EmployeeContext } from '@/context/EmployeeContext';
 
 export default function EmployeesPage() {
   noStore();
-  const [employees, setEmployees] = useState<Employee[]>(initialEmployees);
-
-  const handleAddEmployee = (newEmployeeData: Omit<Employee, 'id' | 'balance' | 'lastPayment' | 'avatar' | 'initials'>) => {
-    const newEmployee: Employee = {
-      ...newEmployeeData,
-      id: (employees.length + 1).toString(),
-      balance: 0,
-      lastPayment: new Date().toISOString().split('T')[0],
-      avatar: `https://picsum.photos/100/100?random=${employees.length + 1}`,
-      initials: newEmployeeData.name.split(' ').map(n => n[0]).join(''),
-    };
-    setEmployees(prevEmployees => [...prevEmployees, newEmployee]);
-  };
+  const { employees } = useContext(EmployeeContext);
 
   return (
     <div className="flex flex-col gap-6">
@@ -105,7 +29,7 @@ export default function EmployeesPage() {
           <h1 className="text-3xl font-bold font-headline">Employees</h1>
           <p className="text-muted-foreground">Manage your workforce with ease.</p>
         </div>
-        <AddEmployeeDialog onEmployeeAdded={handleAddEmployee} />
+        <AddEmployeeDialog />
       </div>
 
       <Card>

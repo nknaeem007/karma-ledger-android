@@ -3,6 +3,7 @@ import './globals.css';
 import { Toaster } from "@/components/ui/toaster";
 import { AppLayout } from '@/components/AppLayout';
 import { cn } from '@/lib/utils';
+import { EmployeeProvider } from '@/context/EmployeeContext';
 
 export const metadata: Metadata = {
   title: 'Karma Ledger',
@@ -24,9 +25,11 @@ export default function RootLayout({
         <link href="https://fonts.googleapis.com/css2?family=Source+Code+Pro&display=swap" rel="stylesheet" />
       </head>
       <body className={cn("font-body antialiased")}>
-        <AppLayout>
-          {children}
-        </AppLayout>
+        <EmployeeProvider>
+          <AppLayout>
+            {children}
+          </AppLayout>
+        </EmployeeProvider>
         <Toaster />
       </body>
     </html>

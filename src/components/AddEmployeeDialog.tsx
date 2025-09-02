@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from 'react';
+import { useState, useContext } from 'react';
 import { useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { z } from 'zod';
@@ -26,6 +26,7 @@ import {
 import { Textarea } from '@/components/ui/textarea';
 import { useToast } from '@/hooks/use-toast';
 import { Loader2, Plus, Users } from 'lucide-react';
+import { EmployeeContext } from '@/context/EmployeeContext';
 
 const formSchema = z.object({
   name: z.string().min(2, { message: 'Name must be at least 2 characters.' }),
@@ -36,13 +37,13 @@ const formSchema = z.object({
 
 type AddEmployeeDialogProps = {
   useFab?: boolean;
-  onEmployeeAdded?: (employee: z.infer<typeof formSchema>) => void;
 };
 
-export function AddEmployeeDialog({ useFab = false, onEmployeeAdded }: AddEmployeeDialogProps) {
+export function AddEmployeeDialog({ useFab = false }: AddEmployeeDialogProps) {
   const { toast } = useToast();
   const [open, setOpen] = useState(false);
   const [isLoading, setIsLoading] = useState(false);
+  const { addEmployee } = useContext(EmployeeContext);
 
   const form = useForm<z.infer<typeof formSchema>>({
     resolver: zodResolver(formSchema),
@@ -61,9 +62,7 @@ export function AddEmployeeDialog({ useFab = false, onEmployeeAdded }: AddEmploy
     // Simulate API call
     await new Promise(resolve => setTimeout(resolve, 1500));
     
-    if (onEmployeeAdded) {
-      onEmployeeAdded(values);
-    }
+    addEmployee(values);
     
     setIsLoading(false);
     setOpen(false);
