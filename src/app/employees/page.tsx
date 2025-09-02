@@ -1,7 +1,8 @@
+"use client";
+
+import { useState } from 'react';
 import { unstable_noStore as noStore } from 'next/cache';
-import {
-  Search,
-} from 'lucide-react';
+import { Search } from 'lucide-react';
 import {
   Card,
   CardContent,
@@ -16,7 +17,7 @@ import Link from 'next/link';
 import { AddEmployeeDialog } from '@/components/AddEmployeeDialog';
 import { Button } from '@/components/ui/button';
 
-const employees = [
+const initialEmployees = [
   {
     id: '1',
     name: 'Ramesh Kumar',
@@ -79,8 +80,24 @@ const employees = [
   },
 ];
 
+type Employee = typeof initialEmployees[0];
+
 export default function EmployeesPage() {
   noStore();
+  const [employees, setEmployees] = useState<Employee[]>(initialEmployees);
+
+  const handleAddEmployee = (newEmployeeData: Omit<Employee, 'id' | 'balance' | 'lastPayment' | 'avatar' | 'initials'>) => {
+    const newEmployee: Employee = {
+      ...newEmployeeData,
+      id: (employees.length + 1).toString(),
+      balance: 0,
+      lastPayment: new Date().toISOString().split('T')[0],
+      avatar: `https://picsum.photos/100/100?random=${employees.length + 1}`,
+      initials: newEmployeeData.name.split(' ').map(n => n[0]).join(''),
+    };
+    setEmployees(prevEmployees => [...prevEmployees, newEmployee]);
+  };
+
   return (
     <div className="flex flex-col gap-6">
        <div className="flex justify-between items-center">
@@ -88,7 +105,7 @@ export default function EmployeesPage() {
           <h1 className="text-3xl font-bold font-headline">Employees</h1>
           <p className="text-muted-foreground">Manage your workforce with ease.</p>
         </div>
-        <AddEmployeeDialog />
+        <AddEmployeeDialog onEmployeeAdded={handleAddEmployee} />
       </div>
 
       <Card>

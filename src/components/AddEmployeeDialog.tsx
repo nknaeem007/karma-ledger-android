@@ -34,7 +34,12 @@ const formSchema = z.object({
   notes: z.string().optional(),
 });
 
-export function AddEmployeeDialog({ useFab = false }: { useFab?: boolean }) {
+type AddEmployeeDialogProps = {
+  useFab?: boolean;
+  onEmployeeAdded?: (employee: z.infer<typeof formSchema>) => void;
+};
+
+export function AddEmployeeDialog({ useFab = false, onEmployeeAdded }: AddEmployeeDialogProps) {
   const { toast } = useToast();
   const [open, setOpen] = useState(false);
   const [isLoading, setIsLoading] = useState(false);
@@ -56,6 +61,10 @@ export function AddEmployeeDialog({ useFab = false }: { useFab?: boolean }) {
     // Simulate API call
     await new Promise(resolve => setTimeout(resolve, 1500));
     
+    if (onEmployeeAdded) {
+      onEmployeeAdded(values);
+    }
+    
     setIsLoading(false);
     setOpen(false);
     form.reset();
@@ -64,7 +73,6 @@ export function AddEmployeeDialog({ useFab = false }: { useFab?: boolean }) {
       title: 'Employee Added',
       description: `${values.name} has been successfully added.`,
     });
-    // Here you would typically call an API to save the employee data
   }
 
   const trigger = useFab ? (
