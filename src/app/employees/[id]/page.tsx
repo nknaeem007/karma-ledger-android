@@ -4,10 +4,10 @@
 import { useState, useContext } from 'react';
 import { useParams } from 'next/navigation';
 import { EmployeeContext } from '@/context/EmployeeContext';
-import { Card, CardHeader, CardTitle, CardDescription, CardContent, CardFooter } from "@/components/ui/card";
+import { Card, CardHeader, CardTitle, CardDescription, CardContent } from "@/components/ui/card";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { Button } from '@/components/ui/button';
-import { Plus, Minus, Paperclip, IndianRupee, X } from 'lucide-react';
+import { Plus, X, IndianRupee } from 'lucide-react';
 import { AddTransactionDialog } from '@/components/AddTransactionDialog';
 import {
   Table,
@@ -18,7 +18,6 @@ import {
   TableRow,
 } from '@/components/ui/table';
 import { Badge } from '@/components/ui/badge';
-import { cn } from '@/lib/utils';
 
 const mockTransactions = [
     { id: 't1', type: 'Credit', amount: 2500, date: '2024-05-20', note: 'Weekly Salary' },
@@ -109,9 +108,9 @@ export default function EmployeeDetailPage() {
                 </CardContent>
             </Card>
 
-             <div className="fixed bottom-6 right-6 z-40 flex flex-col items-center gap-2">
+            <div className="fixed bottom-6 right-6 z-40 flex flex-col items-center gap-2">
                 {isFabMenuOpen && (
-                    <div className="flex flex-col items-center gap-2">
+                    <div className="flex flex-col-reverse items-center gap-2">
                         <AddTransactionDialog employee={employee} type="Credit" onAddTransaction={handleAddTransaction} useFab />
                         <AddTransactionDialog employee={employee} type="Debit" onAddTransaction={handleAddTransaction} useFab />
                     </div>
