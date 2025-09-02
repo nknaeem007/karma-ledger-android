@@ -1,9 +1,7 @@
 import { unstable_noStore as noStore } from 'next/cache';
 import {
   Search,
-  Plus,
 } from 'lucide-react';
-import { Button } from '@/components/ui/button';
 import {
   Card,
   CardContent,
@@ -15,6 +13,8 @@ import {
 import { Input } from '@/components/ui/input';
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
 import Link from 'next/link';
+import { AddEmployeeDialog } from '@/components/AddEmployeeDialog';
+import { Button } from '@/components/ui/button';
 
 const employees = [
   {
@@ -88,9 +88,7 @@ export default function EmployeesPage() {
           <h1 className="text-3xl font-bold font-headline">Employees</h1>
           <p className="text-muted-foreground">Manage your workforce with ease.</p>
         </div>
-        <Button>
-          <Plus className="mr-2 h-4 w-4" /> Add Employee
-        </Button>
+        <AddEmployeeDialog />
       </div>
 
       <Card>

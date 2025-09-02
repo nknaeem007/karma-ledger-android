@@ -1,7 +1,6 @@
 import { unstable_noStore as noStore } from 'next/cache';
 import Link from 'next/link';
 import {
-  Plus,
   ArrowUpRight,
   Users,
   FileText,
@@ -32,6 +31,7 @@ import {
 } from '@/components/ui/dropdown-menu';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
+import { AddEmployeeDialog } from '@/components/AddEmployeeDialog';
 
 const transactions = [
   {
@@ -187,27 +187,7 @@ export default function DashboardPage() {
       </Card>
 
        <div className="fixed bottom-6 right-6 z-40">
-        <DropdownMenu>
-          <DropdownMenuTrigger asChild>
-            <Button className="rounded-full w-14 h-14 shadow-lg" size="icon">
-              <Plus className="h-6 w-6" />
-            </Button>
-          </DropdownMenuTrigger>
-          <DropdownMenuContent align="end" className="mb-2">
-            <DropdownMenuItem>
-              <Users className="mr-2 h-4 w-4" />
-              <span>Add Employee</span>
-            </DropdownMenuItem>
-            <DropdownMenuItem>
-              <FileText className="mr-2 h-4 w-4" />
-              <span>New Payment Slip</span>
-            </DropdownMenuItem>
-             <DropdownMenuItem>
-              <WalletIcon className="mr-2 h-4 w-4" />
-              <span>New Transaction</span>
-            </DropdownMenuItem>
-          </DropdownMenuContent>
-        </DropdownMenu>
+        <AddEmployeeDialog useFab />
       </div>
     </div>
   );
