@@ -1,3 +1,4 @@
+import { unstable_noStore as noStore } from 'next/cache';
 import Link from 'next/link';
 import {
   Plus,
@@ -81,6 +82,7 @@ const transactions = [
 ];
 
 export default function DashboardPage() {
+  noStore();
   return (
     <div className="relative flex flex-col gap-4 pb-16">
       <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-4">

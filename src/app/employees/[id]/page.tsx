@@ -1,7 +1,9 @@
+import { unstable_noStore as noStore } from 'next/cache';
 import { Card, CardHeader, CardTitle, CardDescription, CardContent } from "@/components/ui/card";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 
 export default function EmployeeDetailPage({ params }: { params: { id: string } }) {
+    noStore();
     return (
         <div className="flex flex-col gap-6">
             <div className="flex items-center gap-4">

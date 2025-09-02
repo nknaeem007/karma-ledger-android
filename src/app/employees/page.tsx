@@ -1,3 +1,4 @@
+import { unstable_noStore as noStore } from 'next/cache';
 import {
   Search,
   Plus,
@@ -79,6 +80,7 @@ const employees = [
 ];
 
 export default function EmployeesPage() {
+  noStore();
   return (
     <div className="flex flex-col gap-6">
        <div className="flex justify-between items-center">

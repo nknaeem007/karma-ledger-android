@@ -1,6 +1,8 @@
+import { unstable_noStore as noStore } from 'next/cache';
 import { Card, CardHeader, CardTitle, CardDescription, CardContent } from "@/components/ui/card";
 
 export default function SettingsPage() {
+    noStore();
     return (
         <div className="flex flex-col gap-6">
             <div>
