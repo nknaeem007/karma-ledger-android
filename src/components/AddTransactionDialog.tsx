@@ -13,7 +13,6 @@ import {
   DialogFooter,
   DialogHeader,
   DialogTitle,
-  DialogTrigger,
 } from '@/components/ui/dialog';
 import { Input } from '@/components/ui/input';
 import {
@@ -33,17 +32,23 @@ import {
 } from "@/components/ui/select";
 import { Textarea } from '@/components/ui/textarea';
 import { useToast } from '@/hooks/use-toast';
-import { Loader2, Plus, Minus, Paperclip, IndianRupee } from 'lucide-react';
+import { Loader2, Plus, Minus, Paperclip, IndianRupee, Calendar as CalendarIcon } from 'lucide-react';
 import { EmployeeContext, Transaction } from '@/context/EmployeeContext';
+import { Popover, PopoverContent, PopoverTrigger } from './ui/popover';
+import { cn } from '@/lib/utils';
+import { format } from 'date-fns';
+import { Calendar } from './ui/calendar';
+
 
 const formSchema = z.object({
   employeeId: z.string({ required_error: "Please select an employee." }),
   amount: z.coerce.number().positive({ message: 'Amount must be positive.' }),
+  date: z.date({ required_error: "Please select a date."}),
   note: z.string().min(2, { message: 'Note must be at least 2 characters.' }),
   attachment: z.any().optional(),
 });
 
-export type NewTransactionData = Omit<Transaction, 'id' | 'date'>;
+export type NewTransactionData = Omit<Transaction, 'id' | 'date'> & { date?: string };
 
 type AddTransactionDialogProps = {
   type: 'Credit' | 'Debit';
@@ -70,6 +75,7 @@ export function AddTransactionDialog({ type, onAddTransaction, useFab = false, o
       employeeId: employeeId || '',
       amount: 0,
       note: '',
+      date: new Date(),
     },
   });
 
@@ -79,6 +85,7 @@ export function AddTransactionDialog({ type, onAddTransaction, useFab = false, o
         employeeId: employeeId || '',
         amount: 0,
         note: '',
+        date: new Date(),
     })
   });
 
@@ -91,6 +98,7 @@ export function AddTransactionDialog({ type, onAddTransaction, useFab = false, o
     const newTransaction: NewTransactionData = {
       ...values,
       type,
+      date: values.date.toISOString(),
     };
 
     onAddTransaction(newTransaction);
@@ -175,6 +183,44 @@ export function AddTransactionDialog({ type, onAddTransaction, useFab = false, o
                         <Input type="number" placeholder="0.00" className="pl-8" {...field} />
                     </FormControl>
                    </div>
+                  <FormMessage />
+                </FormItem>
+              )}
+            />
+             <FormField
+              control={form.control}
+              name="date"
+              render={({ field }) => (
+                <FormItem className="flex flex-col">
+                  <FormLabel>Date & Time</FormLabel>
+                  <Popover>
+                    <PopoverTrigger asChild>
+                      <FormControl>
+                        <Button
+                          variant={"outline"}
+                          className={cn(
+                            "w-full pl-3 text-left font-normal",
+                            !field.value && "text-muted-foreground"
+                          )}
+                        >
+                          {field.value ? (
+                            format(field.value, "PP")
+                          ) : (
+                            <span>Pick a date</span>
+                          )}
+                          <CalendarIcon className="ml-auto h-4 w-4 opacity-50" />
+                        </Button>
+                      </FormControl>
+                    </PopoverTrigger>
+                    <PopoverContent className="w-auto p-0" align="start">
+                      <Calendar
+                        mode="single"
+                        selected={field.value}
+                        onSelect={field.onChange}
+                        initialFocus
+                      />
+                    </PopoverContent>
+                  </Popover>
                   <FormMessage />
                 </FormItem>
               )}

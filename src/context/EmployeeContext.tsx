@@ -67,10 +67,10 @@ const initialEmployees = [
 ];
 
 const initialTransactions = [
-    { id: 't1', employeeId: '1', type: 'Credit' as const, amount: 2500, date: '2024-05-20', note: 'Weekly Salary' },
-    { id: 't2', employeeId: '1', type: 'Debit' as const, amount: 500, date: '2024-05-22', note: 'Advance for tools' },
-    { id: 't3', employeeId: '2', type: 'Credit' as const, amount: 2500, date: '2024-05-13', note: 'Weekly Salary' },
-    { id: 't4', employeeId: '4', type: 'Debit' as const, amount: 150, date: '2024-05-15', note: 'Lunch expense' },
+    { id: 't1', employeeId: '1', type: 'Credit' as const, amount: 2500, date: '2024-05-20T10:00:00.000Z', note: 'Weekly Salary' },
+    { id: 't2', employeeId: '1', type: 'Debit' as const, amount: 500, date: '2024-05-22T14:30:00.000Z', note: 'Advance for tools' },
+    { id: 't3', employeeId: '2', type: 'Credit' as const, amount: 2500, date: '2024-05-13T10:00:00.000Z', note: 'Weekly Salary' },
+    { id: 't4', employeeId: '4', type: 'Debit' as const, amount: 150, date: '2024-05-15T12:00:00.000Z', note: 'Lunch expense' },
 ];
 
 
@@ -85,7 +85,7 @@ export type Transaction = {
     note: string;
     attachment?: any;
 };
-export type NewTransactionData = Omit<Transaction, 'id' | 'date'>;
+export type NewTransactionData = Omit<Transaction, 'id' | 'date'> & { date?: string };
 
 
 interface EmployeeContextType {
@@ -122,10 +122,10 @@ export const EmployeeProvider = ({ children }: { children: ReactNode }) => {
         const newTransaction: Transaction = {
             ...transactionData,
             id: `t${transactions.length + 1}`,
-            date: new Date().toISOString(),
+            date: transactionData.date || new Date().toISOString(),
         };
 
-        setTransactions(prevTransactions => [...prevTransactions, newTransaction]);
+        setTransactions(prevTransactions => [...prevTransactions, newTransaction].sort((a,b) => new Date(b.date).getTime() - new Date(a.date).getTime()));
 
         setEmployees(prevEmployees => 
             prevEmployees.map(emp => {
