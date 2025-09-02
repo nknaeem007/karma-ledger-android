@@ -160,7 +160,7 @@ export default function DashboardPage() {
                       </Badge>
                     </TableCell>
                     <TableCell className="text-right font-mono">₹{transaction.amount.toLocaleString('en-IN')}</TableCell>
-                    <TableCell className="hidden md:table-cell text-center">{new Date(transaction.date).toLocaleDateString()}</TableCell>
+                    <TableCell className="hidden md:table-cell text-center">{format(new Date(transaction.date), 'PP')}</TableCell>
                     <TableCell className="hidden sm:table-cell">{transaction.note}</TableCell>
                   </TableRow>
                 );

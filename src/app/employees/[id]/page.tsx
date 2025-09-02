@@ -1,12 +1,12 @@
 
 "use client";
 
-import { useState, useContext, useEffect } from 'react';
+import { useState, useContext, useEffect, useMemo } from 'react';
 import { useParams } from 'next/navigation';
 import { EmployeeContext, Transaction } from '@/context/EmployeeContext';
 import { Card, CardHeader, CardTitle, CardDescription, CardContent } from "@/components/ui/card";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
-import { IndianRupee } from 'lucide-react';
+import { IndianRupee, Plus, Minus, X } from 'lucide-react';
 import {
   Table,
   TableBody,
@@ -16,21 +16,33 @@ import {
   TableRow,
 } from '@/components/ui/table';
 import { Badge } from '@/components/ui/badge';
+import { Button } from '@/components/ui/button';
+import { AddTransactionDialog, NewTransactionData } from '@/components/AddTransactionDialog';
+import { format } from 'date-fns';
 
 export default function EmployeeDetailPage() {
     const { id } = useParams();
-    const { employees, transactions } = useContext(EmployeeContext);
-    
-    const employee = employees.find(e => e.id === id);
+    const { employees, transactions, addTransaction } = useContext(EmployeeContext);
+    const [isFabMenuOpen, setIsFabMenuOpen] = useState(false);
+    const [dialogType, setDialogType] = useState<'Credit' | 'Debit' | null>(null);
 
-    const [employeeTransactions, setEmployeeTransactions] = useState<Transaction[]>([]);
+    const employee = useMemo(() => employees.find(e => e.id === id), [employees, id]);
 
-    useEffect(() => {
-        if (id) {
-            setEmployeeTransactions(transactions.filter(t => t.employeeId === id));
-        }
+    const employeeTransactions = useMemo(() => {
+        if (!id) return [];
+        return transactions.filter(t => t.employeeId === id);
     }, [id, transactions]);
 
+    const handleAddTransaction = (transaction: NewTransactionData) => {
+        if (!id) return;
+        addTransaction({ ...transaction, employeeId: id });
+        setDialogType(null);
+    };
+
+    const openDialog = (type: 'Credit' | 'Debit') => {
+        setDialogType(type);
+        setIsFabMenuOpen(false);
+    }
 
     if (!employee) {
         return (
@@ -93,7 +105,7 @@ export default function EmployeeDetailPage() {
                                     </Badge>
                                 </TableCell>
                                 <TableCell className="text-right font-mono">₹{transaction.amount.toLocaleString('en-IN')}</TableCell>
-                                <TableCell className="hidden md:table-cell text-center">{new Date(transaction.date).toLocaleDateString()}</TableCell>
+                                <TableCell className="hidden md:table-cell text-center">{format(new Date(transaction.date), 'PP')}</TableCell>
                                 <TableCell className="hidden sm:table-cell">{transaction.note}</TableCell>
                             </TableRow>
                         )) : (
@@ -105,6 +117,46 @@ export default function EmployeeDetailPage() {
                     </Table>
                 </CardContent>
             </Card>
+
+            <div className="fixed bottom-6 right-6 z-40 flex flex-col items-center gap-2 md:hidden">
+                {isFabMenuOpen && (
+                    <div className="flex flex-col-reverse items-center gap-2">
+                       <Button
+                            variant="default"
+                            className="rounded-full w-12 h-12 shadow-md"
+                            size="icon"
+                            onClick={() => openDialog('Credit')}
+                        >
+                            <Plus className="h-5 w-5" />
+                        </Button>
+                         <Button
+                            variant="destructive"
+                            className="rounded-full w-12 h-12 shadow-md"
+                            size="icon"
+                            onClick={() => openDialog('Debit')}
+                        >
+                            <Minus className="h-5 w-5" />
+                        </Button>
+                    </div>
+                )}
+                <Button
+                    className="rounded-full w-14 h-14 shadow-lg"
+                    size="icon"
+                    onClick={() => setIsFabMenuOpen(!isFabMenuOpen)}
+                >
+                    {isFabMenuOpen ? <X className="h-6 w-6" /> : <Plus className="h-6 w-6" />}
+                </Button>
+            </div>
+
+            {dialogType && (
+              <AddTransactionDialog
+                type={dialogType}
+                onAddTransaction={handleAddTransaction}
+                open={!!dialogType}
+                onOpenChange={(isOpen) => !isOpen && setDialogType(null)}
+                employeeId={id as string}
+              />
+            )}
         </div>
     )
 }

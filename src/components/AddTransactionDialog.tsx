@@ -52,9 +52,10 @@ type AddTransactionDialogProps = {
   open?: boolean;
   onOpenChange?: (open: boolean) => void;
   trigger?: React.ReactNode;
+  employeeId?: string; // Optional: To pre-select employee
 };
 
-export function AddTransactionDialog({ type, onAddTransaction, useFab = false, open: openProp, onOpenChange, trigger: triggerProp }: AddTransactionDialogProps) {
+export function AddTransactionDialog({ type, onAddTransaction, useFab = false, open: openProp, onOpenChange, trigger: triggerProp, employeeId }: AddTransactionDialogProps) {
   const { toast } = useToast();
   const { employees } = useContext(EmployeeContext);
   const [internalOpen, setInternalOpen] = useState(false);
@@ -66,9 +67,19 @@ export function AddTransactionDialog({ type, onAddTransaction, useFab = false, o
   const form = useForm<z.infer<typeof formSchema>>({
     resolver: zodResolver(formSchema),
     defaultValues: {
+      employeeId: employeeId || '',
       amount: 0,
       note: '',
     },
+  });
+
+  // If employeeId prop changes, reset the form
+  useState(() => {
+    form.reset({
+        employeeId: employeeId || '',
+        amount: 0,
+        note: '',
+    })
   });
 
   async function onSubmit(values: z.infer<typeof formSchema>) {
@@ -136,7 +147,7 @@ export function AddTransactionDialog({ type, onAddTransaction, useFab = false, o
               render={({ field }) => (
                 <FormItem>
                   <FormLabel>Employee</FormLabel>
-                  <Select onValueChange={field.onChange} defaultValue={field.value}>
+                  <Select onValueChange={field.onChange} defaultValue={field.value} disabled={!!employeeId}>
                     <FormControl>
                       <SelectTrigger>
                         <SelectValue placeholder="Select an employee" />
