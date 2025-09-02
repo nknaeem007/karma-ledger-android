@@ -13,7 +13,6 @@ import {
   DialogFooter,
   DialogHeader,
   DialogTitle,
-  DialogTrigger,
 } from '@/components/ui/dialog';
 import { Input } from '@/components/ui/input';
 import {
@@ -33,7 +32,7 @@ import {
 } from "@/components/ui/select";
 import { Textarea } from '@/components/ui/textarea';
 import { useToast } from '@/hooks/use-toast';
-import { Loader2, Plus, Minus, Paperclip, IndianRupee, Calendar as CalendarIcon } from 'lucide-react';
+import { Loader2, Plus, Minus, Paperclip, IndianRupee, Calendar as CalendarIcon, Clock } from 'lucide-react';
 import { EmployeeContext, Transaction } from '@/context/EmployeeContext';
 import { Popover, PopoverContent, PopoverTrigger } from './ui/popover';
 import { cn } from '@/lib/utils';
@@ -45,6 +44,7 @@ const formSchema = z.object({
   employeeId: z.string({ required_error: "Please select an employee." }),
   amount: z.coerce.number().positive({ message: 'Amount must be positive.' }),
   date: z.date({ required_error: "Please select a date."}),
+  time: z.string().regex(/^([0-1]?[0-9]|2[0-3]):[0-5][0-9]$/, { message: "Invalid time format (HH:MM)"}),
   note: z.string().min(2, { message: 'Note must be at least 2 characters.' }),
   attachment: z.any().optional(),
 });
@@ -77,6 +77,7 @@ export function AddTransactionDialog({ type, onAddTransaction, useFab = false, o
       amount: 0,
       note: '',
       date: new Date(),
+      time: format(new Date(), "HH:mm"),
     },
   });
 
@@ -87,26 +88,30 @@ export function AddTransactionDialog({ type, onAddTransaction, useFab = false, o
         amount: 0,
         note: '',
         date: new Date(),
+        time: format(new Date(), "HH:mm"),
     })
-  }, [employeeId, form]);
+  }, [employeeId, form, open]);
 
   async function onSubmit(values: z.infer<typeof formSchema>) {
     setIsLoading(true);
 
-    // Simulate API call
-    await new Promise(resolve => setTimeout(resolve, 1500));
+    const [hours, minutes] = values.time.split(':').map(Number);
+    const combinedDateTime = new Date(values.date);
+    combinedDateTime.setHours(hours, minutes);
     
     const newTransaction: NewTransactionData = {
-      ...values,
+      employeeId: values.employeeId,
+      amount: values.amount,
+      note: values.note,
+      attachment: values.attachment,
       type,
-      date: values.date.toISOString(),
+      date: combinedDateTime.toISOString(),
     };
 
     onAddTransaction(newTransaction);
     
     setIsLoading(false);
     setOpen(false);
-    form.reset();
 
     const employee = employees.find(e => e.id === values.employeeId);
     toast({
@@ -118,25 +123,23 @@ export function AddTransactionDialog({ type, onAddTransaction, useFab = false, o
   const isCredit = type === 'Credit';
 
   const trigger = triggerProp ? (
-    <DialogTrigger asChild>{triggerProp}</DialogTrigger>
+     <div onClick={() => setOpen(true)}>{triggerProp}</div>
   ) : useFab ? (
-     <DialogTrigger asChild>
       <Button
         variant={isCredit ? 'default' : 'destructive'}
         className="rounded-full w-12 h-12 shadow-md"
         size="icon"
+        onClick={() => setOpen(true)}
       >
         {isCredit ? <Plus className="h-5 w-5" /> : <Minus className="h-5 w-5" />}
       </Button>
-    </DialogTrigger>
   ) : (
-    <DialogTrigger asChild>
-        <Button variant={isCredit ? 'default' : 'destructive'}>
+      <Button variant={isCredit ? 'default' : 'destructive'} onClick={() => setOpen(true)}>
           {isCredit ? <Plus className="mr-2 h-4 w-4" /> : <Minus className="mr-2 h-4 w-4" />}
           Add {type}
-        </Button>
-    </DialogTrigger>
+      </Button>
   );
+
 
   return (
     <Dialog open={open} onOpenChange={setOpen}>
@@ -188,44 +191,62 @@ export function AddTransactionDialog({ type, onAddTransaction, useFab = false, o
                 </FormItem>
               )}
             />
-             <FormField
-              control={form.control}
-              name="date"
-              render={({ field }) => (
-                <FormItem className="flex flex-col">
-                  <FormLabel>Date & Time</FormLabel>
-                  <Popover>
-                    <PopoverTrigger asChild>
-                      <FormControl>
-                        <Button
-                          variant={"outline"}
-                          className={cn(
-                            "w-full pl-3 text-left font-normal",
-                            !field.value && "text-muted-foreground"
-                          )}
-                        >
-                          {field.value ? (
-                            format(field.value, "PP")
-                          ) : (
-                            <span>Pick a date</span>
-                          )}
-                          <CalendarIcon className="ml-auto h-4 w-4 opacity-50" />
-                        </Button>
-                      </FormControl>
-                    </PopoverTrigger>
-                    <PopoverContent className="w-auto p-0" align="start">
-                      <Calendar
-                        mode="single"
-                        selected={field.value}
-                        onSelect={field.onChange}
-                        initialFocus
-                      />
-                    </PopoverContent>
-                  </Popover>
-                  <FormMessage />
-                </FormItem>
-              )}
-            />
+            <div className="grid grid-cols-2 gap-4">
+               <FormField
+                control={form.control}
+                name="date"
+                render={({ field }) => (
+                  <FormItem className="flex flex-col">
+                    <FormLabel>Date</FormLabel>
+                    <Popover>
+                      <PopoverTrigger asChild>
+                        <FormControl>
+                          <Button
+                            variant={"outline"}
+                            className={cn(
+                              "w-full pl-3 text-left font-normal",
+                              !field.value && "text-muted-foreground"
+                            )}
+                          >
+                            {field.value ? (
+                              format(field.value, "PP")
+                            ) : (
+                              <span>Pick a date</span>
+                            )}
+                            <CalendarIcon className="ml-auto h-4 w-4 opacity-50" />
+                          </Button>
+                        </FormControl>
+                      </PopoverTrigger>
+                      <PopoverContent className="w-auto p-0" align="start">
+                        <Calendar
+                          mode="single"
+                          selected={field.value}
+                          onSelect={field.onChange}
+                          initialFocus
+                        />
+                      </PopoverContent>
+                    </Popover>
+                    <FormMessage />
+                  </FormItem>
+                )}
+              />
+               <FormField
+                  control={form.control}
+                  name="time"
+                  render={({ field }) => (
+                    <FormItem>
+                      <FormLabel>Time</FormLabel>
+                       <div className="relative">
+                         <Clock className="absolute left-2.5 top-2.5 h-4 w-4 text-muted-foreground" />
+                         <FormControl>
+                            <Input type="time" className="pl-8" {...field} />
+                        </FormControl>
+                       </div>
+                      <FormMessage />
+                    </FormItem>
+                  )}
+                />
+            </div>
             <FormField
               control={form.control}
               name="note"
