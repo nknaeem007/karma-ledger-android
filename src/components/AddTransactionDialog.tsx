@@ -38,9 +38,10 @@ type AddTransactionDialogProps = {
   employee: { id: string; name: string };
   type: 'Credit' | 'Debit';
   onAddTransaction: (transaction: any) => void;
+  useFab?: boolean;
 };
 
-export function AddTransactionDialog({ employee, type, onAddTransaction }: AddTransactionDialogProps) {
+export function AddTransactionDialog({ employee, type, onAddTransaction, useFab = false }: AddTransactionDialogProps) {
   const { toast } = useToast();
   const [open, setOpen] = useState(false);
   const [isLoading, setIsLoading] = useState(false);
@@ -80,14 +81,28 @@ export function AddTransactionDialog({ employee, type, onAddTransaction }: AddTr
 
   const isCredit = type === 'Credit';
 
-  return (
-    <Dialog open={open} onOpenChange={setOpen}>
-      <DialogTrigger asChild>
+  const trigger = useFab ? (
+     <DialogTrigger asChild>
+      <Button
+        variant={isCredit ? 'default' : 'destructive'}
+        className="rounded-full w-12 h-12 shadow-md"
+        size="icon"
+      >
+        {isCredit ? <Plus className="h-5 w-5" /> : <Minus className="h-5 w-5" />}
+      </Button>
+    </DialogTrigger>
+  ) : (
+    <DialogTrigger asChild>
         <Button variant={isCredit ? 'default' : 'destructive'}>
           {isCredit ? <Plus className="mr-2 h-4 w-4" /> : <Minus className="mr-2 h-4 w-4" />}
           Add {type}
         </Button>
-      </DialogTrigger>
+    </DialogTrigger>
+  )
+
+  return (
+    <Dialog open={open} onOpenChange={setOpen}>
+      {trigger}
       <DialogContent className="sm:max-w-md">
         <DialogHeader>
           <DialogTitle>Add {type} for {employee.name}</DialogTitle>

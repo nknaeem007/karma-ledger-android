@@ -1,3 +1,4 @@
+
 import { unstable_noStore as noStore } from 'next/cache';
 import Link from 'next/link';
 import {
@@ -186,9 +187,6 @@ export default function DashboardPage() {
         </CardContent>
       </Card>
 
-       <div className="fixed bottom-6 right-6 z-40">
-        <AddEmployeeDialog useFab />
-      </div>
     </div>
   );
 }
