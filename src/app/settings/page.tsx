@@ -1,7 +1,7 @@
 
 "use client"
 
-import { useState } from 'react';
+import { useState, useEffect } from 'react';
 import { unstable_noStore as noStore } from 'next/cache';
 import { Card, CardHeader, CardTitle, CardDescription, CardContent, CardFooter } from "@/components/ui/card";
 import { Button } from '@/components/ui/button';
@@ -29,7 +29,7 @@ export default function SettingsPage() {
 
     // Theme state
     const [theme, setTheme] = useState('dark');
-    const [accentColor, setAccentColor] = useState('hsl(var(--primary))');
+    const [accentColor, setAccentColor] = useState('195 90% 50%');
     
     // Security state
     const [twoFactor, setTwoFactor] = useState(false);
@@ -40,6 +40,29 @@ export default function SettingsPage() {
     // Notifications state
     const [emailNotifications, setEmailNotifications] = useState(true);
     const [pushNotifications, setPushNotifications] = useState(false);
+
+    // Load theme from localStorage on initial render
+    useEffect(() => {
+        const savedTheme = localStorage.getItem('theme') || 'dark';
+        const savedColor = localStorage.getItem('accentColor') || '195 90% 50%';
+        setTheme(savedTheme);
+        setAccentColor(savedColor);
+    }, []);
+
+    // Apply theme and accent color when they change
+    useEffect(() => {
+        document.documentElement.classList.remove('light', 'dark');
+        document.documentElement.classList.add(theme);
+        localStorage.setItem('theme', theme);
+    }, [theme]);
+
+    useEffect(() => {
+        document.documentElement.style.setProperty('--primary', accentColor);
+        document.documentElement.style.setProperty('--accent', accentColor);
+        document.documentElement.style.setProperty('--ring', accentColor);
+        localStorage.setItem('accentColor', accentColor);
+    }, [accentColor]);
+
 
     const handleSaveChanges = () => {
         toast({ title: "Success", description: "Account information saved." });
@@ -149,8 +172,8 @@ export default function SettingsPage() {
                            <Label>Accent Color</Label>
                            <div className="flex gap-2 pt-2">
                             {accentColors.map(color => (
-                                <Button key={color.name} variant="outline" className="h-8 w-8 rounded-full p-0" style={{backgroundColor: `hsl(${color.value})`}} onClick={() => setAccentColor(`hsl(${color.value})`)}>
-                                  {accentColor === `hsl(${color.value})` && <Check className="h-4 w-4 text-white" />}
+                                <Button key={color.name} variant="outline" className="h-8 w-8 rounded-full p-0" style={{backgroundColor: `hsl(${color.value})`}} onClick={() => setAccentColor(color.value)}>
+                                  {accentColor === color.value && <Check className="h-4 w-4 text-white" />}
                                 </Button>
                             ))}
                            </div>
@@ -267,3 +290,5 @@ export default function SettingsPage() {
         </div>
     )
 }
+
+    
