@@ -7,8 +7,7 @@ import { Card, CardHeader, CardTitle, CardDescription, CardContent, CardFooter }
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
-import { Paintbrush, User, Shield, Key, FileUp, Palette, Smartphone, Laptop, LogOut, Bell, Check, Copy, Sun, Moon } from 'lucide-react';
-import { Separator } from '@/components/ui/separator';
+import { User, Shield, Key, FileUp, Palette, LogOut, Bell, Check, Copy, Sun, Moon } from 'lucide-react';
 import { Switch } from "@/components/ui/switch";
 import { useToast } from '@/hooks/use-toast';
 import {
@@ -94,6 +93,7 @@ export default function SettingsPage() {
 
     const accentColors = [
       { name: 'Cyan', value: '195 90% 50%' },
+      { name: 'Indigo', value: '265 80% 50%' },
       { name: 'Red', value: '0 72% 51%' },
       { name: 'Green', value: '142 71% 45%' },
       { name: 'Yellow', value: '38 92% 50%' },
@@ -288,5 +288,5 @@ export default function SettingsPage() {
 
             </Accordion>
         </div>
-    )
+    );
 }
