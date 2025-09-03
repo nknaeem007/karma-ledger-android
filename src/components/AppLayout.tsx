@@ -44,8 +44,6 @@ const menuItems = [
   { href: '/send-sms', label: 'Send SMS', icon: MessageSquareText },
 ];
 
-const settingsMenuItem = { href: '/settings', label: 'Settings', icon: Settings };
-
 export function AppLayout({ children }: { children: React.ReactNode }) {
   const pathname = usePathname();
   const [isFabMenuOpen, setIsFabMenuOpen] = useState(false);
@@ -94,20 +92,6 @@ export function AppLayout({ children }: { children: React.ReactNode }) {
           </SidebarMenu>
         </SidebarContent>
         <SidebarFooter>
-          <SidebarMenu>
-             <SidebarMenuItem>
-                <SidebarMenuButton
-                  asChild
-                  isActive={pathname === settingsMenuItem.href}
-                  tooltip={{ children: settingsMenuItem.label }}
-                >
-                  <Link href={settingsMenuItem.href}>
-                    <settingsMenuItem.icon />
-                    <span>{settingsMenuItem.label}</span>
-                  </Link>
-                </SidebarMenuButton>
-              </SidebarMenuItem>
-          </SidebarMenu>
            <DropdownMenu>
             <DropdownMenuTrigger asChild>
               <div className="flex items-center gap-3 p-2 group-data-[collapsible=icon]:justify-center group-data-[collapsible=icon]:p-1 group-data-[collapsible=icon]:w-auto w-full hover:bg-sidebar-accent rounded-md cursor-pointer">
@@ -137,11 +121,7 @@ export function AppLayout({ children }: { children: React.ReactNode }) {
              {/* Can add breadcrumbs or page title here */}
           </div>
           <div>
-            <Button variant="ghost" size="icon" asChild>
-                <Link href="/settings">
-                    <Settings className="h-5 w-5" />
-                </Link>
-            </Button>
+            {/* The settings button was here */}
           </div>
         </header>
         <main className="flex-1 p-4 sm:p-6">{children}</main>
