@@ -248,8 +248,7 @@ export default function SettingsPage() {
                             )}
                         </CardContent>
                          <CardFooter className="border-t px-6 py-4">
-                            <Button onClick={generateApiKey}>Generate New API Key</Button>
-                         </CardFooter>
+                            <Button onClick={generateApiKey}>Generate New API Key</Button>                         </CardFooter>
                     </Card>
                 </AccordionContent>
               </AccordionItem>
