@@ -1,23 +1,201 @@
+
+"use client"
+
 import { unstable_noStore as noStore } from 'next/cache';
-import { Card, CardHeader, CardTitle, CardDescription, CardContent } from "@/components/ui/card";
+import { Card, CardHeader, CardTitle, CardDescription, CardContent, CardFooter } from "@/components/ui/card";
+import { Button } from '@/components/ui/button';
+import { Input } from '@/components/ui/input';
+import { Label } from '@/components/ui/label';
+import { Paintbrush, User, Shield, Key, FileUp, Palette, Smartphone, Laptop, LogOut, Bell } from 'lucide-react';
+import { Separator } from '@/components/ui/separator';
+import { Switch } from "@/components/ui/switch";
+import {
+  Accordion,
+  AccordionContent,
+  AccordionItem,
+  AccordionTrigger,
+} from "@/components/ui/accordion"
+
 
 export default function SettingsPage() {
     noStore();
     return (
-        <div className="flex flex-col gap-6">
+        <div className="flex flex-col gap-8">
             <div>
                 <h1 className="text-3xl font-bold font-headline">Settings</h1>
-                <p className="text-muted-foreground">Manage your application settings.</p>
+                <p className="text-muted-foreground">Manage your account, theme, and application settings.</p>
             </div>
-            <Card>
-                <CardHeader>
-                    <CardTitle>Under Construction</CardTitle>
-                    <CardDescription>This page is currently under construction.</CardDescription>
-                </CardHeader>
-                <CardContent>
-                    <p>More settings and options will be available here soon. You will be able to manage your account, theme, backups, security, and integrations.</p>
-                </CardContent>
-            </Card>
+            
+            <Accordion type="single" collapsible defaultValue="account" className="w-full">
+              <AccordionItem value="account">
+                <AccordionTrigger>
+                   <div className="flex items-center gap-3">
+                      <User className="h-5 w-5" />
+                      <span className="font-semibold text-lg">Account</span>
+                   </div>
+                </AccordionTrigger>
+                <AccordionContent>
+                    <Card className="border-none shadow-none">
+                      <CardHeader>
+                        <CardDescription>Update your personal information and manage your account.</CardDescription>
+                      </CardHeader>
+                      <CardContent className="space-y-4">
+                        <div className="space-y-2">
+                            <Label htmlFor="name">Full Name</Label>
+                            <Input id="name" defaultValue="Admin User" />
+                        </div>
+                         <div className="space-y-2">
+                            <Label htmlFor="email">Email Address</Label>
+                            <Input id="email" type="email" defaultValue="admin@example.com" />
+                        </div>
+                      </CardContent>
+                      <CardFooter className="border-t px-6 py-4 justify-between items-center">
+                         <Button>Save Changes</Button>
+                         <Button variant="link" className="text-destructive">
+                            <LogOut className="mr-2 h-4 w-4"/> Log Out
+                         </Button>
+                      </CardFooter>
+                    </Card>
+                </AccordionContent>
+              </AccordionItem>
+
+              <AccordionItem value="theme">
+                 <AccordionTrigger>
+                   <div className="flex items-center gap-3">
+                      <Palette className="h-5 w-5" />
+                      <span className="font-semibold text-lg">Theme</span>
+                   </div>
+                </AccordionTrigger>
+                <AccordionContent>
+                   <Card className="border-none shadow-none">
+                     <CardHeader>
+                        <CardDescription>Customize the look and feel of your application.</CardDescription>
+                     </CardHeader>
+                     <CardContent className="space-y-4">
+                       <div className="flex items-center justify-between rounded-lg border p-4">
+                          <div>
+                            <h4 className="font-medium">Appearance</h4>
+                            <p className="text-sm text-muted-foreground">Select your preferred theme.</p>
+                          </div>
+                           <div className="flex items-center gap-2">
+                              <Button variant="outline" size="icon" aria-label="Light theme">
+                                 <Laptop className="h-5 w-5" />
+                              </Button>
+                              <Button variant="default" size="icon" aria-label="Dark theme">
+                                 <Smartphone className="h-5 w-5" />
+                              </Button>
+                           </div>
+                       </div>
+                        <div className="space-y-2">
+                           <Label>Accent Color</Label>
+                           <div className="flex gap-2 pt-2">
+                              <Button variant="outline" className="h-8 w-8 rounded-full p-0 border-primary" style={{backgroundColor: 'hsl(var(--primary))'}} />
+                              <Button variant="outline" className="h-8 w-8 rounded-full p-0" style={{backgroundColor: 'hsl(210 40% 98%)'}} />
+                              <Button variant="outline" className="h-8 w-8 rounded-full p-0" style={{backgroundColor: 'hsl(0 72% 51%)'}} />
+                              <Button variant="outline" className="h-8 w-8 rounded-full p-0" style={{backgroundColor: 'hsl(142 71% 45%)'}} />
+                              <Button variant="outline" className="h-8 w-8 rounded-full p-0" style={{backgroundColor: 'hsl(38 92% 50%)'}} />
+                           </div>
+                        </div>
+                     </CardContent>
+                     <CardFooter className="border-t px-6 py-4">
+                        <Button>Apply Theme</Button>
+                     </CardFooter>
+                   </Card>
+                </AccordionContent>
+              </AccordionItem>
+
+              <AccordionItem value="security">
+                <AccordionTrigger>
+                    <div className="flex items-center gap-3">
+                      <Shield className="h-5 w-5" />
+                      <span className="font-semibold text-lg">Data & Security</span>
+                   </div>
+                </AccordionTrigger>
+                <AccordionContent>
+                     <Card className="border-none shadow-none">
+                        <CardHeader>
+                            <CardDescription>Manage your data and enhance your account's security.</CardDescription>
+                        </CardHeader>
+                        <CardContent className="space-y-4">
+                            <div className="flex items-center justify-between rounded-lg border p-4">
+                                <div>
+                                    <h4 className="font-medium">Two-Factor Authentication</h4>
+                                    <p className="text-sm text-muted-foreground">Add an extra layer of security to your account.</p>
+                                </div>
+                                <Switch aria-label="Toggle two-factor authentication" />
+                            </div>
+                             <div className="flex items-center justify-between rounded-lg border p-4">
+                                <div>
+                                    <h4 className="font-medium">Backups</h4>
+                                    <p className="text-sm text-muted-foreground">Export your data to a CSV file.</p>
+                                </div>
+                                <Button variant="outline">
+                                    <FileUp className="mr-2 h-4 w-4" /> Export Data
+                                </Button>
+                            </div>
+                        </CardContent>
+                    </Card>
+                </AccordionContent>
+              </AccordionItem>
+
+               <AccordionItem value="integrations">
+                <AccordionTrigger>
+                    <div className="flex items-center gap-3">
+                      <Key className="h-5 w-5" />
+                      <span className="font-semibold text-lg">Integrations & API</span>
+                   </div>
+                </AccordionTrigger>
+                <AccordionContent>
+                     <Card className="border-none shadow-none">
+                        <CardHeader>
+                            <CardDescription>Connect with third-party services and manage API keys.</CardDescription>
+                        </CardHeader>
+                        <CardContent>
+                            <div className="text-center py-8 text-muted-foreground">
+                                <p>No active integrations.</p>
+                                <Button variant="link">Browse App Marketplace</Button>
+                            </div>
+                        </CardContent>
+                         <CardFooter className="border-t px-6 py-4">
+                            <Button>Generate New API Key</Button>
+                         </CardFooter>
+                    </Card>
+                </AccordionContent>
+              </AccordionItem>
+
+               <AccordionItem value="notifications">
+                <AccordionTrigger>
+                    <div className="flex items-center gap-3">
+                      <Bell className="h-5 w-5" />
+                      <span className="font-semibold text-lg">Notifications</span>
+                   </div>
+                </AccordionTrigger>
+                <AccordionContent>
+                     <Card className="border-none shadow-none">
+                        <CardHeader>
+                            <CardDescription>Manage how you receive notifications from the app.</CardDescription>
+                        </CardHeader>
+                        <CardContent className="space-y-4">
+                            <div className="flex items-center justify-between rounded-lg border p-4">
+                                <div>
+                                    <h4 className="font-medium">Email Notifications</h4>
+                                    <p className="text-sm text-muted-foreground">Receive updates and alerts via email.</p>
+                                </div>
+                                <Switch defaultChecked aria-label="Toggle email notifications" />
+                            </div>
+                             <div className="flex items-center justify-between rounded-lg border p-4">
+                                <div>
+                                    <h4 className="font-medium">Push Notifications</h4>
+                                    <p className="text-sm text-muted-foreground">Get instant alerts on your devices.</p>
+                                </div>
+                                <Switch aria-label="Toggle push notifications" />
+                            </div>
+                        </CardContent>
+                    </Card>
+                </AccordionContent>
+              </AccordionItem>
+
+            </Accordion>
         </div>
     )
 }
