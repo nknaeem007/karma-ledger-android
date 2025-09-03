@@ -1,13 +1,13 @@
 
 "use client"
 
-import { useState, useEffect } from 'react';
+import { useState } from 'react';
 import { unstable_noStore as noStore } from 'next/cache';
 import { Card, CardHeader, CardTitle, CardDescription, CardContent, CardFooter } from "@/components/ui/card";
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
-import { User, Shield, Key, FileUp, Palette, LogOut, Bell, Check, Copy, Sun, Moon } from 'lucide-react';
+import { User, Shield, Key, FileUp, LogOut, Bell } from 'lucide-react';
 import { Switch } from "@/components/ui/switch";
 import { useToast } from '@/hooks/use-toast';
 import {
@@ -25,10 +25,6 @@ export default function SettingsPage() {
     // Account state
     const [name, setName] = useState('Admin User');
     const [email, setEmail] = useState('admin@example.com');
-
-    // Theme state
-    const [theme, setTheme] = useState('dark');
-    const [accentColor, setAccentColor] = useState('195 90% 50%');
     
     // Security state
     const [twoFactor, setTwoFactor] = useState(false);
@@ -40,39 +36,12 @@ export default function SettingsPage() {
     const [emailNotifications, setEmailNotifications] = useState(true);
     const [pushNotifications, setPushNotifications] = useState(false);
 
-    // Load theme from localStorage on initial render
-    useEffect(() => {
-        const savedTheme = localStorage.getItem('theme') || 'dark';
-        const savedColor = localStorage.getItem('accentColor') || '195 90% 50%';
-        setTheme(savedTheme);
-        setAccentColor(savedColor);
-    }, []);
-
-    // Apply theme and accent color when they change
-    useEffect(() => {
-        document.documentElement.classList.remove('light', 'dark');
-        document.documentElement.classList.add(theme);
-        localStorage.setItem('theme', theme);
-    }, [theme]);
-
-    useEffect(() => {
-        document.documentElement.style.setProperty('--primary', accentColor);
-        document.documentElement.style.setProperty('--accent', accentColor);
-        document.documentElement.style.setProperty('--ring', accentColor);
-        localStorage.setItem('accentColor', accentColor);
-    }, [accentColor]);
-
-
     const handleSaveChanges = () => {
         toast({ title: "Success", description: "Account information saved." });
     };
     
     const handleLogout = () => {
         toast({ title: "Logged Out", description: "You have been successfully logged out." });
-    };
-    
-    const handleApplyTheme = () => {
-        toast({ title: "Theme Applied", description: "Your new theme settings have been saved." });
     };
 
     const handleExportData = () => {
@@ -84,22 +53,6 @@ export default function SettingsPage() {
         setApiKey(newKey);
         toast({ title: "API Key Generated", description: "A new API key has been created." });
     };
-
-    const copyApiKey = () => {
-        if (!apiKey) return;
-        navigator.clipboard.writeText(apiKey);
-        toast({ title: "Copied!", description: "API key copied to clipboard." });
-    };
-
-    const accentColors = [
-      { name: 'Cyan', value: '195 90% 50%' },
-      { name: 'Indigo', value: '265 80% 50%' },
-      { name: 'Red', value: '0 72% 51%' },
-      { name: 'Green', value: '142 71% 45%' },
-      { name: 'Yellow', value: '38 92% 50%' },
-      { name: 'Blue', value: '221 83% 53%'},
-    ];
-
 
     return (
         <div className="flex flex-col gap-8">
@@ -140,52 +93,7 @@ export default function SettingsPage() {
                     </Card>
                 </AccordionContent>
               </AccordionItem>
-
-              <AccordionItem value="theme">
-                 <AccordionTrigger>
-                   <div className="flex items-center gap-3">
-                      <Palette className="h-5 w-5" />
-                      <span className="font-semibold text-lg">Theme</span>
-                   </div>
-                </AccordionTrigger>
-                <AccordionContent>
-                   <Card className="border-none shadow-none">
-                     <CardHeader>
-                        <CardDescription>Customize the look and feel of your application.</CardDescription>
-                     </CardHeader>
-                     <CardContent className="space-y-4">
-                       <div className="flex items-center justify-between rounded-lg border p-4">
-                          <div>
-                            <h4 className="font-medium">Appearance</h4>
-                            <p className="text-sm text-muted-foreground">Select your preferred theme.</p>
-                          </div>
-                          <Button
-                            variant="outline"
-                            size="icon"
-                            aria-label="Toggle theme"
-                            onClick={() => setTheme(theme === 'light' ? 'dark' : 'light')}
-                          >
-                            {theme === 'light' ? <Sun className="h-5 w-5" /> : <Moon className="h-5 w-5" />}
-                          </Button>
-                       </div>
-                        <div className="space-y-2">
-                           <Label>Accent Color</Label>
-                           <div className="flex gap-2 pt-2">
-                            {accentColors.map(color => (
-                                <Button key={color.name} variant="outline" className="h-8 w-8 rounded-full p-0" style={{backgroundColor: `hsl(${color.value})`}} onClick={() => setAccentColor(color.value)}>
-                                  {accentColor === color.value && <Check className="h-4 w-4 text-white" />}
-                                </Button>
-                            ))}
-                           </div>
-                        </div>
-                     </CardContent>
-                     <CardFooter className="border-t px-6 py-4">
-                        <Button onClick={handleApplyTheme}>Apply Theme</Button>
-                     </CardFooter>
-                   </Card>
-                </AccordionContent>
-              </AccordionItem>
-
+              
               <AccordionItem value="security">
                 <AccordionTrigger>
                     <div className="flex items-center gap-3">
@@ -236,8 +144,8 @@ export default function SettingsPage() {
                             {apiKey ? (
                                 <div className="flex items-center justify-between rounded-lg border p-3">
                                   <code className="text-sm font-mono truncate">{apiKey}</code>
-                                  <Button variant="ghost" size="icon" onClick={copyApiKey}>
-                                    <Copy className="h-4 w-4" />
+                                  <Button variant="ghost" size="icon" onClick={() => navigator.clipboard.writeText(apiKey).then(() => toast({title: "Copied!"}))}>
+                                    <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><rect width="14" height="14" x="8" y="8" rx="2" ry="2"></rect><path d="M4 16c-1.1 0-2-.9-2-2V4c0-1.1.9-2 2-2h10c1.1 0 2 .9 2 2"></path></svg>
                                   </Button>
                                 </div>
                             ) : (
@@ -248,8 +156,7 @@ export default function SettingsPage() {
                             )}
                         </CardContent>
                          <CardFooter className="border-t px-6 py-4">
-                            <Button onClick={generateApiKey}>Generate New API Key</Button>
-                         </CardFooter>
+                            <Button onClick={generateApiKey}>Generate New API Key</Button>                         </CardFooter>
                     </Card>
                 </AccordionContent>
               </AccordionItem>
