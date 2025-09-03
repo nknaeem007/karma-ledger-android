@@ -197,7 +197,7 @@ export default function SettingsPage() {
                      <Card className="border-none shadow-none">
                         <CardHeader>
                             <CardDescription>Manage your data and enhance your account's security.</CardDescription>
-                        </CardHeader>
+                        </Header>
                         <CardContent className="space-y-4">
                             <div className="flex items-center justify-between rounded-lg border p-4">
                                 <div>
