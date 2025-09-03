@@ -7,7 +7,7 @@ import { Card, CardHeader, CardTitle, CardDescription, CardContent, CardFooter }
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
-import { Paintbrush, User, Shield, Key, FileUp, Palette, Smartphone, Laptop, LogOut, Bell, Check, Copy } from 'lucide-react';
+import { Paintbrush, User, Shield, Key, FileUp, Palette, Smartphone, Laptop, LogOut, Bell, Check, Copy, Sun, Moon } from 'lucide-react';
 import { Separator } from '@/components/ui/separator';
 import { Switch } from "@/components/ui/switch";
 import { useToast } from '@/hooks/use-toast';
@@ -159,14 +159,14 @@ export default function SettingsPage() {
                             <h4 className="font-medium">Appearance</h4>
                             <p className="text-sm text-muted-foreground">Select your preferred theme.</p>
                           </div>
-                           <div className="flex items-center gap-2">
-                              <Button variant={theme === 'light' ? 'default' : 'outline'} size="icon" aria-label="Light theme" onClick={() => setTheme('light')}>
-                                 <Laptop className="h-5 w-5" />
-                              </Button>
-                              <Button variant={theme === 'dark' ? 'default' : 'outline'} size="icon" aria-label="Dark theme" onClick={() => setTheme('dark')}>
-                                 <Smartphone className="h-5 w-5" />
-                              </Button>
-                           </div>
+                          <Button
+                            variant="outline"
+                            size="icon"
+                            aria-label="Toggle theme"
+                            onClick={() => setTheme(theme === 'light' ? 'dark' : 'light')}
+                          >
+                            {theme === 'light' ? <Sun className="h-5 w-5" /> : <Moon className="h-5 w-5" />}
+                          </Button>
                        </div>
                         <div className="space-y-2">
                            <Label>Accent Color</Label>
@@ -231,7 +231,7 @@ export default function SettingsPage() {
                      <Card className="border-none shadow-none">
                         <CardHeader>
                             <CardDescription>Connect with third-party services and manage API keys.</CardDescription>
-                        </CardHeader>
+                        </Header>
                         <CardContent>
                             {apiKey ? (
                                 <div className="flex items-center justify-between rounded-lg border p-3">
@@ -265,7 +265,7 @@ export default function SettingsPage() {
                      <Card className="border-none shadow-none">
                         <CardHeader>
                             <CardDescription>Manage how you receive notifications from the app.</CardDescription>
-                        </CardHeader>
+                        </Header>
                         <CardContent className="space-y-4">
                             <div className="flex items-center justify-between rounded-lg border p-4">
                                 <div>
@@ -290,5 +290,3 @@ export default function SettingsPage() {
         </div>
     )
 }
-
-    
