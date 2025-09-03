@@ -284,7 +284,6 @@ export default function SettingsPage() {
                     </Card>
                 </AccordionContent>
               </AccordionItem>
-
             </Accordion>
         </div>
     );
