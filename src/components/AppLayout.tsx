@@ -137,12 +137,12 @@ export function AppLayout({ children }: { children: React.ReactNode }) {
             </div>
             <div className="flex-1" />
             <div className="hidden md:flex items-center gap-4">
-               <div className="flex items-center gap-2 text-sm font-medium">
-                  <Users className="h-4 w-4" />
+               <div className="flex items-center gap-1.5 text-xs font-semibold">
+                  <Users className="h-3.5 w-3.5" />
                   {employees.length}
                </div>
-                <div className="flex items-center gap-2 text-sm font-medium text-red-500">
-                    <ArrowDownLeft className="h-4 w-4"/>
+                <div className="flex items-center gap-1.5 text-xs font-semibold text-red-500">
+                    <ArrowDownLeft className="h-3.5 w-3.5"/>
                     {totalDebit.toLocaleString('en-IN', { style: 'currency', currency: 'INR', minimumFractionDigits: 0, maximumFractionDigits: 0 })}
                 </div>
             </div>
