@@ -134,11 +134,11 @@ export function AppLayout({ children }: { children: React.ReactNode }) {
           <div className="flex-1 flex items-center gap-4">
             <div className="flex items-center gap-2 text-sm font-medium text-muted-foreground">
                 <Users className="h-5 w-5"/>
-                <span>{totalEmployees} Employees</span>
+                <span>{totalEmployees}</span>
             </div>
              <div className="flex items-center gap-2 text-sm font-medium text-green-500">
                 <ArrowUpCircle className="h-5 w-5"/>
-                <span>₹{totalCredit.toLocaleString('en-IN')} Total Credit</span>
+                <span>₹{totalCredit.toLocaleString('en-IN')}</span>
             </div>
           </div>
            <div className="md:hidden">
