@@ -3,7 +3,7 @@
 
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
-import { useState, useContext } from 'react';
+import { useState, useContext, useMemo } from 'react';
 import {
   Home,
   Users,
@@ -13,7 +13,8 @@ import {
   Plus,
   Minus,
   MessageSquareText,
-  UserPlus
+  UserPlus,
+  ArrowUpCircle,
 } from 'lucide-react';
 import {
   SidebarProvider,
@@ -55,13 +56,16 @@ export function AppLayout({ children }: { children: React.ReactNode }) {
   const pathname = usePathname();
   const [transactionDialogType, setTransactionDialogType] = useState<'Credit' | 'Debit' | null>(null);
   const [isAddEmployeeDialogOpen, setIsAddEmployeeDialogOpen] = useState(false);
-  const { addTransaction } = useContext(EmployeeContext);
+  const { addTransaction, employees, transactions } = useContext(EmployeeContext);
   const isMobile = useIsMobile();
 
   const handleAddTransaction = (transaction: NewTransactionData) => {
     addTransaction(transaction);
     setTransactionDialogType(null);
   };
+
+  const totalEmployees = useMemo(() => employees.length, [employees]);
+  const totalCredit = useMemo(() => transactions.filter(t => t.type === 'Credit').reduce((sum, t) => sum + t.amount, 0), [transactions]);
 
   const bottomNavItems = [
      { href: '/', label: 'Dashboard', icon: Home },
@@ -127,8 +131,15 @@ export function AppLayout({ children }: { children: React.ReactNode }) {
       <SidebarInset>
         <header className="flex h-14 items-center gap-4 border-b bg-background/95 backdrop-blur-sm px-4 lg:h-[60px] lg:px-6 sticky top-0 z-30">
           <SidebarTrigger className="md:hidden" />
-          <div className="flex-1">
-             {/* Can add breadcrumbs or page title here */}
+          <div className="flex-1 flex items-center gap-4">
+            <div className="flex items-center gap-2 text-sm font-medium text-muted-foreground">
+                <Users className="h-5 w-5"/>
+                <span>{totalEmployees} Employees</span>
+            </div>
+             <div className="flex items-center gap-2 text-sm font-medium text-green-500">
+                <ArrowUpCircle className="h-5 w-5"/>
+                <span>₹{totalCredit.toLocaleString('en-IN')} Total Credit</span>
+            </div>
           </div>
            <div className="md:hidden">
               <AddTransactionDialog 
