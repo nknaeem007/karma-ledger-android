@@ -145,6 +145,18 @@ export function AppLayout({ children }: { children: React.ReactNode }) {
                 <span>₹{totalDebit.toLocaleString('en-IN')}</span>
             </div>
           </div>
+          <div className="md:hidden flex items-center gap-2">
+            <AddTransactionDialog
+                type="Credit"
+                onAddTransaction={handleAddTransaction}
+                trigger={<Button variant="outline" size="sm">Credit</Button>}
+            />
+            <AddTransactionDialog
+                type="Debit"
+                onAddTransaction={handleAddTransaction}
+                trigger={<Button variant="destructive" size="sm">Debit</Button>}
+            />
+          </div>
         </header>
         <main className="flex-1 p-4 sm:p-6 pb-24">{children}</main>
         
