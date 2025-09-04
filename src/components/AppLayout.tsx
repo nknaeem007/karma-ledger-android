@@ -134,9 +134,21 @@ export function AppLayout({ children }: { children: React.ReactNode }) {
             <div className="flex items-center gap-4">
               <SidebarTrigger className="md:hidden" />
             </div>
-             <div className="hidden md:flex items-center gap-2 text-sm font-medium text-muted-foreground">
-                <Users className="h-4 w-4" />
-                <span>{employees.length}</span>
+             <div className="flex items-center gap-4">
+                <div className="hidden md:flex items-center gap-2 text-sm font-medium text-muted-foreground">
+                    <Users className="h-4 w-4" />
+                    <span>{employees.length}</span>
+                </div>
+                <div className="hidden md:flex items-center gap-2">
+                    <Button variant="outline" size="sm" onClick={() => setTransactionDialogType('Credit')}>
+                        <Plus className="mr-2 h-4 w-4" />
+                        Credit
+                    </Button>
+                    <Button variant="destructive" size="sm" onClick={() => setTransactionDialogType('Debit')}>
+                        <Minus className="mr-2 h-4 w-4" />
+                        Debit
+                    </Button>
+                </div>
             </div>
           </header>
         </div>
