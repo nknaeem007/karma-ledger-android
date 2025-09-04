@@ -12,7 +12,8 @@ import {
   Wallet,
   Plus,
   X,
-  Minus
+  Minus,
+  MessageSquareText
 } from 'lucide-react';
 import {
   SidebarProvider,
