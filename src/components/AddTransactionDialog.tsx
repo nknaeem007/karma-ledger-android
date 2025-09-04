@@ -147,7 +147,7 @@ export function AddTransactionDialog({ type, onAddTransaction, useFab = false, o
   return (
     <Dialog open={open} onOpenChange={setOpen}>
       {trigger}
-      <DialogContent className="w-[90vw] max-w-sm rounded-lg">
+      <DialogContent className="max-w-sm">
         <DialogHeader>
           <DialogTitle>Add {type}</DialogTitle>
           <DialogDescription>
