@@ -131,26 +131,10 @@ export function AppLayout({ children }: { children: React.ReactNode }) {
         </SidebarFooter>
       </Sidebar>
       <SidebarInset>
-         <header className="sticky top-0 z-30 flex h-14 items-center gap-4 border-b bg-background/95 backdrop-blur-sm px-4 sm:h-auto sm:border-0 sm:bg-transparent sm:px-6">
-            <div className="md:hidden">
-              <SidebarTrigger />
-            </div>
-            <div className="w-14 hidden md:block" /> {/* Spacer for left alignment */}
-            <div className="flex-1 flex justify-center">
-              <div className="hidden md:flex items-center gap-4">
-                 <div className="flex items-center gap-1.5 text-xs font-semibold">
-                    <Users className="h-3.5 w-3.5" />
-                    {employees.length}
-                 </div>
-                  <div className="flex items-center gap-1.5 text-xs font-semibold text-red-500">
-                      <ArrowDownLeft className="h-3.5 w-3.5"/>
-                      {totalDebit.toLocaleString('en-IN', { style: 'currency', currency: 'INR', minimumFractionDigits: 0, maximumFractionDigits: 0 })}
-                  </div>
-              </div>
-            </div>
-             <div className="w-14" /> {/* Spacer for right alignment */}
-         </header>
-        <main className="flex-1 p-4 sm:p-6 pt-0 sm:pt-0 pb-24">{children}</main>
+         <div className="md:hidden p-4 border-b">
+            <SidebarTrigger />
+         </div>
+        <main className="flex-1 p-4 sm:p-6 pb-24">{children}</main>
         
         {/* Bottom Navigation */}
         {isMobile && (
