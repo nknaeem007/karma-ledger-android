@@ -64,12 +64,8 @@ export default function DashboardPage() {
   return (
     <div className="relative flex flex-col gap-6 pb-16">
        <Card>
-        <CardHeader className="flex-row items-center justify-between p-4">
-            <CardTitle className="text-sm font-medium">Total Employees</CardTitle>
-            <Users className="h-4 w-4 text-muted-foreground" />
-        </CardHeader>
-        <CardContent className="p-4 pt-0">
-            <div className="text-2xl font-bold">{employees.length}</div>
+        <CardContent className="p-4 flex justify-center items-center">
+            <Users className="h-6 w-6 text-muted-foreground" />
         </CardContent>
       </Card>
 
