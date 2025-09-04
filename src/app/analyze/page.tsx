@@ -26,7 +26,7 @@ const renderActiveShape = (props: any) => {
 
   return (
     <g>
-      <text x={cx} y={cy} dy={8} textAnchor="middle" fill={fill}>
+      <text x={cx} y={cy} dy={8} textAnchor="middle" fill={fill} className="text-sm">
         {payload.name}
       </text>
       <Sector
@@ -145,8 +145,8 @@ export default function AnalyzePage() {
                    <ChartContainer config={chartConfig} className="w-full h-[300px]">
                         <BarChart data={monthlyData}>
                             <CartesianGrid vertical={false} />
-                            <XAxis dataKey="name" tickLine={false} axisLine={false} />
-                            <YAxis tickLine={false} axisLine={false} tickFormatter={(value) => `₹${Number(value)/1000}k`} />
+                            <XAxis dataKey="name" tickLine={false} axisLine={false} tick={{fontSize: 12}} />
+                            <YAxis tickLine={false} axisLine={false} tickFormatter={(value) => `₹${Number(value)/1000}k`} tick={{fontSize: 12}} />
                             <Tooltip
                                 cursor={false}
                                 content={<ChartTooltipContent indicator="dot" />}
@@ -159,7 +159,7 @@ export default function AnalyzePage() {
                 </CardContent>
             </Card>
 
-             <div className="grid md:grid-cols-2 gap-6">
+             <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
                  <Card>
                     <CardHeader>
                         <CardTitle>Top 6 Employee Debits</CardTitle>
@@ -198,7 +198,7 @@ export default function AnalyzePage() {
                              <BarChart data={employeeTransactionVolume} layout="vertical" margin={{ left: 20 }}>
                                 <CartesianGrid horizontal={false} />
                                 <XAxis type="number" hide />
-                                <YAxis dataKey="name" type="category" tickLine={false} axisLine={false} />
+                                <YAxis dataKey="name" type="category" tickLine={false} axisLine={false} width={100} tick={{fontSize: 12}} />
                                 <Tooltip cursor={{ fill: 'hsl(var(--muted))' }} content={<ChartTooltipContent />} />
                                 <Bar dataKey="value" name="Transactions" fill="var(--color-Credit)" radius={4} />
                             </BarChart>
@@ -209,4 +209,3 @@ export default function AnalyzePage() {
         </div>
     );
 }
-
