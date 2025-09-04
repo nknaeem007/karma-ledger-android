@@ -14,7 +14,7 @@ import {
   Minus,
   MessageSquareText,
   UserPlus,
-  ArrowDownLeft,
+  ArrowUpRight,
   Scale,
 } from 'lucide-react';
 import {
@@ -66,8 +66,8 @@ export function AppLayout({ children }: { children: React.ReactNode }) {
   };
 
   const totalEmployees = useMemo(() => employees.length, [employees]);
-  const totalDebit = useMemo(() => {
-    return transactions.filter(t => t.type === 'Debit').reduce((sum, t) => sum + t.amount, 0);
+  const totalCredit = useMemo(() => {
+    return transactions.filter(t => t.type === 'Credit').reduce((sum, t) => sum + t.amount, 0);
   }, [transactions]);
 
 
@@ -140,9 +140,9 @@ export function AppLayout({ children }: { children: React.ReactNode }) {
                 <Users className="h-5 w-5"/>
                 <span>{totalEmployees}</span>
             </div>
-             <div className="hidden md:flex items-center gap-2 text-sm font-medium text-red-500">
-                <ArrowDownLeft className="h-5 w-5"/>
-                <span>₹{totalDebit.toLocaleString('en-IN')}</span>
+             <div className="hidden md:flex items-center gap-2 text-sm font-medium text-green-500">
+                <ArrowUpRight className="h-5 w-5"/>
+                <span>₹{totalCredit.toLocaleString('en-IN')}</span>
             </div>
           </div>
           <div className="md:hidden flex items-center gap-2">
