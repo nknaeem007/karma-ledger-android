@@ -95,7 +95,7 @@ export function AppLayout({ children }: { children: React.ReactNode }) {
         <SidebarFooter>
            <DropdownMenu>
             <DropdownMenuTrigger asChild>
-              <div className="flex items-center gap-3 p-2 group-data-[collapsible=icon]:justify-center group-data-[collapsible=icon]:p-1 group-data-[collapsible=icon]:w-auto w-full hover:bg-sidebar-accent rounded-md cursor-pointer">
+              <div className="flex items-center gap-3 p-2 group-data-[collapsible=icon]:justify-center group-data-[collapsible=icon]:p-1 group-data-[collapsible=icon]:w-auto hover:bg-sidebar-accent rounded-md cursor-pointer">
                 <Avatar className="h-8 w-8">
                   <AvatarImage src="https://picsum.photos/100" alt="Admin" data-ai-hint="person portrait"/>
                   <AvatarFallback>AD</AvatarFallback>

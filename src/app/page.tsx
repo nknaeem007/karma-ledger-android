@@ -76,8 +76,8 @@ export default function DashboardPage() {
   const netBalance = totalCredit - totalDebit;
 
   return (
-    <div className="relative flex flex-col gap-8 pb-16">
-       <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+    <div className="relative flex flex-col gap-6 pb-16">
+       <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
           <Card>
             <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
               <CardTitle className="text-sm font-medium">Total Credit</CardTitle>
@@ -96,18 +96,18 @@ export default function DashboardPage() {
               <div className="text-2xl font-bold">₹{totalDebit.toLocaleString('en-IN')}</div>
             </CardContent>
           </Card>
+          <Card>
+            <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
+              <CardTitle className="text-sm font-medium">Net Balance</CardTitle>
+              <Scale className="h-4 w-4 text-muted-foreground" />
+            </CardHeader>
+            <CardContent>
+              <div className={`text-2xl font-bold ${netBalance >= 0 ? 'text-green-500' : 'text-red-500'}`}>
+                ₹{netBalance.toLocaleString('en-IN')}
+              </div>
+            </CardContent>
+          </Card>
        </div>
-      <Card>
-        <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-          <CardTitle className="text-sm font-medium">Net Balance</CardTitle>
-          <Scale className="h-4 w-4 text-muted-foreground" />
-        </CardHeader>
-        <CardContent>
-          <div className={`text-2xl font-bold ${netBalance >= 0 ? 'text-green-500' : 'text-red-500'}`}>
-            ₹{netBalance.toLocaleString('en-IN')}
-          </div>
-        </CardContent>
-      </Card>
 
       <Card>
         <CardHeader className="flex-row items-center justify-between">
@@ -174,13 +174,13 @@ export default function DashboardPage() {
           </DropdownMenu>
         </CardHeader>
         <CardContent>
-          <div className="space-y-4">
-            {filteredTransactions.map((transaction) => {
+          <div className="space-y-2">
+            {filteredTransactions.slice(0, 15).map((transaction) => {
               const employee = getEmployeeInfo(transaction.employeeId);
               if (!employee) return null;
               return (
                  <Link href={`/employees/${employee.id}`} key={transaction.id} className="block">
-                    <div className="flex items-center p-2 -mx-2 rounded-lg hover:bg-muted/50 transition-colors">
+                    <div className="flex items-center p-2 -mx-2 rounded-lg hover:bg-muted/50 transition-colors border-b border-border/50 last:border-b-0">
                       <Avatar className="h-9 w-9">
                         <AvatarImage src={employee.avatar} alt={employee.name} data-ai-hint="person portrait" />
                         <AvatarFallback>{employee.initials}</AvatarFallback>

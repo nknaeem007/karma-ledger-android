@@ -31,7 +31,7 @@ export default function EmployeesPage() {
   const { employees } = useContext(EmployeeContext);
 
   return (
-    <div className="flex flex-col gap-8">
+    <div className="flex flex-col gap-6">
        <div className="flex justify-between items-center">
         <div>
           <h1 className="text-3xl font-bold font-headline">Employees</h1>
@@ -50,7 +50,7 @@ export default function EmployeesPage() {
             </div>
           </div>
         </CardHeader>
-        <CardContent>
+        <CardContent className="!p-0">
           <Table>
             <TableHeader>
               <TableRow>
@@ -61,9 +61,9 @@ export default function EmployeesPage() {
             </TableHeader>
             <TableBody>
               {employees.map(employee => (
-                 <TableRow key={employee.id} className="cursor-pointer">
+                 <TableRow key={employee.id}>
                     <TableCell>
-                      <Link href={`/employees/${employee.id}`} className="flex items-center gap-4">
+                      <Link href={`/employees/${employee.id}`} className="flex items-center gap-4 hover:underline">
                         <Avatar className="h-10 w-10 border">
                             <AvatarImage src={employee.avatar} alt={employee.name} data-ai-hint="person portrait" />
                             <AvatarFallback>{employee.initials}</AvatarFallback>
@@ -82,7 +82,7 @@ export default function EmployeesPage() {
                     </TableCell>
                     <TableCell className="text-right">
                        <Link href={`/employees/${employee.id}`} className="block">
-                        <p className={`font-mono text-lg font-semibold ${employee.balance >= 0 ? 'text-green-400' : 'text-red-400'}`}>
+                        <p className={`font-mono text-lg font-semibold ${employee.balance >= 0 ? 'text-green-500' : 'text-red-500'}`}>
                             ₹{Math.abs(employee.balance).toLocaleString('en-IN', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
                         </p>
                        </Link>
