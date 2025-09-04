@@ -14,9 +14,7 @@ import {
   Minus,
   MessageSquareText,
   UserPlus,
-  ArrowUpRight,
   ArrowDownLeft,
-  Scale,
 } from 'lucide-react';
 import {
   SidebarProvider,
@@ -44,8 +42,6 @@ import { EmployeeContext } from '@/context/EmployeeContext';
 import { cn } from '@/lib/utils';
 import { useIsMobile } from '@/hooks/use-mobile';
 import { AddEmployeeDialog } from './AddEmployeeDialog';
-import { Separator } from './ui/separator';
-
 
 const menuItems = [
   { href: '/', label: 'Dashboard', icon: Home },
@@ -73,6 +69,12 @@ export function AppLayout({ children }: { children: React.ReactNode }) {
      { href: '/analyze', label: 'Analyze', icon: PieChart },
      { href: '/settings', label: 'Settings', icon: Settings },
   ];
+
+  const totalDebit = useMemo(() => {
+    return transactions
+      .filter(t => t.type === 'Debit')
+      .reduce((sum, t) => sum + t.amount, 0);
+  }, [transactions]);
 
   return (
     <SidebarProvider>
@@ -129,9 +131,22 @@ export function AppLayout({ children }: { children: React.ReactNode }) {
         </SidebarFooter>
       </Sidebar>
       <SidebarInset>
-        <div className="p-4 sm:p-6 md:hidden">
-            <SidebarTrigger />
-        </div>
+         <header className="sticky top-0 z-30 flex h-14 items-center gap-4 border-b bg-background/95 backdrop-blur-sm px-4 sm:h-auto sm:border-0 sm:bg-transparent sm:px-6">
+            <div className="md:hidden">
+              <SidebarTrigger />
+            </div>
+            <div className="flex-1" />
+            <div className="hidden md:flex items-center gap-4">
+               <div className="flex items-center gap-2 text-sm font-medium">
+                  <Users className="h-4 w-4" />
+                  {employees.length}
+               </div>
+                <div className="flex items-center gap-2 text-sm font-medium text-red-500">
+                    <ArrowDownLeft className="h-4 w-4"/>
+                    {totalDebit.toLocaleString('en-IN', { style: 'currency', currency: 'INR', minimumFractionDigits: 0, maximumFractionDigits: 0 })}
+                </div>
+            </div>
+         </header>
         <main className="flex-1 p-4 sm:p-6 pt-0 sm:pt-0 pb-24">{children}</main>
         
         {/* Bottom Navigation */}
