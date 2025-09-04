@@ -128,11 +128,11 @@ export function AddTransactionDialog({ type, onAddTransaction, useFab = false, o
   ) : useFab ? (
       <Button
         variant={isCredit ? 'default' : 'destructive'}
-        className="rounded-full w-12 h-12 shadow-md"
+        className="rounded-full w-14 h-14 shadow-lg bg-green-500 hover:bg-green-600 text-white"
         size="icon"
         onClick={() => setOpen(true)}
       >
-        {isCredit ? <Plus className="h-5 w-5" /> : <Minus className="h-5 w-5" />}
+        {isCredit ? <Plus className="h-6 w-6" /> : <Minus className="h-6 w-6" />}
       </Button>
   ) : (
       <DialogTrigger asChild>

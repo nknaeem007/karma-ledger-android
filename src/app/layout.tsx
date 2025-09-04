@@ -1,9 +1,11 @@
+
 import type { Metadata } from 'next';
 import './globals.css';
 import { Toaster } from "@/components/ui/toaster";
 import { AppLayout } from '@/components/AppLayout';
 import { cn } from '@/lib/utils';
 import { EmployeeProvider } from '@/context/EmployeeContext';
+import { ThemeProvider } from 'next-themes';
 
 export const metadata: Metadata = {
   title: 'Karma Ledger',
@@ -25,11 +27,18 @@ export default function RootLayout({
         <link href="https://fonts.googleapis.com/css2?family=Source+Code+Pro&display=swap" rel="stylesheet" />
       </head>
       <body className={cn("font-body antialiased")}>
-        <EmployeeProvider>
-          <AppLayout>
-            {children}
-          </AppLayout>
-        </EmployeeProvider>
+        <ThemeProvider
+          attribute="class"
+          defaultTheme="system"
+          enableSystem
+          disableTransitionOnChange
+        >
+          <EmployeeProvider>
+            <AppLayout>
+              {children}
+            </AppLayout>
+          </EmployeeProvider>
+        </ThemeProvider>
         <Toaster />
       </body>
     </html>

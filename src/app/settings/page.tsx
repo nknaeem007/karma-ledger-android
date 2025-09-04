@@ -12,6 +12,7 @@ import { useToast } from '@/hooks/use-toast';
 import { EmployeeContext } from '@/context/EmployeeContext';
 import { Switch } from '@/components/ui/switch';
 import { Input } from '@/components/ui/input';
+import { useTheme } from 'next-themes';
 
 const accentColors = [
   { name: 'Cyan', hsl: '195 90% 50%' },
@@ -32,8 +33,8 @@ export type AutoBackupSettings = {
 
 export default function SettingsPage() {
     const { toast } = useToast();
-    const { employees, transactions, restoreData, backupData } = useContext(EmployeeContext);
-    const [theme, setTheme] = useState('system');
+    const { restoreData, backupData } = useContext(EmployeeContext);
+    const { theme, setTheme } = useTheme();
     const [accentColor, setAccentColor] = useState('195 90% 50%');
 
     const [autoBackupSettings, setAutoBackupSettings] = useState<AutoBackupSettings>({
@@ -44,9 +45,7 @@ export default function SettingsPage() {
 
     // Load saved settings from local storage on mount
     useEffect(() => {
-        const savedTheme = localStorage.getItem('theme') || 'system';
         const savedColor = localStorage.getItem('accentColor') || '195 90% 50%';
-        setTheme(savedTheme);
         setAccentColor(savedColor);
 
         const savedBackupSettings = localStorage.getItem('autoBackupSettings');
@@ -55,33 +54,14 @@ export default function SettingsPage() {
         }
     }, []);
     
-    // Apply theme and accent color to the document
+    // Apply accent color to the document
     useEffect(() => {
         const root = window.document.documentElement;
-        
-        if (theme === 'system') {
-            const systemTheme = window.matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light';
-            root.classList.remove('light', 'dark');
-            root.classList.add(systemTheme);
-        } else {
-            root.classList.remove('light', 'dark');
-            root.classList.add(theme);
-        }
-
         root.style.setProperty('--primary', accentColor);
         root.style.setProperty('--accent', accentColor);
         root.style.setProperty('--ring', accentColor);
 
-    }, [theme, accentColor]);
-
-    const handleThemeChange = (newTheme: string) => {
-        setTheme(newTheme);
-        localStorage.setItem('theme', newTheme);
-        toast({
-            title: 'Theme Updated',
-            description: `Switched to ${newTheme} theme.`,
-        });
-    };
+    }, [accentColor]);
 
     const handleAccentColorChange = (newColor: string) => {
         setAccentColor(newColor);
@@ -176,7 +156,7 @@ export default function SettingsPage() {
                         <p className="text-sm text-muted-foreground">Select the theme for the application.</p>
                          <RadioGroup
                             value={theme}
-                            onValueChange={handleThemeChange}
+                            onValueChange={setTheme}
                             className="grid max-w-md grid-cols-3 gap-8 pt-2"
                             >
                             <Label className="[&:has([data-state=checked])>div]:border-primary">
@@ -337,4 +317,3 @@ export default function SettingsPage() {
         </div>
     );
 }
-

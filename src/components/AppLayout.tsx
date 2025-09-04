@@ -7,7 +7,7 @@ import { useState, useContext } from 'react';
 import {
   Home,
   Users,
-  MessageSquareText,
+  PieChart,
   Settings,
   Wallet,
   Plus,
@@ -37,19 +37,23 @@ import {
 } from './ui/dropdown-menu';
 import { AddTransactionDialog, NewTransactionData } from './AddTransactionDialog';
 import { EmployeeContext } from '@/context/EmployeeContext';
+import { cn } from '@/lib/utils';
+import { useIsMobile } from '@/hooks/use-mobile';
+
 
 const menuItems = [
   { href: '/', label: 'Dashboard', icon: Home },
   { href: '/employees', label: 'Employees', icon: Users },
+  { href: '/analyze', label: 'Analyze', icon: PieChart },
   { href: '/send-sms', label: 'Send SMS', icon: MessageSquareText },
   { href: '/settings', label: 'Settings', icon: Settings },
 ];
 
 export function AppLayout({ children }: { children: React.ReactNode }) {
   const pathname = usePathname();
-  const [isFabMenuOpen, setIsFabMenuOpen] = useState(false);
   const [dialogType, setDialogType] = useState<'Credit' | 'Debit' | null>(null);
   const { addTransaction } = useContext(EmployeeContext);
+  const isMobile = useIsMobile();
 
   const handleAddTransaction = (transaction: NewTransactionData) => {
     addTransaction(transaction);
@@ -58,8 +62,14 @@ export function AppLayout({ children }: { children: React.ReactNode }) {
   
   const openDialog = (type: 'Credit' | 'Debit') => {
     setDialogType(type);
-    setIsFabMenuOpen(false);
   }
+
+  const bottomNavItems = [
+     { href: '/', label: 'Dashboard', icon: Home },
+     { href: '/employees', label: 'Employees', icon: Users },
+     { href: '/analyze', label: 'Analyze', icon: PieChart },
+     { href: '/settings', label: 'Settings', icon: Settings },
+  ];
 
   return (
     <SidebarProvider>
@@ -121,41 +131,37 @@ export function AppLayout({ children }: { children: React.ReactNode }) {
           <div className="flex-1">
              {/* Can add breadcrumbs or page title here */}
           </div>
-          <div>
-            {/* The settings button was here */}
+           <div className="md:hidden">
+              <AddTransactionDialog 
+                type="Credit" 
+                onAddTransaction={handleAddTransaction}
+                trigger={<Button size="sm" variant="outline"><Plus className="h-4 w-4 mr-2" /> Credit</Button>}
+              />
           </div>
         </header>
-        <main className="flex-1 p-4 sm:p-6">{children}</main>
+        <main className="flex-1 p-4 sm:p-6 pb-24">{children}</main>
         
-        <div className="fixed bottom-6 right-6 z-40 flex flex-col items-center gap-2">
-            {isFabMenuOpen && (
-                <div className="flex flex-col-reverse items-center gap-2">
-                   <Button
-                        variant="default"
-                        className="rounded-full w-12 h-12 shadow-md bg-green-500 hover:bg-green-600 text-white"
-                        size="icon"
-                        onClick={() => openDialog('Credit')}
-                    >
-                        <Plus className="h-5 w-5" />
-                    </Button>
-                     <Button
-                        variant="destructive"
-                        className="rounded-full w-12 h-12 shadow-md"
-                        size="icon"
-                        onClick={() => openDialog('Debit')}
-                    >
-                        <Minus className="h-5 w-5" />
-                    </Button>
+       {/* Bottom Navigation */}
+        {isMobile && (
+            <div className="fixed bottom-0 left-0 right-0 h-16 bg-background/95 backdrop-blur-sm border-t z-40 flex justify-around items-center">
+                {bottomNavItems.map(item => (
+                    <Link href={item.href} key={item.href} className={cn(
+                        "flex flex-col items-center justify-center gap-1 w-full h-full text-muted-foreground transition-colors",
+                        pathname === item.href && "text-primary font-medium"
+                    )}>
+                        <item.icon className="h-5 w-5" />
+                        <span className="text-xs">{item.label}</span>
+                    </Link>
+                ))}
+                <div className="absolute top-[-3.5rem] right-4">
+                  <AddTransactionDialog 
+                    type="Credit"
+                    onAddTransaction={handleAddTransaction}
+                    useFab
+                  />
                 </div>
-            )}
-            <Button
-                className="rounded-full w-14 h-14 shadow-lg bg-primary text-primary-foreground hover:bg-primary/90"
-                size="icon"
-                onClick={() => setIsFabMenuOpen(!isFabMenuOpen)}
-            >
-                {isFabMenuOpen ? <X className="h-6 w-6" /> : <Plus className="h-6 w-6" />}
-            </Button>
-        </div>
+            </div>
+        )}
 
         {dialogType && (
           <AddTransactionDialog
