@@ -65,7 +65,7 @@ export default function DashboardPage() {
       <Card>
         <CardHeader className="flex-row items-center justify-between">
           <div>
-            <CardTitle className="text-lg font-semibold">Recent Transactions</CardTitle>
+            <CardTitle className="text-base font-semibold">Recent Transactions</CardTitle>
           </div>
           <DropdownMenu>
             <DropdownMenuTrigger asChild>
