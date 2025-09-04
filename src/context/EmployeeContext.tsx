@@ -1,7 +1,7 @@
 
 "use client";
 
-import React, { createContext, useState, ReactNode } from 'react';
+import React, { createContext, useState, ReactNode, useEffect } from 'react';
 
 const initialEmployees = [
   {
@@ -74,7 +74,7 @@ const initialTransactions = [
 ];
 
 
-type Employee = typeof initialEmployees[0];
+export type Employee = typeof initialEmployees[0];
 type NewEmployeeData = Omit<Employee, 'id' | 'balance' | 'lastPayment' | 'avatar' | 'initials'>;
 export type Transaction = {
     id: string;
@@ -93,27 +93,57 @@ interface EmployeeContextType {
     addEmployee: (employeeData: NewEmployeeData) => void;
     transactions: Transaction[];
     addTransaction: (transactionData: NewTransactionData) => void;
+    restoreData: (employees: Employee[], transactions: Transaction[]) => void;
 }
 
 export const EmployeeContext = createContext<EmployeeContextType>({
-    employees: initialEmployees,
+    employees: [],
     addEmployee: () => {},
-    transactions: initialTransactions,
+    transactions: [],
     addTransaction: () => {},
+    restoreData: () => {},
 });
 
 export const EmployeeProvider = ({ children }: { children: ReactNode }) => {
-    const [employees, setEmployees] = useState<Employee[]>(initialEmployees);
-    const [transactions, setTransactions] = useState<Transaction[]>(initialTransactions);
+    const [employees, setEmployees] = useState<Employee[]>([]);
+    const [transactions, setTransactions] = useState<Transaction[]>([]);
+    const [isLoaded, setIsLoaded] = useState(false);
+
+    useEffect(() => {
+        try {
+            const storedEmployees = localStorage.getItem('employees');
+            const storedTransactions = localStorage.getItem('transactions');
+
+            if (storedEmployees && storedTransactions) {
+                setEmployees(JSON.parse(storedEmployees));
+                setTransactions(JSON.parse(storedTransactions));
+            } else {
+                setEmployees(initialEmployees);
+                setTransactions(initialTransactions);
+            }
+        } catch (error) {
+            console.error("Failed to load data from localStorage", error);
+            setEmployees(initialEmployees);
+            setTransactions(initialTransactions);
+        }
+        setIsLoaded(true);
+    }, []);
+
+    useEffect(() => {
+        if(isLoaded) {
+            localStorage.setItem('employees', JSON.stringify(employees));
+            localStorage.setItem('transactions', JSON.stringify(transactions));
+        }
+    }, [employees, transactions, isLoaded]);
 
     const addEmployee = (newEmployeeData: NewEmployeeData) => {
         const newEmployee: Employee = {
             ...newEmployeeData,
-            id: (employees.length + 1).toString(),
+            id: 'e' + (Math.random().toString(36).substr(2, 9)),
             balance: 0,
             lastPayment: new Date().toISOString().split('T')[0],
             avatar: `https://picsum.photos/100/100?random=${employees.length + 1}`,
-            initials: newEmployeeData.name.split(' ').map(n => n[0]).join(''),
+            initials: newEmployeeData.name.split(' ').map(n => n[0]).join('').toUpperCase(),
         };
         setEmployees(prevEmployees => [...prevEmployees, newEmployee]);
     };
@@ -121,7 +151,7 @@ export const EmployeeProvider = ({ children }: { children: ReactNode }) => {
     const addTransaction = (transactionData: NewTransactionData) => {
         const newTransaction: Transaction = {
             ...transactionData,
-            id: `t${transactions.length + 1}`,
+            id: `t${Math.random().toString(36).substr(2, 9)}`,
             date: transactionData.date || new Date().toISOString(),
         };
 
@@ -140,9 +170,16 @@ export const EmployeeProvider = ({ children }: { children: ReactNode }) => {
         );
     };
 
+    const restoreData = (newEmployees: Employee[], newTransactions: Transaction[]) => {
+        setEmployees(newEmployees);
+        setTransactions(newTransactions.sort((a,b) => new Date(b.date).getTime() - new Date(a.date).getTime()));
+    };
+
+    const value = { employees, addEmployee, transactions, addTransaction, restoreData };
+
     return (
-        <EmployeeContext.Provider value={{ employees, addEmployee, transactions, addTransaction }}>
-            {children}
+        <EmployeeContext.Provider value={value}>
+            {isLoaded ? children : null /* Or a loading spinner */}
         </EmployeeContext.Provider>
     );
 };

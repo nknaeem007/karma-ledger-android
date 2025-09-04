@@ -1,14 +1,15 @@
 
 "use client";
 
-import { useState, useEffect } from 'react';
+import { useState, useEffect, useContext } from 'react';
 import { Card, CardHeader, CardTitle, CardDescription, CardContent } from "@/components/ui/card";
 import { Label } from "@/components/ui/label";
 import { RadioGroup, RadioGroupItem } from "@/components/ui/radio-group";
-import { Check, Palette } from 'lucide-react';
+import { Check, Palette, Upload, Download } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import { Button } from '@/components/ui/button';
 import { useToast } from '@/hooks/use-toast';
+import { EmployeeContext } from '@/context/EmployeeContext';
 
 const accentColors = [
   { name: 'Cyan', hsl: '195 90% 50%' },
@@ -23,6 +24,7 @@ const accentColors = [
 
 export default function SettingsPage() {
     const { toast } = useToast();
+    const { employees, transactions, restoreData } = useContext(EmployeeContext);
     const [theme, setTheme] = useState('system');
     const [accentColor, setAccentColor] = useState('195 90% 50%');
 
@@ -38,7 +40,6 @@ export default function SettingsPage() {
     useEffect(() => {
         const root = window.document.documentElement;
         
-        // Handle theme
         if (theme === 'system') {
             const systemTheme = window.matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light';
             root.classList.remove('light', 'dark');
@@ -48,10 +49,8 @@ export default function SettingsPage() {
             root.classList.add(theme);
         }
 
-        // Handle accent color
         root.style.setProperty('--primary', accentColor);
         root.style.setProperty('--accent', accentColor);
-        // Also update ring color to match for consistency
         root.style.setProperty('--ring', accentColor);
 
     }, [theme, accentColor]);
@@ -72,6 +71,72 @@ export default function SettingsPage() {
             title: 'Accent Color Updated',
             description: `The primary color has been changed.`,
         });
+    };
+
+    const handleBackup = () => {
+        const dataToBackup = {
+            employees,
+            transactions,
+        };
+        const dataStr = JSON.stringify(dataToBackup, null, 2);
+        const blob = new Blob([dataStr], { type: 'application/json' });
+        const url = URL.createObjectURL(blob);
+        const link = document.createElement('a');
+        link.href = url;
+        const date = new Date().toISOString().split('T')[0];
+        link.download = `karma-ledger-backup-${date}.json`;
+        document.body.appendChild(link);
+        link.click();
+        document.body.removeChild(link);
+        URL.revokeObjectURL(url);
+        toast({
+            title: 'Backup Successful',
+            description: 'Your data has been downloaded.',
+        });
+    };
+
+    const handleRestore = (event: React.ChangeEvent<HTMLInputElement>) => {
+        const file = event.target.files?.[0];
+        if (!file) return;
+
+        const reader = new FileReader();
+        reader.onload = (e) => {
+            try {
+                const text = e.target?.result;
+                if (typeof text !== 'string') {
+                    throw new Error('Failed to read file');
+                }
+                const data = JSON.parse(text);
+
+                if (data.employees && data.transactions) {
+                    restoreData(data.employees, data.transactions);
+                    toast({
+                        title: 'Restore Successful',
+                        description: 'Your data has been restored from the backup file.',
+                    });
+                } else {
+                    throw new Error('Invalid backup file format.');
+                }
+            } catch (error) {
+                console.error('Restore error:', error);
+                toast({
+                    variant: 'destructive',
+                    title: 'Restore Failed',
+                    description: (error as Error).message || 'Could not restore data from the selected file.',
+                });
+            }
+        };
+        reader.onerror = () => {
+             toast({
+                variant: 'destructive',
+                title: 'Restore Failed',
+                description: 'Could not read the selected file.',
+            });
+        };
+        reader.readAsText(file);
+
+        // Reset file input to allow restoring the same file again
+        event.target.value = '';
     };
 
     return (
@@ -172,6 +237,26 @@ export default function SettingsPage() {
                             ))}
                         </div>
                     </div>
+                </CardContent>
+            </Card>
+
+             <Card>
+                <CardHeader>
+                    <CardTitle>Backup & Restore</CardTitle>
+                    <CardDescription>Save your data to a file or restore it from a backup.</CardDescription>
+                </CardHeader>
+                <CardContent className="flex flex-col sm:flex-row gap-4">
+                    <Button onClick={handleBackup} className="w-full sm:w-auto">
+                        <Download className="mr-2 h-4 w-4" />
+                        Backup Data
+                    </Button>
+                    <Button variant="outline" className="w-full sm:w-auto" asChild>
+                       <Label>
+                         <Upload className="mr-2 h-4 w-4" />
+                         Restore Data
+                         <input type="file" accept=".json" className="sr-only" onChange={handleRestore} />
+                       </Label>
+                    </Button>
                 </CardContent>
             </Card>
         </div>
