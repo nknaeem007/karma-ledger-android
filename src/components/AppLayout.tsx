@@ -42,6 +42,7 @@ const menuItems = [
   { href: '/', label: 'Dashboard', icon: Home },
   { href: '/employees', label: 'Employees', icon: Users },
   { href: '/send-sms', label: 'Send SMS', icon: MessageSquareText },
+  { href: '/settings', label: 'Settings', icon: Settings },
 ];
 
 export function AppLayout({ children }: { children: React.ReactNode }) {
