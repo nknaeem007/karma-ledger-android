@@ -145,24 +145,24 @@ export function AppLayout({ children }: { children: React.ReactNode }) {
              <div className="hidden md:flex flex-wrap items-center justify-around gap-4 md:gap-6 text-center">
                 <div className="flex items-center gap-2 text-sm font-medium text-muted-foreground">
                     <Users className="h-4 w-4"/>
-                    <span>{totalEmployees}</span>
+                    <span className="font-semibold">{totalEmployees}</span>
                 </div>
                  <Separator orientation="vertical" className="h-6 hidden md:block" />
-                <div className="flex flex-col items-center">
+                <div className="flex items-center gap-1">
                     <span className="text-sm font-semibold text-green-500 flex items-center gap-1">
                         <ArrowUpRight className="h-4 w-4" />
                         ₹{totalCredit.toLocaleString('en-IN')}
                     </span>
                 </div>
                 <Separator orientation="vertical" className="h-6 hidden md:block" />
-                <div className="flex flex-col items-center">
+                <div className="flex items-center gap-1">
                      <span className="text-sm font-semibold text-red-500 flex items-center gap-1">
                         <ArrowDownLeft className="h-4 w-4" />
                         ₹{totalDebit.toLocaleString('en-IN')}
                     </span>
                 </div>
                 <Separator orientation="vertical" className="h-6 hidden md:block"/>
-                <div className="flex flex-col items-center">
+                <div className="flex items-center gap-1">
                      <span className={`text-sm font-semibold flex items-center gap-1 ${netBalance >= 0 ? 'text-green-500' : 'text-red-500'}`}>
                         <Scale className="h-4 w-4" />
                          ₹{netBalance.toLocaleString('en-IN')}
