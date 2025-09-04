@@ -40,6 +40,7 @@ import {
 import { Calendar } from "@/components/ui/calendar";
 import { cn } from '@/lib/utils';
 import { ArrowDownLeft, ArrowUpRight, Scale } from 'lucide-react';
+import { Separator } from '@/components/ui/separator';
 
 export default function DashboardPage() {
   noStore();
@@ -70,20 +71,19 @@ export default function DashboardPage() {
 
   return (
     <div className="relative flex flex-col gap-6 pb-16">
-       <div className="grid gap-4 md:grid-cols-2">
-            <Card>
-                <CardContent className="p-4 flex justify-center items-center gap-4">
-                    <Users className="h-6 w-6 text-muted-foreground" />
-                    <div className="text-2xl font-bold">{employees.length}</div>
-                </CardContent>
-            </Card>
-            <Card>
-                <CardContent className="p-4 flex justify-center items-center gap-4">
-                    <TrendingDown className="h-6 w-6 text-muted-foreground text-red-500" />
-                     <div className="text-2xl font-bold text-red-500">₹{totalDebit.toLocaleString('en-IN')}</div>
-                </CardContent>
-            </Card>
-       </div>
+       <Card>
+          <CardContent className="p-4 flex justify-around items-center">
+              <div className="flex items-center gap-4">
+                  <Users className="h-6 w-6 text-muted-foreground" />
+                  <div className="text-2xl font-bold">{employees.length}</div>
+              </div>
+              <Separator orientation="vertical" className="h-10"/>
+              <div className="flex items-center gap-4">
+                  <TrendingDown className="h-6 w-6 text-muted-foreground text-red-500" />
+                  <div className="text-2xl font-bold text-red-500">₹{totalDebit.toLocaleString('en-IN')}</div>
+              </div>
+          </CardContent>
+       </Card>
 
       <Card>
         <CardHeader className="flex-row items-center justify-between">
