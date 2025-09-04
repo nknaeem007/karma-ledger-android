@@ -135,17 +135,20 @@ export function AppLayout({ children }: { children: React.ReactNode }) {
             <div className="md:hidden">
               <SidebarTrigger />
             </div>
-            <div className="flex-1" />
-            <div className="hidden md:flex items-center gap-4">
-               <div className="flex items-center gap-1.5 text-xs font-semibold">
-                  <Users className="h-3.5 w-3.5" />
-                  {employees.length}
-               </div>
-                <div className="flex items-center gap-1.5 text-xs font-semibold text-red-500">
-                    <ArrowDownLeft className="h-3.5 w-3.5"/>
-                    {totalDebit.toLocaleString('en-IN', { style: 'currency', currency: 'INR', minimumFractionDigits: 0, maximumFractionDigits: 0 })}
-                </div>
+            <div className="w-14 hidden md:block" /> {/* Spacer for left alignment */}
+            <div className="flex-1 flex justify-center">
+              <div className="hidden md:flex items-center gap-4">
+                 <div className="flex items-center gap-1.5 text-xs font-semibold">
+                    <Users className="h-3.5 w-3.5" />
+                    {employees.length}
+                 </div>
+                  <div className="flex items-center gap-1.5 text-xs font-semibold text-red-500">
+                      <ArrowDownLeft className="h-3.5 w-3.5"/>
+                      {totalDebit.toLocaleString('en-IN', { style: 'currency', currency: 'INR', minimumFractionDigits: 0, maximumFractionDigits: 0 })}
+                  </div>
+              </div>
             </div>
+             <div className="w-14" /> {/* Spacer for right alignment */}
          </header>
         <main className="flex-1 p-4 sm:p-6 pt-0 sm:pt-0 pb-24">{children}</main>
         
