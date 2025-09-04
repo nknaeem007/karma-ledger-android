@@ -1,7 +1,8 @@
 
 "use client";
 
-import React, { createContext, useState, ReactNode, useEffect } from 'react';
+import React, { createContext, useState, ReactNode, useEffect, useCallback } from 'react';
+import type { AutoBackupSettings } from '@/app/settings/page';
 
 const initialEmployees = [
   {
@@ -94,6 +95,7 @@ interface EmployeeContextType {
     transactions: Transaction[];
     addTransaction: (transactionData: NewTransactionData) => void;
     restoreData: (employees: Employee[], transactions: Transaction[]) => void;
+    backupData: () => void;
 }
 
 export const EmployeeContext = createContext<EmployeeContextType>({
@@ -102,12 +104,41 @@ export const EmployeeContext = createContext<EmployeeContextType>({
     transactions: [],
     addTransaction: () => {},
     restoreData: () => {},
+    backupData: () => {},
 });
 
 export const EmployeeProvider = ({ children }: { children: ReactNode }) => {
     const [employees, setEmployees] = useState<Employee[]>([]);
     const [transactions, setTransactions] = useState<Transaction[]>([]);
     const [isLoaded, setIsLoaded] = useState(false);
+    const [autoBackupSettings, setAutoBackupSettings] = useState<AutoBackupSettings | null>(null);
+
+    const backupData = useCallback(() => {
+        const dataToBackup = {
+            employees,
+            transactions,
+        };
+        const dataStr = JSON.stringify(dataToBackup, null, 2);
+        const blob = new Blob([dataStr], { type: 'application/json' });
+        const url = URL.createObjectURL(blob);
+        const link = document.createElement('a');
+        link.href = url;
+        const date = new Date().toISOString().split('T')[0];
+        link.download = `karma-ledger-backup-${date}.json`;
+        document.body.appendChild(link);
+        link.click();
+        document.body.removeChild(link);
+        URL.revokeObjectURL(url);
+    }, [employees, transactions]);
+
+    const loadAutoBackupSettings = useCallback(() => {
+         const savedSettings = localStorage.getItem('autoBackupSettings');
+        if (savedSettings) {
+            setAutoBackupSettings(JSON.parse(savedSettings));
+        } else {
+            setAutoBackupSettings(null);
+        }
+    }, []);
 
     useEffect(() => {
         try {
@@ -126,8 +157,72 @@ export const EmployeeProvider = ({ children }: { children: ReactNode }) => {
             setEmployees(initialEmployees);
             setTransactions(initialTransactions);
         }
+        loadAutoBackupSettings();
         setIsLoaded(true);
-    }, []);
+
+        // Listen for changes from the settings page
+        window.addEventListener('storage', loadAutoBackupSettings);
+        return () => window.removeEventListener('storage', loadAutoBackupSettings);
+
+    }, [loadAutoBackupSettings]);
+
+    // Auto backup logic
+    useEffect(() => {
+        const checkBackup = () => {
+            if (!autoBackupSettings || !autoBackupSettings.enabled) return;
+
+            const lastBackup = localStorage.getItem('lastAutoBackup');
+            const now = new Date();
+            const [hours, minutes] = autoBackupSettings.time.split(':').map(Number);
+            const backupTimeToday = new Date(now.getFullYear(), now.getMonth(), now.getDate(), hours, minutes);
+
+            if (now < backupTimeToday) return; // Backup time hasn't come yet today
+
+            if (!lastBackup) { // Never backed up before
+                console.log("Performing initial automatic backup.");
+                backupData();
+                localStorage.setItem('lastAutoBackup', now.toISOString());
+                return;
+            }
+
+            const lastBackupDate = new Date(lastBackup);
+            let shouldBackup = false;
+            
+            switch (autoBackupSettings.frequency) {
+                case 'daily':
+                    // If the last backup was before today's backup time
+                    if (lastBackupDate < backupTimeToday) {
+                        shouldBackup = true;
+                    }
+                    break;
+                case 'weekly':
+                    // If it's been 7 days and we are past the backup time
+                    const sevenDaysAgo = new Date(now.getTime() - 7 * 24 * 60 * 60 * 1000);
+                    if (lastBackupDate < sevenDaysAgo && now >= backupTimeToday) {
+                        shouldBackup = true;
+                    }
+                    break;
+                case 'monthly':
+                    // If it's a new month and we are past the backup time
+                     const oneMonthAgo = new Date(now.getFullYear(), now.getMonth() - 1, now.getDate(), hours, minutes);
+                     if (lastBackupDate < oneMonthAgo && now >= backupTimeToday) {
+                        shouldBackup = true;
+                    }
+                    break;
+            }
+
+            if (shouldBackup) {
+                console.log(`Performing scheduled ${autoBackupSettings.frequency} backup.`);
+                backupData();
+                localStorage.setItem('lastAutoBackup', now.toISOString());
+            }
+        };
+
+        const interval = setInterval(checkBackup, 60 * 60 * 1000); // Check every hour
+        checkBackup(); // Also check on initial load
+
+        return () => clearInterval(interval);
+    }, [autoBackupSettings, backupData]);
 
     useEffect(() => {
         if(isLoaded) {
@@ -175,7 +270,7 @@ export const EmployeeProvider = ({ children }: { children: ReactNode }) => {
         setTransactions(newTransactions.sort((a,b) => new Date(b.date).getTime() - new Date(a.date).getTime()));
     };
 
-    const value = { employees, addEmployee, transactions, addTransaction, restoreData };
+    const value = { employees, addEmployee, transactions, addTransaction, restoreData, backupData };
 
     return (
         <EmployeeContext.Provider value={value}>

@@ -5,11 +5,13 @@ import { useState, useEffect, useContext } from 'react';
 import { Card, CardHeader, CardTitle, CardDescription, CardContent } from "@/components/ui/card";
 import { Label } from "@/components/ui/label";
 import { RadioGroup, RadioGroupItem } from "@/components/ui/radio-group";
-import { Check, Palette, Upload, Download } from 'lucide-react';
+import { Check, Palette, Upload, Download, Clock, Save } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import { Button } from '@/components/ui/button';
 import { useToast } from '@/hooks/use-toast';
 import { EmployeeContext } from '@/context/EmployeeContext';
+import { Switch } from '@/components/ui/switch';
+import { Input } from '@/components/ui/input';
 
 const accentColors = [
   { name: 'Cyan', hsl: '195 90% 50%' },
@@ -22,11 +24,23 @@ const accentColors = [
   { name: 'Pink', hsl: '340 82% 52%' },
 ];
 
+export type AutoBackupSettings = {
+    enabled: boolean;
+    frequency: 'daily' | 'weekly' | 'monthly';
+    time: string;
+};
+
 export default function SettingsPage() {
     const { toast } = useToast();
-    const { employees, transactions, restoreData } = useContext(EmployeeContext);
+    const { employees, transactions, restoreData, backupData } = useContext(EmployeeContext);
     const [theme, setTheme] = useState('system');
     const [accentColor, setAccentColor] = useState('195 90% 50%');
+
+    const [autoBackupSettings, setAutoBackupSettings] = useState<AutoBackupSettings>({
+        enabled: false,
+        frequency: 'weekly',
+        time: '09:00',
+    });
 
     // Load saved settings from local storage on mount
     useEffect(() => {
@@ -34,6 +48,11 @@ export default function SettingsPage() {
         const savedColor = localStorage.getItem('accentColor') || '195 90% 50%';
         setTheme(savedTheme);
         setAccentColor(savedColor);
+
+        const savedBackupSettings = localStorage.getItem('autoBackupSettings');
+        if (savedBackupSettings) {
+            setAutoBackupSettings(JSON.parse(savedBackupSettings));
+        }
     }, []);
     
     // Apply theme and accent color to the document
@@ -74,21 +93,7 @@ export default function SettingsPage() {
     };
 
     const handleBackup = () => {
-        const dataToBackup = {
-            employees,
-            transactions,
-        };
-        const dataStr = JSON.stringify(dataToBackup, null, 2);
-        const blob = new Blob([dataStr], { type: 'application/json' });
-        const url = URL.createObjectURL(blob);
-        const link = document.createElement('a');
-        link.href = url;
-        const date = new Date().toISOString().split('T')[0];
-        link.download = `karma-ledger-backup-${date}.json`;
-        document.body.appendChild(link);
-        link.click();
-        document.body.removeChild(link);
-        URL.revokeObjectURL(url);
+        backupData();
         toast({
             title: 'Backup Successful',
             description: 'Your data has been downloaded.',
@@ -137,6 +142,20 @@ export default function SettingsPage() {
 
         // Reset file input to allow restoring the same file again
         event.target.value = '';
+    };
+
+    const handleAutoBackupSettingsChange = <K extends keyof AutoBackupSettings>(key: K, value: AutoBackupSettings[K]) => {
+        setAutoBackupSettings(prev => ({ ...prev, [key]: value }));
+    };
+
+    const saveAutoBackupSettings = () => {
+        localStorage.setItem('autoBackupSettings', JSON.stringify(autoBackupSettings));
+        toast({
+            title: 'Settings Saved',
+            description: 'Your automatic backup settings have been updated.',
+        });
+         // Optionally, you could trigger a check immediately in the context
+        window.dispatchEvent(new Event('storage'));
     };
 
     return (
@@ -242,7 +261,7 @@ export default function SettingsPage() {
 
              <Card>
                 <CardHeader>
-                    <CardTitle>Backup & Restore</CardTitle>
+                    <CardTitle>Manual Backup & Restore</CardTitle>
                     <CardDescription>Save your data to a file or restore it from a backup.</CardDescription>
                 </CardHeader>
                 <CardContent className="flex flex-col sm:flex-row gap-4">
@@ -259,6 +278,63 @@ export default function SettingsPage() {
                     </Button>
                 </CardContent>
             </Card>
+            
+            <Card>
+                <CardHeader>
+                    <CardTitle>Automatic Backup</CardTitle>
+                    <CardDescription>Schedule automatic backups to a local file.</CardDescription>
+                </CardHeader>
+                <CardContent className="space-y-6">
+                    <div className="flex items-center space-x-2">
+                        <Switch id="auto-backup-enabled" checked={autoBackupSettings.enabled} onCheckedChange={(checked) => handleAutoBackupSettingsChange('enabled', checked)} />
+                        <Label htmlFor="auto-backup-enabled">Enable Automatic Backups</Label>
+                    </div>
+
+                    {autoBackupSettings.enabled && (
+                        <div className="space-y-4">
+                             <div>
+                                <Label>Frequency</Label>
+                                <RadioGroup
+                                    value={autoBackupSettings.frequency}
+                                    onValueChange={(value: 'daily' | 'weekly' | 'monthly') => handleAutoBackupSettingsChange('frequency', value)}
+                                    className="flex space-x-4 pt-2"
+                                >
+                                    <div className="flex items-center space-x-2">
+                                        <RadioGroupItem value="daily" id="daily"/>
+                                        <Label htmlFor="daily">Daily</Label>
+                                    </div>
+                                     <div className="flex items-center space-x-2">
+                                        <RadioGroupItem value="weekly" id="weekly"/>
+                                        <Label htmlFor="weekly">Weekly</Label>
+                                    </div>
+                                     <div className="flex items-center space-x-2">
+                                        <RadioGroupItem value="monthly" id="monthly"/>
+                                        <Label htmlFor="monthly">Monthly</Label>
+                                    </div>
+                                </RadioGroup>
+                            </div>
+                            <div>
+                                <Label htmlFor="backup-time">Backup Time</Label>
+                                 <div className="relative mt-2">
+                                     <Clock className="absolute left-2.5 top-2.5 h-4 w-4 text-muted-foreground" />
+                                     <Input 
+                                        id="backup-time" 
+                                        type="time" 
+                                        className="pl-8 w-32" 
+                                        value={autoBackupSettings.time} 
+                                        onChange={(e) => handleAutoBackupSettingsChange('time', e.target.value)}
+                                    />
+                                </div>
+                            </div>
+                            <Button onClick={saveAutoBackupSettings}>
+                                <Save className="mr-2 h-4 w-4" />
+                                Save Auto-Backup Settings
+                            </Button>
+                        </div>
+                    )}
+                </CardContent>
+            </Card>
         </div>
     );
 }
+
