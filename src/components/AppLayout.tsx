@@ -134,13 +134,13 @@ export function AppLayout({ children }: { children: React.ReactNode }) {
             <div className="flex items-center gap-4">
               <SidebarTrigger className="md:hidden" />
             </div>
-            <div className="hidden md:flex items-center gap-4">
-                <div className="flex items-center gap-2 text-sm font-semibold">
-                  <Users className="h-4 w-4 text-muted-foreground" />
-                  <span>{employees.length} Employees</span>
-                </div>
-            </div>
           </header>
+          <div className="hidden md:flex items-center gap-4 border-b bg-background/95 px-4 lg:px-6 py-2">
+              <div className="flex items-center gap-2 text-sm font-semibold">
+                <Users className="h-4 w-4 text-muted-foreground" />
+                <span>{employees.length} Employees</span>
+              </div>
+          </div>
         </div>
         <main className="flex-1 p-4 sm:p-6 pb-24">{children}</main>
         
