@@ -1,6 +1,7 @@
+
 "use client";
 
-import { useState, useContext } from 'react';
+import { useState, useContext, useEffect } from 'react';
 import { useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { z } from 'zod';
@@ -36,15 +37,20 @@ const formSchema = z.object({
 });
 
 type AddEmployeeDialogProps = {
-  useFab?: boolean;
+  open?: boolean;
+  onOpenChange?: (open: boolean) => void;
+  trigger?: React.ReactNode;
 };
 
-export function AddEmployeeDialog({ useFab = false }: AddEmployeeDialogProps) {
+export function AddEmployeeDialog({ open: openProp, onOpenChange, trigger: triggerProp }: AddEmployeeDialogProps) {
   const { toast } = useToast();
-  const [open, setOpen] = useState(false);
+  const [internalOpen, setInternalOpen] = useState(false);
   const [isLoading, setIsLoading] = useState(false);
   const { addEmployee } = useContext(EmployeeContext);
 
+  const open = openProp ?? internalOpen;
+  const setOpen = onOpenChange ?? setInternalOpen;
+  
   const form = useForm<z.infer<typeof formSchema>>({
     resolver: zodResolver(formSchema),
     defaultValues: {
@@ -55,18 +61,20 @@ export function AddEmployeeDialog({ useFab = false }: AddEmployeeDialogProps) {
     },
   });
 
+  // Reset form when dialog is closed
+  useEffect(() => {
+    if (!open) {
+      form.reset();
+    }
+  }, [open, form]);
+
   async function onSubmit(values: z.infer<typeof formSchema>) {
     setIsLoading(true);
-    console.log('Adding new employee:', values);
-
-    // Simulate API call
-    await new Promise(resolve => setTimeout(resolve, 1500));
     
     addEmployee(values);
     
     setIsLoading(false);
     setOpen(false);
-    form.reset();
 
     toast({
       title: 'Employee Added',
@@ -74,13 +82,7 @@ export function AddEmployeeDialog({ useFab = false }: AddEmployeeDialogProps) {
     });
   }
 
-  const trigger = useFab ? (
-    <DialogTrigger asChild>
-      <Button className="rounded-full w-14 h-14 shadow-lg" size="icon">
-        <Plus className="h-6 w-6" />
-      </Button>
-    </DialogTrigger>
-  ) : (
+  const trigger = triggerProp ?? (
     <DialogTrigger asChild>
       <Button>
         <Plus className="mr-2 h-4 w-4" /> Add Employee
@@ -90,7 +92,7 @@ export function AddEmployeeDialog({ useFab = false }: AddEmployeeDialogProps) {
 
   return (
     <Dialog open={open} onOpenChange={setOpen}>
-      {trigger}
+      {!triggerProp && trigger}
       <DialogContent className="sm:max-w-[425px]">
         <DialogHeader>
           <DialogTitle>Add New Employee</DialogTitle>
