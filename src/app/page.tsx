@@ -10,6 +10,7 @@ import {
   Filter,
   Calendar as CalendarIcon,
   Users,
+  TrendingDown,
 } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import {
@@ -60,15 +61,29 @@ export default function DashboardPage() {
       return transactionDate >= date.from! && transactionDate < toDate;
     })
   }, [date, transactions]);
+  
+  const totalDebit = React.useMemo(() => {
+    return transactions
+        .filter(t => t.type === 'Debit')
+        .reduce((sum, t) => sum + t.amount, 0);
+  }, [transactions]);
 
   return (
     <div className="relative flex flex-col gap-6 pb-16">
-       <Card>
-        <CardContent className="p-4 flex justify-center items-center gap-4">
-            <Users className="h-6 w-6 text-muted-foreground" />
-            <div className="text-2xl font-bold">{employees.length}</div>
-        </CardContent>
-      </Card>
+       <div className="grid gap-4 md:grid-cols-2">
+            <Card>
+                <CardContent className="p-4 flex justify-center items-center gap-4">
+                    <Users className="h-6 w-6 text-muted-foreground" />
+                    <div className="text-2xl font-bold">{employees.length}</div>
+                </CardContent>
+            </Card>
+            <Card>
+                <CardContent className="p-4 flex justify-center items-center gap-4">
+                    <TrendingDown className="h-6 w-6 text-muted-foreground text-red-500" />
+                     <div className="text-2xl font-bold text-red-500">₹{totalDebit.toLocaleString('en-IN')}</div>
+                </CardContent>
+            </Card>
+       </div>
 
       <Card>
         <CardHeader className="flex-row items-center justify-between">
