@@ -1,4 +1,3 @@
-
 "use client";
 
 import Link from 'next/link';
@@ -69,12 +68,6 @@ export function AppLayout({ children }: { children: React.ReactNode }) {
      { href: '/analyze', label: 'Analyze', icon: PieChart },
      { href: '/settings', label: 'Settings', icon: Settings },
   ];
-
-  const totalDebit = useMemo(() => {
-    return transactions
-      .filter(t => t.type === 'Debit')
-      .reduce((sum, t) => sum + t.amount, 0);
-  }, [transactions]);
 
   return (
     <SidebarProvider>
