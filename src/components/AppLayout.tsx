@@ -1,3 +1,4 @@
+
 "use client";
 
 import Link from 'next/link';
@@ -35,6 +36,10 @@ import {
   DropdownMenuItem,
   DropdownMenuTrigger,
   DropdownMenuSeparator,
+  DropdownMenuPortal,
+  DropdownMenuSub,
+  DropdownMenuSubTrigger,
+  DropdownMenuGroup,
 } from './ui/dropdown-menu';
 import { AddTransactionDialog, NewTransactionData } from './AddTransactionDialog';
 import { EmployeeContext } from '@/context/EmployeeContext';
@@ -84,20 +89,31 @@ export function AppLayout({ children }: { children: React.ReactNode }) {
         </SidebarHeader>
         <SidebarContent>
           <SidebarMenu>
-            {menuItems.map((item) => (
-              <SidebarMenuItem key={item.href}>
-                <SidebarMenuButton
-                  asChild
-                  isActive={pathname === item.href}
-                  tooltip={{ children: item.label }}
-                >
-                  <Link href={item.href}>
-                    <item.icon />
-                    <span>{item.label}</span>
-                  </Link>
-                </SidebarMenuButton>
-              </SidebarMenuItem>
-            ))}
+             <SidebarMenuItem>
+                 <DropdownMenu>
+                    <DropdownMenuTrigger asChild>
+                      <SidebarMenuButton
+                        isActive={pathname.startsWith('/settings')}
+                        tooltip={{ children: 'Settings & Menu' }}
+                      >
+                        <Settings />
+                        <span>Settings</span>
+                      </SidebarMenuButton>
+                    </DropdownMenuTrigger>
+                    <DropdownMenuContent className="w-56 mb-2" side="right" align="start">
+                      <DropdownMenuGroup>
+                        {menuItems.map(item => (
+                           <Link href={item.href} key={item.href}>
+                             <DropdownMenuItem className="cursor-pointer">
+                               <item.icon className="mr-2 h-4 w-4" />
+                               <span>{item.label}</span>
+                             </DropdownMenuItem>
+                           </Link>
+                        ))}
+                      </DropdownMenuGroup>
+                   </DropdownMenuContent>
+                 </DropdownMenu>
+            </SidebarMenuItem>
           </SidebarMenu>
         </SidebarContent>
         <SidebarFooter>
@@ -124,9 +140,6 @@ export function AppLayout({ children }: { children: React.ReactNode }) {
         </SidebarFooter>
       </Sidebar>
       <SidebarInset>
-         <div className="md:hidden p-4 border-b">
-            <SidebarTrigger />
-         </div>
         <main className="flex-1 p-4 sm:p-6 pb-24">{children}</main>
         
         {/* Bottom Navigation */}
