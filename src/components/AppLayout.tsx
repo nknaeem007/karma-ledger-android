@@ -129,30 +129,10 @@ export function AppLayout({ children }: { children: React.ReactNode }) {
         </SidebarFooter>
       </Sidebar>
       <SidebarInset>
-        <div className="sticky top-0 z-30">
-          <header className="flex h-14 items-center justify-between gap-4 border-b bg-background/95 backdrop-blur-sm px-4 lg:px-6">
-            <div className="flex items-center gap-4">
-              <SidebarTrigger className="md:hidden" />
-            </div>
-             <div className="flex items-center gap-4">
-                <div className="hidden md:flex items-center gap-2 text-sm font-medium text-muted-foreground">
-                    <Users className="h-4 w-4" />
-                    <span>{employees.length}</span>
-                </div>
-                <div className="hidden md:flex items-center gap-2">
-                    <Button variant="outline" size="sm" onClick={() => setTransactionDialogType('Credit')}>
-                        <Plus className="mr-2 h-4 w-4" />
-                        Credit
-                    </Button>
-                    <Button variant="destructive" size="sm" onClick={() => setTransactionDialogType('Debit')}>
-                        <Minus className="mr-2 h-4 w-4" />
-                        Debit
-                    </Button>
-                </div>
-            </div>
-          </header>
+        <div className="p-4 sm:p-6 md:hidden">
+            <SidebarTrigger />
         </div>
-        <main className="flex-1 p-4 sm:p-6 pb-24">{children}</main>
+        <main className="flex-1 p-4 sm:p-6 pt-0 sm:pt-0 pb-24">{children}</main>
         
         {/* Bottom Navigation */}
         {isMobile && (
