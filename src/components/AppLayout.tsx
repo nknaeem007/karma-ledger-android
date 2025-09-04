@@ -15,6 +15,7 @@ import {
   MessageSquareText,
   UserPlus,
   ArrowUpRight,
+  ArrowDownLeft,
   Scale,
 } from 'lucide-react';
 import {
@@ -43,6 +44,7 @@ import { EmployeeContext } from '@/context/EmployeeContext';
 import { cn } from '@/lib/utils';
 import { useIsMobile } from '@/hooks/use-mobile';
 import { AddEmployeeDialog } from './AddEmployeeDialog';
+import { Separator } from './ui/separator';
 
 
 const menuItems = [
@@ -69,6 +71,10 @@ export function AppLayout({ children }: { children: React.ReactNode }) {
   const totalCredit = useMemo(() => {
     return transactions.filter(t => t.type === 'Credit').reduce((sum, t) => sum + t.amount, 0);
   }, [transactions]);
+  const totalDebit = useMemo(() => {
+    return transactions.filter(t => t.type === 'Debit').reduce((sum, t) => sum + t.amount, 0);
+  }, [transactions]);
+  const netBalance = useMemo(() => totalCredit - totalDebit, [totalCredit, totalDebit]);
 
 
   const bottomNavItems = [
@@ -136,13 +142,32 @@ export function AppLayout({ children }: { children: React.ReactNode }) {
         <header className="flex h-14 items-center justify-between gap-4 border-b bg-background/95 backdrop-blur-sm px-4 lg:h-[60px] lg:px-6 sticky top-0 z-30">
           <div className="flex items-center gap-4">
              <SidebarTrigger className="md:hidden" />
-             <div className="hidden md:flex items-center gap-2 text-sm font-medium text-muted-foreground">
-                <Users className="h-5 w-5"/>
-                <span>{totalEmployees}</span>
-            </div>
-             <div className="hidden md:flex items-center gap-2 text-sm font-medium text-green-500">
-                <ArrowUpRight className="h-5 w-5"/>
-                <span>₹{totalCredit.toLocaleString('en-IN')}</span>
+             <div className="hidden md:flex flex-wrap items-center justify-around gap-4 md:gap-6 text-center">
+                <div className="flex items-center gap-2 text-sm font-medium text-muted-foreground">
+                    <Users className="h-4 w-4"/>
+                    <span>{totalEmployees}</span>
+                </div>
+                 <Separator orientation="vertical" className="h-6 hidden md:block" />
+                <div className="flex flex-col items-center">
+                    <span className="text-sm font-semibold text-green-500 flex items-center gap-1">
+                        <ArrowUpRight className="h-4 w-4" />
+                        ₹{totalCredit.toLocaleString('en-IN')}
+                    </span>
+                </div>
+                <Separator orientation="vertical" className="h-6 hidden md:block" />
+                <div className="flex flex-col items-center">
+                     <span className="text-sm font-semibold text-red-500 flex items-center gap-1">
+                        <ArrowDownLeft className="h-4 w-4" />
+                        ₹{totalDebit.toLocaleString('en-IN')}
+                    </span>
+                </div>
+                <Separator orientation="vertical" className="h-6 hidden md:block"/>
+                <div className="flex flex-col items-center">
+                     <span className={`text-sm font-semibold flex items-center gap-1 ${netBalance >= 0 ? 'text-green-500' : 'text-red-500'}`}>
+                        <Scale className="h-4 w-4" />
+                         ₹{netBalance.toLocaleString('en-IN')}
+                    </span>
+                </div>
             </div>
           </div>
         </header>

@@ -9,9 +9,6 @@ import { DateRange } from "react-day-picker";
 import {
   Filter,
   Calendar as CalendarIcon,
-  ArrowUpRight,
-  ArrowDownLeft,
-  Scale
 } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import {
@@ -19,7 +16,6 @@ import {
   CardContent,
   CardHeader,
   CardTitle,
-  CardDescription,
 } from '@/components/ui/card';
 import {
   Table,
@@ -29,7 +25,6 @@ import {
   TableHeader,
   TableRow,
 } from '@/components/ui/table';
-import { Badge } from '@/components/ui/badge';
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -41,7 +36,7 @@ import {
   DropdownMenuPortal,
 } from '@/components/ui/dropdown-menu';
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
-import { EmployeeContext, Transaction } from '@/context/EmployeeContext';
+import { EmployeeContext } from '@/context/EmployeeContext';
 import {
   Popover,
   PopoverContent,
@@ -49,7 +44,6 @@ import {
 } from "@/components/ui/popover";
 import { Calendar } from "@/components/ui/calendar";
 import { cn } from '@/lib/utils';
-import { Separator } from '@/components/ui/separator';
 
 export default function DashboardPage() {
   noStore();
@@ -72,39 +66,8 @@ export default function DashboardPage() {
     })
   }, [date, transactions]);
 
-  const totalCredit = React.useMemo(() => filteredTransactions.filter(t => t.type === 'Credit').reduce((sum, t) => sum + t.amount, 0), [filteredTransactions]);
-  const totalDebit = React.useMemo(() => filteredTransactions.filter(t => t.type === 'Debit').reduce((sum, t) => sum + t.amount, 0), [filteredTransactions]);
-  const netBalance = totalCredit - totalDebit;
-
   return (
     <div className="relative flex flex-col gap-6 pb-16">
-        <div className="flex flex-wrap items-center justify-around gap-4 md:gap-8 text-center">
-            <div className="flex flex-col items-center">
-                <span className="text-xs text-muted-foreground">Total Credit</span>
-                <span className="text-base font-bold text-green-500 flex items-center gap-1">
-                    <ArrowUpRight className="h-4 w-4" />
-                    ₹{totalCredit.toLocaleString('en-IN')}
-                </span>
-            </div>
-             <Separator orientation="vertical" className="h-8 hidden md:block" />
-            <div className="flex flex-col items-center">
-                 <span className="text-xs text-muted-foreground">Total Debit</span>
-                 <span className="text-base font-bold text-red-500 flex items-center gap-1">
-                    <ArrowDownLeft className="h-4 w-4" />
-                    ₹{totalDebit.toLocaleString('en-IN')}
-                </span>
-            </div>
-             <Separator orientation="vertical" className="h-8 hidden md:block"/>
-            <div className="flex flex-col items-center">
-                 <span className="text-xs text-muted-foreground">Net Balance</span>
-                 <span className={`text-base font-bold flex items-center gap-1 ${netBalance >= 0 ? 'text-green-500' : 'text-red-500'}`}>
-                    <Scale className="h-4 w-4" />
-                     ₹{netBalance.toLocaleString('en-IN')}
-                </span>
-            </div>
-        </div>
-
-
       <Card>
         <CardHeader className="flex-row items-center justify-between">
           <div>
