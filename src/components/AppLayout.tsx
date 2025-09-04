@@ -133,24 +133,17 @@ export function AppLayout({ children }: { children: React.ReactNode }) {
         </SidebarFooter>
       </Sidebar>
       <SidebarInset>
-        <header className="flex h-14 items-center gap-4 border-b bg-background/95 backdrop-blur-sm px-4 lg:h-[60px] lg:px-6 sticky top-0 z-30">
-          <SidebarTrigger className="md:hidden" />
-          <div className="flex-1 flex items-center gap-4">
-            <div className="flex items-center gap-2 text-sm font-medium text-muted-foreground">
+        <header className="flex h-14 items-center justify-between gap-4 border-b bg-background/95 backdrop-blur-sm px-4 lg:h-[60px] lg:px-6 sticky top-0 z-30">
+          <div className="flex items-center gap-4">
+             <SidebarTrigger className="md:hidden" />
+             <div className="hidden md:flex items-center gap-2 text-sm font-medium text-muted-foreground">
                 <Users className="h-5 w-5"/>
                 <span>{totalEmployees}</span>
             </div>
-             <div className="flex items-center gap-2 text-sm font-medium text-red-500">
+             <div className="hidden md:flex items-center gap-2 text-sm font-medium text-red-500">
                 <ArrowDownLeft className="h-5 w-5"/>
                 <span>₹{totalDebit.toLocaleString('en-IN')}</span>
             </div>
-          </div>
-           <div className="md:hidden">
-              <AddTransactionDialog 
-                type="Credit" 
-                onAddTransaction={handleAddTransaction}
-                trigger={<Button size="sm" variant="outline"><Plus className="h-4 w-4 mr-2" /> Credit</Button>}
-              />
           </div>
         </header>
         <main className="flex-1 p-4 sm:p-6 pb-24">{children}</main>
