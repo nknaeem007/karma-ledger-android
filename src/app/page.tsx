@@ -49,6 +49,7 @@ import {
 } from "@/components/ui/popover";
 import { Calendar } from "@/components/ui/calendar";
 import { cn } from '@/lib/utils';
+import { Separator } from '@/components/ui/separator';
 
 export default function DashboardPage() {
   noStore();
@@ -77,37 +78,32 @@ export default function DashboardPage() {
 
   return (
     <div className="relative flex flex-col gap-6 pb-16">
-       <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
-          <Card>
-            <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-              <CardTitle className="text-sm font-medium">Total Credit</CardTitle>
-              <ArrowUpRight className="h-4 w-4 text-green-500" />
-            </CardHeader>
-            <CardContent>
-              <div className="text-2xl font-bold">₹{totalCredit.toLocaleString('en-IN')}</div>
-            </CardContent>
-          </Card>
-          <Card>
-            <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-              <CardTitle className="text-sm font-medium">Total Debit</CardTitle>
-              <ArrowDownLeft className="h-4 w-4 text-red-500" />
-            </CardHeader>
-            <CardContent>
-              <div className="text-2xl font-bold">₹{totalDebit.toLocaleString('en-IN')}</div>
-            </CardContent>
-          </Card>
-          <Card>
-            <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-              <CardTitle className="text-sm font-medium">Net Balance</CardTitle>
-              <Scale className="h-4 w-4 text-muted-foreground" />
-            </CardHeader>
-            <CardContent>
-              <div className={`text-2xl font-bold ${netBalance >= 0 ? 'text-green-500' : 'text-red-500'}`}>
-                ₹{netBalance.toLocaleString('en-IN')}
-              </div>
-            </CardContent>
-          </Card>
-       </div>
+        <div className="flex flex-wrap items-center justify-around gap-4 md:gap-8 text-center">
+            <div className="flex flex-col items-center">
+                <span className="text-sm text-muted-foreground">Total Credit</span>
+                <span className="text-2xl font-bold text-green-500 flex items-center gap-1">
+                    <ArrowUpRight className="h-5 w-5" />
+                    ₹{totalCredit.toLocaleString('en-IN')}
+                </span>
+            </div>
+             <Separator orientation="vertical" className="h-10 hidden md:block" />
+            <div className="flex flex-col items-center">
+                 <span className="text-sm text-muted-foreground">Total Debit</span>
+                 <span className="text-2xl font-bold text-red-500 flex items-center gap-1">
+                    <ArrowDownLeft className="h-5 w-5" />
+                    ₹{totalDebit.toLocaleString('en-IN')}
+                </span>
+            </div>
+             <Separator orientation="vertical" className="h-10 hidden md:block"/>
+            <div className="flex flex-col items-center">
+                 <span className="text-sm text-muted-foreground">Net Balance</span>
+                 <span className={`text-2xl font-bold flex items-center gap-1 ${netBalance >= 0 ? 'text-green-500' : 'text-red-500'}`}>
+                    <Scale className="h-5 w-5" />
+                     ₹{netBalance.toLocaleString('en-IN')}
+                </span>
+            </div>
+        </div>
+
 
       <Card>
         <CardHeader className="flex-row items-center justify-between">
