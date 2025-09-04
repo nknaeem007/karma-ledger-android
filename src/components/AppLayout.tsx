@@ -156,7 +156,7 @@ export function AppLayout({ children }: { children: React.ReactNode }) {
         )}
 
         {/* Global Floating Action Button */}
-        <div className="absolute bottom-4 right-4 z-50">
+        <div className="fixed bottom-4 right-4 z-50">
             <DropdownMenu>
                 <DropdownMenuTrigger asChild>
                     <Button className="rounded-full w-14 h-14 shadow-lg" size="icon">
