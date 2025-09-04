@@ -140,46 +140,47 @@ export function AppLayout({ children }: { children: React.ReactNode }) {
         </header>
         <main className="flex-1 p-4 sm:p-6 pb-24">{children}</main>
         
-       {/* Bottom Navigation */}
+        {/* Bottom Navigation */}
         {isMobile && (
-            <>
-                <div className="fixed bottom-0 left-0 right-0 h-16 bg-background/95 backdrop-blur-sm border-t z-40 flex justify-around items-center">
-                    {bottomNavItems.map(item => (
-                        <Link href={item.href} key={item.href} className={cn(
-                            "flex flex-col items-center justify-center gap-1 w-full h-full text-muted-foreground transition-colors",
-                            pathname === item.href && "text-primary font-medium"
-                        )}>
-                            <item.icon className="h-5 w-5" />
-                            <span className="text-xs">{item.label}</span>
-                        </Link>
-                    ))}
-                </div>
-                 <div className="absolute bottom-20 right-4 z-50">
-                    <DropdownMenu>
-                        <DropdownMenuTrigger asChild>
-                            <Button className="rounded-full w-14 h-14 shadow-lg" size="icon">
-                                <Plus className="h-6 w-6" />
-                            </Button>
-                        </DropdownMenuTrigger>
-                        <DropdownMenuContent className="w-56 mb-2" align="end">
-                            <DropdownMenuItem onSelect={() => setTransactionDialogType('Credit')}>
-                                <Plus className="mr-2 h-4 w-4 text-green-500" />
-                                <span>Add Credit</span>
-                            </DropdownMenuItem>
-                            <DropdownMenuItem onSelect={() => setTransactionDialogType('Debit')}>
-                                 <Minus className="mr-2 h-4 w-4 text-red-500" />
-                                <span>Add Debit</span>
-                            </DropdownMenuItem>
-                            <DropdownMenuSeparator />
-                            <DropdownMenuItem onSelect={() => setIsAddEmployeeDialogOpen(true)}>
-                                <UserPlus className="mr-2 h-4 w-4" />
-                                <span>Add Employee</span>
-                            </DropdownMenuItem>
-                        </DropdownMenuContent>
-                    </DropdownMenu>
-                </div>
-            </>
+            <div className="fixed bottom-0 left-0 right-0 h-16 bg-background/95 backdrop-blur-sm border-t z-40 flex justify-around items-center">
+                {bottomNavItems.map(item => (
+                    <Link href={item.href} key={item.href} className={cn(
+                        "flex flex-col items-center justify-center gap-1 w-full h-full text-muted-foreground transition-colors",
+                        pathname === item.href && "text-primary font-medium"
+                    )}>
+                        <item.icon className="h-5 w-5" />
+                        <span className="text-xs">{item.label}</span>
+                    </Link>
+                ))}
+            </div>
         )}
+
+        {/* Global Floating Action Button */}
+        <div className="absolute bottom-4 right-4 z-50">
+            <DropdownMenu>
+                <DropdownMenuTrigger asChild>
+                    <Button className="rounded-full w-14 h-14 shadow-lg" size="icon">
+                        <Plus className="h-6 w-6" />
+                    </Button>
+                </DropdownMenuTrigger>
+                <DropdownMenuContent className="w-56 mb-2" align="end">
+                    <DropdownMenuItem onSelect={() => setTransactionDialogType('Credit')}>
+                        <Plus className="mr-2 h-4 w-4 text-green-500" />
+                        <span>Add Credit</span>
+                    </DropdownMenuItem>
+                    <DropdownMenuItem onSelect={() => setTransactionDialogType('Debit')}>
+                            <Minus className="mr-2 h-4 w-4 text-red-500" />
+                        <span>Add Debit</span>
+                    </DropdownMenuItem>
+                    <DropdownMenuSeparator />
+                    <DropdownMenuItem onSelect={() => setIsAddEmployeeDialogOpen(true)}>
+                        <UserPlus className="mr-2 h-4 w-4" />
+                        <span>Add Employee</span>
+                    </DropdownMenuItem>
+                </DropdownMenuContent>
+            </DropdownMenu>
+        </div>
+
 
         {transactionDialogType && (
           <AddTransactionDialog
