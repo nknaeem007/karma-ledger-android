@@ -81,7 +81,7 @@ export default function DashboardPage() {
         <div className="flex flex-wrap items-center justify-around gap-4 md:gap-8 text-center">
             <div className="flex flex-col items-center">
                 <span className="text-xs text-muted-foreground">Total Credit</span>
-                <span className="text-xl font-bold text-green-500 flex items-center gap-1">
+                <span className="text-base font-bold text-green-500 flex items-center gap-1">
                     <ArrowUpRight className="h-4 w-4" />
                     ₹{totalCredit.toLocaleString('en-IN')}
                 </span>
@@ -89,7 +89,7 @@ export default function DashboardPage() {
              <Separator orientation="vertical" className="h-8 hidden md:block" />
             <div className="flex flex-col items-center">
                  <span className="text-xs text-muted-foreground">Total Debit</span>
-                 <span className="text-xl font-bold text-red-500 flex items-center gap-1">
+                 <span className="text-base font-bold text-red-500 flex items-center gap-1">
                     <ArrowDownLeft className="h-4 w-4" />
                     ₹{totalDebit.toLocaleString('en-IN')}
                 </span>
@@ -97,7 +97,7 @@ export default function DashboardPage() {
              <Separator orientation="vertical" className="h-8 hidden md:block"/>
             <div className="flex flex-col items-center">
                  <span className="text-xs text-muted-foreground">Net Balance</span>
-                 <span className={`text-xl font-bold flex items-center gap-1 ${netBalance >= 0 ? 'text-green-500' : 'text-red-500'}`}>
+                 <span className={`text-base font-bold flex items-center gap-1 ${netBalance >= 0 ? 'text-green-500' : 'text-red-500'}`}>
                     <Scale className="h-4 w-4" />
                      ₹{netBalance.toLocaleString('en-IN')}
                 </span>
