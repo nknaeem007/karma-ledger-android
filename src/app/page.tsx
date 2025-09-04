@@ -9,6 +9,7 @@ import { DateRange } from "react-day-picker";
 import {
   Filter,
   Calendar as CalendarIcon,
+  Users,
 } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import {
@@ -62,6 +63,17 @@ export default function DashboardPage() {
 
   return (
     <div className="relative flex flex-col gap-6 pb-16">
+       <Card>
+        <CardHeader className="flex-row items-center justify-between pb-2">
+            <CardTitle className="text-sm font-medium">Total Employees</CardTitle>
+            <Users className="h-4 w-4 text-muted-foreground" />
+        </CardHeader>
+        <CardContent>
+            <div className="text-2xl font-bold">{employees.length}</div>
+            <p className="text-xs text-muted-foreground">Currently managed employees</p>
+        </CardContent>
+      </Card>
+
       <Card>
         <CardHeader className="flex-row items-center justify-between">
           <div>
