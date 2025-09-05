@@ -4,8 +4,12 @@ import type { Employee } from '@/context/EmployeeContext';
 import { format } from 'date-fns';
 import { Wallet } from 'lucide-react';
 import { cn } from '@/lib/utils';
+import type { CompanyDetails } from '@/app/settings/page';
+
+export type { CompanyDetails };
 
 export type PaymentSlipData = {
+    company: CompanyDetails | null;
     employee: Employee;
     payPeriod: string;
     earnings: {
@@ -40,7 +44,6 @@ const formatDate = (dateString: string) => {
 }
 
 export function PaymentSlipTemplate({ data, templateId }: PaymentSlipTemplateProps) {
-    const { employee, payPeriod, earnings, deductions, totals } = data;
 
     const printStyles = `
         @media print {
@@ -92,33 +95,44 @@ export function PaymentSlipTemplate({ data, templateId }: PaymentSlipTemplatePro
     )
 }
 
+// --- Company Header ---
+const CompanyHeader = ({ company, className }: { company: CompanyDetails | null, className?: string }) => {
+    if (!company) return null;
+    return (
+        <div className={className}>
+            <h1 className="text-2xl font-bold">{company.name || 'Your Company'}</h1>
+            <p className="text-xs">{company.address}</p>
+            <div className="text-xs">
+                <span>{company.email}</span>
+                {(company.email && (company.mobile1 || company.mobile2)) && <span className="mx-1">|</span>}
+                <span>{company.mobile1}</span>
+                {(company.mobile1 && company.mobile2) && <span className="mx-1">|</span>}
+                <span>{company.mobile2}</span>
+            </div>
+        </div>
+    )
+}
+
+
 // --- TEMPLATES ---
 
 const ModernTemplate = ({ data }: { data: PaymentSlipData }) => {
-    const { employee, payPeriod, earnings, deductions, totals } = data;
+    const { company, employee, payPeriod, earnings, deductions, totals } = data;
     return (
         <div className="border-l-8 border-primary p-10 shadow-lg bg-gray-50 rounded-lg">
             <header className="flex justify-between items-start mb-10">
                 <div>
-                    <h1 className="text-4xl font-bold text-gray-800">Payslip</h1>
+                    {company ? <CompanyHeader company={company} /> : <div className="p-2 bg-primary text-white rounded-full"><Wallet size={32} /></div>}
+                    <h2 className="text-4xl font-bold text-gray-800 mt-4">Payslip</h2>
                     <p className="text-gray-500">For {formatDate(payPeriod)}</p>
                 </div>
-                <div className="p-2 bg-primary text-white rounded-full">
-                    <Wallet size={32} />
-                </div>
-            </header>
-            <section className="grid grid-cols-2 gap-10 mb-10">
-                <div>
-                    <h2 className="text-sm font-semibold text-gray-500 uppercase tracking-wider mb-2">Employee</h2>
+                <div className="text-right">
+                    <h3 className="text-sm font-semibold text-gray-500 uppercase tracking-wider mb-2">Employee Details</h3>
                     <p className="text-lg font-bold text-gray-800">{employee.name}</p>
                     <p className="text-gray-600">{employee.company} - {employee.group}</p>
+                    <p className="text-gray-600 mt-2">Pay Date: {format(new Date(), 'dd MMMM yyyy')}</p>
                 </div>
-                <div className="text-right">
-                    <h2 className="text-sm font-semibold text-gray-500 uppercase tracking-wider mb-2">Pay Period</h2>
-                    <p className="text-lg font-bold text-gray-800">{formatDate(payPeriod)}</p>
-                    <p className="text-gray-600">Pay Date: {format(new Date(), 'dd MMMM yyyy')}</p>
-                </div>
-            </section>
+            </header>
             <section className="mb-10">
                 <table className="w-full">
                     <thead className="border-b-2 border-gray-200">
@@ -165,12 +179,12 @@ const ModernTemplate = ({ data }: { data: PaymentSlipData }) => {
 };
 
 const ClassicTemplate = ({ data }: { data: PaymentSlipData }) => {
-    const { employee, payPeriod, earnings, deductions, totals } = data;
+    const { company, employee, payPeriod, earnings, deductions, totals } = data;
     return (
         <div className="p-10 border-4 border-double border-gray-700">
             <header className="text-center mb-10">
+                <CompanyHeader company={company} className="mb-4" />
                 <h1 className="text-3xl font-serif font-bold tracking-widest text-gray-800">PAYMENT ADVICE</h1>
-                <p className="text-gray-600">Karma Ledger Inc.</p>
             </header>
             <section className="mb-6 border-y border-gray-400 py-4">
                  <div className="grid grid-cols-2 gap-4">
@@ -212,12 +226,15 @@ const ClassicTemplate = ({ data }: { data: PaymentSlipData }) => {
 };
 
 const MinimalTemplate = ({ data }: { data: PaymentSlipData }) => {
-    const { employee, payPeriod, earnings, deductions, totals } = data;
+    const { company, employee, payPeriod, earnings, deductions, totals } = data;
     return (
         <div className="p-12 bg-white space-y-8 font-sans">
-            <header className="flex justify-between items-center">
-                <h1 className="text-xl font-semibold">Payment Slip</h1>
-                <p className="text-sm text-gray-500">{formatDate(payPeriod)}</p>
+            <header className="flex justify-between items-start">
+                <div>
+                    <h1 className="text-xl font-semibold">Payment Slip</h1>
+                    <p className="text-sm text-gray-500">{formatDate(payPeriod)}</p>
+                </div>
+                <CompanyHeader company={company} className="text-right text-xs" />
             </header>
             <div className="text-sm">
                 <p className="font-semibold">{employee.name}</p>
@@ -256,11 +273,11 @@ const MinimalTemplate = ({ data }: { data: PaymentSlipData }) => {
 };
 
 const CorporateTemplate = ({ data }: { data: PaymentSlipData }) => {
-    const { employee, payPeriod, earnings, deductions, totals } = data;
+    const { company, employee, payPeriod, earnings, deductions, totals } = data;
      return (
         <div className="p-8 bg-gray-50">
             <div className="bg-blue-800 text-white p-4 rounded-t-lg flex justify-between items-center">
-                <h1 className="text-2xl font-bold">Karma Ledger Inc.</h1>
+                 <CompanyHeader company={company} className="text-white"/>
                 <p className="text-lg">Employee Payslip</p>
             </div>
             <div className="border p-6">
@@ -334,10 +351,10 @@ const CorporateTemplate = ({ data }: { data: PaymentSlipData }) => {
 };
 
 const CompactTemplate = ({ data }: { data: PaymentSlipData }) => {
-    const { employee, payPeriod, earnings, deductions, totals } = data;
+    const { company, employee, payPeriod, earnings, deductions, totals } = data;
     return (
         <div className="p-2 font-mono text-xs">
-            <h1 className="text-center font-bold text-sm mb-2">Karma Ledger Inc.</h1>
+            <CompanyHeader company={company} className="text-center" />
             <p className="text-center mb-2">Pay Slip</p>
             <hr className="border-dashed my-2" />
             <p><strong>Date:</strong> {format(new Date(), 'dd/MM/yy hh:mm a')}</p>

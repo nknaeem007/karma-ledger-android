@@ -27,7 +27,7 @@ import {
 } from "@/components/ui/select";
 import { PlusCircle, Trash2, IndianRupee, Printer } from 'lucide-react';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
-import { PaymentSlipTemplate, type PaymentSlipData } from '@/components/PaymentSlipTemplate';
+import { PaymentSlipTemplate, type PaymentSlipData, type CompanyDetails } from '@/components/PaymentSlipTemplate';
 
 
 const paymentSlipSchema = z.object({
@@ -60,6 +60,7 @@ export default function PaymentSlipPage() {
   });
   const [slipData, setSlipData] = React.useState<PaymentSlipData | null>(null);
   const [template, setTemplate] = React.useState('template1');
+  const [companyDetails, setCompanyDetails] = React.useState<CompanyDetails | null>(null);
 
 
   const form = useForm<PaymentSlipFormValues>({
@@ -73,7 +74,7 @@ export default function PaymentSlipPage() {
     },
   });
 
-  const { register, control, handleSubmit, watch, getValues, formState: { errors }, reset } = form;
+  const { register, control, handleSubmit, watch, getValues, formState: { errors }, reset, setValue } = form;
   
 
   const { fields, append, remove, replace } = useFieldArray({
@@ -81,47 +82,57 @@ export default function PaymentSlipPage() {
     name: 'deductions',
   });
   
-  const watchedFields = watch(['hoursWorked', 'hourlyRate', 'deductions', 'employeeId']);
+  const watchedFields = watch();
 
   React.useEffect(() => {
-        const values = getValues();
+    const subscription = watch((values, { name, type }) => {
         const hours = parseFloat(String(values.hoursWorked || 0));
         const rate = parseFloat(String(values.hourlyRate || 0));
         const earnings = hours * rate;
 
         const deductionsTotal = (values.deductions || []).reduce((sum, d) => {
-             return sum + parseFloat(String(d.amount || 0));
+             // Ensure amount is a number before adding
+             const amount = parseFloat(String(d.amount || 0));
+             return sum + (isNaN(amount) ? 0 : amount);
         }, 0);
         
         const net = earnings - deductionsTotal;
         setCalculatedTotals({ earnings, deductions: deductionsTotal, net });
-  }, [watchedFields, getValues]);
-
-  React.useEffect(() => {
-    const employeeId = getValues('employeeId');
-    const employee = employees.find(e => e.id === employeeId);
-    setSelectedEmployee(employee || null);
+        
+        if (name === 'employeeId') {
+            const employeeId = values.employeeId;
+            const employee = employees.find(e => e.id === employeeId);
+            setSelectedEmployee(employee || null);
             
-    const currentDeductions = getValues('deductions') || [];
-    const nonAdvanceDeductions = currentDeductions.filter(d => d.name !== 'Advance');
+            const currentDeductions = values.deductions || [];
+            const nonAdvanceDeductions = currentDeductions.filter(d => d.name !== 'Advance');
 
-    if (employee && employee.balance < 0) {
-        replace([...nonAdvanceDeductions, { name: 'Advance', amount: Math.abs(employee.balance) }]);
-    } else {
-        replace(nonAdvanceDeductions);
-    }
-  // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [watch('employeeId'), employees, getValues, replace]);
+            if (employee && employee.balance < 0) {
+                replace([...nonAdvanceDeductions, { name: 'Advance', amount: Math.abs(employee.balance) }]);
+            } else {
+                replace(nonAdvanceDeductions);
+            }
+        }
+    });
 
+    return () => subscription.unsubscribe();
+  }, [watch, employees, replace]);
+  
   React.useEffect(() => {
     const savedTemplate = localStorage.getItem('paymentSlipTemplate') || 'template1';
     setTemplate(savedTemplate);
+
+    const savedCompanyDetails = localStorage.getItem('companyDetails');
+    if(savedCompanyDetails) {
+        setCompanyDetails(JSON.parse(savedCompanyDetails));
+    }
   }, []);
   
   const onSubmit = (data: PaymentSlipFormValues) => {
     if (!selectedEmployee) return;
 
     const finalData: PaymentSlipData = {
+        company: companyDetails,
         employee: selectedEmployee,
         payPeriod: data.payPeriod,
         earnings: {

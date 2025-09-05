@@ -2,10 +2,10 @@
 "use client";
 
 import { useState, useEffect, useContext } from 'react';
-import { Card, CardHeader, CardTitle, CardDescription, CardContent } from "@/components/ui/card";
+import { Card, CardHeader, CardTitle, CardDescription, CardContent, CardFooter } from "@/components/ui/card";
 import { Label } from "@/components/ui/label";
 import { RadioGroup, RadioGroupItem } from "@/components/ui/radio-group";
-import { Check, Palette, Upload, Download, Clock, Save, FileText } from 'lucide-react';
+import { Check, Palette, Upload, Download, Clock, Save, FileText, Building, Mail, Phone, MapPin } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import { Button } from '@/components/ui/button';
 import { useToast } from '@/hooks/use-toast';
@@ -14,6 +14,7 @@ import { Switch } from '@/components/ui/switch';
 import { Input } from '@/components/ui/input';
 import { useTheme } from 'next-themes';
 import Image from 'next/image';
+import { Textarea } from '@/components/ui/textarea';
 
 const accentColors = [
   { name: 'Cyan', hsl: '195 90% 50%' },
@@ -40,12 +41,28 @@ export type AutoBackupSettings = {
     time: string;
 };
 
+export type CompanyDetails = {
+    name: string;
+    email: string;
+    mobile1: string;
+    mobile2: string;
+    address: string;
+}
+
 export default function SettingsPage() {
     const { toast } = useToast();
     const { restoreData, backupData } = useContext(EmployeeContext);
     const { theme, setTheme } = useTheme();
     const [accentColor, setAccentColor] = useState('195 90% 50%');
     const [slipTemplate, setSlipTemplate] = useState('template1');
+
+    const [companyDetails, setCompanyDetails] = useState<CompanyDetails>({
+        name: '',
+        email: '',
+        mobile1: '',
+        mobile2: '',
+        address: '',
+    });
 
     const [autoBackupSettings, setAutoBackupSettings] = useState<AutoBackupSettings>({
         enabled: false,
@@ -65,6 +82,11 @@ export default function SettingsPage() {
 
         const savedTemplate = localStorage.getItem('paymentSlipTemplate') || 'template1';
         setSlipTemplate(savedTemplate);
+
+        const savedCompanyDetails = localStorage.getItem('companyDetails');
+        if (savedCompanyDetails) {
+            setCompanyDetails(JSON.parse(savedCompanyDetails));
+        }
 
     }, []);
     
@@ -92,6 +114,19 @@ export default function SettingsPage() {
          toast({
             title: 'Template Updated',
             description: `Payment slips will now use the "${slipTemplates.find(t => t.id === templateId)?.name}" template.`,
+        });
+    };
+
+    const handleCompanyDetailsChange = (e: React.ChangeEvent<HTMLInputElement | HTMLTextAreaElement>) => {
+        const { name, value } = e.target;
+        setCompanyDetails(prev => ({...prev, [name]: value}));
+    };
+    
+    const saveCompanyDetails = () => {
+        localStorage.setItem('companyDetails', JSON.stringify(companyDetails));
+        toast({
+            title: 'Company Details Saved',
+            description: 'Your company information has been updated.',
         });
     };
 
@@ -167,6 +202,45 @@ export default function SettingsPage() {
                 <h1 className="text-3xl font-bold font-headline">Settings</h1>
                 <p className="text-muted-foreground">Manage your account, theme, and application settings.</p>
             </div>
+
+            <Card>
+                <CardHeader>
+                    <CardTitle>Company Information</CardTitle>
+                    <CardDescription>This information will be displayed on your payment slips.</CardDescription>
+                </CardHeader>
+                <CardContent className="space-y-4">
+                    <div className="space-y-2">
+                        <Label htmlFor="name">Company Name</Label>
+                        <Input id="name" name="name" value={companyDetails.name} onChange={handleCompanyDetailsChange} placeholder="Your Company Inc." />
+                    </div>
+                     <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                        <div className="space-y-2">
+                            <Label htmlFor="email">Email ID</Label>
+                            <Input id="email" name="email" type="email" value={companyDetails.email} onChange={handleCompanyDetailsChange} placeholder="contact@company.com" />
+                        </div>
+                        <div className="space-y-2">
+                            <Label htmlFor="mobile1">Mobile Number 1</Label>
+                            <Input id="mobile1" name="mobile1" value={companyDetails.mobile1} onChange={handleCompanyDetailsChange} placeholder="e.g. +91 98765 43210" />
+                        </div>
+                     </div>
+                      <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                        <div className="space-y-2">
+                             <Label htmlFor="mobile2">Mobile Number 2</Label>
+                             <Input id="mobile2" name="mobile2" value={companyDetails.mobile2} onChange={handleCompanyDetailsChange} placeholder="Optional secondary number" />
+                        </div>
+                     </div>
+                     <div className="space-y-2">
+                        <Label htmlFor="address">Company Address</Label>
+                        <Textarea id="address" name="address" value={companyDetails.address} onChange={handleCompanyDetailsChange} placeholder="123 Business Rd, Suite 456, City, State, 789012" />
+                    </div>
+                </CardContent>
+                <CardFooter>
+                    <Button onClick={saveCompanyDetails}>
+                        <Save className="mr-2 h-4 w-4" />
+                        Save Company Details
+                    </Button>
+                </CardFooter>
+            </Card>
 
             <Card>
                 <CardHeader>
