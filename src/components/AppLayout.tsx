@@ -70,7 +70,7 @@ export function AppLayout({ children }: { children: React.ReactNode }) {
   const bottomNavItems = [
      { href: '/', label: 'Dashboard', icon: Home },
      { href: '/employees', label: 'Employees', icon: Users },
-     { href: '/payment-slip', label: 'Payment Slip', icon: Scale },
+     { href: '/payment-slip', label: 'Slip', icon: Scale },
      { href: '/analyze', label: 'Analyze', icon: PieChart },
      { href: '/settings', label: 'Settings', icon: Settings },
   ];
