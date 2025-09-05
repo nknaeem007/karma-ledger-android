@@ -25,7 +25,7 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select";
-import { PlusCircle, Trash2, IndianRupee, Printer, Calculator } from 'lucide-react';
+import { PlusCircle, Trash2, IndianRupee, Printer } from 'lucide-react';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
 
 const paymentSlipSchema = z.object({
@@ -77,33 +77,32 @@ export default function PaymentSlipPage() {
     name: 'deductions',
   });
 
-  const employeeId = watch('employeeId');
+  const watchedValues = watch();
 
   React.useEffect(() => {
-    const employee = employees.find(e => e.id === employeeId);
+    const calculateTotals = () => {
+        const earnings = (watchedValues.hoursWorked || 0) * (watchedValues.hourlyRate || 0);
+        const deductionsTotal = (watchedValues.deductions || []).reduce((sum, deduction) => sum + (deduction.amount || 0), 0);
+        const net = earnings - deductionsTotal;
+        setCalculatedTotals({ earnings, deductions: deductionsTotal, net });
+    };
+    calculateTotals();
+  }, [watchedValues]);
+
+
+  React.useEffect(() => {
+    const employee = employees.find(e => e.id === watchedValues.employeeId);
     setSelectedEmployee(employee || null);
     if (employee && employee.balance < 0) {
-      // Check if 'Advance' deduction already exists
       const hasAdvance = getValues('deductions').some(d => d.name === 'Advance');
       if (!hasAdvance) {
         append({ name: 'Advance', amount: Math.abs(employee.balance) });
       }
     }
-  }, [employeeId, employees, append, getValues]);
-
-
-  const handleCalculate = React.useCallback(() => {
-    const formValues = getValues();
-    const earnings = (formValues.hoursWorked || 0) * (formValues.hourlyRate || 0);
-    const deductionsTotal = formValues.deductions.reduce((sum, deduction) => sum + (deduction.amount || 0), 0);
-    const net = earnings - deductionsTotal;
-    setCalculatedTotals({ earnings, deductions: deductionsTotal, net });
-  }, [getValues, setCalculatedTotals]);
+  }, [watchedValues.employeeId, employees, append, getValues]);
   
-
   const onSubmit = (data: PaymentSlipFormValues) => {
     console.log(data);
-    handleCalculate(); // ensure totals are up-to-date before printing
     alert('Payment slip generated! Check the console for data.');
     window.print();
   };
@@ -249,11 +248,6 @@ export default function PaymentSlipPage() {
             <Separator/>
             
             <div className="flex flex-col items-center gap-4">
-                 <Button type="button" size="lg" variant="secondary" onClick={handleCalculate} className="print:hidden">
-                    <Calculator className="mr-2 h-4 w-4" />
-                    Calculate Net Pay
-                </Button>
-
                 {/* Summary */}
                 <div className="w-full max-w-sm space-y-2 self-end pt-4">
                     <div className="flex justify-between items-center text-lg">
@@ -283,5 +277,3 @@ export default function PaymentSlipPage() {
     </div>
   );
 }
-
-    
