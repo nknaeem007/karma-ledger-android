@@ -194,10 +194,10 @@ export function AddTransactionDialog({ type, onAddTransaction, useFab = false, o
                                     <CommandGroup>
                                         {employees.map((employee) => (
                                         <CommandItem
-                                            value={employee.id}
+                                            value={employee.name}
                                             key={employee.id}
-                                            onSelect={(currentValue) => {
-                                                form.setValue("employeeId", currentValue === field.value ? "" : currentValue)
+                                            onSelect={() => {
+                                                form.setValue("employeeId", employee.id);
                                                 setComboboxOpen(false)
                                             }}
                                         >
@@ -342,5 +342,3 @@ export function AddTransactionDialog({ type, onAddTransaction, useFab = false, o
     </Dialog>
   );
 }
-
-    
