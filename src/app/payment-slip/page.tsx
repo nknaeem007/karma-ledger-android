@@ -5,6 +5,7 @@ import * as React from 'react';
 import { useForm, useFieldArray, Controller } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { z } from 'zod';
+import html2canvas from 'html2canvas';
 import {
   Card,
   CardContent,
@@ -25,7 +26,7 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select";
-import { PlusCircle, Trash2, IndianRupee, Printer } from 'lucide-react';
+import { PlusCircle, Trash2, IndianRupee, FileImage, Loader2 } from 'lucide-react';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
 import { PaymentSlipTemplate, type PaymentSlipData, type CompanyDetails } from '@/components/PaymentSlipTemplate';
 
@@ -61,6 +62,9 @@ export default function PaymentSlipPage() {
   const [slipData, setSlipData] = React.useState<PaymentSlipData | null>(null);
   const [template, setTemplate] = React.useState('template1');
   const [companyDetails, setCompanyDetails] = React.useState<CompanyDetails | null>(null);
+  const [isGenerating, setIsGenerating] = React.useState(false);
+
+  const slipRef = React.useRef<HTMLDivElement>(null);
 
 
   const form = useForm<PaymentSlipFormValues>({
@@ -91,7 +95,6 @@ export default function PaymentSlipPage() {
         const earnings = hours * rate;
 
         const deductionsTotal = (values.deductions || []).reduce((sum, d) => {
-             // Ensure amount is a number before adding
              const amount = parseFloat(String(d.amount || 0));
              return sum + (isNaN(amount) ? 0 : amount);
         }, 0);
@@ -128,8 +131,10 @@ export default function PaymentSlipPage() {
     }
   }, []);
   
-  const onSubmit = (data: PaymentSlipFormValues) => {
+  const onSubmit = async (data: PaymentSlipFormValues) => {
     if (!selectedEmployee) return;
+
+    setIsGenerating(true);
 
     const finalData: PaymentSlipData = {
         company: companyDetails,
@@ -146,10 +151,28 @@ export default function PaymentSlipPage() {
     };
     setSlipData(finalData);
 
-    setTimeout(() => {
-        window.print();
-        setSlipData(null);
-    }, 100);
+    // Wait for the slipData state to update and the component to re-render
+    await new Promise(resolve => setTimeout(resolve, 100));
+
+    if (slipRef.current) {
+        try {
+            const canvas = await html2canvas(slipRef.current, {
+                scale: 2, // Higher scale for better quality
+                useCORS: true,
+            });
+            const link = document.createElement('a');
+            link.download = 'payment-slip.jpg';
+            link.href = canvas.toDataURL('image/jpeg', 0.9); // 0.9 is quality
+            link.click();
+        } catch (error) {
+            console.error("Error generating JPG:", error);
+        } finally {
+            setSlipData(null); // Clean up the rendered template
+            setIsGenerating(false);
+        }
+    } else {
+        setIsGenerating(false);
+    }
   };
 
   return (
@@ -303,20 +326,27 @@ export default function PaymentSlipPage() {
               </div>
             </CardContent>
             <CardFooter>
-              <Button type="submit" className="w-full" size="lg">
-                <Printer className="mr-2 h-4 w-4" />
-                Generate & Print Slip
+              <Button type="submit" className="w-full" size="lg" disabled={isGenerating}>
+                {isGenerating ? (
+                  <Loader2 className="mr-2 h-4 w-4 animate-spin" />
+                ) : (
+                  <FileImage className="mr-2 h-4 w-4" />
+                )}
+                {isGenerating ? 'Generating...' : 'Generate JPG'}
               </Button>
             </CardFooter>
           </Card>
         </form>
       </div>
 
-      <div className="hidden print:block">
-        {slipData && <PaymentSlipTemplate data={slipData} templateId={template} />}
-      </div>
+      {/* This element is rendered off-screen for html2canvas to capture */}
+      {slipData && (
+        <div className="absolute left-[-9999px] top-[-9999px]">
+            <div ref={slipRef}>
+                 <PaymentSlipTemplate data={slipData} templateId={template} />
+            </div>
+        </div>
+      )}
     </>
   );
 }
-
-    
