@@ -69,7 +69,7 @@ export default function PaymentSlipPage() {
     },
   });
 
-  const { register, control, handleSubmit, watch, getValues, formState: { errors } } = form;
+  const { register, control, handleSubmit, watch, getValues, formState: { errors }, setValue, reset } = form;
   
 
   const { fields, append, remove, replace } = useFieldArray({
@@ -78,9 +78,7 @@ export default function PaymentSlipPage() {
   });
 
   const employeeId = watch('employeeId');
-  const hoursWorked = watch('hoursWorked');
-  const hourlyRate = watch('hourlyRate');
-  const deductions = watch('deductions');
+  const watchedFields = watch(['hoursWorked', 'hourlyRate', 'deductions']);
 
   React.useEffect(() => {
     const calculateTotals = () => {
@@ -91,23 +89,31 @@ export default function PaymentSlipPage() {
         setCalculatedTotals({ earnings, deductions: deductionsTotal, net });
     };
     calculateTotals();
-  }, [hoursWorked, hourlyRate, deductions, getValues]);
+  }, [watchedFields, getValues]);
 
 
   React.useEffect(() => {
     const employee = employees.find(e => e.id === employeeId);
     setSelectedEmployee(employee || null);
     
-    const currentDeductions = getValues('deductions');
-    const nonAdvanceDeductions = currentDeductions.filter(d => d.name !== 'Advance');
+    if (employeeId) {
+        const currentDeductions = getValues('deductions') || [];
+        const nonAdvanceDeductions = currentDeductions.filter(d => d.name !== 'Advance');
 
-    if (employee && employee.balance < 0) {
-      replace([...nonAdvanceDeductions, { name: 'Advance', amount: Math.abs(employee.balance) }]);
+        if (employee && employee.balance < 0) {
+          replace([...nonAdvanceDeductions, { name: 'Advance', amount: Math.abs(employee.balance) }]);
+        } else {
+          replace(nonAdvanceDeductions);
+        }
     } else {
-      replace(nonAdvanceDeductions);
+        reset({
+          ...getValues(),
+          employeeId: '',
+          deductions: [],
+        });
     }
   // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [employeeId, employees]);
+  }, [employeeId, employees, replace, getValues]);
   
   const onSubmit = (data: PaymentSlipFormValues) => {
     console.log(data);
@@ -136,7 +142,7 @@ export default function PaymentSlipPage() {
                   name="employeeId"
                   control={control}
                   render={({ field }) => (
-                    <Select onValueChange={field.onChange} defaultValue={field.value}>
+                    <Select onValueChange={field.onChange} value={field.value}>
                       <SelectTrigger className="print:hidden">
                         <SelectValue placeholder="Select an employee" />
                       </SelectTrigger>
