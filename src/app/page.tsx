@@ -11,6 +11,8 @@ import {
   Users,
   TrendingDown,
   Filter,
+  ChevronLeft,
+  ChevronRight,
 } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import {
@@ -33,6 +35,7 @@ import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
 import { EmployeeContext } from '@/context/EmployeeContext';
 import { Calendar } from "@/components/ui/calendar";
 import { Separator } from '@/components/ui/separator';
+import { cn } from '@/lib/utils';
 
 export default function DashboardPage() {
   noStore();
@@ -47,7 +50,8 @@ export default function DashboardPage() {
   }
 
   const filteredTransactions = React.useMemo(() => {
-    if (!date?.from) return transactions;
+    if (!date?.from) return [];
+    // If 'to' is not provided, it's a single day selection.
     const fromDate = date.from;
     const toDate = date.to ? addDays(date.to, 1) : addDays(date.from, 1);
     
@@ -62,6 +66,21 @@ export default function DashboardPage() {
         .filter(t => t.type === 'Debit')
         .reduce((sum, t) => sum + t.amount, 0);
   }, [transactions]);
+
+  const handlePreviousDay = () => {
+    setDate(prev => {
+        const from = prev?.from ? subDays(prev.from, 1) : new Date();
+        return { from, to: from };
+    });
+  };
+
+  const handleNextDay = () => {
+    setDate(prev => {
+        const from = prev?.from ? addDays(prev.from, 1) : new Date();
+        return { from, to: from };
+    });
+  };
+  
 
   return (
     <div className="relative flex flex-col gap-6 pb-16">
@@ -82,38 +101,52 @@ export default function DashboardPage() {
       <Card>
         <CardHeader className="flex flex-row items-center justify-between">
             <CardTitle className="text-base font-semibold">Recent Transactions</CardTitle>
-             <DropdownMenu>
-                <DropdownMenuTrigger asChild>
-                  <Button variant="outline" size="sm" className="h-8 gap-1">
-                    <Filter className="h-4 w-4" />
-                    <span>Filter</span>
-                  </Button>
-                </DropdownMenuTrigger>
-                <DropdownMenuContent align="end" className="w-[300px] sm:w-auto">
-                  <DropdownMenuItem onClick={() => setDate({from: new Date(), to: new Date()})}>Today</DropdownMenuItem>
-                  <DropdownMenuItem onClick={() => setDate({from: subDays(new Date(), 6), to: new Date()})}>Last 7 days</DropdownMenuItem>
-                  <DropdownMenuItem onClick={() => setDate({from: subDays(new Date(), 29), to: new Date()})}>Last 30 days</DropdownMenuItem>
-                  <DropdownMenuItem onClick={() => setDate({from: new Date(new Date().getFullYear(), 0, 1), to: new Date()})}>This Year</DropdownMenuItem>
-                  <DropdownMenuSub>
-                    <DropdownMenuSubTrigger>
-                      <CalendarIcon className="mr-2 h-4 w-4" />
-                      <span>Custom Range</span>
-                    </DropdownMenuSubTrigger>
-                    <DropdownMenuPortal>
-                      <DropdownMenuSubContent align="end" sideOffset={8}>
-                          <Calendar
-                            initialFocus
-                            mode="range"
-                            defaultMonth={date?.from}
-                            selected={date}
-                            onSelect={setDate}
-                            numberOfMonths={2}
-                          />
-                      </DropdownMenuSubContent>
-                    </DropdownMenuPortal>
-                  </DropdownMenuSub>
-                </DropdownMenuContent>
-              </DropdownMenu>
+            <div className="flex items-center gap-1">
+                <Button variant="outline" size="icon" className="h-8 w-8" onClick={handlePreviousDay}>
+                    <ChevronLeft className="h-4 w-4" />
+                </Button>
+                 <DropdownMenu>
+                    <DropdownMenuTrigger asChild>
+                      <Button variant="outline" size="sm" className="h-8 gap-1 w-32">
+                        {date?.from && !date.to ? (
+                            <span>{format(date.from, "MMM d, yyyy")}</span>
+                        ) : (
+                            <>
+                                <Filter className="h-4 w-4" />
+                                <span>Filter</span>
+                            </>
+                        )}
+                      </Button>
+                    </DropdownMenuTrigger>
+                    <DropdownMenuContent align="end" className="w-[300px] sm:w-auto">
+                      <DropdownMenuItem onClick={() => setDate({from: new Date(), to: new Date()})}>Today</DropdownMenuItem>
+                      <DropdownMenuItem onClick={() => setDate({from: subDays(new Date(), 6), to: new Date()})}>Last 7 days</DropdownMenuItem>
+                      <DropdownMenuItem onClick={() => setDate({from: subDays(new Date(), 29), to: new Date()})}>Last 30 days</DropdownMenuItem>
+                      <DropdownMenuItem onClick={() => setDate({from: new Date(new Date().getFullYear(), 0, 1), to: new Date()})}>This Year</DropdownMenuItem>
+                      <DropdownMenuSub>
+                        <DropdownMenuSubTrigger>
+                          <CalendarIcon className="mr-2 h-4 w-4" />
+                          <span>Custom Range</span>
+                        </DropdownMenuSubTrigger>
+                        <DropdownMenuPortal>
+                          <DropdownMenuSubContent align="end" sideOffset={8}>
+                              <Calendar
+                                initialFocus
+                                mode="range"
+                                defaultMonth={date?.from}
+                                selected={date}
+                                onSelect={setDate}
+                                numberOfMonths={2}
+                              />
+                          </DropdownMenuSubContent>
+                        </DropdownMenuPortal>
+                      </DropdownMenuSub>
+                    </DropdownMenuContent>
+                  </DropdownMenu>
+                  <Button variant="outline" size="icon" className="h-8 w-8" onClick={handleNextDay}>
+                    <ChevronRight className="h-4 w-4" />
+                </Button>
+            </div>
         </CardHeader>
         <CardContent>
           <div className="space-y-2">
