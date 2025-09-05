@@ -170,6 +170,7 @@ export function AddTransactionDialog({ type, onAddTransaction, useFab = false, o
                              <Button
                                 variant="outline"
                                 role="combobox"
+                                aria-expanded={comboboxOpen}
                                 className={cn(
                                 "w-full justify-between",
                                 !field.value && "text-muted-foreground"
@@ -193,10 +194,10 @@ export function AddTransactionDialog({ type, onAddTransaction, useFab = false, o
                                     <CommandGroup>
                                         {employees.map((employee) => (
                                         <CommandItem
-                                            value={employee.name}
+                                            value={employee.id}
                                             key={employee.id}
-                                            onSelect={() => {
-                                                form.setValue("employeeId", employee.id)
+                                            onSelect={(currentValue) => {
+                                                field.onChange(currentValue === field.value ? "" : currentValue)
                                                 setComboboxOpen(false)
                                             }}
                                         >
