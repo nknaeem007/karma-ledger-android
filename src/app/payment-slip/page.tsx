@@ -79,13 +79,17 @@ export default function PaymentSlipPage() {
   
   React.useEffect(() => {
     const subscription = watch((value, { name, type }) => {
-        // Live calculation
-        const earnings = (value.hoursWorked || 0) * (value.hourlyRate || 0);
-        const deductionsTotal = (value.deductions || []).reduce((sum, d) => sum + (d.amount || 0), 0);
+        const hours = parseFloat(String(value.hoursWorked || 0));
+        const rate = parseFloat(String(value.hourlyRate || 0));
+        const earnings = hours * rate;
+
+        const deductionsTotal = (value.deductions || []).reduce((sum, d) => {
+            return sum + parseFloat(String(d.amount || 0));
+        }, 0);
+        
         const net = earnings - deductionsTotal;
         setCalculatedTotals({ earnings, deductions: deductionsTotal, net });
 
-        // Handle employee selection change
         if (name === 'employeeId') {
             const employee = employees.find(e => e.id === value.employeeId);
             setSelectedEmployee(employee || null);
