@@ -31,6 +31,8 @@ import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
 import { EmployeeContext } from '@/context/EmployeeContext';
 import { Calendar } from "@/components/ui/calendar";
 import { Separator } from '@/components/ui/separator';
+import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover';
+import { cn } from '@/lib/utils';
 
 export default function DashboardPage() {
   noStore();
@@ -39,6 +41,8 @@ export default function DashboardPage() {
     from: subDays(new Date(), 6),
     to: new Date(),
   });
+  const [isCustomPopoverOpen, setIsCustomPopoverOpen] = React.useState(false);
+
 
   const getEmployeeInfo = (employeeId: string) => {
     return employees.find(e => e.id === employeeId);
@@ -77,6 +81,11 @@ export default function DashboardPage() {
         return { from, to };
     });
   };
+
+  const handleDateSelect = (newDate: DateRange | undefined) => {
+    setDate(newDate);
+    setIsCustomPopoverOpen(false);
+  }
   
 
   return (
@@ -117,22 +126,26 @@ export default function DashboardPage() {
                     }
                 </Button>
               </DropdownMenuTrigger>
-              <DropdownMenuContent align="center" className="w-auto">
-                <Calendar
-                  initialFocus
-                  mode="range"
-                  defaultMonth={date?.from}
-                  selected={date}
-                  onSelect={setDate}
-                  numberOfMonths={2}
-                />
-                 <DropdownMenuSeparator />
-                 <div className="p-2 -m-1">
-                    <DropdownMenuItem onClick={() => setDate({from: new Date(), to: new Date()})}>Daily</DropdownMenuItem>
-                    <DropdownMenuItem onClick={() => setDate({from: startOfWeek(new Date()), to: endOfWeek(new Date())})}>Weekly</DropdownMenuItem>
-                    <DropdownMenuItem onClick={() => setDate({from: startOfMonth(new Date()), to: endOfMonth(new Date())})}>Monthly</DropdownMenuItem>
-                    <DropdownMenuItem onClick={() => setDate({from: startOfYear(new Date()), to: new Date()})}>This Year</DropdownMenuItem>
-                 </div>
+              <DropdownMenuContent align="center" className="w-[200px]">
+                <DropdownMenuItem onSelect={() => setDate({from: new Date(), to: new Date()})}>Daily</DropdownMenuItem>
+                <DropdownMenuItem onSelect={() => setDate({from: startOfWeek(new Date()), to: endOfWeek(new Date())})}>Weekly</DropdownMenuItem>
+                <DropdownMenuItem onSelect={() => setDate({from: startOfMonth(new Date()), to: endOfMonth(new Date())})}>Monthly</DropdownMenuItem>
+                <DropdownMenuSeparator />
+                <Popover open={isCustomPopoverOpen} onOpenChange={setIsCustomPopoverOpen}>
+                    <PopoverTrigger asChild>
+                         <DropdownMenuItem onSelect={(e) => e.preventDefault()}>Custom</DropdownMenuItem>
+                    </PopoverTrigger>
+                    <PopoverContent className="w-auto p-0" align="center" side="bottom">
+                        <Calendar
+                        initialFocus
+                        mode="range"
+                        defaultMonth={date?.from}
+                        selected={date}
+                        onSelect={handleDateSelect}
+                        numberOfMonths={2}
+                        />
+                    </PopoverContent>
+                </Popover>
               </DropdownMenuContent>
             </DropdownMenu>
             <Button variant="outline" size="icon" className="h-8 w-8" onClick={handleNextDay}>
