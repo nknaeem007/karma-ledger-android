@@ -83,28 +83,22 @@ export default function PaymentSlipPage() {
   React.useEffect(() => {
     const employee = employees.find(e => e.id === employeeId);
     setSelectedEmployee(employee || null);
-    if (employee) {
-      const advanceDeduction = {
-        name: 'Advance',
-        amount: employee.balance < 0 ? Math.abs(employee.balance) : 0
-      };
-      // Check if 'Advance' already exists
-      const advanceIndex = fields.findIndex(field => field.name === 'Advance');
-      if (advanceIndex !== -1) {
-        if (fields[advanceIndex].amount !== advanceDeduction.amount) {
-           setValue(`deductions.${advanceIndex}.amount`, advanceDeduction.amount, { shouldValidate: true });
-        }
-      } else {
-        append(advanceDeduction);
-      }
-    } else {
-        // If no employee is selected, remove advance deduction if it exists
-        const advanceIndex = fields.findIndex(field => field.name === 'Advance');
-        if (advanceIndex !== -1) {
-            remove(advanceIndex);
-        }
+
+    // Reset deductions when employee changes, then add advance if applicable
+    const currentDeductions = getValues('deductions');
+    const nonAdvanceDeductions = currentDeductions.filter(d => d.name !== 'Advance');
+    setValue('deductions', nonAdvanceDeductions);
+    
+    if (employee && employee.balance < 0) {
+        const advanceDeduction = {
+            name: 'Advance',
+            amount: Math.abs(employee.balance)
+        };
+        // Prepend advance deduction so it appears first
+        setValue('deductions', [advanceDeduction, ...nonAdvanceDeductions]);
     }
-  }, [employeeId, employees, setValue, append, remove, fields]);
+  }, [employeeId, employees, setValue, getValues]);
+
 
   const handleCalculate = () => {
     const formValues = getValues();
@@ -161,6 +155,12 @@ export default function PaymentSlipPage() {
                 />
                 {errors.employeeId && <p className="text-sm font-medium text-destructive">{errors.employeeId.message}</p>}
                 {selectedEmployee && <p className="text-sm text-muted-foreground print:hidden">{selectedEmployee.company} - {selectedEmployee.group}</p>}
+                 {selectedEmployee && (
+                    <div className="text-sm print:block hidden">
+                        <p className="font-bold">{selectedEmployee.name}</p>
+                        <p>{selectedEmployee.company} - {selectedEmployee.group}</p>
+                    </div>
+                )}
               </div>
               <div className="space-y-2">
                 <Label htmlFor="payPeriod">Pay Period</Label>
@@ -180,26 +180,24 @@ export default function PaymentSlipPage() {
                            <TableHeader>
                                 <TableRow>
                                     <TableHead>Description</TableHead>
-                                    <TableHead className="text-right">Amount</TableHead>
+                                    <TableHead>Hours / Rate</TableHead>
+                                    <TableHead className="text-right">Total</TableHead>
                                 </TableRow>
                            </TableHeader>
                            <TableBody>
                                 <TableRow>
-                                    <TableCell>Hours Worked</TableCell>
-                                    <TableCell><Input type="number" step="0.01" {...register('hoursWorked')} placeholder="e.g. 40" className="text-right min-w-[100px]" /></TableCell>
-                                </TableRow>
-                                <TableRow>
-                                    <TableCell>Hourly Rate</TableCell>
-                                    <TableCell>
-                                        <div className="relative flex items-center justify-end">
-                                            <IndianRupee className="absolute left-2.5 h-4 w-4 text-muted-foreground" />
-                                            <Input type="number" step="0.01" {...register('hourlyRate')} placeholder="e.g. 150" className="pl-8 text-right min-w-[100px]"/>
-                                        </div>
+                                    <TableCell>Standard Pay</TableCell>
+                                    <TableCell className="flex gap-2">
+                                        <Input type="number" step="0.01" {...register('hoursWorked')} placeholder="Hrs" className="text-right min-w-[80px]" />
+                                        <Input type="number" step="0.01" {...register('hourlyRate')} placeholder="Rate" className="text-right min-w-[80px]"/>
+                                    </TableCell>
+                                    <TableCell className="text-right font-mono">
+                                      ₹{(watchedForm.hoursWorked * watchedForm.hourlyRate).toLocaleString('en-IN')}
                                     </TableCell>
                                 </TableRow>
                                 <TableRow className="bg-muted/50">
-                                    <TableCell className="font-bold">Total Earnings</TableCell>
-                                    <TableCell className="text-right font-bold">₹{calculatedTotals.earnings.toLocaleString('en-IN')}</TableCell>
+                                    <TableCell colSpan={2} className="font-bold">Total Earnings</TableCell>
+                                    <TableCell className="text-right font-bold font-mono">₹{calculatedTotals.earnings.toLocaleString('en-IN')}</TableCell>
                                 </TableRow>
                            </TableBody>
                         </Table>
@@ -255,7 +253,8 @@ export default function PaymentSlipPage() {
                                                 step="0.01"
                                                 {...register(`deductions.${index}.amount`)}
                                                 placeholder="Amount"
-                                                className="pl-8 text-right min-w-[100px]"
+                                                className="pl-8 text-right min-w-[100px] font-mono"
+                                                readOnly={field.name === 'Advance'}
                                             />
                                         </div>
                                     </TableCell>
@@ -268,8 +267,8 @@ export default function PaymentSlipPage() {
                                 ))}
                                 <TableRow className="bg-muted/50">
                                     <TableCell colSpan={2} className="font-bold">Total Deductions</TableCell>
-                                    <TableCell className="text-right font-bold print:hidden">₹{calculatedTotals.deductions.toLocaleString('en-IN')}</TableCell>
-                                     <TableCell className="text-right font-bold hidden print:table-cell">₹{calculatedTotals.deductions.toLocaleString('en-IN')}</TableCell>
+                                    <TableCell className="text-right font-bold font-mono print:hidden">₹{calculatedTotals.deductions.toLocaleString('en-IN')}</TableCell>
+                                     <TableCell className="text-right font-bold font-mono hidden print:table-cell">₹{calculatedTotals.deductions.toLocaleString('en-IN')}</TableCell>
                                 </TableRow>
                            </TableBody>
                         </Table>
@@ -286,15 +285,24 @@ export default function PaymentSlipPage() {
                 </Button>
             
                 {/* Summary */}
-                <div className="w-full space-y-2">
+                <div className="w-full max-w-sm space-y-2 self-center pt-4">
+                    <div className="flex justify-between items-center text-lg">
+                        <span className="font-medium">Total Earnings:</span>
+                        <span className="font-mono">₹{calculatedTotals.earnings.toLocaleString('en-IN', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}</span>
+                    </div>
+                     <div className="flex justify-between items-center text-lg">
+                        <span className="font-medium">Total Deductions:</span>
+                        <span className="font-mono text-red-500">- ₹{calculatedTotals.deductions.toLocaleString('en-IN', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}</span>
+                    </div>
+                    <Separator/>
                     <div className="flex justify-between items-center bg-primary/10 p-4 rounded-lg">
                         <h3 className="text-xl font-bold text-primary">Net Pay</h3>
-                        <p className="text-2xl font-bold text-primary">₹{calculatedTotals.net.toLocaleString('en-IN', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}</p>
+                        <p className="text-2xl font-bold text-primary font-mono">₹{calculatedTotals.net.toLocaleString('en-IN', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}</p>
                     </div>
                 </div>
             </div>
           </CardContent>
-          <CardFooter className="print:hidden">
+          <CardFooter className="print:hidden flex-col items-stretch gap-4">
             <Button type="submit" className="w-full" size="lg">
               <Printer className="mr-2 h-4 w-4" />
               Generate & Print Slip
@@ -305,3 +313,5 @@ export default function PaymentSlipPage() {
     </div>
   );
 }
+
+    
