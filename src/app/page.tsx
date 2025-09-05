@@ -113,13 +113,8 @@ export default function DashboardPage() {
               </div>
           </CardContent>
        </Card>
-
-      <Card>
-        <CardHeader className="flex-row items-center justify-between">
-          <div>
-            <CardTitle className="text-base font-semibold">Recent Transactions</CardTitle>
-          </div>
-          <div className="flex items-center gap-2">
+      
+      <div className="flex items-center justify-end gap-2">
             <Button variant="outline" size="icon" className="h-8 w-8" onClick={handlePrevDay}>
                 <ChevronLeft className="h-4 w-4" />
             </Button>
@@ -195,7 +190,11 @@ export default function DashboardPage() {
              <Button variant="outline" size="icon" className="h-8 w-8" onClick={handleNextDay}>
                 <ChevronRight className="h-4 w-4" />
             </Button>
-          </div>
+      </div>
+
+      <Card>
+        <CardHeader>
+            <CardTitle className="text-base font-semibold">Recent Transactions</CardTitle>
         </CardHeader>
         <CardContent>
           <div className="space-y-2">
