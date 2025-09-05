@@ -10,7 +10,6 @@ import {
   Calendar as CalendarIcon,
   Users,
   TrendingDown,
-  Filter,
   ChevronLeft,
   ChevronRight,
 } from 'lucide-react';
@@ -26,16 +25,12 @@ import {
   DropdownMenuContent,
   DropdownMenuItem,
   DropdownMenuTrigger,
-  DropdownMenuSub,
-  DropdownMenuSubTrigger,
-  DropdownMenuSubContent,
-  DropdownMenuPortal,
+  DropdownMenuSeparator,
 } from '@/components/ui/dropdown-menu';
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
 import { EmployeeContext } from '@/context/EmployeeContext';
 import { Calendar } from "@/components/ui/calendar";
 import { Separator } from '@/components/ui/separator';
-import { cn } from '@/lib/utils';
 
 export default function DashboardPage() {
   noStore();
@@ -106,7 +101,7 @@ export default function DashboardPage() {
           </Button>
            <DropdownMenu>
               <DropdownMenuTrigger asChild>
-                <Button variant="outline" size="sm" className="h-8 gap-1 min-w-48 justify-start">
+                <Button variant="outline" size="sm" className="h-8 gap-1 w-full max-w-xs justify-start">
                    <CalendarIcon className="h-4 w-4 mr-2" />
                     {date?.from ? (
                       date.to ? (
