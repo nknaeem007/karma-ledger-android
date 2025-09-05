@@ -25,7 +25,7 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select";
-import { PlusCircle, Trash2, IndianRupee, Printer } from 'lucide-react';
+import { PlusCircle, Trash2, IndianRupee, Printer, Calculator } from 'lucide-react';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
 
 const paymentSlipSchema = z.object({
@@ -41,9 +41,22 @@ const paymentSlipSchema = z.object({
 
 type PaymentSlipFormValues = z.infer<typeof paymentSlipSchema>;
 
+type CalculatedTotals = {
+    earnings: number;
+    deductions: number;
+    net: number;
+};
+
+
 export default function PaymentSlipPage() {
   const { employees } = React.useContext(EmployeeContext);
   const [selectedEmployee, setSelectedEmployee] = React.useState<any>(null);
+  const [calculatedTotals, setCalculatedTotals] = React.useState<CalculatedTotals>({
+    earnings: 0,
+    deductions: 0,
+    net: 0,
+  });
+
 
   const form = useForm<PaymentSlipFormValues>({
     resolver: zodResolver(paymentSlipSchema),
@@ -56,16 +69,16 @@ export default function PaymentSlipPage() {
     },
   });
 
-  const { register, control, handleSubmit, watch, setValue, formState: { errors } } = form;
+  const { register, control, handleSubmit, watch, setValue, getValues, formState: { errors } } = form;
   const { fields, append, remove } = useFieldArray({
     control,
     name: 'deductions',
   });
 
-  const formValues = watch();
+  const employeeId = watch('employeeId');
 
   React.useEffect(() => {
-    const employee = employees.find(e => e.id === formValues.employeeId);
+    const employee = employees.find(e => e.id === employeeId);
     setSelectedEmployee(employee || null);
     if (employee) {
       const advanceDeduction = {
@@ -88,24 +101,21 @@ export default function PaymentSlipPage() {
             remove(advanceIndex);
         }
     }
-  }, [formValues.employeeId, employees, setValue, append, remove, fields]);
+  }, [employeeId, employees, setValue, append, remove, fields]);
+
+  const handleCalculate = () => {
+    const formValues = getValues();
+    const earnings = formValues.hoursWorked * formValues.hourlyRate;
+    const deductions = formValues.deductions.reduce((sum, deduction) => sum + (deduction.amount || 0), 0);
+    const net = earnings - deductions;
+    setCalculatedTotals({ earnings, deductions, net });
+  };
   
-  const totalEarnings = React.useMemo(() => {
-    return formValues.hoursWorked * formValues.hourlyRate;
-  }, [formValues.hoursWorked, formValues.hourlyRate]);
-
-  const totalDeductions = React.useMemo(() => {
-    return formValues.deductions.reduce((sum, deduction) => sum + (deduction.amount || 0), 0);
-  }, [formValues.deductions]);
-
-  const netPay = React.useMemo(() => {
-    return totalEarnings - totalDeductions;
-  }, [totalEarnings, totalDeductions]);
-
   const onSubmit = (data: PaymentSlipFormValues) => {
     console.log(data);
     // Here you would typically handle the form submission,
     // e.g., save the slip, generate a PDF, etc.
+    handleCalculate(); // ensure totals are up-to-date before printing
     alert('Payment slip generated! Check the console for data.');
     window.print();
   };
@@ -186,7 +196,7 @@ export default function PaymentSlipPage() {
                                 </TableRow>
                                 <TableRow className="bg-muted/50">
                                     <TableCell className="font-bold">Total Earnings</TableCell>
-                                    <TableCell className="text-right font-bold">₹{totalEarnings.toLocaleString('en-IN')}</TableCell>
+                                    <TableCell className="text-right font-bold">₹{calculatedTotals.earnings.toLocaleString('en-IN')}</TableCell>
                                 </TableRow>
                            </TableBody>
                         </Table>
@@ -236,8 +246,8 @@ export default function PaymentSlipPage() {
                                 ))}
                                 <TableRow className="bg-muted/50">
                                     <TableCell colSpan={2} className="font-bold">Total Deductions</TableCell>
-                                    <TableCell className="text-right font-bold print:hidden">₹{totalDeductions.toLocaleString('en-IN')}</TableCell>
-                                     <TableCell className="text-right font-bold hidden print:table-cell">₹{totalDeductions.toLocaleString('en-IN')}</TableCell>
+                                    <TableCell className="text-right font-bold print:hidden">₹{calculatedTotals.deductions.toLocaleString('en-IN')}</TableCell>
+                                     <TableCell className="text-right font-bold hidden print:table-cell">₹{calculatedTotals.deductions.toLocaleString('en-IN')}</TableCell>
                                 </TableRow>
                            </TableBody>
                         </Table>
@@ -257,11 +267,18 @@ export default function PaymentSlipPage() {
             
             <Separator/>
             
-            {/* Summary */}
-             <div className="space-y-2">
-                <div className="flex justify-between items-center bg-primary/10 p-4 rounded-lg">
-                    <h3 className="text-xl font-bold text-primary">Net Pay</h3>
-                    <p className="text-2xl font-bold text-primary">₹{netPay.toLocaleString('en-IN', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}</p>
+            <div className="flex flex-col items-center gap-4">
+                <Button type="button" size="lg" variant="secondary" onClick={handleCalculate} className="print:hidden">
+                    <Calculator className="mr-2 h-4 w-4" />
+                    Calculate Net Pay
+                </Button>
+            
+                {/* Summary */}
+                <div className="w-full space-y-2">
+                    <div className="flex justify-between items-center bg-primary/10 p-4 rounded-lg">
+                        <h3 className="text-xl font-bold text-primary">Net Pay</h3>
+                        <p className="text-2xl font-bold text-primary">₹{calculatedTotals.net.toLocaleString('en-IN', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}</p>
+                    </div>
                 </div>
             </div>
           </CardContent>
