@@ -114,62 +114,64 @@ export default function DashboardPage() {
           </CardContent>
        </Card>
       
-       <Card>
-        <CardContent className="p-2 flex items-center justify-between">
-            <Button variant="ghost" size="icon" onClick={handlePrevDay}>
-                <ChevronLeft className="h-5 w-5" />
-            </Button>
+       <div className="flex justify-center">
+         <Card>
+          <CardContent className="p-1 flex items-center justify-between">
+              <Button variant="ghost" size="icon" onClick={handlePrevDay}>
+                  <ChevronLeft className="h-5 w-5" />
+              </Button>
 
-            <DropdownMenu>
-              <DropdownMenuTrigger asChild>
-                <Button variant="ghost" className="flex-1 text-base font-semibold">
-                  <CalendarIcon className="mr-2 h-4 w-4" />
-                  <span>
-                    {date?.from ? (
-                      date.to && date.to.getTime() !== date.from.getTime() ? (
-                        <>
-                          {format(date.from, "PPP")} - {format(date.to, "PPP")}
-                        </>
-                      ) : (
-                        format(date.from, "PPPP")
-                      )
-                    ) : (
-                      "Select Date"
-                    )}
-                  </span>
-                </Button>
-              </DropdownMenuTrigger>
-              <DropdownMenuContent align="center" className="w-[300px] sm:w-auto">
-                <DropdownMenuItem onClick={() => setDate({from: new Date(), to: new Date()})}>Today</DropdownMenuItem>
-                <DropdownMenuItem onClick={() => setDate({from: subDays(new Date(), 6), to: new Date()})}>Last 7 days</DropdownMenuItem>
-                <DropdownMenuItem onClick={() => setDate({from: subDays(new Date(), 29), to: new Date()})}>Last 30 days</DropdownMenuItem>
-                <DropdownMenuItem onClick={() => setDate({from: new Date(new Date().getFullYear(), 0, 1), to: new Date()})}>This Year</DropdownMenuItem>
-                <DropdownMenuSub>
-                  <DropdownMenuSubTrigger>
+              <DropdownMenu>
+                <DropdownMenuTrigger asChild>
+                  <Button variant="ghost" className="text-base font-semibold">
                     <CalendarIcon className="mr-2 h-4 w-4" />
-                    <span>Custom Range</span>
-                  </DropdownMenuSubTrigger>
-                  <DropdownMenuPortal>
-                    <DropdownMenuSubContent align="start" sideOffset={8}>
-                        <Calendar
-                          initialFocus
-                          mode="range"
-                          defaultMonth={date?.from}
-                          selected={date}
-                          onSelect={setDate}
-                          numberOfMonths={2}
-                        />
-                    </DropdownMenuSubContent>
-                  </DropdownMenuPortal>
-                </DropdownMenuSub>
-              </DropdownMenuContent>
-            </DropdownMenu>
+                    <span>
+                      {date?.from ? (
+                        date.to && date.to.getTime() !== date.from.getTime() ? (
+                          <>
+                            {format(date.from, "PPP")} - {format(date.to, "PPP")}
+                          </>
+                        ) : (
+                          format(date.from, "PPPP")
+                        )
+                      ) : (
+                        "Select Date"
+                      )}
+                    </span>
+                  </Button>
+                </DropdownMenuTrigger>
+                <DropdownMenuContent align="center" className="w-[300px] sm:w-auto">
+                  <DropdownMenuItem onClick={() => setDate({from: new Date(), to: new Date()})}>Today</DropdownMenuItem>
+                  <DropdownMenuItem onClick={() => setDate({from: subDays(new Date(), 6), to: new Date()})}>Last 7 days</DropdownMenuItem>
+                  <DropdownMenuItem onClick={() => setDate({from: subDays(new Date(), 29), to: new Date()})}>Last 30 days</DropdownMenuItem>
+                  <DropdownMenuItem onClick={() => setDate({from: new Date(new Date().getFullYear(), 0, 1), to: new Date()})}>This Year</DropdownMenuItem>
+                  <DropdownMenuSub>
+                    <DropdownMenuSubTrigger>
+                      <CalendarIcon className="mr-2 h-4 w-4" />
+                      <span>Custom Range</span>
+                    </DropdownMenuSubTrigger>
+                    <DropdownMenuPortal>
+                      <DropdownMenuSubContent align="start" sideOffset={8}>
+                          <Calendar
+                            initialFocus
+                            mode="range"
+                            defaultMonth={date?.from}
+                            selected={date}
+                            onSelect={setDate}
+                            numberOfMonths={2}
+                          />
+                      </DropdownMenuSubContent>
+                    </DropdownMenuPortal>
+                  </DropdownMenuSub>
+                </DropdownMenuContent>
+              </DropdownMenu>
 
-             <Button variant="ghost" size="icon" onClick={handleNextDay}>
-                <ChevronRight className="h-5 w-5" />
-            </Button>
-        </CardContent>
-      </Card>
+              <Button variant="ghost" size="icon" onClick={handleNextDay}>
+                  <ChevronRight className="h-5 w-5" />
+              </Button>
+          </CardContent>
+        </Card>
+      </div>
 
       <Card>
         <CardHeader>
