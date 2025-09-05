@@ -10,6 +10,7 @@ import {
   Calendar as CalendarIcon,
   Users,
   TrendingDown,
+  Filter,
 } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import {
@@ -84,20 +85,8 @@ export default function DashboardPage() {
              <DropdownMenu>
                 <DropdownMenuTrigger asChild>
                   <Button variant="outline" size="sm" className="h-8 gap-1">
-                    <CalendarIcon className="h-4 w-4" />
-                    <span>
-                      {date?.from ? (
-                        date.to ? (
-                          <>
-                            {format(date.from, "LLL d, y")} - {format(date.to, "LLL d, y")}
-                          </>
-                        ) : (
-                          format(date.from, "LLL d, y")
-                        )
-                      ) : (
-                        "Select Date"
-                      )}
-                    </span>
+                    <Filter className="h-4 w-4" />
+                    <span>Filter</span>
                   </Button>
                 </DropdownMenuTrigger>
                 <DropdownMenuContent align="end" className="w-[300px] sm:w-auto">
