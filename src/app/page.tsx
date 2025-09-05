@@ -4,13 +4,15 @@
 import { unstable_noStore as noStore } from 'next/cache';
 import Link from 'next/link';
 import * as React from 'react';
-import { addDays, format } from "date-fns";
+import { addDays, format, subDays } from "date-fns";
 import { DateRange } from "react-day-picker";
 import {
   Filter,
   Calendar as CalendarIcon,
   Users,
   TrendingDown,
+  ChevronLeft,
+  ChevronRight
 } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import {
@@ -46,7 +48,7 @@ export default function DashboardPage() {
   noStore();
   const { transactions, employees } = React.useContext(EmployeeContext);
   const [date, setDate] = React.useState<DateRange | undefined>({
-    from: new Date(2023, 0, 1),
+    from: new Date(),
     to: new Date(),
   });
 
@@ -54,12 +56,37 @@ export default function DashboardPage() {
     return employees.find(e => e.id === employeeId);
   }
 
+  const handleDateChange = (newDate: Date) => {
+    setDate({ from: newDate, to: newDate });
+  };
+  
+  const handlePrevDay = () => {
+    if (date?.from) {
+      handleDateChange(subDays(date.from, 1));
+    }
+  };
+
+  const handleNextDay = () => {
+    if (date?.from) {
+      handleDateChange(addDays(date.from, 1));
+    }
+  };
+
+
   const filteredTransactions = React.useMemo(() => {
     if (!date?.from) return transactions;
+    const fromDate = date.from;
     const toDate = date.to ? addDays(date.to, 1) : addDays(date.from, 1);
+    
     return transactions.filter(t => {
       const transactionDate = new Date(t.date);
-      return transactionDate >= date.from! && transactionDate < toDate;
+      // If a single day is selected, compare year, month, and day
+      if (date.from && date.to && date.from.getTime() === date.to.getTime()) {
+          return transactionDate.getFullYear() === fromDate.getFullYear() &&
+                 transactionDate.getMonth() === fromDate.getMonth() &&
+                 transactionDate.getDate() === fromDate.getDate();
+      }
+      return transactionDate >= fromDate && transactionDate < toDate;
     })
   }, [date, transactions]);
   
@@ -90,63 +117,85 @@ export default function DashboardPage() {
           <div>
             <CardTitle className="text-base font-semibold">Recent Transactions</CardTitle>
           </div>
-          <DropdownMenu>
-            <DropdownMenuTrigger asChild>
-              <Button variant="outline" size="sm">
-                <Filter className="mr-2 h-4 w-4" />
-                Filter
-              </Button>
-            </DropdownMenuTrigger>
-            <DropdownMenuContent align="end">
-              <DropdownMenuItem onClick={() => setDate({from: new Date(), to: new Date()})}>Daily</DropdownMenuItem>
-              <DropdownMenuItem onClick={() => setDate({from: addDays(new Date(), -7), to: new Date()})}>Weekly</DropdownMenuItem>
-              <DropdownMenuItem onClick={() => setDate({from: addDays(new Date(), -30), to: new Date()})}>Monthly</DropdownMenuItem>
-              <DropdownMenuItem onClick={() => setDate({from: addDays(new Date(), -365), to: new Date()})}>Yearly</DropdownMenuItem>
-              <DropdownMenuSub>
-                <DropdownMenuSubTrigger>Custom</DropdownMenuSubTrigger>
-                <DropdownMenuPortal>
-                  <DropdownMenuSubContent>
-                     <Popover>
-                        <PopoverTrigger asChild>
-                          <Button
-                            id="date"
-                            variant={"outline"}
-                            className={cn(
-                              "w-[300px] justify-start text-left font-normal",
-                              !date && "text-muted-foreground"
-                            )}
-                          >
-                            <CalendarIcon className="mr-2 h-4 w-4" />
-                            {date?.from ? (
-                              date.to ? (
-                                <>
-                                  {format(date.from, "LLL dd, y")} -{" "}
-                                  {format(date.to, "LLL dd, y")}
-                                </>
+          <div className="flex items-center gap-2">
+            <Button variant="outline" size="icon" className="h-8 w-8" onClick={handlePrevDay}>
+                <ChevronLeft className="h-4 w-4" />
+            </Button>
+
+            <DropdownMenu>
+              <DropdownMenuTrigger asChild>
+                <Button variant="outline" size="sm" className="h-8 w-[240px]">
+                  <Filter className="mr-2 h-4 w-4" />
+                  <span>
+                    {date?.from ? (
+                      date.to && date.to.getTime() !== date.from.getTime() ? (
+                        <>
+                          {format(date.from, "LLL dd, y")} - {format(date.to, "LLL dd, y")}
+                        </>
+                      ) : (
+                        format(date.from, "PPP")
+                      )
+                    ) : (
+                      "Filter"
+                    )}
+                  </span>
+                </Button>
+              </DropdownMenuTrigger>
+              <DropdownMenuContent align="end">
+                <DropdownMenuItem onClick={() => setDate({from: new Date(), to: new Date()})}>Today</DropdownMenuItem>
+                <DropdownMenuItem onClick={() => setDate({from: addDays(new Date(), -7), to: new Date()})}>Last 7 days</DropdownMenuItem>
+                <DropdownMenuItem onClick={() => setDate({from: addDays(new Date(), -30), to: new Date()})}>Last 30 days</DropdownMenuItem>
+                <DropdownMenuItem onClick={() => setDate({from: new Date(new Date().getFullYear(), 0, 1), to: new Date()})}>This Year</DropdownMenuItem>
+                <DropdownMenuSub>
+                  <DropdownMenuSubTrigger>Custom</DropdownMenuSubTrigger>
+                  <DropdownMenuPortal>
+                    <DropdownMenuSubContent>
+                       <Popover>
+                          <PopoverTrigger asChild>
+                            <Button
+                              id="date"
+                              variant={"outline"}
+                              className={cn(
+                                "w-[300px] justify-start text-left font-normal",
+                                !date && "text-muted-foreground"
+                              )}
+                            >
+                              <CalendarIcon className="mr-2 h-4 w-4" />
+                              {date?.from ? (
+                                date.to ? (
+                                  <>
+                                    {format(date.from, "LLL dd, y")} -{" "}
+                                    {format(date.to, "LLL dd, y")}
+                                  </>
+                                ) : (
+                                  format(date.from, "LLL dd, y")
+                                )
                               ) : (
-                                format(date.from, "LLL dd, y")
-                              )
-                            ) : (
-                              <span>Pick a date</span>
-                            )}
-                          </Button>
-                        </PopoverTrigger>
-                        <PopoverContent className="w-auto p-0" align="start">
-                          <Calendar
-                            initialFocus
-                            mode="range"
-                            defaultMonth={date?.from}
-                            selected={date}
-                            onSelect={setDate}
-                            numberOfMonths={2}
-                          />
-                        </PopoverContent>
-                      </Popover>
-                  </DropdownMenuSubContent>
-                </DropdownMenuPortal>
-              </DropdownMenuSub>
-            </DropdownMenuContent>
-          </DropdownMenu>
+                                <span>Pick a date</span>
+                              )}
+                            </Button>
+                          </PopoverTrigger>
+                          <PopoverContent className="w-auto p-0" align="start">
+                            <Calendar
+                              initialFocus
+                              mode="range"
+                              defaultMonth={date?.from}
+                              selected={date}
+                              onSelect={setDate}
+                              numberOfMonths={2}
+                            />
+                          </PopoverContent>
+                        </Popover>
+                    </DropdownMenuSubContent>
+                  </DropdownMenuPortal>
+                </DropdownMenuSub>
+              </DropdownMenuContent>
+            </DropdownMenu>
+
+             <Button variant="outline" size="icon" className="h-8 w-8" onClick={handleNextDay}>
+                <ChevronRight className="h-4 w-4" />
+            </Button>
+          </div>
         </CardHeader>
         <CardContent>
           <div className="space-y-2">
@@ -174,6 +223,11 @@ export default function DashboardPage() {
                  </Link>
               );
             })}
+             {filteredTransactions.length === 0 && (
+                <div className="text-center py-8 text-muted-foreground">
+                    No transactions found for the selected date.
+                </div>
+            )}
           </div>
         </CardContent>
       </Card>
