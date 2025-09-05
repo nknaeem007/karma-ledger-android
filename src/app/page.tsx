@@ -82,9 +82,11 @@ export default function DashboardPage() {
       const transactionDate = new Date(t.date);
       // If a single day is selected, compare year, month, and day
       if (date.from && date.to && date.from.getTime() === date.to.getTime()) {
-          return transactionDate.getFullYear() === fromDate.getFullYear() &&
-                 transactionDate.getMonth() === fromDate.getMonth() &&
-                 transactionDate.getDate() === fromDate.getDate();
+          const startOfDay = new Date(date.from);
+          startOfDay.setHours(0, 0, 0, 0);
+          const endOfDay = new Date(date.from);
+          endOfDay.setHours(23, 59, 59, 999);
+          return transactionDate >= startOfDay && transactionDate <= endOfDay;
       }
       return transactionDate >= fromDate && transactionDate < toDate;
     })
@@ -130,10 +132,10 @@ export default function DashboardPage() {
                     {date?.from ? (
                       date.to && date.to.getTime() !== date.from.getTime() ? (
                         <>
-                          {format(date.from, "LLL dd, y")} - {format(date.to, "LLL dd, y")}
+                          {format(date.from, "PP")} - {format(date.to, "PP")}
                         </>
                       ) : (
-                        format(date.from, "PPP")
+                        format(date.from, "PP")
                       )
                     ) : (
                       "Filter"
