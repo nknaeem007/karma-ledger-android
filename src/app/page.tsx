@@ -126,14 +126,12 @@ export default function DashboardPage() {
 
             <DropdownMenu>
               <DropdownMenuTrigger asChild>
-                <Button variant="outline" size="sm" className="h-8 w-[240px]">
+                <Button variant="outline" size="sm" className="h-8 w-[180px] sm:w-[200px]">
                   <Filter className="mr-2 h-4 w-4" />
-                  <span>
+                  <span className="truncate">
                     {date?.from ? (
                       date.to && date.to.getTime() !== date.from.getTime() ? (
-                        <>
-                          {format(date.from, "PP")} - {format(date.to, "PP")}
-                        </>
+                        "Date Range"
                       ) : (
                         format(date.from, "PP")
                       )
