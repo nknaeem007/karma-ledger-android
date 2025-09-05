@@ -26,6 +26,7 @@ import {
   SelectValue,
 } from "@/components/ui/select";
 import { PlusCircle, Trash2, IndianRupee, Printer } from 'lucide-react';
+import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
 
 const paymentSlipSchema = z.object({
   employeeId: z.string().min(1, 'Employee is required.'),
@@ -55,7 +56,7 @@ export default function PaymentSlipPage() {
     },
   });
 
-  const { register, control, handleSubmit, watch, setValue } = form;
+  const { register, control, handleSubmit, watch, setValue, formState: { errors } } = form;
   const { fields, append, remove } = useFieldArray({
     control,
     name: 'deductions',
@@ -77,12 +78,20 @@ export default function PaymentSlipPage() {
       // Check if 'Advance' already exists
       const advanceIndex = fields.findIndex(field => field.name === 'Advance');
       if (advanceIndex !== -1) {
-        setValue(`deductions.${advanceIndex}.amount`, advanceDeduction.amount, { shouldValidate: true });
+        if (fields[advanceIndex].amount !== advanceDeduction.amount) {
+           setValue(`deductions.${advanceIndex}.amount`, advanceDeduction.amount, { shouldValidate: true });
+        }
       } else {
         append(advanceDeduction);
       }
+    } else {
+        // If no employee is selected, remove advance deduction if it exists
+        const advanceIndex = fields.findIndex(field => field.name === 'Advance');
+        if (advanceIndex !== -1) {
+            remove(advanceIndex);
+        }
     }
-  }, [watchEmployeeId, employees, setValue, append, fields]);
+  }, [watchEmployeeId, employees, setValue, append, remove, fields]);
   
   const totalEarnings = React.useMemo(() => {
     return watchHoursWorked * watchHourlyRate;
@@ -101,138 +110,165 @@ export default function PaymentSlipPage() {
     // Here you would typically handle the form submission,
     // e.g., save the slip, generate a PDF, etc.
     alert('Payment slip generated! Check the console for data.');
+    window.print();
   };
 
   return (
-    <div className="flex flex-col gap-6">
-      <div>
+    <div className="flex flex-col gap-6 @container">
+      <div className="print:hidden">
         <h1 className="text-3xl font-bold font-headline">Generate Payment Slip</h1>
         <p className="text-muted-foreground">Create and calculate employee payment slips.</p>
       </div>
 
       <form onSubmit={handleSubmit(onSubmit)}>
-        <Card>
+         <Card className="w-full max-w-4xl mx-auto">
           <CardHeader>
-            <CardTitle>Employee & Period</CardTitle>
-            <CardDescription>Select the employee and pay period.</CardDescription>
+            <CardTitle>New Payment Slip</CardTitle>
+            <CardDescription>Fill in the details to create a payment slip.</CardDescription>
           </CardHeader>
-          <CardContent className="grid sm:grid-cols-2 gap-4">
-            <div className="space-y-2">
-              <Label htmlFor="employeeId">Employee</Label>
-              <Controller
-                name="employeeId"
-                control={control}
-                render={({ field }) => (
-                  <Select onValueChange={field.onChange} defaultValue={field.value}>
-                    <SelectTrigger>
-                      <SelectValue placeholder="Select an employee" />
-                    </SelectTrigger>
-                    <SelectContent>
-                      {employees.map(employee => (
-                        <SelectItem key={employee.id} value={employee.id}>
-                          {employee.name}
-                        </SelectItem>
-                      ))}
-                    </SelectContent>
-                  </Select>
-                )}
-              />
-               {form.formState.errors.employeeId && <p className="text-sm font-medium text-destructive">{form.formState.errors.employeeId.message}</p>}
-            </div>
-            <div className="space-y-2">
-              <Label htmlFor="payPeriod">Pay Period</Label>
-              <Input id="payPeriod" type="month" {...register('payPeriod')} />
-            </div>
-          </CardContent>
-        </Card>
-
-        <Card className="mt-6">
-          <CardHeader>
-            <CardTitle>Earnings</CardTitle>
-            <CardDescription>Enter the details for hours and rate.</CardDescription>
-          </CardHeader>
-          <CardContent className="grid sm:grid-cols-2 gap-4">
-            <div className="space-y-2">
-              <Label htmlFor="hoursWorked">Hours Worked</Label>
-              <Input id="hoursWorked" type="number" {...register('hoursWorked')} placeholder="e.g. 40" />
-            </div>
-            <div className="space-y-2">
-              <Label htmlFor="hourlyRate">Hourly Rate (₹)</Label>
-              <div className="relative">
-                <IndianRupee className="absolute left-2.5 top-2.5 h-4 w-4 text-muted-foreground" />
-                <Input id="hourlyRate" type="number" {...register('hourlyRate')} placeholder="e.g. 150" className="pl-8"/>
-              </div>
-            </div>
-          </CardContent>
-        </Card>
-
-        <Card className="mt-6">
-          <CardHeader>
-            <CardTitle>Deductions</CardTitle>
-            <CardDescription>Add any deductions from the pay.</CardDescription>
-          </CardHeader>
-          <CardContent className="space-y-4">
-            {fields.map((field, index) => (
-              <div key={field.id} className="flex items-center gap-2">
-                <Input
-                  {...register(`deductions.${index}.name`)}
-                  placeholder="Deduction Name"
-                  className="w-1/2"
-                  readOnly={field.name === 'Advance'}
+          <CardContent className="space-y-6">
+            {/* Employee and Pay Period */}
+            <div className="grid grid-cols-1 @md:grid-cols-2 gap-4">
+              <div className="space-y-2">
+                <Label htmlFor="employeeId">Employee</Label>
+                <Controller
+                  name="employeeId"
+                  control={control}
+                  render={({ field }) => (
+                    <Select onValueChange={field.onChange} defaultValue={field.value}>
+                      <SelectTrigger className="print:hidden">
+                        <SelectValue placeholder="Select an employee" />
+                      </SelectTrigger>
+                      <SelectContent>
+                        {employees.map(employee => (
+                          <SelectItem key={employee.id} value={employee.id}>
+                            {employee.name}
+                          </SelectItem>
+                        ))}
+                      </SelectContent>
+                    </Select>
+                  )}
                 />
-                <div className="relative w-1/2">
-                   <IndianRupee className="absolute left-2.5 top-2.5 h-4 w-4 text-muted-foreground" />
-                   <Input
-                    type="number"
-                    {...register(`deductions.${index}.amount`)}
-                    placeholder="Amount"
-                    className="pl-8"
-                  />
-                </div>
-                <Button type="button" variant="ghost" size="icon" onClick={() => remove(index)} disabled={field.name === 'Advance'}>
-                  <Trash2 className="h-4 w-4" />
-                </Button>
+                {errors.employeeId && <p className="text-sm font-medium text-destructive">{errors.employeeId.message}</p>}
+                {selectedEmployee && <p className="text-sm text-muted-foreground print:hidden">{selectedEmployee.company} - {selectedEmployee.group}</p>}
               </div>
-            ))}
-            <Button
-              type="button"
-              variant="outline"
-              size="sm"
-              className="mt-2"
-              onClick={() => append({ name: '', amount: 0 })}
-            >
-              <PlusCircle className="mr-2 h-4 w-4" />
-              Add Deduction
-            </Button>
+              <div className="space-y-2">
+                <Label htmlFor="payPeriod">Pay Period</Label>
+                <Input id="payPeriod" type="month" {...register('payPeriod')} />
+              </div>
+            </div>
+
+            <Separator />
+
+            {/* Earnings and Deductions Table */}
+            <div className="grid grid-cols-1 @2xl:grid-cols-2 gap-8">
+               {/* Earnings */}
+               <div className="space-y-2">
+                    <h3 className="font-medium">Earnings</h3>
+                     <div className="border rounded-lg overflow-hidden">
+                        <Table>
+                           <TableHeader>
+                                <TableRow>
+                                    <TableHead>Description</TableHead>
+                                    <TableHead className="text-right">Amount</TableHead>
+                                </TableRow>
+                           </TableHeader>
+                           <TableBody>
+                                <TableRow>
+                                    <TableCell>Hours Worked</TableCell>
+                                    <TableCell><Input type="number" {...register('hoursWorked')} placeholder="e.g. 40" className="text-right min-w-[100px]" /></TableCell>
+                                </TableRow>
+                                <TableRow>
+                                    <TableCell>Hourly Rate</TableCell>
+                                    <TableCell>
+                                        <div className="relative flex items-center justify-end">
+                                            <IndianRupee className="absolute left-2.5 h-4 w-4 text-muted-foreground" />
+                                            <Input type="number" {...register('hourlyRate')} placeholder="e.g. 150" className="pl-8 text-right min-w-[100px]"/>
+                                        </div>
+                                    </TableCell>
+                                </TableRow>
+                                <TableRow className="bg-muted/50">
+                                    <TableCell className="font-bold">Total Earnings</TableCell>
+                                    <TableCell className="text-right font-bold">₹{totalEarnings.toLocaleString('en-IN')}</TableCell>
+                                </TableRow>
+                           </TableBody>
+                        </Table>
+                    </div>
+               </div>
+
+                {/* Deductions */}
+               <div className="space-y-2">
+                    <h3 className="font-medium">Deductions</h3>
+                    <div className="border rounded-lg overflow-hidden">
+                        <Table>
+                           <TableHeader>
+                                <TableRow>
+                                    <TableHead>Description</TableHead>
+                                    <TableHead className="text-right">Amount</TableHead>
+                                    <TableHead className="print:hidden"></TableHead>
+                                </TableRow>
+                           </TableHeader>
+                           <TableBody>
+                                {fields.map((field, index) => (
+                                <TableRow key={field.id}>
+                                    <TableCell>
+                                        <Input
+                                        {...register(`deductions.${index}.name`)}
+                                        placeholder="Deduction Name"
+                                        readOnly={field.name === 'Advance'}
+                                        />
+                                    </TableCell>
+                                    <TableCell>
+                                         <div className="relative flex items-center justify-end">
+                                            <IndianRupee className="absolute left-2.5 h-4 w-4 text-muted-foreground" />
+                                            <Input
+                                                type="number"
+                                                {...register(`deductions.${index}.amount`)}
+                                                placeholder="Amount"
+                                                className="pl-8 text-right min-w-[100px]"
+                                            />
+                                        </div>
+                                    </TableCell>
+                                    <TableCell className="print:hidden">
+                                        <Button type="button" variant="ghost" size="icon" onClick={() => remove(index)} disabled={field.name === 'Advance'}>
+                                            <Trash2 className="h-4 w-4 text-destructive" />
+                                        </Button>
+                                    </TableCell>
+                                </TableRow>
+                                ))}
+                                <TableRow className="bg-muted/50">
+                                    <TableCell colSpan={2} className="font-bold">Total Deductions</TableCell>
+                                    <TableCell className="text-right font-bold print:hidden">₹{totalDeductions.toLocaleString('en-IN')}</TableCell>
+                                     <TableCell className="text-right font-bold hidden print:table-cell">₹{totalDeductions.toLocaleString('en-IN')}</TableCell>
+                                </TableRow>
+                           </TableBody>
+                        </Table>
+                    </div>
+                     <Button
+                        type="button"
+                        variant="outline"
+                        size="sm"
+                        className="mt-2 print:hidden"
+                        onClick={() => append({ name: '', amount: 0 })}
+                        >
+                        <PlusCircle className="mr-2 h-4 w-4" />
+                        Add Deduction
+                    </Button>
+               </div>
+            </div>
+            
+            <Separator/>
+            
+            {/* Summary */}
+             <div className="space-y-2">
+                <div className="flex justify-between items-center bg-primary/10 p-4 rounded-lg">
+                    <h3 className="text-xl font-bold text-primary">Net Pay</h3>
+                    <p className="text-2xl font-bold text-primary">₹{netPay.toLocaleString('en-IN', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}</p>
+                </div>
+            </div>
           </CardContent>
-        </Card>
-        
-        <Card className="mt-6">
-          <CardHeader>
-            <CardTitle>Summary</CardTitle>
-          </CardHeader>
-          <CardContent className="space-y-4 text-sm">
-             <div className="flex justify-between items-center">
-                <span className="text-muted-foreground">Employee:</span>
-                <span className="font-medium">{selectedEmployee?.name || 'N/A'}</span>
-             </div>
-             <Separator />
-             <div className="flex justify-between items-center">
-                <span className="text-muted-foreground">Total Earnings:</span>
-                <span className="font-medium text-green-500">₹{totalEarnings.toLocaleString('en-IN')}</span>
-             </div>
-             <div className="flex justify-between items-center">
-                <span className="text-muted-foreground">Total Deductions:</span>
-                <span className="font-medium text-red-500">₹{totalDeductions.toLocaleString('en-IN')}</span>
-             </div>
-             <Separator/>
-             <div className="flex justify-between items-center font-bold text-lg">
-                <span>Net Pay:</span>
-                <span className="text-primary">₹{netPay.toLocaleString('en-IN')}</span>
-             </div>
-          </CardContent>
-          <CardFooter>
-            <Button type="submit" className="w-full">
+          <CardFooter className="print:hidden">
+            <Button type="submit" className="w-full" size="lg">
               <Printer className="mr-2 h-4 w-4" />
               Generate & Print Slip
             </Button>
