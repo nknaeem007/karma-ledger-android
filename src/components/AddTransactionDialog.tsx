@@ -26,17 +26,17 @@ import {
 } from '@/components/ui/form';
 import { Textarea } from '@/components/ui/textarea';
 import { useToast } from '@/hooks/use-toast';
-import { Loader2, Plus, Minus, Paperclip, IndianRupee, Calendar as CalendarIcon, Clock, ChevronsUpDown, Check } from 'lucide-react';
+import { Loader2, Plus, Minus, Paperclip, IndianRupee, Calendar as CalendarIcon, Clock } from 'lucide-react';
 import { EmployeeContext, Transaction } from '@/context/EmployeeContext';
 import { Popover, PopoverContent, PopoverTrigger } from './ui/popover';
 import { cn } from '@/lib/utils';
 import { format } from 'date-fns';
 import { Calendar } from './ui/calendar';
-import { Command, CommandEmpty, CommandGroup, CommandInput, CommandItem, CommandList } from './ui/command';
+import { MultiSelect } from './ui/multi-select';
 
 
 const formSchema = z.object({
-  employeeId: z.string({ required_error: "Please select an employee." }).min(1, "Please select an employee."),
+  employeeIds: z.array(z.string()).min(1, "Please select at least one employee."),
   amount: z.coerce.number().positive({ message: 'Amount must be positive.' }),
   date: z.date({ required_error: "Please select a date."}),
   time: z.string().regex(/^([0-1]?[0-9]|2[0-3]):[0-5][0-9]$/, { message: "Invalid time format (HH:MM)"}),
@@ -61,15 +61,16 @@ export function AddTransactionDialog({ type, onAddTransaction, useFab = false, o
   const { employees } = useContext(EmployeeContext);
   const [internalOpen, setInternalOpen] = useState(false);
   const [isLoading, setIsLoading] = useState(false);
-  const [comboboxOpen, setComboboxOpen] = useState(false);
 
   const open = openProp ?? internalOpen;
   const setOpen = onOpenChange ?? setInternalOpen;
+  
+  const employeeOptions = employees.map(e => ({ value: e.id, label: e.name }));
 
   const form = useForm<z.infer<typeof formSchema>>({
     resolver: zodResolver(formSchema),
     defaultValues: {
-      employeeId: employeeId || undefined,
+      employeeIds: employeeId ? [employeeId] : [],
       amount: 0,
       note: '',
       date: new Date(),
@@ -80,7 +81,7 @@ export function AddTransactionDialog({ type, onAddTransaction, useFab = false, o
   // If employeeId prop changes, or dialog opens, reset the form
   useEffect(() => {
     form.reset({
-        employeeId: employeeId || undefined,
+        employeeIds: employeeId ? [employeeId] : [],
         amount: 0,
         note: '',
         date: new Date(),
@@ -95,24 +96,24 @@ export function AddTransactionDialog({ type, onAddTransaction, useFab = false, o
     const combinedDateTime = new Date(values.date);
     combinedDateTime.setHours(hours, minutes);
     
-    const newTransaction: NewTransactionData = {
-      employeeId: values.employeeId,
-      amount: values.amount,
-      note: values.note,
-      attachment: values.attachment,
-      type,
-      date: combinedDateTime.toISOString(),
-    };
-
-    onAddTransaction(newTransaction);
+    values.employeeIds.forEach(employeeId => {
+        const newTransaction: NewTransactionData = {
+          employeeId: employeeId,
+          amount: values.amount,
+          note: values.note,
+          attachment: values.attachment,
+          type,
+          date: combinedDateTime.toISOString(),
+        };
+        onAddTransaction(newTransaction);
+    });
     
     setIsLoading(false);
     setOpen(false);
 
-    const employee = employees.find(e => e.id === values.employeeId);
     toast({
-      title: `Transaction Added`,
-      description: `${type} of ₹${values.amount} for ${employee?.name} has been recorded.`,
+      title: `Bulk Transaction Added`,
+      description: `${type} of ₹${values.amount} for ${values.employeeIds.length} employees has been recorded.`,
     });
   }
 
@@ -151,64 +152,24 @@ export function AddTransactionDialog({ type, onAddTransaction, useFab = false, o
         </DialogHeader>
         <Form {...form}>
           <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-4">
-             <FormField
+            <FormField
               control={form.control}
-              name="employeeId"
+              name="employeeIds"
               render={({ field }) => (
-                <FormItem className="flex flex-col">
-                  <FormLabel>Employee</FormLabel>
-                   <Popover open={comboboxOpen} onOpenChange={setComboboxOpen}>
-                        <PopoverTrigger asChild>
-                            <FormControl>
-                                <Button
-                                    variant="outline"
-                                    role="combobox"
-                                    disabled={!!employeeId}
-                                    className={cn(
-                                        "w-full justify-between",
-                                        !field.value && "text-muted-foreground"
-                                    )}
-                                >
-                                    {field.value
-                                        ? employees.find(
-                                            (employee) => employee.id === field.value
-                                        )?.name
-                                        : "Select employee"}
-                                    <ChevronsUpDown className="ml-2 h-4 w-4 shrink-0 opacity-50" />
-                                </Button>
-                            </FormControl>
-                        </PopoverTrigger>
-                        <PopoverContent className="w-[--radix-popover-trigger-width] p-0">
-                            <Command>
-                                <CommandInput placeholder="Search employee..." />
-                                <CommandList>
-                                    <CommandEmpty>No employee found.</CommandEmpty>
-                                    <CommandGroup>
-                                        {employees.map((employee) => (
-                                            <CommandItem
-                                                value={employee.name}
-                                                key={employee.id}
-                                                onSelect={() => {
-                                                    form.setValue("employeeId", employee.id)
-                                                    setComboboxOpen(false)
-                                                }}
-                                            >
-                                                <Check
-                                                    className={cn(
-                                                        "mr-2 h-4 w-4",
-                                                        employee.id === field.value
-                                                            ? "opacity-100"
-                                                            : "opacity-0"
-                                                    )}
-                                                />
-                                                {employee.name}
-                                            </CommandItem>
-                                        ))}
-                                    </CommandGroup>
-                                </CommandList>
-                            </Command>
-                        </PopoverContent>
-                    </Popover>
+                <FormItem>
+                  <FormLabel>Employees</FormLabel>
+                  <FormControl>
+                    <MultiSelect
+                        options={employeeOptions}
+                        onValueChange={field.onChange}
+                        defaultValue={field.value}
+                        placeholder="Select employees..."
+                        variant="inverted"
+                        animation={2}
+                        maxCount={3}
+                        disabled={!!employeeId}
+                    />
+                  </FormControl>
                   <FormMessage />
                 </FormItem>
               )}
@@ -218,7 +179,7 @@ export function AddTransactionDialog({ type, onAddTransaction, useFab = false, o
               name="amount"
               render={({ field }) => (
                 <FormItem>
-                  <FormLabel>Amount</FormLabel>
+                  <FormLabel>Amount (per employee)</FormLabel>
                    <div className="relative">
                      <IndianRupee className="absolute left-2.5 top-2.5 h-4 w-4 text-muted-foreground" />
                      <FormControl>
