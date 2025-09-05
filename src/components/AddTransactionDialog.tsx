@@ -26,7 +26,7 @@ import {
 } from '@/components/ui/form';
 import { Textarea } from '@/components/ui/textarea';
 import { useToast } from '@/hooks/use-toast';
-import { Loader2, Plus, Minus, Paperclip, IndianRupee, Calendar as CalendarIcon, Clock, Search, Check, ChevronsUpDown } from 'lucide-react';
+import { Loader2, Plus, Minus, Paperclip, IndianRupee, Calendar as CalendarIcon, Clock, Check, ChevronsUpDown } from 'lucide-react';
 import { EmployeeContext, Transaction } from '@/context/EmployeeContext';
 import { Popover, PopoverContent, PopoverTrigger } from './ui/popover';
 import { cn } from '@/lib/utils';
