@@ -111,7 +111,7 @@ export default function EmployeeDetailPage() {
                     <CardDescription>A visual summary of the last 10 transactions.</CardDescription>
                 </CardHeader>
                 <CardContent>
-                    <ChartContainer config={chartConfig} className="w-full h-[250px]">
+                    <ChartContainer config={chartConfig} className="w-full h-[200px]">
                         <BarChart accessibilityLayer data={chartData}>
                             <CartesianGrid vertical={false} />
                             <XAxis
