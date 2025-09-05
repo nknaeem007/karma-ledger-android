@@ -96,24 +96,22 @@ export default function PaymentSlipPage() {
     const employee = employees.find(e => e.id === employeeId);
     setSelectedEmployee(employee || null);
     
+    const currentDeductions = getValues('deductions') || [];
+    const nonAdvanceDeductions = currentDeductions.filter(d => d.name !== 'Advance');
+    
     if (employeeId) {
-        const currentDeductions = getValues('deductions') || [];
-        const nonAdvanceDeductions = currentDeductions.filter(d => d.name !== 'Advance');
-
         if (employee && employee.balance < 0) {
           replace([...nonAdvanceDeductions, { name: 'Advance', amount: Math.abs(employee.balance) }]);
         } else {
           replace(nonAdvanceDeductions);
         }
     } else {
-        reset({
-          ...getValues(),
-          employeeId: '',
-          deductions: [],
-        });
+       if (currentDeductions.length > 0) {
+         replace([]);
+       }
     }
   // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [employeeId, employees, replace, getValues]);
+  }, [employeeId, employees]);
   
   const onSubmit = (data: PaymentSlipFormValues) => {
     console.log(data);
