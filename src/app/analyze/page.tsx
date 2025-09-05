@@ -8,6 +8,8 @@ import { EmployeeContext } from '@/context/EmployeeContext';
 import { useTheme } from 'next-themes';
 import { ChartContainer, ChartTooltip, ChartTooltipContent, ChartConfig } from '@/components/ui/chart';
 import { format, startOfMonth, subMonths } from 'date-fns';
+import { TrendingDown, TrendingUp } from 'lucide-react';
+import { Separator } from '@/components/ui/separator';
 
 const COLORS = ['#0088FE', '#00C49F', '#FFBB28', '#FF8042', '#8884d8', '#82ca9d'];
 
@@ -29,6 +31,16 @@ const CustomTooltip = ({ active, payload }: any) => {
 export default function AnalyzePage() {
     const { transactions, employees } = React.useContext(EmployeeContext);
     const { theme } = useTheme();
+
+    const totals = React.useMemo(() => {
+        const totalCredit = transactions
+            .filter(t => t.type === 'Credit')
+            .reduce((sum, t) => sum + t.amount, 0);
+        const totalDebit = transactions
+            .filter(t => t.type === 'Debit')
+            .reduce((sum, t) => sum + t.amount, 0);
+        return { totalCredit, totalDebit };
+    }, [transactions]);
 
     const monthlyData = React.useMemo(() => {
         const last6Months = Array.from({ length: 6 }, (_, i) => subMonths(new Date(), 5 - i));
@@ -97,13 +109,33 @@ export default function AnalyzePage() {
                 <p className="text-muted-foreground">Visual insights into your financial data.</p>
             </div>
             
+             <Card>
+                <CardContent className="p-4 flex justify-around items-center">
+                    <div className="flex items-center gap-2 sm:gap-4">
+                        <TrendingUp className="h-6 w-6 text-muted-foreground text-green-500" />
+                        <div>
+                            <p className="text-xs sm:text-sm text-muted-foreground">Total Credit</p>
+                            <p className="text-lg sm:text-xl font-bold text-green-500">₹{totals.totalCredit.toLocaleString('en-IN')}</p>
+                        </div>
+                    </div>
+                    <Separator orientation="vertical" className="h-10"/>
+                    <div className="flex items-center gap-2 sm:gap-4">
+                        <TrendingDown className="h-6 w-6 text-muted-foreground text-red-500" />
+                        <div>
+                            <p className="text-xs sm:text-sm text-muted-foreground">Total Debit</p>
+                            <p className="text-lg sm:text-xl font-bold text-red-500">₹{totals.totalDebit.toLocaleString('en-IN')}</p>
+                        </div>
+                    </div>
+                </CardContent>
+            </Card>
+
             <Card>
                 <CardHeader>
                     <CardTitle>Monthly Credit vs Debit</CardTitle>
                     <CardDescription>Comparison of total credits and debits over the last 6 months.</CardDescription>
                 </CardHeader>
                 <CardContent>
-                   <ChartContainer config={chartConfig} className="w-full h-[250px]">
+                   <ChartContainer config={chartConfig} className="w-full h-[200px] sm:h-[250px]">
                         <BarChart data={monthlyData}>
                             <CartesianGrid vertical={false} />
                             <XAxis dataKey="name" tickLine={false} axisLine={false} tick={{fontSize: 12}} />
@@ -127,7 +159,7 @@ export default function AnalyzePage() {
                         <CardDescription>Employees with the highest outstanding debit balance.</CardDescription>
                     </CardHeader>
                     <CardContent>
-                        <ChartContainer config={{}} className="w-full h-[250px]">
+                        <ChartContainer config={{}} className="w-full h-[200px] sm:h-[250px]">
                             <PieChart>
                                 <Tooltip content={<CustomTooltip />} />
                                 <Pie
@@ -155,7 +187,7 @@ export default function AnalyzePage() {
                         <CardDescription>Employees with the most transactions.</CardDescription>
                     </CardHeader>
                     <CardContent>
-                        <ChartContainer config={{}} className="w-full h-[250px]">
+                        <ChartContainer config={{}} className="w-full h-[200px] sm:h-[250px]">
                              <BarChart data={employeeTransactionVolume} layout="vertical" margin={{ left: 10, right: 10 }}>
                                 <CartesianGrid horizontal={false} />
                                 <XAxis type="number" hide />
