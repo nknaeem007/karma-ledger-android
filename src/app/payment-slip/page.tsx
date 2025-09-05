@@ -69,37 +69,44 @@ export default function PaymentSlipPage() {
     },
   });
 
-  const { register, control, handleSubmit, watch, setValue, getValues, formState: { errors } } = form;
+  const { register, control, handleSubmit, watch, setValue, formState: { errors } } = form;
   
 
-  const { fields, append, remove } = useFieldArray({
+  const { fields, append, remove, replace } = useFieldArray({
     control,
     name: 'deductions',
   });
 
-  const watchedValues = watch();
+  const employeeId = watch('employeeId');
+  const hoursWorked = watch('hoursWorked');
+  const hourlyRate = watch('hourlyRate');
+  const deductions = watch('deductions');
 
   React.useEffect(() => {
     const calculateTotals = () => {
-        const earnings = (watchedValues.hoursWorked || 0) * (watchedValues.hourlyRate || 0);
-        const deductionsTotal = (watchedValues.deductions || []).reduce((sum, deduction) => sum + (deduction.amount || 0), 0);
+        const earnings = (hoursWorked || 0) * (hourlyRate || 0);
+        const deductionsTotal = (deductions || []).reduce((sum, deduction) => sum + (deduction.amount || 0), 0);
         const net = earnings - deductionsTotal;
         setCalculatedTotals({ earnings, deductions: deductionsTotal, net });
     };
     calculateTotals();
-  }, [watchedValues]);
+  }, [hoursWorked, hourlyRate, deductions]);
 
 
   React.useEffect(() => {
-    const employee = employees.find(e => e.id === watchedValues.employeeId);
+    const employee = employees.find(e => e.id === employeeId);
     setSelectedEmployee(employee || null);
+    
+    const currentDeductions = form.getValues('deductions');
+    const nonAdvanceDeductions = currentDeductions.filter(d => d.name !== 'Advance');
+
     if (employee && employee.balance < 0) {
-      const hasAdvance = getValues('deductions').some(d => d.name === 'Advance');
-      if (!hasAdvance) {
-        append({ name: 'Advance', amount: Math.abs(employee.balance) });
-      }
+      replace([...nonAdvanceDeductions, { name: 'Advance', amount: Math.abs(employee.balance) }]);
+    } else {
+      replace(nonAdvanceDeductions);
     }
-  }, [watchedValues.employeeId, employees, append, getValues]);
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [employeeId, employees]);
   
   const onSubmit = (data: PaymentSlipFormValues) => {
     console.log(data);
@@ -277,3 +284,5 @@ export default function PaymentSlipPage() {
     </div>
   );
 }
+
+    
