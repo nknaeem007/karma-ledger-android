@@ -114,83 +114,62 @@ export default function DashboardPage() {
           </CardContent>
        </Card>
       
-      <div className="flex items-center justify-end gap-2">
-            <Button variant="outline" size="icon" className="h-8 w-8" onClick={handlePrevDay}>
-                <ChevronLeft className="h-4 w-4" />
+       <Card>
+        <CardContent className="p-2 flex items-center justify-between">
+            <Button variant="ghost" size="icon" onClick={handlePrevDay}>
+                <ChevronLeft className="h-5 w-5" />
             </Button>
 
             <DropdownMenu>
               <DropdownMenuTrigger asChild>
-                <Button variant="outline" size="sm" className="h-8 w-[180px] sm:w-[200px]">
-                  <Filter className="mr-2 h-4 w-4" />
-                  <span className="truncate">
+                <Button variant="ghost" className="flex-1 text-base font-semibold">
+                  <CalendarIcon className="mr-2 h-4 w-4" />
+                  <span>
                     {date?.from ? (
                       date.to && date.to.getTime() !== date.from.getTime() ? (
-                        "Date Range"
+                        <>
+                          {format(date.from, "PPP")} - {format(date.to, "PPP")}
+                        </>
                       ) : (
-                        format(date.from, "PP")
+                        format(date.from, "PPPP")
                       )
                     ) : (
-                      "Filter"
+                      "Select Date"
                     )}
                   </span>
                 </Button>
               </DropdownMenuTrigger>
-              <DropdownMenuContent align="end">
+              <DropdownMenuContent align="center" className="w-[300px] sm:w-auto">
                 <DropdownMenuItem onClick={() => setDate({from: new Date(), to: new Date()})}>Today</DropdownMenuItem>
-                <DropdownMenuItem onClick={() => setDate({from: addDays(new Date(), -7), to: new Date()})}>Last 7 days</DropdownMenuItem>
-                <DropdownMenuItem onClick={() => setDate({from: addDays(new Date(), -30), to: new Date()})}>Last 30 days</DropdownMenuItem>
+                <DropdownMenuItem onClick={() => setDate({from: subDays(new Date(), 6), to: new Date()})}>Last 7 days</DropdownMenuItem>
+                <DropdownMenuItem onClick={() => setDate({from: subDays(new Date(), 29), to: new Date()})}>Last 30 days</DropdownMenuItem>
                 <DropdownMenuItem onClick={() => setDate({from: new Date(new Date().getFullYear(), 0, 1), to: new Date()})}>This Year</DropdownMenuItem>
                 <DropdownMenuSub>
-                  <DropdownMenuSubTrigger>Custom</DropdownMenuSubTrigger>
+                  <DropdownMenuSubTrigger>
+                    <CalendarIcon className="mr-2 h-4 w-4" />
+                    <span>Custom Range</span>
+                  </DropdownMenuSubTrigger>
                   <DropdownMenuPortal>
-                    <DropdownMenuSubContent>
-                       <Popover>
-                          <PopoverTrigger asChild>
-                            <Button
-                              id="date"
-                              variant={"outline"}
-                              className={cn(
-                                "w-[300px] justify-start text-left font-normal",
-                                !date && "text-muted-foreground"
-                              )}
-                            >
-                              <CalendarIcon className="mr-2 h-4 w-4" />
-                              {date?.from ? (
-                                date.to ? (
-                                  <>
-                                    {format(date.from, "LLL dd, y")} -{" "}
-                                    {format(date.to, "LLL dd, y")}
-                                  </>
-                                ) : (
-                                  format(date.from, "LLL dd, y")
-                                )
-                              ) : (
-                                <span>Pick a date</span>
-                              )}
-                            </Button>
-                          </PopoverTrigger>
-                          <PopoverContent className="w-auto p-0" align="start">
-                            <Calendar
-                              initialFocus
-                              mode="range"
-                              defaultMonth={date?.from}
-                              selected={date}
-                              onSelect={setDate}
-                              numberOfMonths={2}
-                            />
-                          </PopoverContent>
-                        </Popover>
+                    <DropdownMenuSubContent align="start" sideOffset={8}>
+                        <Calendar
+                          initialFocus
+                          mode="range"
+                          defaultMonth={date?.from}
+                          selected={date}
+                          onSelect={setDate}
+                          numberOfMonths={2}
+                        />
                     </DropdownMenuSubContent>
                   </DropdownMenuPortal>
                 </DropdownMenuSub>
               </DropdownMenuContent>
             </DropdownMenu>
 
-             <Button variant="outline" size="icon" className="h-8 w-8" onClick={handleNextDay}>
-                <ChevronRight className="h-4 w-4" />
+             <Button variant="ghost" size="icon" onClick={handleNextDay}>
+                <ChevronRight className="h-5 w-5" />
             </Button>
-      </div>
+        </CardContent>
+      </Card>
 
       <Card>
         <CardHeader>
