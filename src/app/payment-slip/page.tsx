@@ -62,13 +62,10 @@ export default function PaymentSlipPage() {
     name: 'deductions',
   });
 
-  const watchEmployeeId = watch('employeeId');
-  const watchHoursWorked = watch('hoursWorked');
-  const watchHourlyRate = watch('hourlyRate');
-  const watchDeductions = watch('deductions');
+  const formValues = watch();
 
   React.useEffect(() => {
-    const employee = employees.find(e => e.id === watchEmployeeId);
+    const employee = employees.find(e => e.id === formValues.employeeId);
     setSelectedEmployee(employee || null);
     if (employee) {
       const advanceDeduction = {
@@ -91,15 +88,15 @@ export default function PaymentSlipPage() {
             remove(advanceIndex);
         }
     }
-  }, [watchEmployeeId, employees, setValue, append, remove, fields]);
+  }, [formValues.employeeId, employees, setValue, append, remove, fields]);
   
   const totalEarnings = React.useMemo(() => {
-    return watchHoursWorked * watchHourlyRate;
-  }, [watchHoursWorked, watchHourlyRate]);
+    return formValues.hoursWorked * formValues.hourlyRate;
+  }, [formValues.hoursWorked, formValues.hourlyRate]);
 
   const totalDeductions = React.useMemo(() => {
-    return watchDeductions.reduce((sum, deduction) => sum + (deduction.amount || 0), 0);
-  }, [watchDeductions]);
+    return formValues.deductions.reduce((sum, deduction) => sum + (deduction.amount || 0), 0);
+  }, [formValues.deductions]);
 
   const netPay = React.useMemo(() => {
     return totalEarnings - totalDeductions;
