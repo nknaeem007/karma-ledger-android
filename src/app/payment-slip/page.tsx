@@ -69,49 +69,40 @@ export default function PaymentSlipPage() {
     },
   });
 
-  const { register, control, handleSubmit, watch, getValues, formState: { errors }, setValue, reset } = form;
+  const { register, control, handleSubmit, watch, formState: { errors } } = form;
   
 
   const { fields, append, remove, replace } = useFieldArray({
     control,
     name: 'deductions',
   });
-
-  const employeeId = watch('employeeId');
-  const watchedFields = watch(['hoursWorked', 'hourlyRate', 'deductions']);
-
+  
   React.useEffect(() => {
-    const calculateTotals = () => {
-        const currentValues = getValues();
-        const earnings = (currentValues.hoursWorked || 0) * (currentValues.hourlyRate || 0);
-        const deductionsTotal = (currentValues.deductions || []).reduce((sum, deduction) => sum + (deduction.amount || 0), 0);
+    const subscription = watch((value, { name, type }) => {
+        // Live calculation
+        const earnings = (value.hoursWorked || 0) * (value.hourlyRate || 0);
+        const deductionsTotal = (value.deductions || []).reduce((sum, d) => sum + (d.amount || 0), 0);
         const net = earnings - deductionsTotal;
         setCalculatedTotals({ earnings, deductions: deductionsTotal, net });
-    };
-    calculateTotals();
-  }, [watchedFields, getValues]);
 
+        // Handle employee selection change
+        if (name === 'employeeId') {
+            const employee = employees.find(e => e.id === value.employeeId);
+            setSelectedEmployee(employee || null);
+            
+            const currentDeductions = value.deductions || [];
+            const nonAdvanceDeductions = currentDeductions.filter(d => d.name !== 'Advance');
 
-  React.useEffect(() => {
-    const employee = employees.find(e => e.id === employeeId);
-    setSelectedEmployee(employee || null);
-    
-    const currentDeductions = getValues('deductions') || [];
-    const nonAdvanceDeductions = currentDeductions.filter(d => d.name !== 'Advance');
-    
-    if (employeeId) {
-        if (employee && employee.balance < 0) {
-          replace([...nonAdvanceDeductions, { name: 'Advance', amount: Math.abs(employee.balance) }]);
-        } else {
-          replace(nonAdvanceDeductions);
+            if (employee && employee.balance < 0) {
+                replace([...nonAdvanceDeductions, { name: 'Advance', amount: Math.abs(employee.balance) }]);
+            } else {
+                replace(nonAdvanceDeductions);
+            }
         }
-    } else {
-       if (currentDeductions.length > 0) {
-         replace([]);
-       }
-    }
-  // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [employeeId, employees]);
+    });
+
+    return () => subscription.unsubscribe();
+  }, [watch, employees, replace]);
   
   const onSubmit = (data: PaymentSlipFormValues) => {
     console.log(data);
