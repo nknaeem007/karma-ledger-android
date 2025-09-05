@@ -70,6 +70,9 @@ export default function PaymentSlipPage() {
   });
 
   const { register, control, handleSubmit, watch, setValue, getValues, formState: { errors } } = form;
+  
+  const watchedForm = watch();
+
   const { fields, append, remove } = useFieldArray({
     control,
     name: 'deductions',
@@ -106,9 +109,9 @@ export default function PaymentSlipPage() {
   const handleCalculate = () => {
     const formValues = getValues();
     const earnings = formValues.hoursWorked * formValues.hourlyRate;
-    const deductions = formValues.deductions.reduce((sum, deduction) => sum + (deduction.amount || 0), 0);
-    const net = earnings - deductions;
-    setCalculatedTotals({ earnings, deductions, net });
+    const deductionsTotal = formValues.deductions.reduce((sum, deduction) => sum + (deduction.amount || 0), 0);
+    const net = earnings - deductionsTotal;
+    setCalculatedTotals({ earnings, deductions: deductionsTotal, net });
   };
   
   const onSubmit = (data: PaymentSlipFormValues) => {
@@ -205,7 +208,19 @@ export default function PaymentSlipPage() {
 
                 {/* Deductions */}
                <div className="space-y-2">
-                    <h3 className="font-medium">Deductions</h3>
+                    <div className="flex justify-between items-center">
+                      <h3 className="font-medium">Deductions</h3>
+                       <Button
+                          type="button"
+                          variant="outline"
+                          size="sm"
+                          className="print:hidden"
+                          onClick={() => append({ name: '', amount: 0 })}
+                          >
+                          <PlusCircle className="mr-2 h-4 w-4" />
+                          Add Deduction
+                      </Button>
+                    </div>
                     <div className="border rounded-lg overflow-hidden">
                         <Table>
                            <TableHeader>
@@ -216,6 +231,13 @@ export default function PaymentSlipPage() {
                                 </TableRow>
                            </TableHeader>
                            <TableBody>
+                                {fields.length === 0 && (
+                                   <TableRow>
+                                     <TableCell colSpan={3} className="text-center text-muted-foreground py-4">
+                                       No deductions added.
+                                     </TableCell>
+                                   </TableRow>
+                                )}
                                 {fields.map((field, index) => (
                                 <TableRow key={field.id}>
                                     <TableCell>
@@ -252,16 +274,6 @@ export default function PaymentSlipPage() {
                            </TableBody>
                         </Table>
                     </div>
-                     <Button
-                        type="button"
-                        variant="outline"
-                        size="sm"
-                        className="mt-2 print:hidden"
-                        onClick={() => append({ name: '', amount: 0 })}
-                        >
-                        <PlusCircle className="mr-2 h-4 w-4" />
-                        Add Deduction
-                    </Button>
                </div>
             </div>
             
