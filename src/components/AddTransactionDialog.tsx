@@ -43,7 +43,7 @@ import {
 
 
 const formSchema = z.object({
-  employeeId: z.string({ required_error: "Please select an employee." }),
+  employeeId: z.string({ required_error: "Please select an employee." }).min(1, "Please select an employee."),
   amount: z.coerce.number().positive({ message: 'Amount must be positive.' }),
   date: z.date({ required_error: "Please select a date."}),
   time: z.string().regex(/^([0-1]?[0-9]|2[0-3]):[0-5][0-9]$/, { message: "Invalid time format (HH:MM)"}),
@@ -76,7 +76,7 @@ export function AddTransactionDialog({ type, onAddTransaction, useFab = false, o
   const form = useForm<z.infer<typeof formSchema>>({
     resolver: zodResolver(formSchema),
     defaultValues: {
-      employeeId: employeeId || '',
+      employeeId: employeeId || undefined,
       amount: 0,
       note: '',
       date: new Date(),
@@ -84,16 +84,16 @@ export function AddTransactionDialog({ type, onAddTransaction, useFab = false, o
     },
   });
 
-  // If employeeId prop changes, reset the form
+  // If employeeId prop changes, or dialog opens, reset the form
   useEffect(() => {
     form.reset({
-        employeeId: employeeId || '',
+        employeeId: employeeId || undefined,
         amount: 0,
         note: '',
         date: new Date(),
         time: format(new Date(), "HH:mm"),
     })
-  }, [employeeId, form, open]);
+  }, [employeeId, open, form]);
 
   async function onSubmit(values: z.infer<typeof formSchema>) {
     setIsLoading(true);
@@ -194,10 +194,10 @@ export function AddTransactionDialog({ type, onAddTransaction, useFab = false, o
                                     <CommandGroup>
                                         {employees.map((employee) => (
                                         <CommandItem
-                                            value={employee.name}
+                                            value={employee.id}
                                             key={employee.id}
-                                            onSelect={() => {
-                                                form.setValue("employeeId", employee.id);
+                                            onSelect={(currentValue) => {
+                                                form.setValue("employeeId", currentValue === field.value ? "" : currentValue)
                                                 setComboboxOpen(false)
                                             }}
                                         >
