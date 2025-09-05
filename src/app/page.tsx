@@ -4,7 +4,7 @@
 import { unstable_noStore as noStore } from 'next/cache';
 import Link from 'next/link';
 import * as React from 'react';
-import { addDays, format, subDays } from "date-fns";
+import { addDays, format, subDays, startOfWeek, endOfWeek, startOfMonth, endOfMonth, startOfYear } from "date-fns";
 import { DateRange } from "react-day-picker";
 import {
   Calendar as CalendarIcon,
@@ -104,16 +104,17 @@ export default function DashboardPage() {
                 <Button variant="outline" size="sm" className="h-8 gap-1 w-full max-w-xs justify-start">
                    <CalendarIcon className="h-4 w-4 mr-2" />
                     {date?.from ? (
-                      date.to ? (
-                        <>
-                          {format(date.from, "LLL dd, y")} - {format(date.to, "LLL dd, y")}
-                        </>
-                      ) : (
-                        format(date.from, "LLL dd, y")
-                      )
-                    ) : (
-                      <span>Pick a date</span>
-                    )}
+                        date.to && date.from !== date.to ? (
+                            <>
+                            {format(date.from, "d MMM yy")} - {format(date.to, "d MMM yy")}
+                            </>
+                        ) : (
+                            format(date.from, "d MMM yy")
+                        )
+                        ) : (
+                        <span>Pick a date</span>
+                        )
+                    }
                 </Button>
               </DropdownMenuTrigger>
               <DropdownMenuContent align="center" className="w-auto">
@@ -127,10 +128,10 @@ export default function DashboardPage() {
                 />
                  <DropdownMenuSeparator />
                  <div className="p-2 -m-1">
-                    <DropdownMenuItem onClick={() => setDate({from: new Date(), to: new Date()})}>Today</DropdownMenuItem>
-                    <DropdownMenuItem onClick={() => setDate({from: subDays(new Date(), 6), to: new Date()})}>Last 7 days</DropdownMenuItem>
-                    <DropdownMenuItem onClick={() => setDate({from: subDays(new Date(), 29), to: new Date()})}>Last 30 days</DropdownMenuItem>
-                    <DropdownMenuItem onClick={() => setDate({from: new Date(new Date().getFullYear(), 0, 1), to: new Date()})}>This Year</DropdownMenuItem>
+                    <DropdownMenuItem onClick={() => setDate({from: new Date(), to: new Date()})}>Daily</DropdownMenuItem>
+                    <DropdownMenuItem onClick={() => setDate({from: startOfWeek(new Date()), to: endOfWeek(new Date())})}>Weekly</DropdownMenuItem>
+                    <DropdownMenuItem onClick={() => setDate({from: startOfMonth(new Date()), to: endOfMonth(new Date())})}>Monthly</DropdownMenuItem>
+                    <DropdownMenuItem onClick={() => setDate({from: startOfYear(new Date()), to: new Date()})}>This Year</DropdownMenuItem>
                  </div>
               </DropdownMenuContent>
             </DropdownMenu>
