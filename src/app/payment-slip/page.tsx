@@ -83,21 +83,14 @@ export default function PaymentSlipPage() {
   React.useEffect(() => {
     const employee = employees.find(e => e.id === employeeId);
     setSelectedEmployee(employee || null);
-
-    // Reset deductions when employee changes, then add advance if applicable
-    const currentDeductions = getValues('deductions');
-    const nonAdvanceDeductions = currentDeductions.filter(d => d.name !== 'Advance');
-    setValue('deductions', nonAdvanceDeductions);
-    
     if (employee && employee.balance < 0) {
-        const advanceDeduction = {
-            name: 'Advance',
-            amount: Math.abs(employee.balance)
-        };
-        // Prepend advance deduction so it appears first
-        setValue('deductions', [advanceDeduction, ...nonAdvanceDeductions]);
+      // Check if 'Advance' deduction already exists
+      const hasAdvance = getValues('deductions').some(d => d.name === 'Advance');
+      if (!hasAdvance) {
+        append({ name: 'Advance', amount: Math.abs(employee.balance) });
+      }
     }
-  }, [employeeId, employees, setValue, getValues]);
+  }, [employeeId, employees, append, getValues]);
 
 
   const handleCalculate = () => {
@@ -118,21 +111,20 @@ export default function PaymentSlipPage() {
   };
 
   return (
-    <div className="flex flex-col gap-6 @container">
+    <div className="flex flex-col gap-6">
       <div className="print:hidden">
         <h1 className="text-3xl font-bold font-headline">Generate Payment Slip</h1>
         <p className="text-muted-foreground">Create and calculate employee payment slips.</p>
       </div>
 
       <form onSubmit={handleSubmit(onSubmit)}>
-         <Card className="w-full max-w-4xl mx-auto">
+        <Card className="w-full max-w-2xl mx-auto">
           <CardHeader>
             <CardTitle>New Payment Slip</CardTitle>
             <CardDescription>Fill in the details to create a payment slip.</CardDescription>
           </CardHeader>
           <CardContent className="space-y-6">
-            {/* Employee and Pay Period */}
-            <div className="grid grid-cols-1 @md:grid-cols-2 gap-4">
+            <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
               <div className="space-y-2">
                 <Label htmlFor="employeeId">Employee</Label>
                 <Controller
@@ -170,112 +162,92 @@ export default function PaymentSlipPage() {
 
             <Separator />
 
-            {/* Earnings and Deductions Table */}
-            <div className="grid grid-cols-1 @2xl:grid-cols-2 gap-8">
-               {/* Earnings */}
-               <div className="space-y-2">
-                    <h3 className="font-medium">Earnings</h3>
-                     <div className="border rounded-lg overflow-hidden">
-                        <Table>
-                           <TableHeader>
-                                <TableRow>
-                                    <TableHead>Description</TableHead>
-                                    <TableHead>Hours / Rate</TableHead>
-                                    <TableHead className="text-right">Total</TableHead>
-                                </TableRow>
-                           </TableHeader>
-                           <TableBody>
-                                <TableRow>
-                                    <TableCell>Standard Pay</TableCell>
-                                    <TableCell className="flex gap-2">
-                                        <Input type="number" step="0.01" {...register('hoursWorked')} placeholder="Hrs" className="text-right min-w-[80px]" />
-                                        <Input type="number" step="0.01" {...register('hourlyRate')} placeholder="Rate" className="text-right min-w-[80px]"/>
-                                    </TableCell>
-                                    <TableCell className="text-right font-mono">
-                                      ₹{(watchedForm.hoursWorked * watchedForm.hourlyRate).toLocaleString('en-IN')}
-                                    </TableCell>
-                                </TableRow>
-                                <TableRow className="bg-muted/50">
-                                    <TableCell colSpan={2} className="font-bold">Total Earnings</TableCell>
-                                    <TableCell className="text-right font-bold font-mono">₹{calculatedTotals.earnings.toLocaleString('en-IN')}</TableCell>
-                                </TableRow>
-                           </TableBody>
-                        </Table>
+            <div className="space-y-4">
+              {/* Earnings */}
+              <div className="space-y-2">
+                <h3 className="font-medium">Earnings</h3>
+                <div className="grid grid-cols-2 gap-4">
+                  <div className="space-y-2">
+                    <Label htmlFor="hoursWorked">Hours Worked</Label>
+                    <Input id="hoursWorked" type="number" step="0.01" {...register('hoursWorked')} placeholder="e.g. 40" />
+                  </div>
+                  <div className="space-y-2">
+                    <Label htmlFor="hourlyRate">Hourly Rate</Label>
+                    <div className="relative flex items-center">
+                        <IndianRupee className="absolute left-2.5 h-4 w-4 text-muted-foreground" />
+                        <Input id="hourlyRate" type="number" step="0.01" {...register('hourlyRate')} placeholder="e.g. 150.50" className="pl-8"/>
                     </div>
-               </div>
+                  </div>
+                </div>
+              </div>
 
-                {/* Deductions */}
-               <div className="space-y-2">
-                    <div className="flex justify-between items-center">
-                      <h3 className="font-medium">Deductions</h3>
-                       <Button
-                          type="button"
-                          variant="outline"
-                          size="sm"
-                          className="print:hidden"
-                          onClick={() => append({ name: '', amount: 0 })}
-                          >
-                          <PlusCircle className="mr-2 h-4 w-4" />
-                          Add Deduction
-                      </Button>
-                    </div>
-                    <div className="border rounded-lg overflow-hidden">
-                        <Table>
-                           <TableHeader>
-                                <TableRow>
-                                    <TableHead>Description</TableHead>
-                                    <TableHead className="text-right">Amount</TableHead>
-                                    <TableHead className="print:hidden"></TableHead>
-                                </TableRow>
-                           </TableHeader>
-                           <TableBody>
-                                {fields.length === 0 && (
-                                   <TableRow>
-                                     <TableCell colSpan={3} className="text-center text-muted-foreground py-4">
-                                       No deductions added.
-                                     </TableCell>
-                                   </TableRow>
-                                )}
-                                {fields.map((field, index) => (
-                                <TableRow key={field.id}>
-                                    <TableCell>
-                                        <Input
-                                        {...register(`deductions.${index}.name`)}
-                                        placeholder="Deduction Name"
+              <Separator />
+
+              {/* Deductions */}
+              <div className="space-y-2">
+                <div className="flex justify-between items-center">
+                  <h3 className="font-medium">Deductions</h3>
+                  <Button
+                    type="button"
+                    variant="outline"
+                    size="sm"
+                    className="print:hidden"
+                    onClick={() => append({ name: '', amount: 0 })}
+                  >
+                    <PlusCircle className="mr-2 h-4 w-4" />
+                    Add Deduction
+                  </Button>
+                </div>
+                 {fields.length > 0 && (
+                  <div className="border rounded-lg">
+                    <Table>
+                      <TableHeader>
+                        <TableRow>
+                          <TableHead>Description</TableHead>
+                          <TableHead className="text-right">Amount</TableHead>
+                          <TableHead className="print:hidden"></TableHead>
+                        </TableRow>
+                      </TableHeader>
+                      <TableBody>
+                        {fields.map((field, index) => (
+                          <TableRow key={field.id}>
+                            <TableCell>
+                              <Input
+                                {...register(`deductions.${index}.name`)}
+                                placeholder="Deduction Name"
+                                readOnly={field.name === 'Advance'}
+                              />
+                            </TableCell>
+                            <TableCell>
+                               <div className="relative flex items-center justify-end">
+                                    <IndianRupee className="absolute left-2.5 h-4 w-4 text-muted-foreground" />
+                                    <Input
+                                        type="number"
+                                        step="0.01"
+                                        {...register(`deductions.${index}.amount`)}
+                                        placeholder="Amount"
+                                        className="pl-8 text-right min-w-[100px] font-mono"
                                         readOnly={field.name === 'Advance'}
-                                        />
-                                    </TableCell>
-                                    <TableCell>
-                                         <div className="relative flex items-center justify-end">
-                                            <IndianRupee className="absolute left-2.5 h-4 w-4 text-muted-foreground" />
-                                            <Input
-                                                type="number"
-                                                step="0.01"
-                                                {...register(`deductions.${index}.amount`)}
-                                                placeholder="Amount"
-                                                className="pl-8 text-right min-w-[100px] font-mono"
-                                                readOnly={field.name === 'Advance'}
-                                            />
-                                        </div>
-                                    </TableCell>
-                                    <TableCell className="print:hidden">
-                                        <Button type="button" variant="ghost" size="icon" onClick={() => remove(index)} disabled={field.name === 'Advance'}>
-                                            <Trash2 className="h-4 w-4 text-destructive" />
-                                        </Button>
-                                    </TableCell>
-                                </TableRow>
-                                ))}
-                                <TableRow className="bg-muted/50">
-                                    <TableCell colSpan={2} className="font-bold">Total Deductions</TableCell>
-                                    <TableCell className="text-right font-bold font-mono print:hidden">₹{calculatedTotals.deductions.toLocaleString('en-IN')}</TableCell>
-                                     <TableCell className="text-right font-bold font-mono hidden print:table-cell">₹{calculatedTotals.deductions.toLocaleString('en-IN')}</TableCell>
-                                </TableRow>
-                           </TableBody>
-                        </Table>
-                    </div>
-               </div>
+                                    />
+                                </div>
+                            </TableCell>
+                            <TableCell className="print:hidden">
+                              <Button type="button" variant="ghost" size="icon" onClick={() => remove(index)} disabled={field.name === 'Advance'}>
+                                <Trash2 className="h-4 w-4 text-destructive" />
+                              </Button>
+                            </TableCell>
+                          </TableRow>
+                        ))}
+                      </TableBody>
+                    </Table>
+                  </div>
+                )}
+                 {fields.length === 0 && (
+                    <div className="text-center py-4 text-muted-foreground bg-muted/50 rounded-lg">No deductions added.</div>
+                 )}
+              </div>
             </div>
-            
+
             <Separator/>
             
             <div className="flex flex-col items-center gap-4">
@@ -285,7 +257,7 @@ export default function PaymentSlipPage() {
                 </Button>
             
                 {/* Summary */}
-                <div className="w-full max-w-sm space-y-2 self-center pt-4">
+                <div className="w-full max-w-sm space-y-2 self-end pt-4">
                     <div className="flex justify-between items-center text-lg">
                         <span className="font-medium">Total Earnings:</span>
                         <span className="font-mono">₹{calculatedTotals.earnings.toLocaleString('en-IN', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}</span>
@@ -302,7 +274,7 @@ export default function PaymentSlipPage() {
                 </div>
             </div>
           </CardContent>
-          <CardFooter className="print:hidden flex-col items-stretch gap-4">
+          <CardFooter className="print:hidden">
             <Button type="submit" className="w-full" size="lg">
               <Printer className="mr-2 h-4 w-4" />
               Generate & Print Slip
@@ -313,5 +285,3 @@ export default function PaymentSlipPage() {
     </div>
   );
 }
-
-    
