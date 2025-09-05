@@ -69,7 +69,7 @@ export default function PaymentSlipPage() {
     },
   });
 
-  const { register, control, handleSubmit, watch, setValue, formState: { errors } } = form;
+  const { register, control, handleSubmit, watch, getValues, formState: { errors } } = form;
   
 
   const { fields, append, remove, replace } = useFieldArray({
@@ -84,20 +84,21 @@ export default function PaymentSlipPage() {
 
   React.useEffect(() => {
     const calculateTotals = () => {
-        const earnings = (hoursWorked || 0) * (hourlyRate || 0);
-        const deductionsTotal = (deductions || []).reduce((sum, deduction) => sum + (deduction.amount || 0), 0);
+        const currentValues = getValues();
+        const earnings = (currentValues.hoursWorked || 0) * (currentValues.hourlyRate || 0);
+        const deductionsTotal = (currentValues.deductions || []).reduce((sum, deduction) => sum + (deduction.amount || 0), 0);
         const net = earnings - deductionsTotal;
         setCalculatedTotals({ earnings, deductions: deductionsTotal, net });
     };
     calculateTotals();
-  }, [hoursWorked, hourlyRate, deductions]);
+  }, [hoursWorked, hourlyRate, deductions, getValues]);
 
 
   React.useEffect(() => {
     const employee = employees.find(e => e.id === employeeId);
     setSelectedEmployee(employee || null);
     
-    const currentDeductions = form.getValues('deductions');
+    const currentDeductions = getValues('deductions');
     const nonAdvanceDeductions = currentDeductions.filter(d => d.name !== 'Advance');
 
     if (employee && employee.balance < 0) {
@@ -284,5 +285,3 @@ export default function PaymentSlipPage() {
     </div>
   );
 }
-
-    
