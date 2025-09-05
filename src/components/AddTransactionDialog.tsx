@@ -197,7 +197,7 @@ export function AddTransactionDialog({ type, onAddTransaction, useFab = false, o
                                             value={employee.id}
                                             key={employee.id}
                                             onSelect={(currentValue) => {
-                                                field.onChange(currentValue === field.value ? "" : currentValue)
+                                                form.setValue("employeeId", currentValue === field.value ? "" : currentValue)
                                                 setComboboxOpen(false)
                                             }}
                                         >
