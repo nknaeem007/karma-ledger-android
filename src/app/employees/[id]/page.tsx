@@ -80,26 +80,26 @@ export default function EmployeeDetailPage() {
     return (
         <div className="flex flex-col gap-6 pb-24">
             <Card>
-                <CardHeader>
-                    <div className="flex flex-col sm:flex-row items-center gap-6">
-                        <Avatar className="h-24 w-24 border-4 border-primary/50 shadow-lg">
+                <CardHeader className="p-4 sm:p-6">
+                    <div className="flex flex-col sm:flex-row items-center gap-4">
+                        <Avatar className="h-20 w-20 sm:h-24 sm:w-24 border-4 border-primary/50 shadow-lg">
                             <AvatarImage src={employee.avatar} alt={employee.name} data-ai-hint="person portrait"/>
                             <AvatarFallback>{employee.initials}</AvatarFallback>
                         </Avatar>
                         <div className="flex-1 text-center sm:text-left">
-                            <CardTitle className="text-4xl font-bold font-headline">{employee.name}</CardTitle>
-                            <CardDescription className="text-lg text-muted-foreground">{employee.company} - {employee.group}</CardDescription>
-                            <div className="mt-4 flex items-center justify-center sm:justify-start gap-2">
-                                <IndianRupee className="h-8 w-8 text-muted-foreground" />
-                                <span className={`text-4xl font-bold ${employee.balance >= 0 ? 'text-green-500' : 'text-red-500'}`}>
+                            <CardTitle className="text-2xl sm:text-4xl font-bold font-headline">{employee.name}</CardTitle>
+                            <CardDescription className="text-base sm:text-lg text-muted-foreground">{employee.company} - {employee.group}</CardDescription>
+                            <div className="mt-2 sm:mt-4 flex items-center justify-center sm:justify-start gap-2">
+                                <IndianRupee className="h-6 w-6 sm:h-8 sm:w-8 text-muted-foreground" />
+                                <span className={`text-3xl sm:text-4xl font-bold ${employee.balance >= 0 ? 'text-green-500' : 'text-red-500'}`}>
                                     {Math.abs(employee.balance).toLocaleString('en-IN', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
                                 </span>
-                                <span className="text-sm text-muted-foreground mt-2">Current Balance</span>
+                                <span className="text-xs sm:text-sm text-muted-foreground self-end mb-1">Balance</span>
                             </div>
                         </div>
-                         <div className="flex flex-col gap-2">
-                            <Button onClick={() => openDialog('Credit')} size="sm">Add Credit</Button>
-                            <Button onClick={() => openDialog('Debit')} variant="destructive" size="sm">Add Debit</Button>
+                         <div className="flex flex-row sm:flex-col gap-2 w-full sm:w-auto">
+                            <Button onClick={() => openDialog('Credit')} size="sm" className="flex-1">Add Credit</Button>
+                            <Button onClick={() => openDialog('Debit')} variant="destructive" size="sm" className="flex-1">Add Debit</Button>
                         </div>
                     </div>
                 </CardHeader>
