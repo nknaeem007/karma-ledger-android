@@ -7,12 +7,9 @@ import * as React from 'react';
 import { addDays, format, subDays } from "date-fns";
 import { DateRange } from "react-day-picker";
 import {
-  Filter,
   Calendar as CalendarIcon,
   Users,
   TrendingDown,
-  ChevronLeft,
-  ChevronRight
 } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import {
@@ -20,7 +17,6 @@ import {
   CardContent,
   CardHeader,
   CardTitle,
-  CardDescription
 } from '@/components/ui/card';
 import {
   DropdownMenu,
@@ -34,44 +30,20 @@ import {
 } from '@/components/ui/dropdown-menu';
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
 import { EmployeeContext } from '@/context/EmployeeContext';
-import {
-  Popover,
-  PopoverContent,
-  PopoverTrigger,
-} from "@/components/ui/popover";
 import { Calendar } from "@/components/ui/calendar";
-import { cn } from '@/lib/utils';
-import { ArrowDownLeft, ArrowUpRight, Scale } from 'lucide-react';
 import { Separator } from '@/components/ui/separator';
 
 export default function DashboardPage() {
   noStore();
   const { transactions, employees } = React.useContext(EmployeeContext);
   const [date, setDate] = React.useState<DateRange | undefined>({
-    from: new Date(),
+    from: subDays(new Date(), 6),
     to: new Date(),
   });
 
   const getEmployeeInfo = (employeeId: string) => {
     return employees.find(e => e.id === employeeId);
   }
-
-  const handleDateChange = (newDate: Date) => {
-    setDate({ from: newDate, to: newDate });
-  };
-  
-  const handlePrevDay = () => {
-    if (date?.from) {
-      handleDateChange(subDays(date.from, 1));
-    }
-  };
-
-  const handleNextDay = () => {
-    if (date?.from) {
-      handleDateChange(addDays(date.from, 1));
-    }
-  };
-
 
   const filteredTransactions = React.useMemo(() => {
     if (!date?.from) return transactions;
@@ -80,14 +52,6 @@ export default function DashboardPage() {
     
     return transactions.filter(t => {
       const transactionDate = new Date(t.date);
-      // If a single day is selected, compare year, month, and day
-      if (date.from && date.to && date.from.getTime() === date.to.getTime()) {
-          const startOfDay = new Date(date.from);
-          startOfDay.setHours(0, 0, 0, 0);
-          const endOfDay = new Date(date.from);
-          endOfDay.setHours(23, 59, 59, 999);
-          return transactionDate >= startOfDay && transactionDate <= endOfDay;
-      }
       return transactionDate >= fromDate && transactionDate < toDate;
     })
   }, [date, transactions]);
@@ -113,26 +77,22 @@ export default function DashboardPage() {
               </div>
           </CardContent>
        </Card>
-      
-       <div className="flex justify-center">
-         <Card>
-          <CardContent className="p-1 flex items-center justify-between">
-              <Button variant="ghost" size="icon" onClick={handlePrevDay}>
-                  <ChevronLeft className="h-5 w-5" />
-              </Button>
 
-              <DropdownMenu>
+      <Card>
+        <CardHeader className="flex flex-row items-center justify-between">
+            <CardTitle className="text-base font-semibold">Recent Transactions</CardTitle>
+             <DropdownMenu>
                 <DropdownMenuTrigger asChild>
-                  <Button variant="ghost" className="text-base font-semibold">
-                    <CalendarIcon className="mr-2 h-4 w-4" />
+                  <Button variant="outline" size="sm" className="h-8 gap-1">
+                    <CalendarIcon className="h-4 w-4" />
                     <span>
                       {date?.from ? (
-                        date.to && date.to.getTime() !== date.from.getTime() ? (
+                        date.to ? (
                           <>
-                            {format(date.from, "PPP")} - {format(date.to, "PPP")}
+                            {format(date.from, "LLL d, y")} - {format(date.to, "LLL d, y")}
                           </>
                         ) : (
-                          format(date.from, "PPPP")
+                          format(date.from, "LLL d, y")
                         )
                       ) : (
                         "Select Date"
@@ -140,7 +100,7 @@ export default function DashboardPage() {
                     </span>
                   </Button>
                 </DropdownMenuTrigger>
-                <DropdownMenuContent align="center" className="w-[300px] sm:w-auto">
+                <DropdownMenuContent align="end" className="w-[300px] sm:w-auto">
                   <DropdownMenuItem onClick={() => setDate({from: new Date(), to: new Date()})}>Today</DropdownMenuItem>
                   <DropdownMenuItem onClick={() => setDate({from: subDays(new Date(), 6), to: new Date()})}>Last 7 days</DropdownMenuItem>
                   <DropdownMenuItem onClick={() => setDate({from: subDays(new Date(), 29), to: new Date()})}>Last 30 days</DropdownMenuItem>
@@ -151,7 +111,7 @@ export default function DashboardPage() {
                       <span>Custom Range</span>
                     </DropdownMenuSubTrigger>
                     <DropdownMenuPortal>
-                      <DropdownMenuSubContent align="start" sideOffset={8}>
+                      <DropdownMenuSubContent align="end" sideOffset={8}>
                           <Calendar
                             initialFocus
                             mode="range"
@@ -165,17 +125,6 @@ export default function DashboardPage() {
                   </DropdownMenuSub>
                 </DropdownMenuContent>
               </DropdownMenu>
-
-              <Button variant="ghost" size="icon" onClick={handleNextDay}>
-                  <ChevronRight className="h-5 w-5" />
-              </Button>
-          </CardContent>
-        </Card>
-      </div>
-
-      <Card>
-        <CardHeader>
-            <CardTitle className="text-base font-semibold">Recent Transactions</CardTitle>
         </CardHeader>
         <CardContent>
           <div className="space-y-2">
@@ -205,7 +154,7 @@ export default function DashboardPage() {
             })}
              {filteredTransactions.length === 0 && (
                 <div className="text-center py-8 text-muted-foreground">
-                    No transactions found for the selected date.
+                    No transactions found for the selected date range.
                 </div>
             )}
           </div>
