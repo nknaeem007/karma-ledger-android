@@ -93,18 +93,21 @@ export default function PaymentSlipPage() {
   }, [employeeId, employees, append, getValues]);
 
 
-  const handleCalculate = () => {
+  const handleCalculate = React.useCallback(() => {
     const formValues = getValues();
-    const earnings = formValues.hoursWorked * formValues.hourlyRate;
+    const earnings = (formValues.hoursWorked || 0) * (formValues.hourlyRate || 0);
     const deductionsTotal = formValues.deductions.reduce((sum, deduction) => sum + (deduction.amount || 0), 0);
     const net = earnings - deductionsTotal;
     setCalculatedTotals({ earnings, deductions: deductionsTotal, net });
-  };
+  }, [getValues, setCalculatedTotals]);
   
+  // Recalculate whenever the form values change
+  React.useEffect(() => {
+    handleCalculate();
+  }, [watchedForm, handleCalculate]);
+
   const onSubmit = (data: PaymentSlipFormValues) => {
     console.log(data);
-    // Here you would typically handle the form submission,
-    // e.g., save the slip, generate a PDF, etc.
     handleCalculate(); // ensure totals are up-to-date before printing
     alert('Payment slip generated! Check the console for data.');
     window.print();
@@ -251,11 +254,11 @@ export default function PaymentSlipPage() {
             <Separator/>
             
             <div className="flex flex-col items-center gap-4">
-                <Button type="button" size="lg" variant="secondary" onClick={handleCalculate} className="print:hidden">
+                 <Button type="button" size="lg" variant="secondary" onClick={handleCalculate} className="print:hidden">
                     <Calculator className="mr-2 h-4 w-4" />
                     Calculate Net Pay
                 </Button>
-            
+
                 {/* Summary */}
                 <div className="w-full max-w-sm space-y-2 self-end pt-4">
                     <div className="flex justify-between items-center text-lg">
@@ -285,3 +288,5 @@ export default function PaymentSlipPage() {
     </div>
   );
 }
+
+    
