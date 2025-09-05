@@ -71,7 +71,6 @@ export default function PaymentSlipPage() {
 
   const { register, control, handleSubmit, watch, setValue, getValues, formState: { errors } } = form;
   
-  const watchedForm = watch();
 
   const { fields, append, remove } = useFieldArray({
     control,
@@ -101,10 +100,6 @@ export default function PaymentSlipPage() {
     setCalculatedTotals({ earnings, deductions: deductionsTotal, net });
   }, [getValues, setCalculatedTotals]);
   
-  // Recalculate whenever the form values change
-  React.useEffect(() => {
-    handleCalculate();
-  }, [watchedForm, handleCalculate]);
 
   const onSubmit = (data: PaymentSlipFormValues) => {
     console.log(data);
