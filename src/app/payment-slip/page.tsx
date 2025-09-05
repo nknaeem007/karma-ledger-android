@@ -176,14 +176,14 @@ export default function PaymentSlipPage() {
                            <TableBody>
                                 <TableRow>
                                     <TableCell>Hours Worked</TableCell>
-                                    <TableCell><Input type="number" {...register('hoursWorked')} placeholder="e.g. 40" className="text-right min-w-[100px]" /></TableCell>
+                                    <TableCell><Input type="number" step="0.01" {...register('hoursWorked')} placeholder="e.g. 40" className="text-right min-w-[100px]" /></TableCell>
                                 </TableRow>
                                 <TableRow>
                                     <TableCell>Hourly Rate</TableCell>
                                     <TableCell>
                                         <div className="relative flex items-center justify-end">
                                             <IndianRupee className="absolute left-2.5 h-4 w-4 text-muted-foreground" />
-                                            <Input type="number" {...register('hourlyRate')} placeholder="e.g. 150" className="pl-8 text-right min-w-[100px]"/>
+                                            <Input type="number" step="0.01" {...register('hourlyRate')} placeholder="e.g. 150" className="pl-8 text-right min-w-[100px]"/>
                                         </div>
                                     </TableCell>
                                 </TableRow>
@@ -223,6 +223,7 @@ export default function PaymentSlipPage() {
                                             <IndianRupee className="absolute left-2.5 h-4 w-4 text-muted-foreground" />
                                             <Input
                                                 type="number"
+                                                step="0.01"
                                                 {...register(`deductions.${index}.amount`)}
                                                 placeholder="Amount"
                                                 className="pl-8 text-right min-w-[100px]"
