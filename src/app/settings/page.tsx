@@ -5,7 +5,7 @@ import { useState, useEffect, useContext } from 'react';
 import { Card, CardHeader, CardTitle, CardDescription, CardContent } from "@/components/ui/card";
 import { Label } from "@/components/ui/label";
 import { RadioGroup, RadioGroupItem } from "@/components/ui/radio-group";
-import { Check, Palette, Upload, Download, Clock, Save } from 'lucide-react';
+import { Check, Palette, Upload, Download, Clock, Save, FileText } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import { Button } from '@/components/ui/button';
 import { useToast } from '@/hooks/use-toast';
@@ -13,6 +13,7 @@ import { EmployeeContext } from '@/context/EmployeeContext';
 import { Switch } from '@/components/ui/switch';
 import { Input } from '@/components/ui/input';
 import { useTheme } from 'next-themes';
+import Image from 'next/image';
 
 const accentColors = [
   { name: 'Cyan', hsl: '195 90% 50%' },
@@ -25,6 +26,14 @@ const accentColors = [
   { name: 'Pink', hsl: '340 82% 52%' },
 ];
 
+const slipTemplates = [
+    { id: 'template1', name: 'Modern', preview: 'https://placehold.co/150x210/DDEFFD/1E88E5?text=Modern' },
+    { id: 'template2', name: 'Classic', preview: 'https://placehold.co/150x210/F3E5F5/8E24AA?text=Classic' },
+    { id: 'template3', name: 'Minimal', preview: 'https://placehold.co/150x210/E8F5E9/43A047?text=Minimal' },
+    { id: 'template4', name: 'Corporate', preview: 'https://placehold.co/150x210/E3F2FD/1976D2?text=Corporate' },
+    { id: 'template5', name: 'Compact', preview: 'https://placehold.co/150x210/FFF3E0/FB8C00?text=Compact' },
+]
+
 export type AutoBackupSettings = {
     enabled: boolean;
     frequency: 'daily' | 'weekly' | 'monthly';
@@ -36,6 +45,7 @@ export default function SettingsPage() {
     const { restoreData, backupData } = useContext(EmployeeContext);
     const { theme, setTheme } = useTheme();
     const [accentColor, setAccentColor] = useState('195 90% 50%');
+    const [slipTemplate, setSlipTemplate] = useState('template1');
 
     const [autoBackupSettings, setAutoBackupSettings] = useState<AutoBackupSettings>({
         enabled: false,
@@ -52,6 +62,10 @@ export default function SettingsPage() {
         if (savedBackupSettings) {
             setAutoBackupSettings(JSON.parse(savedBackupSettings));
         }
+
+        const savedTemplate = localStorage.getItem('paymentSlipTemplate') || 'template1';
+        setSlipTemplate(savedTemplate);
+
     }, []);
     
     // Apply accent color to the document
@@ -69,6 +83,15 @@ export default function SettingsPage() {
          toast({
             title: 'Accent Color Updated',
             description: `The primary color has been changed.`,
+        });
+    };
+
+    const handleTemplateChange = (templateId: string) => {
+        setSlipTemplate(templateId);
+        localStorage.setItem('paymentSlipTemplate', templateId);
+         toast({
+            title: 'Template Updated',
+            description: `Payment slips will now use the "${slipTemplates.find(t => t.id === templateId)?.name}" template.`,
         });
     };
 
@@ -239,6 +262,39 @@ export default function SettingsPage() {
                 </CardContent>
             </Card>
 
+            <Card>
+                <CardHeader>
+                    <CardTitle>Payment Slip Templates</CardTitle>
+                    <CardDescription>Choose a template for generating and printing payment slips.</CardDescription>
+                </CardHeader>
+                <CardContent>
+                     <RadioGroup
+                        value={slipTemplate}
+                        onValueChange={handleTemplateChange}
+                        className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 gap-4"
+                    >
+                        {slipTemplates.map((template) => (
+                            <Label 
+                                key={template.id} 
+                                htmlFor={template.id}
+                                className="block cursor-pointer rounded-lg border-2 border-muted bg-popover p-2 hover:border-accent has-[[data-state=checked]]:border-primary"
+                            >
+                                <RadioGroupItem value={template.id} id={template.id} className="sr-only" />
+                                <Image 
+                                    src={template.preview} 
+                                    alt={`${template.name} Template Preview`} 
+                                    width={150} 
+                                    height={210}
+                                    className="rounded-md object-cover"
+                                    data-ai-hint="payment slip"
+                                />
+                                <span className="mt-2 block text-center text-sm font-medium">{template.name}</span>
+                            </Label>
+                        ))}
+                    </RadioGroup>
+                </CardContent>
+            </Card>
+
              <Card>
                 <CardHeader>
                     <CardTitle>Manual Backup & Restore</CardTitle>
@@ -317,3 +373,5 @@ export default function SettingsPage() {
         </div>
     );
 }
+
+    

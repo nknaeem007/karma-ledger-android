@@ -1,0 +1,380 @@
+
+import * as React from 'react';
+import type { Employee } from '@/context/EmployeeContext';
+import { format } from 'date-fns';
+import { Wallet } from 'lucide-react';
+import { cn } from '@/lib/utils';
+
+export type PaymentSlipData = {
+    employee: Employee;
+    payPeriod: string;
+    earnings: {
+        description: string;
+        hours: number;
+        rate: number;
+        total: number;
+    };
+    deductions: { name: string; amount: number }[];
+    totals: {
+        earnings: number;
+        deductions: number;
+        net: number;
+    };
+}
+
+type PaymentSlipTemplateProps = {
+    data: PaymentSlipData;
+    templateId: string;
+}
+
+const currencyFormatter = new Intl.NumberFormat('en-IN', {
+    style: 'currency',
+    currency: 'INR',
+});
+
+const formatDate = (dateString: string) => {
+    // Input format is "YYYY-MM"
+    const [year, month] = dateString.split('-');
+    const date = new Date(parseInt(year), parseInt(month) - 1);
+    return format(date, 'MMMM yyyy');
+}
+
+export function PaymentSlipTemplate({ data, templateId }: PaymentSlipTemplateProps) {
+    const { employee, payPeriod, earnings, deductions, totals } = data;
+
+    const printStyles = `
+        @media print {
+            @page { 
+                size: A4;
+                margin: 0;
+            }
+            body { 
+                -webkit-print-color-adjust: exact; 
+                print-color-adjust: exact;
+                margin: 0;
+                padding: 0;
+            }
+            .thermal-80mm {
+                width: 80mm;
+                font-size: 10px;
+                padding: 5mm;
+            }
+            .a4-page {
+                width: 210mm;
+                height: 297mm;
+            }
+        }
+        .thermal-80mm {
+            font-family: 'Courier New', Courier, monospace;
+        }
+    `;
+
+    const templates: { [key: string]: React.ReactNode } = {
+        template1: <ModernTemplate data={data} />,
+        template2: <ClassicTemplate data={data} />,
+        template3: <MinimalTemplate data={data} />,
+        template4: <CorporateTemplate data={data} />,
+        template5: <CompactTemplate data={data} />,
+    };
+
+    const isThermal = templateId === 'template5';
+
+    return (
+        <>
+            <style>{printStyles}</style>
+            <div className={cn(
+                "bg-white text-black p-8 font-sans",
+                isThermal ? 'thermal-80mm' : 'a4-page'
+            )}>
+                {templates[templateId] || <ModernTemplate data={data} />}
+            </div>
+        </>
+    )
+}
+
+// --- TEMPLATES ---
+
+const ModernTemplate = ({ data }: { data: PaymentSlipData }) => {
+    const { employee, payPeriod, earnings, deductions, totals } = data;
+    return (
+        <div className="border-l-8 border-primary p-10 shadow-lg bg-gray-50 rounded-lg">
+            <header className="flex justify-between items-start mb-10">
+                <div>
+                    <h1 className="text-4xl font-bold text-gray-800">Payslip</h1>
+                    <p className="text-gray-500">For {formatDate(payPeriod)}</p>
+                </div>
+                <div className="p-2 bg-primary text-white rounded-full">
+                    <Wallet size={32} />
+                </div>
+            </header>
+            <section className="grid grid-cols-2 gap-10 mb-10">
+                <div>
+                    <h2 className="text-sm font-semibold text-gray-500 uppercase tracking-wider mb-2">Employee</h2>
+                    <p className="text-lg font-bold text-gray-800">{employee.name}</p>
+                    <p className="text-gray-600">{employee.company} - {employee.group}</p>
+                </div>
+                <div className="text-right">
+                    <h2 className="text-sm font-semibold text-gray-500 uppercase tracking-wider mb-2">Pay Period</h2>
+                    <p className="text-lg font-bold text-gray-800">{formatDate(payPeriod)}</p>
+                    <p className="text-gray-600">Pay Date: {format(new Date(), 'dd MMMM yyyy')}</p>
+                </div>
+            </section>
+            <section className="mb-10">
+                <table className="w-full">
+                    <thead className="border-b-2 border-gray-200">
+                        <tr>
+                            <th className="text-left font-semibold text-gray-500 uppercase p-3">Description</th>
+                            <th className="text-right font-semibold text-gray-500 uppercase p-3">Earnings</th>
+                            <th className="text-right font-semibold text-gray-500 uppercase p-3">Deductions</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        <tr className="border-b border-gray-100">
+                            <td className="p-3">Salary ({earnings.hours} hrs @ {currencyFormatter.format(earnings.rate)}/hr)</td>
+                            <td className="text-right p-3 font-mono">{currencyFormatter.format(earnings.total)}</td>
+                            <td className="text-right p-3 font-mono"></td>
+                        </tr>
+                        {deductions.map((d, i) => (
+                            <tr key={i} className="border-b border-gray-100">
+                                <td className="p-3">{d.name}</td>
+                                <td className="text-right p-3 font-mono"></td>
+                                <td className="text-right p-3 font-mono">-{currencyFormatter.format(d.amount)}</td>
+                            </tr>
+                        ))}
+                    </tbody>
+                </table>
+            </section>
+            <footer className="flex justify-end">
+                <div className="w-1/2">
+                    <div className="flex justify-between p-3 bg-gray-100 rounded-t-lg">
+                        <span className="font-semibold">Total Earnings</span>
+                        <span className="font-mono">{currencyFormatter.format(totals.earnings)}</span>
+                    </div>
+                     <div className="flex justify-between p-3 bg-gray-100">
+                        <span className="font-semibold">Total Deductions</span>
+                        <span className="font-mono text-red-600">-{currencyFormatter.format(totals.deductions)}</span>
+                    </div>
+                    <div className="flex justify-between p-4 bg-primary text-white rounded-b-lg">
+                        <span className="text-lg font-bold">Net Pay</span>
+                        <span className="text-lg font-bold font-mono">{currencyFormatter.format(totals.net)}</span>
+                    </div>
+                </div>
+            </footer>
+        </div>
+    );
+};
+
+const ClassicTemplate = ({ data }: { data: PaymentSlipData }) => {
+    const { employee, payPeriod, earnings, deductions, totals } = data;
+    return (
+        <div className="p-10 border-4 border-double border-gray-700">
+            <header className="text-center mb-10">
+                <h1 className="text-3xl font-serif font-bold tracking-widest text-gray-800">PAYMENT ADVICE</h1>
+                <p className="text-gray-600">Karma Ledger Inc.</p>
+            </header>
+            <section className="mb-6 border-y border-gray-400 py-4">
+                 <div className="grid grid-cols-2 gap-4">
+                    <p><strong className="w-24 inline-block">EMPLOYEE:</strong> {employee.name}</p>
+                    <p><strong className="w-24 inline-block">PAY PERIOD:</strong> {formatDate(payPeriod)}</p>
+                    <p><strong className="w-24 inline-block">DEPARTMENT:</strong> {employee.group}</p>
+                    <p><strong className="w-24 inline-block">PAY DATE:</strong> {format(new Date(), 'dd/MM/yyyy')}</p>
+                </div>
+            </section>
+            <section className="grid grid-cols-2 gap-10">
+                <div>
+                     <h3 className="font-bold font-serif border-b border-gray-400 mb-2 pb-1">Earnings</h3>
+                     <div className="flex justify-between">
+                         <span>Salary ({earnings.hours} x {currencyFormatter.format(earnings.rate)})</span>
+                         <span className="font-mono">{currencyFormatter.format(earnings.total)}</span>
+                     </div>
+                </div>
+                <div>
+                    <h3 className="font-bold font-serif border-b border-gray-400 mb-2 pb-1">Deductions</h3>
+                    {deductions.map((d, i) => (
+                         <div key={i} className="flex justify-between">
+                             <span>{d.name}</span>
+                             <span className="font-mono">{currencyFormatter.format(d.amount)}</span>
+                         </div>
+                    ))}
+                </div>
+            </section>
+            <section className="mt-10 border-t-4 border-double border-gray-700 pt-4">
+                <div className="flex justify-end">
+                    <div className="w-1/3 space-y-2">
+                        <div className="flex justify-between"><span>Gross Pay:</span> <span className="font-mono">{currencyFormatter.format(totals.earnings)}</span></div>
+                        <div className="flex justify-between"><span>Deductions:</span> <span className="font-mono">{currencyFormatter.format(totals.deductions)}</span></div>
+                        <div className="flex justify-between font-bold text-lg border-t border-gray-400 pt-2 mt-2"><span>Net Pay:</span> <span className="font-mono">{currencyFormatter.format(totals.net)}</span></div>
+                    </div>
+                </div>
+            </section>
+        </div>
+    );
+};
+
+const MinimalTemplate = ({ data }: { data: PaymentSlipData }) => {
+    const { employee, payPeriod, earnings, deductions, totals } = data;
+    return (
+        <div className="p-12 bg-white space-y-8 font-sans">
+            <header className="flex justify-between items-center">
+                <h1 className="text-xl font-semibold">Payment Slip</h1>
+                <p className="text-sm text-gray-500">{formatDate(payPeriod)}</p>
+            </header>
+            <div className="text-sm">
+                <p className="font-semibold">{employee.name}</p>
+                <p className="text-gray-600">{employee.company} - {employee.group}</p>
+            </div>
+            <div>
+                <div className="flex justify-between py-2 border-b">
+                    <span className="text-gray-600">Gross Earnings</span>
+                    <span className="font-medium">{currencyFormatter.format(totals.earnings)}</span>
+                </div>
+                {earnings.hours > 0 && 
+                    <div className="flex justify-between py-1 pl-4">
+                        <span className="text-gray-500 text-xs">Salary ({earnings.hours}h @ {currencyFormatter.format(earnings.rate)}/hr)</span>
+                        <span className="font-medium text-xs">{currencyFormatter.format(earnings.total)}</span>
+                    </div>
+                }
+            </div>
+            <div>
+                 <div className="flex justify-between py-2 border-b">
+                    <span className="text-gray-600">Deductions</span>
+                    <span className="font-medium text-red-600">-{currencyFormatter.format(totals.deductions)}</span>
+                </div>
+                {deductions.map((d, i) => (
+                    <div key={i} className="flex justify-between py-1 pl-4">
+                        <span className="text-gray-500 text-xs">{d.name}</span>
+                        <span className="font-medium text-xs">{currencyFormatter.format(d.amount)}</span>
+                    </div>
+                ))}
+            </div>
+            <div className="flex justify-between items-center bg-gray-100 p-4 rounded-md">
+                <h2 className="text-lg font-semibold">Net Pay</h2>
+                <p className="text-xl font-bold font-mono">{currencyFormatter.format(totals.net)}</p>
+            </div>
+        </div>
+    );
+};
+
+const CorporateTemplate = ({ data }: { data: PaymentSlipData }) => {
+    const { employee, payPeriod, earnings, deductions, totals } = data;
+     return (
+        <div className="p-8 bg-gray-50">
+            <div className="bg-blue-800 text-white p-4 rounded-t-lg flex justify-between items-center">
+                <h1 className="text-2xl font-bold">Karma Ledger Inc.</h1>
+                <p className="text-lg">Employee Payslip</p>
+            </div>
+            <div className="border p-6">
+                <table className="w-full mb-6 text-sm">
+                    <tbody>
+                        <tr>
+                            <td className="font-bold p-2">EMPLOYEE NAME</td>
+                            <td className="p-2">{employee.name}</td>
+                            <td className="font-bold p-2">PAY DATE</td>
+                            <td className="p-2">{format(new Date(), 'dd/MM/yyyy')}</td>
+                        </tr>
+                        <tr>
+                            <td className="font-bold p-2">DEPARTMENT</td>
+                            <td className="p-2">{employee.group}</td>
+                            <td className="font-bold p-2">PAY PERIOD</td>
+                            <td className="p-2">{formatDate(payPeriod)}</td>
+                        </tr>
+                    </tbody>
+                </table>
+
+                <div className="grid grid-cols-2 gap-8">
+                    <div>
+                        <h3 className="bg-gray-200 p-2 font-bold text-gray-700">Earnings</h3>
+                        <table className="w-full text-sm">
+                           <tbody>
+                                <tr>
+                                    <td className="p-2">Salary</td>
+                                    <td className="p-2 text-right font-mono">{currencyFormatter.format(earnings.total)}</td>
+                                </tr>
+                           </tbody>
+                           <tfoot>
+                               <tr className="border-t">
+                                   <td className="p-2 font-bold">Total Earnings</td>
+                                   <td className="p-2 text-right font-bold font-mono">{currencyFormatter.format(totals.earnings)}</td>
+                               </tr>
+                           </tfoot>
+                        </table>
+                    </div>
+                    <div>
+                        <h3 className="bg-gray-200 p-2 font-bold text-gray-700">Deductions</h3>
+                        <table className="w-full text-sm">
+                           <tbody>
+                               {deductions.map((d, i) => (
+                                    <tr key={i}>
+                                        <td className="p-2">{d.name}</td>
+                                        <td className="p-2 text-right font-mono">{currencyFormatter.format(d.amount)}</td>
+                                    </tr>
+                               ))}
+                           </tbody>
+                           <tfoot>
+                               <tr className="border-t">
+                                   <td className="p-2 font-bold">Total Deductions</td>
+                                   <td className="p-2 text-right font-bold font-mono">{currencyFormatter.format(totals.deductions)}</td>
+                               </tr>
+                           </tfoot>
+                        </table>
+                    </div>
+                </div>
+
+                <div className="mt-8 flex justify-end">
+                    <div className="w-1/3 bg-blue-50 p-4 rounded-lg">
+                        <div className="flex justify-between text-lg font-bold">
+                            <span>NET PAY</span>
+                            <span className="font-mono">{currencyFormatter.format(totals.net)}</span>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    );
+};
+
+const CompactTemplate = ({ data }: { data: PaymentSlipData }) => {
+    const { employee, payPeriod, earnings, deductions, totals } = data;
+    return (
+        <div className="p-2 font-mono text-xs">
+            <h1 className="text-center font-bold text-sm mb-2">Karma Ledger Inc.</h1>
+            <p className="text-center mb-2">Pay Slip</p>
+            <hr className="border-dashed my-2" />
+            <p><strong>Date:</strong> {format(new Date(), 'dd/MM/yy hh:mm a')}</p>
+            <p><strong>Employee:</strong> {employee.name}</p>
+            <p><strong>Period:</strong> {formatDate(payPeriod)}</p>
+            <hr className="border-dashed my-2" />
+            <h2 className="font-bold underline mb-1">EARNINGS</h2>
+            <div className="flex justify-between">
+                <span>Salary</span>
+                <span>{currencyFormatter.format(totals.earnings)}</span>
+            </div>
+             <p className="pl-2">({earnings.hours}h @ {currencyFormatter.format(earnings.rate)}/h)</p>
+            <hr className="border-dashed my-2" />
+            <h2 className="font-bold underline mb-1">DEDUCTIONS</h2>
+            {deductions.map((d, i) => (
+                <div key={i} className="flex justify-between">
+                    <span>{d.name}</span>
+                    <span>{currencyFormatter.format(d.amount)}</span>
+                </div>
+            ))}
+            <hr className="border-dashed my-2" />
+            <div className="flex justify-between font-bold">
+                <span>Total Earnings:</span>
+                <span>{currencyFormatter.format(totals.earnings)}</span>
+            </div>
+            <div className="flex justify-between font-bold">
+                <span>Total Deductions:</span>
+                <span>{currencyFormatter.format(totals.deductions)}</span>
+            </div>
+             <hr className="border-dashed my-2" />
+             <div className="flex justify-between font-bold text-sm bg-black text-white p-2 mt-2">
+                <span>NET PAY:</span>
+                <span>{currencyFormatter.format(totals.net)}</span>
+            </div>
+            <p className="text-center mt-4 text-[8px]">Thank you!</p>
+        </div>
+    );
+};
+
+    
