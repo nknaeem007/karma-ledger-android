@@ -54,20 +54,14 @@ export default function RootLayout({
           }
         ],
         "shortcuts": [
-          {
-            "name": "Add New Employee",
-            "short_name": "New Employee",
-            "description": "Quickly add a new employee to the ledger.",
-            "url": "/employees",
-            "icons": [{ "src": customIcon, "sizes": "96x96" }]
-          },
-          {
-            "name": "Generate Payment Slip",
-            "short_name": "New Slip",
-            "description": "Generate a new payment slip for an employee.",
-            "url": "/payment-slip",
-            "icons": [{ "src": customIcon, "sizes": "96x96" }]
-          }
+            {
+              "name": "naeem",
+              "description": "naeem momin",
+              "url": "/",
+              "icons": [
+                { "src": customIcon, "sizes": "96x96" }
+              ]
+            }
         ],
         "categories": [
           "business",
