@@ -18,7 +18,7 @@ import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Separator } from '@/components/ui/separator';
-import { EmployeeContext } from '@/context/EmployeeContext';
+import { EmployeeContext, Employee } from '@/context/EmployeeContext';
 import {
   Select,
   SelectContent,
@@ -53,7 +53,7 @@ type CalculatedTotals = {
 
 export default function PaymentSlipPage() {
   const { employees } = React.useContext(EmployeeContext);
-  const [selectedEmployee, setSelectedEmployee] = React.useState<any>(null);
+  const [selectedEmployee, setSelectedEmployee] = React.useState<Employee | null>(null);
   const [calculatedTotals, setCalculatedTotals] = React.useState<CalculatedTotals>({
     earnings: 0,
     deductions: 0,
@@ -66,28 +66,28 @@ export default function PaymentSlipPage() {
 
   const slipRef = React.useRef<HTMLDivElement>(null);
 
+  const defaultFormValues: PaymentSlipFormValues = {
+    employeeId: '',
+    payPeriod: `${new Date().getFullYear()}-${String(new Date().getMonth() + 1).padStart(2, '0')}`,
+    hoursWorked: 0,
+    hourlyRate: 0,
+    deductions: [],
+  };
+
 
   const form = useForm<PaymentSlipFormValues>({
     resolver: zodResolver(paymentSlipSchema),
-    defaultValues: {
-      employeeId: '',
-      payPeriod: `${new Date().getFullYear()}-${String(new Date().getMonth() + 1).padStart(2, '0')}`,
-      hoursWorked: 0,
-      hourlyRate: 0,
-      deductions: [],
-    },
+    defaultValues: defaultFormValues,
   });
 
-  const { register, control, handleSubmit, watch, getValues, formState: { errors } } = form;
+  const { register, control, handleSubmit, watch, getValues, formState: { errors }, reset, setValue } = form;
   
 
-  const { fields, append, remove, replace } = useFieldArray({
+  const { fields, append, remove } = useFieldArray({
     control,
     name: 'deductions',
   });
   
-  const watchedFields = watch();
-
   React.useEffect(() => {
     const subscription = watch((values, { name, type }) => {
         const hours = parseFloat(String(values.hoursWorked || 0));
@@ -104,21 +104,25 @@ export default function PaymentSlipPage() {
         
         if (name === 'employeeId' && values.employeeId) {
             const employee = employees.find(e => e.id === values.employeeId);
-            setSelectedEmployee(employee || null);
-            
-            const currentDeductions = getValues('deductions') || [];
-            const nonAdvanceDeductions = currentDeductions.filter(d => d.name !== 'Advance');
+            if (employee) {
+                // Reset form but keep employeeId
+                reset({
+                    ...defaultFormValues,
+                    employeeId: employee.id,
+                });
+                setSelectedEmployee(employee);
 
-            if (employee && employee.balance < 0) {
-                replace([...nonAdvanceDeductions, { name: 'Advance', amount: Math.abs(employee.balance) }]);
+                if (employee.balance < 0) {
+                     setValue('deductions', [{ name: 'Advance', amount: Math.abs(employee.balance) }]);
+                }
             } else {
-                replace(nonAdvanceDeductions);
+                setSelectedEmployee(null);
             }
         }
     });
 
     return () => subscription.unsubscribe();
-  }, [watch, employees, replace, getValues]);
+  }, [watch, employees, reset, setValue]);
   
   const loadSettings = React.useCallback(() => {
     const savedTemplate = localStorage.getItem('paymentSlipTemplate') || 'template1';
@@ -142,15 +146,10 @@ export default function PaymentSlipPage() {
     if (!selectedEmployee) return;
     setIsGenerating(true);
 
-    let finalDeductions = [...data.deductions];
-    const advanceExists = finalDeductions.some(d => d.name === 'Advance');
+    let finalDeductions = data.deductions.filter(d => d.name !== 'Advance');
     
-    // Filter out old advance deduction if present, keep manual ones
-    finalDeductions = finalDeductions.filter(d => d.name !== 'Advance');
-    
-    // Add current advance if needed
-    if(selectedEmployee.balance < 0) {
-        finalDeductions.push({ name: 'Advance', amount: Math.abs(selectedEmployee.balance) });
+    if (selectedEmployee.balance < 0) {
+      finalDeductions.push({ name: 'Advance', amount: Math.abs(selectedEmployee.balance) });
     }
 
     const finalTotals = {
@@ -378,3 +377,5 @@ export default function PaymentSlipPage() {
     </>
   );
 }
+
+    
