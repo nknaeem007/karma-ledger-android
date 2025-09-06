@@ -77,26 +77,25 @@ export default function PaymentSlipPage() {
     },
   });
 
-  const { register, control, handleSubmit, watch, formState: { errors }, reset, getValues } = form;
+  const { register, control, handleSubmit, watch, formState: { errors }, reset } = form;
   
 
-  const { fields, append, remove, replace } = useFieldArray({
+  const { fields, append, remove } = useFieldArray({
     control,
     name: 'deductions',
   });
   
   React.useEffect(() => {
-    const subscription = watch((values, { name, type }) => {
+    const subscription = watch((values, { name }) => {
       // Employee selection logic
       if (name === 'employeeId' && values.employeeId) {
         const employee = employees.find(e => e.id === values.employeeId);
         setSelectedEmployee(employee || null);
         
         // Reset form but keep employeeId and payPeriod
-        const currentPayPeriod = getValues('payPeriod');
         reset({
             employeeId: values.employeeId,
-            payPeriod: currentPayPeriod,
+            payPeriod: values.payPeriod,
             hoursWorked: 0,
             hourlyRate: 0,
             deductions: []
@@ -108,7 +107,7 @@ export default function PaymentSlipPage() {
         }
       }
 
-      // Real-time calculation logic
+      // Real-time calculation logic for display
       const hours = parseFloat(String(values.hoursWorked || 0));
       const rate = parseFloat(String(values.hourlyRate || 0));
       const earnings = hours * rate;
@@ -120,7 +119,7 @@ export default function PaymentSlipPage() {
     });
 
     return () => subscription.unsubscribe();
-  }, [watch, employees, reset, append, getValues]);
+  }, [watch, employees, reset, append]);
   
   const loadSettings = React.useCallback(() => {
     const savedTemplate = localStorage.getItem('paymentSlipTemplate') || 'template1';
@@ -143,6 +142,11 @@ export default function PaymentSlipPage() {
   const onSubmit = (data: PaymentSlipFormValues) => {
     if (!selectedEmployee) return;
 
+    // Recalculate totals directly from form data to ensure accuracy
+    const earnings = data.hoursWorked * data.hourlyRate;
+    const deductionsTotal = data.deductions.reduce((sum, d) => sum + d.amount, 0);
+    const net = earnings - deductionsTotal;
+
     const finalData: PaymentSlipData = {
         company: companyDetails,
         employee: selectedEmployee,
@@ -151,13 +155,13 @@ export default function PaymentSlipPage() {
             description: 'Hours Worked',
             hours: data.hoursWorked,
             rate: data.hourlyRate,
-            total: data.hoursWorked * data.hourlyRate,
+            total: earnings,
         },
         deductions: data.deductions,
         totals: {
-          earnings: calculatedTotals.earnings,
-          deductions: calculatedTotals.deductions,
-          net: calculatedTotals.net,
+          earnings,
+          deductions: deductionsTotal,
+          net,
         },
     };
     setSlipData(finalData);
