@@ -160,7 +160,11 @@ export default function PaymentSlipPage() {
   }, [loadSettings]);
 
   const onSubmit = (data: PaymentSlipFormValues) => {
-    if (!selectedEmployee) return;
+    const employee = employees.find(e => e.id === data.employeeId);
+    if (!employee) {
+        toast({ variant: 'destructive', title: 'Error', description: 'Selected employee not found.' });
+        return;
+    }
 
     // Recalculate totals directly from form data to ensure accuracy
     const earnings = data.hoursWorked * data.hourlyRate;
@@ -169,7 +173,7 @@ export default function PaymentSlipPage() {
 
     const finalData: PaymentSlipData = {
         company: companyDetails,
-        employee: selectedEmployee,
+        employee: employee,
         payPeriod: data.payPeriod,
         earnings: {
             description: 'Hours Worked',
