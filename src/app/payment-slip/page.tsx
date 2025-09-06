@@ -31,6 +31,18 @@ import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@
 import { PaymentSlipTemplate, type PaymentSlipData, type CompanyDetails } from '@/components/PaymentSlipTemplate';
 import { useToast } from '@/hooks/use-toast';
 import Link from 'next/link';
+import {
+  AlertDialog,
+  AlertDialogAction,
+  AlertDialogCancel,
+  AlertDialogContent,
+  AlertDialogDescription,
+  AlertDialogFooter,
+  AlertDialogHeader,
+  AlertDialogTitle,
+} from "@/components/ui/alert-dialog";
+import type { StoredSlip } from '@/app/gallery/page';
+
 
 const paymentSlipSchema = z.object({
   employeeId: z.string().min(1, 'Employee is required.'),
@@ -66,6 +78,10 @@ export default function PaymentSlipPage() {
   const [companyDetails, setCompanyDetails] = React.useState<CompanyDetails | null>(null);
   const [isGenerating, setIsGenerating] = React.useState(false);
 
+  const [overwriteAlertOpen, setOverwriteAlertOpen] = React.useState(false);
+  const [pendingSlipData, setPendingSlipData] = React.useState<PaymentSlipData | null>(null);
+  const [existingSlipId, setExistingSlipId] = React.useState<string | null>(null);
+
   const slipRef = React.useRef<HTMLDivElement>(null);
 
   const form = useForm<PaymentSlipFormValues>({
@@ -79,7 +95,7 @@ export default function PaymentSlipPage() {
     },
   });
 
-  const { register, control, handleSubmit, watch, formState: { errors }, reset, getValues, setValue } = form;
+  const { register, control, handleSubmit, watch, formState: { errors }, reset, getValues } = form;
   
 
   const { fields, append, remove } = useFieldArray({
@@ -167,24 +183,63 @@ export default function PaymentSlipPage() {
           net,
         },
     };
-    setSlipDataForCapture(finalData);
+    
+    // Check for existing slip
+    const existingSlips: StoredSlip[] = JSON.parse(localStorage.getItem('paymentSlips') || '[]');
+    const duplicate = existingSlips.find(slip => 
+        slip.data.employee.id === finalData.employee.id && 
+        slip.data.payPeriod === finalData.payPeriod
+    );
+
+    if (duplicate) {
+        setPendingSlipData(finalData);
+        setExistingSlipId(duplicate.id);
+        setOverwriteAlertOpen(true);
+    } else {
+        setSlipDataForCapture(finalData);
+    }
   };
   
-  const saveSlipToGallery = (imageData: string, data: PaymentSlipData) => {
-      const newSlip = {
-          id: `slip_${new Date().getTime()}`,
-          imageData,
-          data,
-          timestamp: new Date().toISOString(),
-      };
+  const handleOverwrite = () => {
+    if (pendingSlipData) {
+        setSlipDataForCapture(pendingSlipData);
+    }
+    setOverwriteAlertOpen(false);
+    setPendingSlipData(null);
+  };
 
-      const existingSlips = JSON.parse(localStorage.getItem('paymentSlips') || '[]');
-      existingSlips.push(newSlip);
+  const handleSaveAsNew = () => {
+    if (pendingSlipData) {
+        setExistingSlipId(null); // Ensure it's treated as a new slip
+        setSlipDataForCapture(pendingSlipData);
+    }
+    setOverwriteAlertOpen(false);
+    setPendingSlipData(null);
+  };
+
+  const saveSlipToGallery = (imageData: string, data: PaymentSlipData) => {
+      let existingSlips: StoredSlip[] = JSON.parse(localStorage.getItem('paymentSlips') || '[]');
+      
+      if (existingSlipId) { // Overwrite existing
+          const index = existingSlips.findIndex(slip => slip.id === existingSlipId);
+          if (index !== -1) {
+              existingSlips[index] = { ...existingSlips[index], imageData, data };
+          }
+      } else { // Save as new
+          const newSlip = {
+              id: `slip_${new Date().getTime()}`,
+              imageData,
+              data,
+              timestamp: new Date().toISOString(),
+          };
+          existingSlips.push(newSlip);
+      }
+      
       localStorage.setItem('paymentSlips', JSON.stringify(existingSlips));
       
       toast({
           title: "Saved to Gallery",
-          description: "The payment slip has been saved to the gallery.",
+          description: `The payment slip for ${data.employee.name} has been saved.`,
       });
   }
 
@@ -217,7 +272,8 @@ export default function PaymentSlipPage() {
                 });
             } finally {
                 setIsGenerating(false);
-                setSlipDataForCapture(null); 
+                setSlipDataForCapture(null);
+                setExistingSlipId(null);
             }
         }
     }
@@ -227,7 +283,7 @@ export default function PaymentSlipPage() {
         const timer = setTimeout(generateImage, 100);
         return () => clearTimeout(timer);
     }
-  }, [slipDataForCapture, toast]);
+  }, [slipDataForCapture, toast, existingSlipId]);
 
   return (
     <>
@@ -407,6 +463,26 @@ export default function PaymentSlipPage() {
             </div>
         </div>
       )}
+
+      {/* Overwrite Confirmation Dialog */}
+       <AlertDialog open={overwriteAlertOpen} onOpenChange={setOverwriteAlertOpen}>
+            <AlertDialogContent>
+                <AlertDialogHeader>
+                <AlertDialogTitle>Duplicate Payment Slip</AlertDialogTitle>
+                <AlertDialogDescription>
+                    A payment slip for {pendingSlipData?.employee.name} for the period {pendingSlipData?.payPeriod} already exists. Do you want to overwrite it or save this as a new one?
+                </AlertDialogDescription>
+                </AlertDialogHeader>
+                <AlertDialogFooter>
+                <AlertDialogCancel onClick={() => setPendingSlipData(null)}>Cancel</AlertDialogCancel>
+                <Button variant="outline" onClick={handleSaveAsNew}>Save as New</Button>
+                <AlertDialogAction onClick={handleOverwrite}>Overwrite</AlertDialogAction>
+                </AlertDialogFooter>
+            </AlertDialogContent>
+       </AlertDialog>
+
     </>
   );
 }
+
+    

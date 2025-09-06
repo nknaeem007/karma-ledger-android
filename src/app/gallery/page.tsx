@@ -25,7 +25,7 @@ import {
 import Image from 'next/image';
 import type { PaymentSlipData } from '@/components/PaymentSlipTemplate';
 
-type StoredSlip = {
+export type StoredSlip = {
   id: string;
   imageData: string; // base64 data URI for the JPG
   data: PaymentSlipData;
@@ -159,3 +159,5 @@ export default function GalleryPage() {
     </div>
   );
 }
+
+    
