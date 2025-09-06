@@ -19,7 +19,7 @@ import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Separator } from '@/components/ui/separator';
 import { EmployeeContext, Employee } from '@/context/EmployeeContext';
-import { PlusCircle, Trash2, IndianRupee, FileImage, Loader2, GalleryVertical, Search, Check, ChevronsUpDown } from 'lucide-react';
+import { PlusCircle, Trash2, IndianRupee, FileImage, Loader2, GalleryVertical, Search, ChevronsUpDown, User, X } from 'lucide-react';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
 import { PaymentSlipTemplate, type PaymentSlipData, type CompanyDetails } from '@/components/PaymentSlipTemplate';
 import { useToast } from '@/hooks/use-toast';
@@ -37,18 +37,14 @@ import {
 import type { StoredSlip } from '@/app/gallery/page';
 import { format } from 'date-fns';
 import {
-  Select,
-  SelectContent,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
-} from "@/components/ui/select";
-import {
-  Popover,
-  PopoverContent,
-  PopoverTrigger,
-} from "@/components/ui/popover";
-import { Command, CommandEmpty, CommandGroup, CommandInput, CommandItem, CommandList } from '@/components/ui/command';
+  Dialog,
+  DialogContent,
+  DialogHeader,
+  DialogTitle,
+  DialogTrigger,
+} from "@/components/ui/dialog";
+import { ScrollArea } from '@/components/ui/scroll-area';
+import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
 import { cn } from '@/lib/utils';
 
 
@@ -85,7 +81,7 @@ export default function PaymentSlipPage() {
   const [template, setTemplate] = React.useState('template1');
   const [companyDetails, setCompanyDetails] = React.useState<CompanyDetails | null>(null);
   const [isGenerating, setIsGenerating] = React.useState(false);
-  const [isSearchPopoverOpen, setIsSearchPopoverOpen] = React.useState(false);
+  const [isEmployeeDialogOpen, setIsEmployeeDialogOpen] = React.useState(false);
 
   const [overwriteAlertOpen, setOverwriteAlertOpen] = React.useState(false);
   const [pendingSlipData, setPendingSlipData] = React.useState<PaymentSlipData | null>(null);
@@ -119,18 +115,20 @@ export default function PaymentSlipPage() {
         const employee = employees.find(e => e.id === values.employeeId);
         setSelectedEmployee(employee || null);
         
-        // Reset form fields but keep employeeId and payPeriod
-        reset({
-            employeeId: values.employeeId,
-            payPeriod: values.payPeriod,
-            hoursWorked: 0,
-            hourlyRate: 0,
-            deductions: [] // Start with empty deductions
-        });
-        
-        // Add advance deduction if employee has a debit balance
-        if(employee && employee.balance < 0) {
-            append({ name: 'Advance', amount: Math.abs(employee.balance) });
+        if (employee) {
+            // Reset form fields but keep employeeId and payPeriod
+            reset({
+                employeeId: values.employeeId,
+                payPeriod: values.payPeriod,
+                hoursWorked: 0,
+                hourlyRate: 0,
+                deductions: [] // Start with empty deductions
+            });
+            
+            // Add advance deduction if employee has a debit balance
+            if(employee.balance < 0) {
+                append({ name: 'Advance', amount: Math.abs(employee.balance) });
+            }
         }
       }
 
@@ -328,60 +326,14 @@ export default function PaymentSlipPage() {
               <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                 <div className="space-y-2">
                   <Label htmlFor="employeeId">Employee</Label>
-                    <Controller
-                        name="employeeId"
-                        control={control}
-                        render={({ field }) => (
-                           <Popover open={isSearchPopoverOpen} onOpenChange={setIsSearchPopoverOpen}>
-                             <PopoverTrigger asChild>
-                               <Button
-                                 variant="outline"
-                                 role="combobox"
-                                 aria-expanded={isSearchPopoverOpen}
-                                 className="w-full justify-between"
-                               >
-                                 {field.value
-                                   ? employees.find((employee) => employee.id === field.value)?.name
-                                   : "Select employee..."}
-                                 <ChevronsUpDown className="ml-2 h-4 w-4 shrink-0 opacity-50" />
-                               </Button>
-                             </PopoverTrigger>
-                             <PopoverContent className="w-[--radix-popover-trigger-width] p-0">
-                               <Command>
-                                 <CommandInput placeholder="Search employee..." />
-                                 <CommandList>
-                                   <CommandEmpty>No employee found.</CommandEmpty>
-                                   <CommandGroup>
-                                     {employees.map((employee) => (
-                                       <CommandItem
-                                         value={employee.name}
-                                         key={employee.id}
-                                         onSelect={(currentValue) => {
-                                           const employeeId = employees.find(emp => emp.name.toLowerCase() === currentValue)?.id
-                                           if(employeeId) {
-                                               setValue("employeeId", employeeId, { shouldValidate: true, shouldDirty: true });
-                                           }
-                                           setIsSearchPopoverOpen(false);
-                                         }}
-                                       >
-                                         <Check
-                                           className={cn(
-                                             "mr-2 h-4 w-4",
-                                             field.value === employee.id ? "opacity-100" : "opacity-0"
-                                           )}
-                                         />
-                                         {employee.name}
-                                       </CommandItem>
-                                     ))}
-                                   </CommandGroup>
-                                 </CommandList>
-                               </Command>
-                             </PopoverContent>
-                           </Popover>
-                        )}
+                    <EmployeeSelector
+                      employees={employees}
+                      selectedEmployee={selectedEmployee}
+                      onSelect={(employee) => setValue('employeeId', employee.id, { shouldValidate: true, shouldDirty: true })}
+                      open={isEmployeeDialogOpen}
+                      onOpenChange={setIsEmployeeDialogOpen}
                     />
-                  {errors.employeeId && <p className="text-sm font-medium text-destructive">{errors.employeeId.message}</p>}
-                  {selectedEmployee && <p className="text-sm text-muted-foreground">{selectedEmployee.company} - {selectedEmployee.group}</p>}
+                  {errors.employeeId && !selectedEmployee && <p className="text-sm font-medium text-destructive">{errors.employeeId.message}</p>}
                 </div>
                 <div className="space-y-2">
                   <Label htmlFor="payPeriod">Pay Period</Label>
@@ -535,3 +487,95 @@ export default function PaymentSlipPage() {
     </>
   );
 }
+
+
+// Employee Selector Component
+interface EmployeeSelectorProps {
+  employees: Employee[];
+  selectedEmployee: Employee | null;
+  onSelect: (employee: Employee) => void;
+  open: boolean;
+  onOpenChange: (open: boolean) => void;
+}
+
+function EmployeeSelector({ employees, selectedEmployee, onSelect, open, onOpenChange }: EmployeeSelectorProps) {
+  const [searchTerm, setSearchTerm] = React.useState('');
+
+  const filteredEmployees = employees.filter(employee =>
+    employee.name.toLowerCase().includes(searchTerm.toLowerCase())
+  );
+
+  const handleSelect = (employee: Employee) => {
+    onSelect(employee);
+    onOpenChange(false);
+    setSearchTerm('');
+  }
+
+  return (
+    <Dialog open={open} onOpenChange={onOpenChange}>
+      <DialogTrigger asChild>
+        <Button variant="outline" className="w-full justify-start text-left">
+          {selectedEmployee ? (
+            <div className="flex items-center gap-2">
+                <Avatar className="h-6 w-6">
+                    <AvatarImage src={selectedEmployee.avatar} alt={selectedEmployee.name}/>
+                    <AvatarFallback>{selectedEmployee.initials}</AvatarFallback>
+                </Avatar>
+                <span>{selectedEmployee.name}</span>
+            </div>
+          ) : (
+            <span className="text-muted-foreground">Select an employee...</span>
+          )}
+        </Button>
+      </DialogTrigger>
+      <DialogContent className="sm:max-w-md">
+        <DialogHeader>
+          <DialogTitle>Select Employee</DialogTitle>
+        </DialogHeader>
+        <div className="relative">
+            <Search className="absolute left-2.5 top-2.5 h-4 w-4 text-muted-foreground" />
+            <Input
+                placeholder="Search by name..."
+                value={searchTerm}
+                onChange={(e) => setSearchTerm(e.target.value)}
+                className="pl-8"
+            />
+        </div>
+        <ScrollArea className="h-72">
+            <div className="p-1">
+            {filteredEmployees.length > 0 ? (
+                filteredEmployees.map(employee => (
+                <button
+                    key={employee.id}
+                    onClick={() => handleSelect(employee)}
+                    className={cn(
+                        "w-full flex items-center gap-3 p-2 rounded-md text-left transition-colors",
+                        selectedEmployee?.id === employee.id 
+                            ? "bg-primary text-primary-foreground" 
+                            : "hover:bg-muted"
+                    )}
+                >
+                    <Avatar className="h-8 w-8">
+                        <AvatarImage src={employee.avatar} alt={employee.name} />
+                        <AvatarFallback>{employee.initials}</AvatarFallback>
+                    </Avatar>
+                    <div>
+                        <p className="font-medium">{employee.name}</p>
+                        <p className={cn("text-xs", selectedEmployee?.id === employee.id ? "text-primary-foreground/80" : "text-muted-foreground")}>
+                           {employee.company} - {employee.group}
+                        </p>
+                    </div>
+                </button>
+                ))
+            ) : (
+                <p className="py-4 text-center text-sm text-muted-foreground">No employees found.</p>
+            )}
+            </div>
+        </ScrollArea>
+      </DialogContent>
+    </Dialog>
+  );
+}
+
+
+    
