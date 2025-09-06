@@ -6,6 +6,10 @@ import { useForm, useFieldArray, Controller } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { z } from 'zod';
 import html2canvas from 'html2canvas';
+import Select, { type StylesConfig } from 'react-select';
+import makeAnimated from 'react-select/animated';
+import { useTheme } from 'next-themes';
+
 import {
   Card,
   CardContent,
@@ -19,7 +23,7 @@ import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Separator } from '@/components/ui/separator';
 import { EmployeeContext, Employee } from '@/context/EmployeeContext';
-import { PlusCircle, Trash2, IndianRupee, FileImage, Loader2, GalleryVertical, ChevronsUpDown, Check } from 'lucide-react';
+import { PlusCircle, Trash2, IndianRupee, FileImage, Loader2, GalleryVertical } from 'lucide-react';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
 import { PaymentSlipTemplate, type PaymentSlipData, type CompanyDetails } from '@/components/PaymentSlipTemplate';
 import { useToast } from '@/hooks/use-toast';
@@ -36,10 +40,6 @@ import {
 } from "@/components/ui/alert-dialog";
 import type { StoredSlip } from '@/app/gallery/page';
 import { format } from 'date-fns';
-import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover';
-import { Command, CommandEmpty, CommandGroup, CommandInput, CommandItem, CommandList } from '@/components/ui/command';
-import { cn } from '@/lib/utils';
-
 
 const paymentSlipSchema = z.object({
   employeeId: z.string({ required_error: 'Employee is required.'}).min(1, 'Employee is required.'),
@@ -60,60 +60,73 @@ type CalculatedTotals = {
     net: number;
 };
 
+type SelectOption = {
+    value: string;
+    label: string;
+};
+
+const animatedComponents = makeAnimated();
+
 const EmployeeSelector: React.FC<{
   employees: Employee[];
   value: string;
   onChange: (value: string) => void;
 }> = ({ employees, value, onChange }) => {
-  const [open, setOpen] = React.useState(false);
-  const selectedEmployee = employees.find((e) => e.id === value);
+    const { theme } = useTheme();
+    const options: SelectOption[] = employees.map(e => ({ value: e.id, label: e.name }));
+    const selectedOption = options.find(o => o.value === value) || null;
 
-  return (
-    <Popover open={open} onOpenChange={setOpen}>
-      <PopoverTrigger asChild>
-        <Button
-          variant="outline"
-          role="combobox"
-          aria-expanded={open}
-          className="w-full justify-between"
-        >
-          {selectedEmployee ? selectedEmployee.name : "Select employee..."}
-          <ChevronsUpDown className="ml-2 h-4 w-4 shrink-0 opacity-50" />
-        </Button>
-      </PopoverTrigger>
-      <PopoverContent className="w-[--radix-popover-trigger-width] p-0">
-        <Command>
-          <CommandInput placeholder="Search employee..." />
-          <CommandList>
-            <CommandEmpty>No employee found.</CommandEmpty>
-            <CommandGroup>
-              {employees.map((employee) => (
-                <CommandItem
-                  key={employee.id}
-                  value={employee.name}
-                  onSelect={(currentValue) => {
-                    const selected = employees.find(e => e.name.toLowerCase() === currentValue.toLowerCase());
-                    if (selected) {
-                      onChange(selected.id);
-                    }
-                    setOpen(false);
-                  }}
-                >
-                  <Check
-                    className={cn(
-                      "mr-2 h-4 w-4",
-                      value === employee.id ? "opacity-100" : "opacity-0"
-                    )}
-                  />
-                  {employee.name}
-                </CommandItem>
-              ))}
-            </CommandGroup>
-          </CommandList>
-        </Command>
-      </PopoverContent>
-    </Popover>
-  );
+    const customStyles: StylesConfig<SelectOption, false> = {
+        control: (provided, state) => ({
+            ...provided,
+            minHeight: '40px',
+            background: theme === 'dark' ? 'hsl(var(--input))' : 'hsl(var(--background))',
+            borderColor: state.isFocused ? 'hsl(var(--ring))' : 'hsl(var(--input))',
+            boxShadow: state.isFocused ? `0 0 0 1px hsl(var(--ring))` : 'none',
+            '&:hover': {
+                borderColor: 'hsl(var(--ring))',
+            }
+        }),
+        input: (provided) => ({
+            ...provided,
+            color: 'hsl(var(--foreground))',
+        }),
+        menu: (provided) => ({
+            ...provided,
+            background: 'hsl(var(--card))',
+            border: '1px solid hsl(var(--border))',
+        }),
+        option: (provided, state) => ({
+            ...provided,
+            background: state.isSelected ? 'hsl(var(--primary))' : state.isFocused ? 'hsl(var(--accent))' : 'transparent',
+            color: state.isSelected ? 'hsl(var(--primary-foreground))' : 'hsl(var(--foreground))',
+            ':active': {
+                ...provided[':active'],
+                backgroundColor: 'hsl(var(--primary))',
+            },
+        }),
+        singleValue: (provided) => ({
+            ...provided,
+            color: 'hsl(var(--foreground))',
+        }),
+        placeholder: (provided) => ({
+            ...provided,
+            color: 'hsl(var(--muted-foreground))',
+        }),
+    };
+    
+    return (
+        <Select
+            options={options}
+            value={selectedOption}
+            onChange={(option) => onChange(option ? option.value : '')}
+            components={animatedComponents}
+            isClearable
+            isSearchable
+            placeholder="Search employees..."
+            styles={customStyles}
+        />
+    );
 };
 
 
@@ -543,5 +556,3 @@ export default function PaymentSlipPage() {
     </>
   );
 }
-
-    
