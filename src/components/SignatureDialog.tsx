@@ -170,20 +170,20 @@ export function SignatureDialog({ isOpen, onClose, slip, newStatus, onConfirm }:
         </DialogHeader>
         
         <div className="flex flex-col md:flex-row gap-4 my-4">
-            <div className="md:w-1/2 flex flex-col gap-2">
+            <div className="md:w-2/5 flex flex-col gap-2">
                 <p className="text-sm font-medium text-center">Payment Slip Preview</p>
-                <ScrollArea className="rounded-lg border max-h-[40vh]">
+                <ScrollArea className="rounded-lg border max-h-[30vh]">
                     <Image
                         src={slip.imageData}
                         alt={`Payment slip for ${slip.data.employee.name}`}
-                        width={240}
-                        height={339}
+                        width={210}
+                        height={297}
                         className="w-full h-auto object-contain p-2"
                     />
                 </ScrollArea>
             </div>
 
-            <div className="md:w-1/2 flex flex-col gap-2 justify-center items-center">
+            <div className="md:w-3/5 flex flex-col gap-2 justify-center items-center">
                  <p className="font-medium text-center">Employee Signature:</p>
                 <canvas
                     ref={canvasRef}
