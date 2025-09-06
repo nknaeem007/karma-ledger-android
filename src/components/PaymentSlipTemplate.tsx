@@ -24,6 +24,7 @@ export type PaymentSlipData = {
         deductions: number;
         net: number;
     };
+    generationDate?: string;
 }
 
 type PaymentSlipTemplateProps = {
@@ -117,9 +118,9 @@ const CompanyHeader = ({ company, className }: { company: CompanyDetails | null,
 // --- TEMPLATES ---
 
 const ModernTemplate = ({ data }: { data: PaymentSlipData }) => {
-    const { company, employee, payPeriod, earnings, deductions, totals } = data;
+    const { company, employee, payPeriod, earnings, deductions, totals, generationDate } = data;
     return (
-        <div className="border-l-8 border-primary p-10 shadow-lg bg-gray-50 rounded-lg">
+        <div className="border-l-8 border-primary p-10 shadow-lg bg-gray-50 rounded-lg h-full flex flex-col">
             <header className="flex justify-between items-start mb-10">
                 <div>
                     {company ? <CompanyHeader company={company} /> : <div className="p-2 bg-primary text-white rounded-full"><Wallet size={32} /></div>}
@@ -133,7 +134,7 @@ const ModernTemplate = ({ data }: { data: PaymentSlipData }) => {
                     <p className="text-gray-600 mt-2">Pay Date: {format(new Date(), 'dd MMMM yyyy')}</p>
                 </div>
             </header>
-            <section className="mb-10">
+            <section className="mb-10 flex-grow">
                 <table className="w-full">
                     <thead className="border-b-2 border-gray-200">
                         <tr>
@@ -158,7 +159,10 @@ const ModernTemplate = ({ data }: { data: PaymentSlipData }) => {
                     </tbody>
                 </table>
             </section>
-            <footer className="flex justify-end">
+            <footer className="flex justify-between items-end">
+                <div className="text-xs text-gray-400">
+                   {generationDate && <p>Generated on: {format(new Date(generationDate), 'dd MMM yyyy, hh:mm a')}</p>}
+                </div>
                 <div className="w-1/2">
                     <div className="flex justify-between p-3 bg-gray-100 rounded-t-lg">
                         <span className="font-semibold">Total Earnings</span>
@@ -179,9 +183,9 @@ const ModernTemplate = ({ data }: { data: PaymentSlipData }) => {
 };
 
 const ClassicTemplate = ({ data }: { data: PaymentSlipData }) => {
-    const { company, employee, payPeriod, earnings, deductions, totals } = data;
+    const { company, employee, payPeriod, earnings, deductions, totals, generationDate } = data;
     return (
-        <div className="p-10 border-4 border-double border-gray-700">
+        <div className="p-10 border-4 border-double border-gray-700 h-full flex flex-col">
             <header className="text-center mb-10">
                 <CompanyHeader company={company} className="mb-4" />
                 <h1 className="text-3xl font-serif font-bold tracking-widest text-gray-800">PAYMENT ADVICE</h1>
@@ -194,7 +198,7 @@ const ClassicTemplate = ({ data }: { data: PaymentSlipData }) => {
                     <p><strong className="w-24 inline-block">PAY DATE:</strong> {format(new Date(), 'dd/MM/yyyy')}</p>
                 </div>
             </section>
-            <section className="grid grid-cols-2 gap-10">
+            <section className="grid grid-cols-2 gap-10 flex-grow">
                 <div>
                      <h3 className="font-bold font-serif border-b border-gray-400 mb-2 pb-1">Earnings</h3>
                      <div className="flex justify-between">
@@ -212,9 +216,12 @@ const ClassicTemplate = ({ data }: { data: PaymentSlipData }) => {
                     ))}
                 </div>
             </section>
-            <section className="mt-10 border-t-4 border-double border-gray-700 pt-4">
-                <div className="flex justify-end">
-                    <div className="w-1/3 space-y-2">
+            <section className="mt-10 pt-4">
+                <div className="flex justify-between items-end">
+                    <div className="text-xs text-gray-500">
+                        {generationDate && <p>Generated on: {format(new Date(generationDate), 'dd/MM/yyyy hh:mm a')}</p>}
+                    </div>
+                    <div className="w-1/3 space-y-2 border-t-4 border-double border-gray-700 pt-4">
                         <div className="flex justify-between"><span>Gross Pay:</span> <span className="font-mono">{currencyFormatter.format(totals.earnings)}</span></div>
                         <div className="flex justify-between"><span>Deductions:</span> <span className="font-mono">{currencyFormatter.format(totals.deductions)}</span></div>
                         <div className="flex justify-between font-bold text-lg border-t border-gray-400 pt-2 mt-2"><span>Net Pay:</span> <span className="font-mono">{currencyFormatter.format(totals.net)}</span></div>
@@ -226,9 +233,9 @@ const ClassicTemplate = ({ data }: { data: PaymentSlipData }) => {
 };
 
 const MinimalTemplate = ({ data }: { data: PaymentSlipData }) => {
-    const { company, employee, payPeriod, earnings, deductions, totals } = data;
+    const { company, employee, payPeriod, earnings, deductions, totals, generationDate } = data;
     return (
-        <div className="p-12 bg-white space-y-8 font-sans">
+        <div className="p-12 bg-white space-y-8 font-sans h-full flex flex-col">
             <header className="flex justify-between items-start">
                 <div>
                     <h1 className="text-xl font-semibold">Payment Slip</h1>
@@ -240,47 +247,52 @@ const MinimalTemplate = ({ data }: { data: PaymentSlipData }) => {
                 <p className="font-semibold">{employee.name}</p>
                 <p className="text-gray-600">{employee.company} - {employee.group}</p>
             </div>
-            <div>
-                <div className="flex justify-between py-2 border-b">
-                    <span className="text-gray-600">Gross Earnings</span>
-                    <span className="font-medium">{currencyFormatter.format(totals.earnings)}</span>
-                </div>
-                {earnings.hours > 0 && 
-                    <div className="flex justify-between py-1 pl-4">
-                        <span className="text-gray-500 text-xs">Salary ({earnings.hours}h @ {currencyFormatter.format(earnings.rate)}/hr)</span>
-                        <span className="font-medium text-xs">{currencyFormatter.format(earnings.total)}</span>
+            <div className="flex-grow space-y-4">
+                <div>
+                    <div className="flex justify-between py-2 border-b">
+                        <span className="text-gray-600">Gross Earnings</span>
+                        <span className="font-medium">{currencyFormatter.format(totals.earnings)}</span>
                     </div>
-                }
-            </div>
-            <div>
-                 <div className="flex justify-between py-2 border-b">
-                    <span className="text-gray-600">Deductions</span>
-                    <span className="font-medium text-red-600">-{currencyFormatter.format(totals.deductions)}</span>
+                    {earnings.hours > 0 && 
+                        <div className="flex justify-between py-1 pl-4">
+                            <span className="text-gray-500 text-xs">Salary ({earnings.hours}h @ {currencyFormatter.format(earnings.rate)}/hr)</span>
+                            <span className="font-medium text-xs">{currencyFormatter.format(earnings.total)}</span>
+                        </div>
+                    }
                 </div>
-                {deductions.map((d, i) => (
-                    <div key={i} className="flex justify-between py-1 pl-4">
-                        <span className="text-gray-500 text-xs">{d.name}</span>
-                        <span className="font-medium text-xs">{currencyFormatter.format(d.amount)}</span>
+                <div>
+                     <div className="flex justify-between py-2 border-b">
+                        <span className="text-gray-600">Deductions</span>
+                        <span className="font-medium text-red-600">-{currencyFormatter.format(totals.deductions)}</span>
                     </div>
-                ))}
+                    {deductions.map((d, i) => (
+                        <div key={i} className="flex justify-between py-1 pl-4">
+                            <span className="text-gray-500 text-xs">{d.name}</span>
+                            <span className="font-medium text-xs">{currencyFormatter.format(d.amount)}</span>
+                        </div>
+                    ))}
+                </div>
             </div>
             <div className="flex justify-between items-center bg-gray-100 p-4 rounded-md">
                 <h2 className="text-lg font-semibold">Net Pay</h2>
                 <p className="text-xl font-bold font-mono">{currencyFormatter.format(totals.net)}</p>
             </div>
+            <footer className="text-center text-xs text-gray-400">
+                 {generationDate && <p>Generated on {format(new Date(generationDate), 'PPp')}</p>}
+            </footer>
         </div>
     );
 };
 
 const CorporateTemplate = ({ data }: { data: PaymentSlipData }) => {
-    const { company, employee, payPeriod, earnings, deductions, totals } = data;
+    const { company, employee, payPeriod, earnings, deductions, totals, generationDate } = data;
      return (
-        <div className="p-8 bg-gray-50">
+        <div className="p-8 bg-gray-50 h-full flex flex-col">
             <div className="bg-blue-800 text-white p-4 rounded-t-lg flex justify-between items-center">
                  <CompanyHeader company={company} className="text-white"/>
                 <p className="text-lg">Employee Payslip</p>
             </div>
-            <div className="border p-6">
+            <div className="border p-6 flex-grow">
                 <table className="w-full mb-6 text-sm">
                     <tbody>
                         <tr>
@@ -346,12 +358,15 @@ const CorporateTemplate = ({ data }: { data: PaymentSlipData }) => {
                     </div>
                 </div>
             </div>
+             <footer className="text-right text-xs text-gray-400 p-2 border-t">
+                 {generationDate && <p>Generated on: {format(new Date(generationDate), 'dd-MMM-yyyy @ hh:mm a')}</p>}
+            </footer>
         </div>
     );
 };
 
 const CompactTemplate = ({ data }: { data: PaymentSlipData }) => {
-    const { company, employee, payPeriod, earnings, deductions, totals } = data;
+    const { company, employee, payPeriod, earnings, deductions, totals, generationDate } = data;
     return (
         <div className="p-2 font-mono text-xs">
             <CompanyHeader company={company} className="text-center" />
@@ -389,7 +404,11 @@ const CompactTemplate = ({ data }: { data: PaymentSlipData }) => {
                 <span>NET PAY:</span>
                 <span>{currencyFormatter.format(totals.net)}</span>
             </div>
-            <p className="text-center mt-4 text-[8px]">Thank you!</p>
+             <p className="text-center mt-4 text-[8px]">
+                {generationDate ? `Generated: ${format(new Date(generationDate), 'dd/MM/yy hh:mma')}` : 'Thank you!'}
+            </p>
         </div>
     );
 };
+
+    

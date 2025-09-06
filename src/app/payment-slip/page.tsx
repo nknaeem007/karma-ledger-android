@@ -182,6 +182,7 @@ export default function PaymentSlipPage() {
           deductions: deductionsTotal,
           net,
         },
+        generationDate: new Date().toISOString(),
     };
     
     // Check for existing slip
@@ -220,18 +221,21 @@ export default function PaymentSlipPage() {
   const saveSlipToGallery = (imageData: string, data: PaymentSlipData) => {
       let existingSlips: StoredSlip[] = JSON.parse(localStorage.getItem('paymentSlips') || '[]');
       
+      const newSlip = {
+          id: existingSlipId || `slip_${new Date().getTime()}`,
+          imageData,
+          data,
+          timestamp: new Date().toISOString(),
+      };
+      
       if (existingSlipId) { // Overwrite existing
           const index = existingSlips.findIndex(slip => slip.id === existingSlipId);
           if (index !== -1) {
-              existingSlips[index] = { ...existingSlips[index], imageData, data };
+              existingSlips[index] = newSlip;
+          } else {
+             existingSlips.push(newSlip); // If not found, add as new
           }
       } else { // Save as new
-          const newSlip = {
-              id: `slip_${new Date().getTime()}`,
-              imageData,
-              data,
-              timestamp: new Date().toISOString(),
-          };
           existingSlips.push(newSlip);
       }
       
@@ -251,6 +255,7 @@ export default function PaymentSlipPage() {
                 const canvas = await html2canvas(slipRef.current, {
                     scale: 2,
                     useCORS: true,
+                    backgroundColor: null, // Transparent background for the canvas
                 });
                 const imageDataUrl = canvas.toDataURL('image/jpeg', 0.9);
                 
@@ -457,8 +462,8 @@ export default function PaymentSlipPage() {
 
       {/* This element is rendered off-screen for html2canvas to capture */}
       {slipDataForCapture && (
-        <div className="absolute left-[-9999px] top-[-9999px]">
-            <div ref={slipRef}>
+        <div className="absolute left-[-9999px] top-[-9999px] w-[210mm] h-[297mm]">
+            <div ref={slipRef} className="h-full w-full">
                  <PaymentSlipTemplate data={slipDataForCapture} templateId={template} />
             </div>
         </div>
@@ -484,5 +489,7 @@ export default function PaymentSlipPage() {
     </>
   );
 }
+
+    
 
     
