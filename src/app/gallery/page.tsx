@@ -358,7 +358,7 @@ export default function GalleryPage() {
                         className="object-cover w-full h-auto"
                         data-ai-hint="payment slip"
                       />
-                       <div className="absolute inset-0 bg-black/60 flex items-center justify-center opacity-0 group-hover:opacity-100 transition-opacity">
+                       <div className="absolute inset-0 bg-black/60 flex items-start justify-center pt-4 opacity-0 group-hover:opacity-100 transition-opacity">
                          <Dialog>
                           <DialogTrigger asChild>
                             <Button variant="secondary" size="icon" className="m-1">
