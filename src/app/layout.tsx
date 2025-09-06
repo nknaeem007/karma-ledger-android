@@ -25,17 +25,54 @@ export default function RootLayout({
         "short_name": "Karma Ledger",
         "start_url": ".",
         "display": "standalone",
-        "background_color": "#fff",
-        "description": "Labour Expense Tracker",
-        "icons": [{
-          "src": customIcon,
-          "sizes": "192x192",
-          "type": "image/png"
-        }, {
-          "src": "icon-512x512.png",
-          "sizes": "512x512",
-          "type": "image/png"
-        }]
+        "background_color": "#ffffff",
+        "theme_color": "#06b6d4",
+        "description": "A comprehensive ledger for managing labor expenses and payments.",
+        "orientation": "portrait-primary",
+        "id": "/",
+        "scope": "/",
+        "lang": "en-US",
+        "dir": "ltr",
+        "icons": [
+          { "src": customIcon, "sizes": "192x192", "type": "image/png" },
+          { "src": "/icon-512x512.png", "sizes": "512x512", "type": "image/png" },
+          { "src": "/icon-maskable-512x512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
+        ],
+         "screenshots": [
+          {
+            "src": "https://picsum.photos/1080/1920?random=1",
+            "type": "image/jpeg",
+            "sizes": "1080x1920",
+            "form_factor": "narrow"
+          },
+          {
+            "src": "https://picsum.photos/1280/800?random=2",
+            "type": "image/jpeg",
+            "sizes": "1280x800",
+            "form_factor": "wide"
+          }
+        ],
+        "shortcuts": [
+          {
+            "name": "Add New Employee",
+            "short_name": "New Employee",
+            "description": "Quickly add a new employee to the ledger.",
+            "url": "/employees",
+            "icons": [{ "src": "/icon-shortcut-employee.png", "sizes": "96x96" }]
+          },
+          {
+            "name": "Generate Payment Slip",
+            "short_name": "New Slip",
+            "description": "Generate a new payment slip for an employee.",
+            "url": "/payment-slip",
+            "icons": [{ "src": "/icon-shortcut-slip.png", "sizes": "96x96" }]
+          }
+        ],
+        "categories": [
+          "business",
+          "finance",
+          "productivity"
+        ]
       };
       const blob = new Blob([JSON.stringify(manifest)], { type: 'application/json' });
       const manifestURL = URL.createObjectURL(blob);
@@ -75,4 +112,3 @@ export default function RootLayout({
     </html>
   );
 }
-
