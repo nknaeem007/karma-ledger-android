@@ -28,10 +28,10 @@ const accentColors = [
 ];
 
 const slipTemplates = [
-    { id: 'template1', name: 'Modern', format: 'a4' as const, preview: 'https://placehold.co/150x210/DDEFFD/1E88E5?text=Modern' },
-    { id: 'template2', name: 'Classic', format: 'a4' as const, preview: 'https://placehold.co/150x210/F3E5F5/8E24AA?text=Classic' },
-    { id: 'template3', name: 'Minimal', format: 'a4' as const, preview: 'https://placehold.co/150x210/E8F5E9/43A047?text=Minimal' },
-    { id: 'template4', name: 'Corporate', format: 'a4' as const, preview: 'https://placehold.co/150x210/E3F2FD/1976D2?text=Corporate' },
+    { id: 'template1', name: 'Modern', format: 'a4' as const, preview: 'https://placehold.co/210x297/DDEFFD/1E88E5?text=Modern' },
+    { id: 'template2', name: 'Classic', format: 'a4' as const, preview: 'https://placehold.co/210x297/F3E5F5/8E24AA?text=Classic' },
+    { id: 'template3', name: 'Minimal', format: 'a4' as const, preview: 'https://placehold.co/210x297/E8F5E9/43A047?text=Minimal' },
+    { id: 'template4', name: 'Corporate', format: 'a4' as const, preview: 'https://placehold.co/210x297/E3F2FD/1976D2?text=Corporate' },
     { id: 'template5', name: 'Compact', format: 'thermal' as const, preview: 'https://placehold.co/150x210/FFF3E0/FB8C00?text=Compact' },
 ]
 
@@ -213,6 +213,7 @@ export default function SettingsPage() {
     };
 
     const filteredTemplates = slipTemplates.filter(t => t.format === printFormat);
+    const selectedTemplateDetails = slipTemplates.find(t => t.id === slipTemplate);
 
     return (
         <div className="flex flex-col gap-8">
@@ -411,6 +412,21 @@ export default function SettingsPage() {
                             </div>
                         )}
                     </div>
+                     {selectedTemplateDetails && (
+                        <div className="space-y-2">
+                            <Label>Selected Template Preview</Label>
+                            <div className="p-4 border rounded-lg bg-muted/50 flex justify-center">
+                                <Image
+                                    src={selectedTemplateDetails.preview}
+                                    alt={`${selectedTemplateDetails.name} Template Preview`}
+                                    width={selectedTemplateDetails.format === 'a4' ? 210 * 1.5 : 150 * 1.5}
+                                    height={selectedTemplateDetails.format === 'a4' ? 297 * 1.5 : 210 * 1.5}
+                                    className="rounded-md shadow-md"
+                                    data-ai-hint="payment slip"
+                                />
+                            </div>
+                        </div>
+                    )}
                 </CardContent>
             </Card>
 
