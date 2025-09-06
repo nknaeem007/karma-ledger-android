@@ -38,7 +38,7 @@ const paymentSlipSchema = z.object({
   hourlyRate: z.coerce.number().min(0, 'Rate must be positive.'),
   deductions: z.array(z.object({
     name: z.string().min(1, 'Deduction name is required.'),
-    amount: z.coerce.number().min(0, 'Amount must be positive.'),
+    amount: z.coerce.number(),
   })),
 });
 
@@ -83,7 +83,7 @@ export default function PaymentSlipPage() {
   const { register, control, handleSubmit, watch, getValues, formState: { errors }, reset, setValue } = form;
   
 
-  const { fields, append, remove, replace } = useFieldArray({
+  const { fields, append, remove } = useFieldArray({
     control,
     name: 'deductions',
   });
@@ -106,16 +106,14 @@ export default function PaymentSlipPage() {
             const employee = employees.find(e => e.id === values.employeeId);
             setSelectedEmployee(employee || null);
             
-            // Reset form but keep employeeId
-            const currentDeductions = getValues('deductions');
             reset({
                 ...defaultFormValues,
                 employeeId: values.employeeId,
                 deductions: [],
             });
 
-            if (employee && employee.balance < 0) {
-                 setValue('deductions', [{ name: 'Advance', amount: Math.abs(employee.balance) }]);
+            if (employee && employee.balance !== 0) {
+                 setValue('deductions', [{ name: 'Advance/Settlement', amount: employee.balance < 0 ? Math.abs(employee.balance) : -employee.balance }]);
             }
         }
     });
@@ -187,7 +185,6 @@ export default function PaymentSlipPage() {
     }
     
     if (slipData) {
-        // Use a timeout to ensure the DOM is updated before capturing
         const timer = setTimeout(generateImage, 100);
         return () => clearTimeout(timer);
     }
@@ -290,7 +287,7 @@ export default function PaymentSlipPage() {
                                 <Input
                                   {...register(`deductions.${index}.name`)}
                                   placeholder="Deduction Name"
-                                  readOnly={field.name === 'Advance'}
+                                  readOnly={field.name.includes('Advance')}
                                 />
                               </TableCell>
                               <TableCell>
@@ -302,12 +299,12 @@ export default function PaymentSlipPage() {
                                           {...register(`deductions.${index}.amount`)}
                                           placeholder="Amount"
                                           className="pl-8 text-right min-w-[100px] font-mono"
-                                          readOnly={field.name === 'Advance'}
+                                          readOnly={field.name.includes('Advance')}
                                       />
                                   </div>
                               </TableCell>
                               <TableCell>
-                                <Button type="button" variant="ghost" size="icon" onClick={() => remove(index)} disabled={field.name === 'Advance'}>
+                                <Button type="button" variant="ghost" size="icon" onClick={() => remove(index)} disabled={field.name.includes('Advance')}>
                                   <Trash2 className="h-4 w-4 text-destructive" />
                                 </Button>
                               </TableCell>
