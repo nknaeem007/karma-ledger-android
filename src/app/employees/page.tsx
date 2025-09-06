@@ -1,7 +1,7 @@
 
 "use client";
 
-import { useContext } from 'react';
+import { memo, useContext } from 'react';
 import { unstable_noStore as noStore } from 'next/cache';
 import { Search, Plus } from 'lucide-react';
 import {
@@ -26,7 +26,7 @@ import { AddEmployeeDialog } from '@/components/AddEmployeeDialog';
 import { Button } from '@/components/ui/button';
 import { EmployeeContext } from '@/context/EmployeeContext';
 
-export default function EmployeesPage() {
+function EmployeesPageComponent() {
   noStore();
   const { employees } = useContext(EmployeeContext);
 
@@ -96,3 +96,5 @@ export default function EmployeesPage() {
     </div>
   )
 }
+
+export default memo(EmployeesPageComponent);

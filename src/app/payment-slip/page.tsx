@@ -112,7 +112,7 @@ const EmployeeSelector: React.FC<{
 };
 
 
-export default function PaymentSlipPage() {
+function PaymentSlipPageComponent() {
   const { employees } = React.useContext(EmployeeContext);
   const { toast } = useToast();
   const [selectedEmployee, setSelectedEmployee] = React.useState<Employee | null>(null);
@@ -540,4 +540,4 @@ export default function PaymentSlipPage() {
   );
 }
 
-    
+export default React.memo(PaymentSlipPageComponent);

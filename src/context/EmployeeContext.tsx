@@ -112,7 +112,7 @@ export type Transaction = {
     note: string;
     attachment?: any;
 };
-export type NewTransactionData = Omit<Transaction, 'id' | 'date'> & { date?: string };
+export type NewTransactionData = Omit<Transaction, 'id'>;
 
 
 interface EmployeeContextType {
@@ -307,16 +307,20 @@ export const EmployeeProvider = ({ children }: { children: ReactNode }) => {
 
         setTransactions(prev => [...newTransactions, ...prev].sort((a,b) => new Date(b.date).getTime() - new Date(a.date).getTime()));
         
+        // Create a map of balance changes
+        const balanceChanges = new Map<string, number>();
+        transactionsToAdd.forEach(t => {
+            const change = t.type === 'Credit' ? t.amount : -t.amount;
+            balanceChanges.set(t.employeeId, (balanceChanges.get(t.employeeId) || 0) + change);
+        });
+
+        // Update employees based on the balance changes map
         setEmployees(prev => 
             prev.map(emp => {
-                const relevantTransactions = transactionsToAdd.filter(t => t.employeeId === emp.id);
-                if (relevantTransactions.length === 0) return emp;
-
-                const newBalance = relevantTransactions.reduce((balance, t) => {
-                    return t.type === 'Credit' ? balance + t.amount : balance - t.amount;
-                }, emp.balance);
-
-                return {...emp, balance: newBalance};
+                if (balanceChanges.has(emp.id)) {
+                    return {...emp, balance: emp.balance + (balanceChanges.get(emp.id) || 0)};
+                }
+                return emp;
             })
         );
     }, []);

@@ -13,7 +13,7 @@ import { Separator } from '@/components/ui/separator';
 
 const COLORS = ['#0088FE', '#00C49F', '#FFBB28', '#FF8042', '#8884d8', '#82ca9d'];
 
-export default function AnalyzePage() {
+function AnalyzePageComponent() {
     const { transactions, employees } = React.useContext(EmployeeContext);
     const { theme } = useTheme();
 
@@ -187,3 +187,5 @@ export default function AnalyzePage() {
         </div>
     );
 }
+
+export default React.memo(AnalyzePageComponent);
