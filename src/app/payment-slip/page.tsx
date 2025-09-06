@@ -144,6 +144,13 @@ export default function PaymentSlipPage() {
 
     setIsGenerating(true);
 
+    // Recalculate totals one last time to ensure they are up-to-date
+    const finalTotals = {
+        earnings: data.hoursWorked * data.hourlyRate,
+        deductions: (data.deductions || []).reduce((sum, d) => sum + d.amount, 0),
+        net: (data.hoursWorked * data.hourlyRate) - (data.deductions || []).reduce((sum, d) => sum + d.amount, 0),
+    };
+
     const finalData: PaymentSlipData = {
         company: companyDetails,
         employee: selectedEmployee,
@@ -152,10 +159,10 @@ export default function PaymentSlipPage() {
             description: 'Hours Worked',
             hours: data.hoursWorked,
             rate: data.hourlyRate,
-            total: calculatedTotals.earnings,
+            total: finalTotals.earnings,
         },
         deductions: data.deductions.map(d => ({ name: d.name, amount: d.amount })),
-        totals: calculatedTotals,
+        totals: finalTotals,
     };
     setSlipData(finalData);
 
