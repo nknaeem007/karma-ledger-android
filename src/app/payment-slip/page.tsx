@@ -102,21 +102,17 @@ export default function PaymentSlipPage() {
         const net = earnings - deductionsTotal;
         setCalculatedTotals({ earnings, deductions: deductionsTotal, net });
         
-        if (name === 'employeeId') {
-            const employeeId = values.employeeId;
-            const employee = employees.find(e => e.id === employeeId);
+        if (name === 'employeeId' && values.employeeId) {
+            const employee = employees.find(e => e.id === values.employeeId);
             setSelectedEmployee(employee || null);
             
-            // Get current deductions, but filter out any existing "Advance"
             const currentDeductions = getValues('deductions') || [];
             const nonAdvanceDeductions = currentDeductions.filter(d => d.name !== 'Advance');
 
             if (employee && employee.balance < 0) {
-                // If there's a balance, add the advance deduction to the list
                 const newAdvance = { name: 'Advance', amount: Math.abs(employee.balance) };
                 replace([...nonAdvanceDeductions, newAdvance]);
             } else {
-                 // Otherwise, just use the list without any advance
                 replace(nonAdvanceDeductions);
             }
         }
@@ -147,10 +143,16 @@ export default function PaymentSlipPage() {
     if (!selectedEmployee) return;
     setIsGenerating(true);
 
+    // Re-check for advance just before generating
+    let finalDeductions = [...data.deductions].filter(d => d.name !== 'Advance');
+    if(selectedEmployee.balance < 0) {
+        finalDeductions.push({ name: 'Advance', amount: Math.abs(selectedEmployee.balance) });
+    }
+
     const finalTotals = {
         earnings: data.hoursWorked * data.hourlyRate,
-        deductions: (data.deductions || []).reduce((sum, d) => sum + d.amount, 0),
-        net: (data.hoursWorked * data.hourlyRate) - (data.deductions || []).reduce((sum, d) => sum + d.amount, 0),
+        deductions: finalDeductions.reduce((sum, d) => sum + d.amount, 0),
+        net: (data.hoursWorked * data.hourlyRate) - finalDeductions.reduce((sum, d) => sum + d.amount, 0),
     };
 
     const finalData: PaymentSlipData = {
@@ -163,7 +165,7 @@ export default function PaymentSlipPage() {
             rate: data.hourlyRate,
             total: finalTotals.earnings,
         },
-        deductions: data.deductions.map(d => ({ name: d.name, amount: d.amount })),
+        deductions: finalDeductions,
         totals: finalTotals,
     };
     setSlipData(finalData);
@@ -178,7 +180,7 @@ export default function PaymentSlipPage() {
                     useCORS: true,
                 });
                 const link = document.createElement('a');
-                link.download = 'payment-slip.jpg';
+                link.download = `payment-slip-${slipData.employee.name.replace(/ /g, '-')}-${slipData.payPeriod}.jpg`;
                 link.href = canvas.toDataURL('image/jpeg', 0.9);
                 link.click();
             } catch (error) {
@@ -190,7 +192,6 @@ export default function PaymentSlipPage() {
         }
     }
     
-    // Use a timeout to ensure the DOM has updated before capturing the image
     if (slipData) {
         setTimeout(generateImage, 100);
     }
@@ -371,3 +372,5 @@ export default function PaymentSlipPage() {
     </>
   );
 }
+
+    
