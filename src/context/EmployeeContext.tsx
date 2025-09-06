@@ -8,6 +8,7 @@ const initialEmployees = [
   {
     id: '1',
     name: 'Ramesh Kumar',
+    mobileNumber: '9876543210',
     company: 'BuildCo',
     group: 'Team A',
     balance: -500.00,
@@ -18,6 +19,7 @@ const initialEmployees = [
   {
     id: '2',
     name: 'Suresh Singh',
+    mobileNumber: '9876543211',
     company: 'InfraWorks',
     group: 'Team B',
     balance: 1250.00,
@@ -28,6 +30,7 @@ const initialEmployees = [
   {
     id: '3',
     name: 'Priya Sharma',
+    mobileNumber: '9876543212',
     company: 'BuildCo',
     group: 'Team A',
     balance: 0.00,
@@ -38,6 +41,7 @@ const initialEmployees = [
   {
     id: '4',
     name: 'Amit Patel',
+    mobileNumber: '9876543213',
     company: 'InfraWorks',
     group: 'Team C',
     balance: -200.00,
@@ -48,6 +52,7 @@ const initialEmployees = [
   {
     id: '5',
     name: 'Sunita Devi',
+    mobileNumber: '9876543214',
     company: 'ConstructX',
     group: 'Team A',
     balance: 750.00,
@@ -58,6 +63,7 @@ const initialEmployees = [
   {
     id: '6',
     name: 'Vikram Rathore',
+    mobileNumber: '9876543215',
     company: 'BuildCo',
     group: 'Team B',
     balance: -150.00,
@@ -75,8 +81,28 @@ const initialTransactions = [
 ];
 
 
-export type Employee = typeof initialEmployees[0];
-type NewEmployeeData = Omit<Employee, 'id' | 'balance' | 'lastPayment' | 'avatar' | 'initials'>;
+export type Employee = {
+    id: string;
+    name: string;
+    mobileNumber?: string;
+    company?: string;
+    group?: string;
+    notes?: string;
+    balance: number;
+    lastPayment: string;
+    avatar: string;
+    initials: string;
+};
+
+type NewEmployeeData = {
+    name: string;
+    mobileNumber?: string;
+    company?: string;
+    group?: string;
+    notes?: string;
+    avatarFile?: File;
+};
+
 export type Transaction = {
     id: string;
     employeeId: string;
@@ -244,15 +270,30 @@ export const EmployeeProvider = ({ children }: { children: ReactNode }) => {
     }, [employees, transactions, isLoaded]);
 
     const addEmployee = useCallback((newEmployeeData: NewEmployeeData) => {
-        const newEmployee: Employee = {
-            ...newEmployeeData,
-            id: 'e' + (Math.random().toString(36).substr(2, 9)),
-            balance: 0,
-            lastPayment: new Date().toISOString().split('T')[0],
-            avatar: `https://picsum.photos/100/100?random=${employees.length + 1}`,
-            initials: newEmployeeData.name.split(' ').map(n => n[0]).join('').toUpperCase(),
+        const { avatarFile, ...restData } = newEmployeeData;
+        
+        const createEmployee = (avatarUrl: string) => {
+            const newEmployee: Employee = {
+                ...restData,
+                id: 'e' + (Math.random().toString(36).substr(2, 9)),
+                balance: 0,
+                lastPayment: new Date().toISOString().split('T')[0],
+                avatar: avatarUrl,
+                initials: newEmployeeData.name.split(' ').map(n => n[0]).join('').toUpperCase(),
+            };
+            setEmployees(prevEmployees => [...prevEmployees, newEmployee]);
         };
-        setEmployees(prevEmployees => [...prevEmployees, newEmployee]);
+
+        if (avatarFile) {
+            const reader = new FileReader();
+            reader.onloadend = () => {
+                createEmployee(reader.result as string);
+            };
+            reader.readAsDataURL(avatarFile);
+        } else {
+            const placeholderAvatar = `https://picsum.photos/100/100?random=${employees.length + 1}`;
+            createEmployee(placeholderAvatar);
+        }
     }, [employees.length]);
 
     const addTransaction = useCallback((transactionData: NewTransactionData | NewTransactionData[]) => {

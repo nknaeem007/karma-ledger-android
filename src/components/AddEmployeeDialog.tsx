@@ -26,14 +26,16 @@ import {
 } from '@/components/ui/form';
 import { Textarea } from '@/components/ui/textarea';
 import { useToast } from '@/hooks/use-toast';
-import { Loader2, Plus, Users } from 'lucide-react';
+import { Loader2, Plus, Users, Paperclip } from 'lucide-react';
 import { EmployeeContext } from '@/context/EmployeeContext';
 
 const formSchema = z.object({
   name: z.string().min(2, { message: 'Name must be at least 2 characters.' }),
-  company: z.string().min(2, { message: 'Company must be at least 2 characters.' }),
+  mobileNumber: z.string().optional(),
+  company: z.string().optional(),
   group: z.string().optional(),
   notes: z.string().optional(),
+  avatarFile: z.instanceof(File).optional(),
 });
 
 type AddEmployeeDialogProps = {
@@ -55,6 +57,7 @@ function AddEmployeeDialogComponent({ open: openProp, onOpenChange, trigger: tri
     resolver: zodResolver(formSchema),
     defaultValues: {
       name: '',
+      mobileNumber: '',
       company: '',
       group: '',
       notes: '',
@@ -97,7 +100,7 @@ function AddEmployeeDialogComponent({ open: openProp, onOpenChange, trigger: tri
         <DialogHeader>
           <DialogTitle>Add New Employee</DialogTitle>
           <DialogDescription>
-            Enter the details of the new employee below.
+            Enter the details of the new employee below. Only name is required.
           </DialogDescription>
         </DialogHeader>
         <Form {...form}>
@@ -117,10 +120,44 @@ function AddEmployeeDialogComponent({ open: openProp, onOpenChange, trigger: tri
             />
             <FormField
               control={form.control}
+              name="mobileNumber"
+              render={({ field }) => (
+                <FormItem>
+                  <FormLabel>Mobile Number (Optional)</FormLabel>
+                  <FormControl>
+                    <Input placeholder="e.g. 9876543210" {...field} />
+                  </FormControl>
+                  <FormMessage />
+                </FormItem>
+              )}
+            />
+             <FormField
+              control={form.control}
+              name="avatarFile"
+              render={({ field }) => (
+                <FormItem>
+                  <FormLabel>Profile Photo (Optional)</FormLabel>
+                    <div className="relative">
+                     <Paperclip className="absolute left-2.5 top-2.5 h-4 w-4 text-muted-foreground" />
+                      <FormControl>
+                        <Input 
+                            type="file" 
+                            className="pl-8 file:text-foreground" 
+                            accept="image/*"
+                            onChange={(e) => field.onChange(e.target.files?.[0])} 
+                        />
+                    </FormControl>
+                   </div>
+                  <FormMessage />
+                </FormItem>
+              )}
+            />
+            <FormField
+              control={form.control}
               name="company"
               render={({ field }) => (
                 <FormItem>
-                  <FormLabel>Company</FormLabel>
+                  <FormLabel>Company (Optional)</FormLabel>
                   <FormControl>
                     <Input placeholder="e.g. BuildCo" {...field} />
                   </FormControl>
@@ -133,7 +170,7 @@ function AddEmployeeDialogComponent({ open: openProp, onOpenChange, trigger: tri
               name="group"
               render={({ field }) => (
                 <FormItem>
-                  <FormLabel>Group / Team</FormLabel>
+                  <FormLabel>Group / Team (Optional)</FormLabel>
                   <FormControl>
                     <Input placeholder="e.g. Team A" {...field} />
                   </FormControl>
@@ -146,7 +183,7 @@ function AddEmployeeDialogComponent({ open: openProp, onOpenChange, trigger: tri
               name="notes"
               render={({ field }) => (
                 <FormItem>
-                  <FormLabel>Notes</FormLabel>
+                  <FormLabel>Notes (Optional)</FormLabel>
                   <FormControl>
                     <Textarea
                       placeholder="Any additional notes about the employee."
