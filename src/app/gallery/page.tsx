@@ -206,9 +206,9 @@ export default function GalleryPage() {
 
       <Card>
         <CardHeader>
-          <div className="flex flex-col md:flex-row gap-4 justify-between items-start md:items-center">
+          <div className="flex flex-col md:flex-row gap-4 justify-between md:items-center">
             <CardTitle>Search Slips</CardTitle>
-            <div className="flex w-full md:w-auto flex-col-reverse sm:flex-row gap-2 items-start sm:items-center">
+            <div className="flex w-full md:w-auto flex-col sm:flex-row gap-2 items-center">
                 <div className="relative w-full md:max-w-sm">
                 <Search className="absolute left-2.5 top-3 h-4 w-4 text-muted-foreground" />
                 <Input
