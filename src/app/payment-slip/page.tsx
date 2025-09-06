@@ -105,7 +105,7 @@ const EmployeeSelector: React.FC<{
             onChange={(option) => onChange(option ? option.value : '')}
             components={animatedComponents}
             styles={selectStyles}
-            placeholder="Search and select an employee..."
+            placeholder="Select employee"
             isClearable
         />
     )
