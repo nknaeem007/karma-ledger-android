@@ -19,13 +19,6 @@ import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Separator } from '@/components/ui/separator';
 import { EmployeeContext, Employee } from '@/context/EmployeeContext';
-import {
-  Select,
-  SelectContent,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
-} from "@/components/ui/select";
 import { PlusCircle, Trash2, IndianRupee, FileImage, Loader2, GalleryVertical, ChevronsUpDown, Check } from 'lucide-react';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
 import { PaymentSlipTemplate, type PaymentSlipData, type CompanyDetails } from '@/components/PaymentSlipTemplate';
@@ -357,8 +350,11 @@ export default function PaymentSlipPage() {
                                     <CommandItem
                                         value={employee.name}
                                         key={employee.id}
-                                        onSelect={() => {
-                                            setValue("employeeId", employee.id, { shouldValidate: true });
+                                        onSelect={(currentValue) => {
+                                            const selectedId = employees.find(e => e.name.toLowerCase() === currentValue.toLowerCase())?.id;
+                                            if (selectedId) {
+                                                setValue("employeeId", selectedId, { shouldValidate: true });
+                                            }
                                             setIsComboboxOpen(false);
                                         }}
                                         >
@@ -535,8 +531,3 @@ export default function PaymentSlipPage() {
     </>
   );
 }
-
-    
-    
-
-    
