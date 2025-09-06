@@ -21,6 +21,7 @@ import {
   DialogHeader,
   DialogTitle,
   DialogTrigger,
+  DialogDescription,
 } from '@/components/ui/dialog';
 import {
   DropdownMenu,
@@ -58,6 +59,7 @@ export type StoredSlip = {
   status: SlipStatus;
   signed?: boolean;
   signatureData?: string; // Will store the signature-only image
+  signatureTimestamp?: string;
 };
 
 const statusConfig: { [key in SlipStatus]: { icon: React.ElementType, color: string, label: string } } = {
@@ -111,7 +113,7 @@ export default function GalleryPage() {
     if (newStatus === 'Paid' || newStatus === 'Partially Paid') {
         setSignatureRequest({ slip: slipToUpdate, newStatus });
     } else {
-        const updatedSlips = slips.map(s => s.id === slipId ? { ...s, status: newStatus, signed: false, signatureData: undefined } : s); // Reset signature if moved to non-paid status
+        const updatedSlips = slips.map(s => s.id === slipId ? { ...s, status: newStatus, signed: false, signatureData: undefined, signatureTimestamp: undefined } : s); // Reset signature if moved to non-paid status
         updateSlipsInStorage(updatedSlips);
          toast({
             title: 'Status Updated',
@@ -123,7 +125,7 @@ export default function GalleryPage() {
   const handleSignatureComplete = (slipId: string, newStatus: SlipStatus, signedImageData: string, signatureOnlyData: string) => {
     const updatedSlips = slips.map(s => 
         s.id === slipId 
-        ? { ...s, status: newStatus, imageData: signedImageData, signed: true, signatureData: signatureOnlyData } 
+        ? { ...s, status: newStatus, imageData: signedImageData, signed: true, signatureData: signatureOnlyData, signatureTimestamp: new Date().toISOString() } 
         : s
     );
     updateSlipsInStorage(updatedSlips);
@@ -300,6 +302,11 @@ export default function GalleryPage() {
                                            <DialogContent>
                                                 <DialogHeader>
                                                   <DialogTitle>Signature for {slip.data.employee.name}</DialogTitle>
+                                                  {slip.signatureTimestamp && (
+                                                    <DialogDescription>
+                                                        Signed on: {format(new Date(slip.signatureTimestamp), 'dd MMM, yyyy, hh:mm a')}
+                                                    </DialogDescription>
+                                                  )}
                                                 </DialogHeader>
                                                 <div className="flex justify-center items-center p-4 bg-white rounded-lg">
                                                     <Image
@@ -409,3 +416,6 @@ export default function GalleryPage() {
 
     
 
+
+
+    
