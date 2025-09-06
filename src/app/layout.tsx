@@ -10,6 +10,7 @@ import { ThemeProvider } from 'next-themes';
 export const metadata: Metadata = {
   title: 'Karma Ledger',
   description: 'Labour Expense Tracker',
+  manifest: '/manifest.webmanifest',
 };
 
 export default function RootLayout({
