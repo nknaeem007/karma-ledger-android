@@ -17,75 +17,9 @@ export default function RootLayout({
   children: React.ReactNode;
 }>) {
 
-  React.useEffect(() => {
-    const customIcon = localStorage.getItem('pwa-icon-192');
-    // Only build the custom manifest if a custom icon has been set.
-    if (customIcon) {
-      const manifest = {
-        "name": "Karma Ledger",
-        "short_name": "Karma Ledger",
-        "start_url": ".",
-        "display": "standalone",
-        "background_color": "#ffffff",
-        "theme_color": "#06b6d4",
-        "description": "A comprehensive ledger for managing labor expenses and payments.",
-        "orientation": "portrait-primary",
-        "id": "/",
-        "scope": "/",
-        "lang": "en-US",
-        "dir": "ltr",
-        "icons": [
-          { "src": customIcon, "sizes": "192x192", "type": "image/png", "purpose": "any" },
-          { "src": customIcon, "sizes": "512x512", "type": "image/png", "purpose": "any" },
-          { "src": customIcon, "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
-        ],
-         "screenshots": [
-          {
-            "src": "https://picsum.photos/1080/1920?random=1",
-            "type": "image/jpeg",
-            "sizes": "1080x1920",
-            "form_factor": "narrow"
-          },
-          {
-            "src": "https://picsum.photos/1280/800?random=2",
-            "type": "image/jpeg",
-            "sizes": "1280x800",
-            "form_factor": "wide"
-          }
-        ],
-        "shortcuts": [
-            {
-              "name": "naeem",
-              "description": "naeem momin",
-              "url": "/",
-              "icons": [
-                { "src": customIcon, "sizes": "96x96" }
-              ]
-            }
-        ],
-        "categories": [
-          "business",
-          "finance",
-          "productivity"
-        ]
-      };
-      const blob = new Blob([JSON.stringify(manifest)], { type: 'application/json' });
-      const manifestURL = URL.createObjectURL(blob);
-      
-      let link = document.querySelector<HTMLLinkElement>('link[rel="manifest"]');
-      if (!link) {
-          link = document.createElement('link');
-          link.rel = 'manifest';
-          document.head.appendChild(link);
-      }
-      link.href = manifestURL;
-    }
-  }, []);
-
   return (
     <html lang="en" suppressHydrationWarning>
       <head>
-        {/* The default manifest will be used if no custom icon is set */}
         <link rel="manifest" href="/manifest.webmanifest" />
         <link rel="preconnect" href="https://fonts.googleapis.com" />
         <link rel="preconnect" href="https://fonts.gstatic.com" crossOrigin="anonymous" />
