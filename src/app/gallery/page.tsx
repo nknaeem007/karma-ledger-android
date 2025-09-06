@@ -96,8 +96,11 @@ export default function GalleryPage() {
         <CardContent>
           {filteredSlips.length > 0 ? (
             <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-6 xl:grid-cols-8 gap-2">
-              {filteredSlips.map((slip) => (
-                <Card key={slip.id} className="overflow-hidden group">
+              {filteredSlips.map((slip, index) => (
+                <Card key={slip.id} className="overflow-hidden group relative">
+                   <div className="absolute top-1 right-1 z-10 bg-black/60 text-white text-xs font-bold rounded-full h-5 w-5 flex items-center justify-center tabular-nums">
+                        {filteredSlips.length - index}
+                    </div>
                   <CardContent className="p-0 relative">
                     <Image
                       src={slip.imageData}
