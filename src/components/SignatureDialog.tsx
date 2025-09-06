@@ -16,6 +16,7 @@ import type { StoredSlip, SlipStatus } from '@/app/gallery/page';
 import Image from 'next/image';
 import { Eraser, Save } from 'lucide-react';
 import { ScrollArea } from './ui/scroll-area';
+import { cn } from '@/lib/utils';
 
 interface SignatureDialogProps {
   isOpen: boolean;
@@ -160,32 +161,35 @@ export function SignatureDialog({ isOpen, onClose, slip, newStatus, onConfirm }:
 
   return (
     <Dialog open={isOpen} onOpenChange={onClose}>
-      <DialogContent className="max-w-4xl">
+      <DialogContent className="max-w-md md:max-w-3xl">
         <DialogHeader>
-          <DialogTitle>Signature Required for Payment Confirmation</DialogTitle>
+          <DialogTitle>Signature Required</DialogTitle>
           <DialogDescription>
-            Please have the employee sign below to confirm receipt of payment for the slip marked as "{newStatus}".
+            Have the employee sign to confirm receipt of payment marked as "{newStatus}".
           </DialogDescription>
         </DialogHeader>
         
-        <div className="grid grid-cols-1 lg:grid-cols-5 gap-6 my-4">
-            <ScrollArea className="lg:col-span-2 rounded-lg border self-start max-h-[60vh]">
-                <Image
-                    src={slip.imageData}
-                    alt={`Payment slip for ${slip.data.employee.name}`}
-                    width={800}
-                    height={1130}
-                    className="w-full h-auto object-contain"
-                />
-            </ScrollArea>
+        <div className="flex flex-col md:flex-row gap-4 my-4">
+            <div className="md:w-1/2 flex flex-col gap-2">
+                <p className="text-sm font-medium text-center">Payment Slip Preview</p>
+                <ScrollArea className="rounded-lg border max-h-[40vh]">
+                    <Image
+                        src={slip.imageData}
+                        alt={`Payment slip for ${slip.data.employee.name}`}
+                        width={240}
+                        height={339}
+                        className="w-full h-auto object-contain p-2"
+                    />
+                </ScrollArea>
+            </div>
 
-            <div className="lg:col-span-3 flex flex-col gap-2 justify-center items-center">
+            <div className="md:w-1/2 flex flex-col gap-2 justify-center items-center">
                  <p className="font-medium text-center">Employee Signature:</p>
                 <canvas
                     ref={canvasRef}
                     width="400"
                     height="200"
-                    className="border-2 border-dashed rounded-lg cursor-crosshair bg-gray-50 touch-none"
+                    className="border-2 border-dashed rounded-lg cursor-crosshair bg-gray-50 touch-none w-full max-w-sm"
                     onMouseDown={startDrawing}
                     onMouseMove={draw}
                     onMouseUp={stopDrawing}
@@ -196,7 +200,7 @@ export function SignatureDialog({ isOpen, onClose, slip, newStatus, onConfirm }:
                 ></canvas>
                 <Button variant="outline" size="sm" onClick={clearSignature}>
                     <Eraser className="mr-2 h-4 w-4"/>
-                    Clear
+                    Clear Signature
                 </Button>
             </div>
         </div>
@@ -207,7 +211,7 @@ export function SignatureDialog({ isOpen, onClose, slip, newStatus, onConfirm }:
           </Button>
           <Button onClick={handleConfirm}>
             <Save className="mr-2 h-4 w-4"/>
-            Save Signature & Update Status
+            Save Signature & Update
           </Button>
         </DialogFooter>
       </DialogContent>
