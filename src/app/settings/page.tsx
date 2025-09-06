@@ -213,7 +213,6 @@ export default function SettingsPage() {
     };
 
     const filteredTemplates = slipTemplates.filter(t => t.format === printFormat);
-    const selectedTemplateDetails = slipTemplates.find(t => t.id === slipTemplate);
 
     return (
         <div className="flex flex-col gap-8">
@@ -412,21 +411,6 @@ export default function SettingsPage() {
                             </div>
                         )}
                     </div>
-                     {selectedTemplateDetails && (
-                        <div className="space-y-2">
-                            <Label>Selected Template Preview</Label>
-                            <div className="p-4 border rounded-lg bg-muted/50 flex justify-center">
-                                <Image
-                                    src={selectedTemplateDetails.preview}
-                                    alt={`${selectedTemplateDetails.name} Template Preview`}
-                                    width={selectedTemplateDetails.format === 'a4' ? 210 * 1.5 : 150 * 1.5}
-                                    height={selectedTemplateDetails.format === 'a4' ? 297 * 1.5 : 210 * 1.5}
-                                    className="rounded-md shadow-md"
-                                    data-ai-hint="payment slip"
-                                />
-                            </div>
-                        </div>
-                    )}
                 </CardContent>
             </Card>
 
