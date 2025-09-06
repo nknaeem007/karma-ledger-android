@@ -95,7 +95,7 @@ export default function GalleryPage() {
         </CardHeader>
         <CardContent>
           {filteredSlips.length > 0 ? (
-            <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-4">
+            <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-6 xl:grid-cols-8 gap-2">
               {filteredSlips.map((slip) => (
                 <Card key={slip.id} className="overflow-hidden group">
                   <CardContent className="p-0 relative">
@@ -136,9 +136,9 @@ export default function GalleryPage() {
                   </CardContent>
                   <CardFooter className="p-3 bg-muted/50">
                     <div>
-                      <p className="font-semibold">{slip.data.employee.name}</p>
-                      <p className="text-sm text-muted-foreground">
-                        Pay Period: {slip.data.payPeriod}
+                      <p className="font-semibold truncate text-sm">{slip.data.employee.name}</p>
+                      <p className="text-xs text-muted-foreground">
+                        {slip.data.payPeriod}
                       </p>
                     </div>
                   </CardFooter>
