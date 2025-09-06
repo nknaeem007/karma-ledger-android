@@ -19,7 +19,7 @@ import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Separator } from '@/components/ui/separator';
 import { EmployeeContext, Employee } from '@/context/EmployeeContext';
-import { PlusCircle, Trash2, IndianRupee, FileImage, Loader2, GalleryVertical, ChevronsUpDown } from 'lucide-react';
+import { PlusCircle, Trash2, IndianRupee, FileImage, Loader2, GalleryVertical, ChevronsUpDown, Check } from 'lucide-react';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
 import { PaymentSlipTemplate, type PaymentSlipData, type CompanyDetails } from '@/components/PaymentSlipTemplate';
 import { useToast } from '@/hooks/use-toast';
@@ -40,7 +40,7 @@ import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover
 import { ScrollArea } from '@/components/ui/scroll-area';
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
 import { cn } from '@/lib/utils';
-import { DropdownMenu, DropdownMenuContent, DropdownMenuRadioGroup, DropdownMenuRadioItem, DropdownMenuTrigger } from '@/components/ui/dropdown-menu';
+import { Command, CommandEmpty, CommandGroup, CommandInput, CommandItem, CommandList } from '@/components/ui/command';
 
 
 const paymentSlipSchema = z.object({
@@ -489,17 +489,19 @@ interface EmployeeSelectorProps {
 }
 
 function EmployeeSelector({ employees, value, onChange }: EmployeeSelectorProps) {
+  const [open, setOpen] = React.useState(false);
   const selectedEmployee = employees.find((e) => e.id === value);
 
   return (
-     <DropdownMenu>
-      <DropdownMenuTrigger asChild>
+    <Popover open={open} onOpenChange={setOpen}>
+      <PopoverTrigger asChild>
         <Button
           variant="outline"
           role="combobox"
+          aria-expanded={open}
           className="w-full justify-between"
         >
-          {selectedEmployee ? (
+           {selectedEmployee ? (
             <div className="flex items-center gap-2">
               <Avatar className="h-6 w-6">
                 <AvatarImage
@@ -515,25 +517,49 @@ function EmployeeSelector({ employees, value, onChange }: EmployeeSelectorProps)
           )}
           <ChevronsUpDown className="ml-2 h-4 w-4 shrink-0 opacity-50" />
         </Button>
-      </DropdownMenuTrigger>
-      <DropdownMenuContent className="w-[--radix-dropdown-menu-trigger-width]">
-          <DropdownMenuRadioGroup value={value} onValueChange={onChange}>
+      </PopoverTrigger>
+      <PopoverContent className="w-[--radix-popover-trigger-width] p-0">
+        <Command>
+          <CommandInput placeholder="Search employee..." />
+          <CommandEmpty>No employee found.</CommandEmpty>
+          <CommandGroup>
             <ScrollArea className="h-72">
-              {employees.map((employee) => (
-                <DropdownMenuRadioItem key={employee.id} value={employee.id} className="cursor-pointer">
-                   <Avatar className="mr-2 h-6 w-6">
+              <CommandList>
+                {employees.map((employee) => (
+                  <CommandItem
+                    key={employee.id}
+                    value={employee.name} // Value used for searching
+                    onSelect={() => {
+                      onChange(employee.id);
+                      setOpen(false);
+                    }}
+                  >
+                     <div
+                        className={cn(
+                          "mr-2 flex h-4 w-4 items-center justify-center rounded-sm border border-primary",
+                          value === employee.id
+                            ? "bg-primary text-primary-foreground"
+                            : "opacity-50 [&_svg]:invisible"
+                        )}
+                      >
+                        <Check className={cn("h-4 w-4")} />
+                      </div>
+                    <Avatar className="mr-2 h-6 w-6">
                       <AvatarImage src={employee.avatar} alt={employee.name} />
                       <AvatarFallback>{employee.initials}</AvatarFallback>
                     </Avatar>
-                    {employee.name}
-                </DropdownMenuRadioItem>
-              ))}
+                    <span>{employee.name}</span>
+                  </CommandItem>
+                ))}
+              </CommandList>
             </ScrollArea>
-          </DropdownMenuRadioGroup>
-      </DropdownMenuContent>
-    </DropdownMenu>
+          </CommandGroup>
+        </Command>
+      </PopoverContent>
+    </Popover>
   );
 }
+
     
 
     
