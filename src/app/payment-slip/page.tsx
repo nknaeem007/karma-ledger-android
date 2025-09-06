@@ -490,7 +490,7 @@ interface EmployeeSelectorProps {
 
 function EmployeeSelector({ employees, value, onChange }: EmployeeSelectorProps) {
   const [open, setOpen] = React.useState(false);
-  const selectedEmployee = employees.find((e) => e.id === value);
+  const selectedEmployee = employees.find((employee) => employee.id === value);
 
   return (
     <Popover open={open} onOpenChange={setOpen}>
@@ -501,7 +501,7 @@ function EmployeeSelector({ employees, value, onChange }: EmployeeSelectorProps)
           aria-expanded={open}
           className="w-full justify-between"
         >
-           {selectedEmployee ? (
+          {selectedEmployee ? (
             <div className="flex items-center gap-2">
               <Avatar className="h-6 w-6">
                 <AvatarImage
@@ -528,22 +528,22 @@ function EmployeeSelector({ employees, value, onChange }: EmployeeSelectorProps)
                 {employees.map((employee) => (
                   <CommandItem
                     key={employee.id}
-                    value={employee.name} // Value used for searching
+                    value={employee.name}
                     onSelect={() => {
                       onChange(employee.id);
                       setOpen(false);
                     }}
                   >
-                     <div
-                        className={cn(
-                          "mr-2 flex h-4 w-4 items-center justify-center rounded-sm border border-primary",
-                          value === employee.id
-                            ? "bg-primary text-primary-foreground"
-                            : "opacity-50 [&_svg]:invisible"
-                        )}
-                      >
-                        <Check className={cn("h-4 w-4")} />
-                      </div>
+                    <div
+                      className={cn(
+                        "mr-2 flex h-4 w-4 items-center justify-center rounded-sm border border-primary",
+                        value === employee.id
+                          ? "bg-primary text-primary-foreground"
+                          : "opacity-50 [&_svg]:invisible"
+                      )}
+                    >
+                      <Check className={cn("h-4 w-4")} />
+                    </div>
                     <Avatar className="mr-2 h-6 w-6">
                       <AvatarImage src={employee.avatar} alt={employee.name} />
                       <AvatarFallback>{employee.initials}</AvatarFallback>
@@ -559,7 +559,3 @@ function EmployeeSelector({ employees, value, onChange }: EmployeeSelectorProps)
     </Popover>
   );
 }
-
-    
-
-    
