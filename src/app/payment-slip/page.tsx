@@ -516,7 +516,13 @@ function EmployeeSelector({ employees, value, onChange }: EmployeeSelectorProps)
         </Button>
       </PopoverTrigger>
       <PopoverContent className="w-[--radix-popover-trigger-width] p-0">
-        <Command>
+        <Command
+            filter={(value, search) => {
+              const employee = employees.find(e => e.id === value);
+              if (employee?.name.toLowerCase().includes(search.toLowerCase())) return 1;
+              return 0;
+            }}
+        >
           <CommandInput placeholder="Search employee..." />
           <CommandList>
             <CommandEmpty>No employee found.</CommandEmpty>
@@ -525,9 +531,9 @@ function EmployeeSelector({ employees, value, onChange }: EmployeeSelectorProps)
                 {employees.map((employee) => (
                   <CommandItem
                     key={employee.id}
-                    value={employee.name}
-                    onSelect={() => {
-                      onChange(employee.id);
+                    value={employee.id}
+                    onSelect={(currentValue) => {
+                      onChange(currentValue === value ? "" : currentValue);
                       setOpen(false);
                     }}
                   >
