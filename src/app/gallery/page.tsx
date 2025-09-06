@@ -38,6 +38,7 @@ import {
 } from "@/components/ui/alert-dialog";
 import { useToast } from '@/hooks/use-toast';
 import { cn } from '@/lib/utils';
+import { format } from 'date-fns';
 
 export type StoredSlip = {
   id: string;
@@ -77,16 +78,20 @@ export default function GalleryPage() {
     setSelectedSlips(prev => prev.filter(id => results.some(s => s.id === id)));
   }, [searchTerm, slips]);
 
-  const handleDownloadPdf = (imageData: string, fileName: string) => {
+  const handleDownloadPdf = (slip: StoredSlip) => {
     const pdf = new jsPDF('p', 'mm', 'a4');
     const img = new window.Image();
-    img.src = imageData;
+    img.src = slip.imageData;
     img.onload = () => {
       const imgProps = pdf.getImageProperties(img);
       const pdfWidth = pdf.internal.pageSize.getWidth();
       const pdfHeight = (imgProps.height * pdfWidth) / imgProps.width;
       pdf.addImage(img, 'JPEG', 0, 0, pdfWidth, pdfHeight);
-      pdf.save(`${fileName}.pdf`);
+      
+      const generationDate = slip.data.generationDate ? new Date(slip.data.generationDate) : new Date();
+      const formattedDate = format(generationDate, 'dd,MMM,yy');
+      const fileName = `payment-slip-${slip.data.employee.name.replace(/ /g, '-')}-${formattedDate}.pdf`;
+      pdf.save(fileName);
     };
   };
 
@@ -116,6 +121,11 @@ export default function GalleryPage() {
   };
 
   const isAllFilteredSelected = filteredSlips.length > 0 && selectedSlips.length === filteredSlips.length;
+  
+  const getDisplayName = (name: string) => {
+    const parts = name.split(' ');
+    return parts[0];
+  }
 
   return (
     <div className="flex flex-col gap-6">
@@ -227,7 +237,7 @@ export default function GalleryPage() {
                         variant="secondary"
                         size="icon"
                         className="m-1"
-                        onClick={() => handleDownloadPdf(slip.imageData, `payment-slip-${slip.data.employee.name.replace(/ /g, '-')}-${slip.data.payPeriod}`)}
+                        onClick={() => handleDownloadPdf(slip)}
                       >
                         <FileDown className="h-5 w-5" />
                       </Button>
@@ -235,7 +245,7 @@ export default function GalleryPage() {
                   </CardContent>
                   <CardFooter className="p-3 bg-muted/50">
                     <div>
-                      <p className="font-semibold truncate text-sm">{slip.data.employee.name}</p>
+                      <p className="font-semibold truncate text-sm">{getDisplayName(slip.data.employee.name)}</p>
                       <p className="text-xs text-muted-foreground">
                         {slip.data.payPeriod}
                       </p>
