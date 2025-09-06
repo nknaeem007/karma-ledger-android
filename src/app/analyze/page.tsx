@@ -115,7 +115,7 @@ export default function AnalyzePage() {
             </Card>
 
             <Card>
-                <CardHeader>
+                <CardHeader className="p-4">
                     <CardTitle>Monthly Credit vs Debit</CardTitle>
                     <CardDescription>Comparison of total credits and debits over the last 6 months.</CardDescription>
                 </CardHeader>
@@ -139,7 +139,7 @@ export default function AnalyzePage() {
 
              <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
                  <Card>
-                    <CardHeader>
+                    <CardHeader className="p-4">
                         <CardTitle>Top 6 Employee Debits</CardTitle>
                         <CardDescription>Employees with the highest outstanding debit balance.</CardDescription>
                     </CardHeader>
@@ -167,7 +167,7 @@ export default function AnalyzePage() {
                     </CardContent>
                 </Card>
                  <Card>
-                    <CardHeader>
+                    <CardHeader className="p-4">
                         <CardTitle>Top 6 Employee Transaction Volume</CardTitle>
                         <CardDescription>Employees with the most transactions.</CardDescription>
                     </CardHeader>
