@@ -3,7 +3,7 @@
 
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
-import React, { useState, useContext, useMemo } from 'react';
+import React, { useState } from 'react';
 import {
   Home,
   Users,
@@ -26,6 +26,7 @@ import {
   SidebarMenuItem,
   SidebarMenuButton,
   SidebarFooter,
+  SidebarInset,
 } from '@/components/ui/sidebar';
 import { Button } from '@/components/ui/button';
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
@@ -35,9 +36,7 @@ import {
   DropdownMenuItem,
   DropdownMenuTrigger,
   DropdownMenuSeparator,
-  DropdownMenuGroup,
 } from './ui/dropdown-menu';
-import { EmployeeContext } from '@/context/EmployeeContext';
 import { cn } from '@/lib/utils';
 import { useIsMobile } from '@/hooks/use-mobile';
 import dynamic from 'next/dynamic';
@@ -99,7 +98,7 @@ export function AppLayout({ children }: { children: React.ReactNode }) {
                 </SidebarMenuItem>
             ))}
           </SidebarMenu>
-        </SidebarContent>
+        </SidebarFooter>
         <SidebarFooter>
            <DropdownMenu>
             <DropdownMenuTrigger asChild>
