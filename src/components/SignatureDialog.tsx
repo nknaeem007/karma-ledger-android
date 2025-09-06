@@ -1,3 +1,4 @@
+
 "use client";
 
 import React, { useRef, useEffect, useState } from 'react';
@@ -167,8 +168,8 @@ export function SignatureDialog({ isOpen, onClose, slip, newStatus, onConfirm }:
           </DialogDescription>
         </DialogHeader>
         
-        <div className="grid grid-cols-1 md:grid-cols-2 gap-6 my-4">
-            <div className="rounded-lg overflow-hidden border self-start">
+        <div className="grid grid-cols-1 lg:grid-cols-2 gap-6 my-4">
+            <div className="rounded-lg overflow-hidden border self-start max-h-[50vh] overflow-y-auto">
                 <Image
                     src={slip.imageData}
                     alt={`Payment slip for ${slip.data.employee.name}`}

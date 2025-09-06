@@ -14,7 +14,7 @@ import {
 } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
-import { Search, FileDown, Eye, Trash2, CheckCircle2, AlertCircle, XCircle, Hourglass, MoreVertical } from 'lucide-react';
+import { Search, FileDown, Eye, Trash2, CheckCircle2, AlertCircle, XCircle, Hourglass, MoreVertical, Edit } from 'lucide-react';
 import {
   Dialog,
   DialogContent,
@@ -27,6 +27,7 @@ import {
   DropdownMenuContent,
   DropdownMenuItem,
   DropdownMenuTrigger,
+  DropdownMenuSeparator,
 } from "@/components/ui/dropdown-menu";
 import Image from 'next/image';
 import type { PaymentSlipData } from '@/components/PaymentSlipTemplate';
@@ -55,6 +56,7 @@ export type StoredSlip = {
   data: PaymentSlipData;
   timestamp: string;
   status: SlipStatus;
+  signed?: boolean;
 };
 
 const statusConfig: { [key in SlipStatus]: { icon: React.ElementType, color: string, label: string } } = {
@@ -93,6 +95,12 @@ export default function GalleryPage() {
   const updateSlipsInStorage = (updatedSlips: StoredSlip[]) => {
       localStorage.setItem('paymentSlips', JSON.stringify(updatedSlips));
       setSlips(updatedSlips);
+      // Also update the filtered slips to reflect the change immediately
+      const results = updatedSlips.filter(slip =>
+        slip.data.employee.name.toLowerCase().includes(searchTerm.toLowerCase()) ||
+        slip.data.payPeriod.toLowerCase().includes(searchTerm.toLowerCase())
+      );
+      setFilteredSlips(results);
   }
 
   const handleChangeStatus = (slipId: string, newStatus: SlipStatus) => {
@@ -102,7 +110,7 @@ export default function GalleryPage() {
     if (newStatus === 'Paid' || newStatus === 'Partially Paid') {
         setSignatureRequest({ slip: slipToUpdate, newStatus });
     } else {
-        const updatedSlips = slips.map(s => s.id === slipId ? { ...s, status: newStatus } : s);
+        const updatedSlips = slips.map(s => s.id === slipId ? { ...s, status: newStatus, signed: false } : s); // Reset signature if moved to non-paid status
         updateSlipsInStorage(updatedSlips);
          toast({
             title: 'Status Updated',
@@ -114,7 +122,7 @@ export default function GalleryPage() {
   const handleSignatureComplete = (slipId: string, newStatus: SlipStatus, signedImageData: string) => {
     const updatedSlips = slips.map(s => 
         s.id === slipId 
-        ? { ...s, status: newStatus, imageData: signedImageData, timestamp: new Date().toISOString() } 
+        ? { ...s, status: newStatus, imageData: signedImageData, timestamp: new Date().toISOString(), signed: true } 
         : s
     );
     updateSlipsInStorage(updatedSlips);
@@ -246,7 +254,7 @@ export default function GalleryPage() {
 
           {filteredSlips.length > 0 ? (
             <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-6 xl:grid-cols-8 gap-2 p-4">
-              {filteredSlips.map((slip, index) => {
+              {filteredSlips.map((slip) => {
                 const StatusIcon = statusConfig[slip.status].icon;
                 const statusColor = statusConfig[slip.status].color;
 
@@ -274,10 +282,35 @@ export default function GalleryPage() {
                                     return (
                                         <DropdownMenuItem key={status} onSelect={() => handleChangeStatus(slip.id, status as SlipStatus)}>
                                             <Icon className="mr-2 h-4 w-4" />
-                                            <span>{statusConfig[status as SlipStatus].label}</span>
+                                            <span>Mark as {statusConfig[status as SlipStatus].label}</span>
                                         </DropdownMenuItem>
                                     )
                                 })}
+                                {slip.signed && (
+                                    <>
+                                        <DropdownMenuSeparator />
+                                        <Dialog>
+                                          <DialogTrigger asChild>
+                                            <DropdownMenuItem onSelect={(e) => e.preventDefault()}>
+                                                <Edit className="mr-2 h-4 w-4" />
+                                                <span>View Signature</span>
+                                            </DropdownMenuItem>
+                                           </DialogTrigger>
+                                           <DialogContent className="max-w-3xl">
+                                                <DialogHeader>
+                                                  <DialogTitle>Signed Payment Slip</DialogTitle>
+                                                </DialogHeader>
+                                                <Image
+                                                    src={slip.imageData}
+                                                    alt={`Signed payment slip for ${slip.data.employee.name}`}
+                                                    width={800}
+                                                    height={1130}
+                                                    className="w-full h-auto rounded-lg"
+                                                  />
+                                              </DialogContent>
+                                        </Dialog>
+                                    </>
+                                )}
                             </DropdownMenuContent>
                         </DropdownMenu>
 
