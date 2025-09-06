@@ -287,7 +287,7 @@ export default function GalleryPage() {
                                         </DropdownMenuItem>
                                     )
                                 })}
-                                {slip.signed && (
+                                {slip.signed && slip.signatureData && (
                                     <>
                                         <DropdownMenuSeparator />
                                         <Dialog>
@@ -303,10 +303,10 @@ export default function GalleryPage() {
                                                 </DialogHeader>
                                                 <div className="flex justify-center items-center p-4 bg-white rounded-lg">
                                                     <Image
-                                                        src={slip.signatureData || slip.imageData}
+                                                        src={slip.signatureData}
                                                         alt={`Signature for ${slip.data.employee.name}`}
-                                                        width={slip.signatureData ? 400 : 800}
-                                                        height={slip.signatureData ? 200 : 1130}
+                                                        width={400}
+                                                        height={200}
                                                         className="h-auto rounded-lg"
                                                       />
                                                 </div>
@@ -374,7 +374,7 @@ export default function GalleryPage() {
                       <div>
                         <p className="font-semibold truncate text-sm">{getDisplayName(slip.data.employee.name)}</p>
                         <p className="text-xs text-muted-foreground">
-                          {format(new Date(slip.timestamp), 'dd MMM, yyyy')}
+                          {format(new Date(slip.timestamp), 'dd MMM, yyyy, hh:mm a')}
                         </p>
                       </div>
                     </CardFooter>
