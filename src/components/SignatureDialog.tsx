@@ -168,8 +168,8 @@ export function SignatureDialog({ isOpen, onClose, slip, newStatus, onConfirm }:
           </DialogDescription>
         </DialogHeader>
         
-        <div className="grid grid-cols-1 lg:grid-cols-2 gap-6 my-4">
-            <ScrollArea className="rounded-lg border self-start max-h-[60vh]">
+        <div className="grid grid-cols-1 lg:grid-cols-5 gap-6 my-4">
+            <ScrollArea className="lg:col-span-2 rounded-lg border self-start max-h-[60vh]">
                 <Image
                     src={slip.imageData}
                     alt={`Payment slip for ${slip.data.employee.name}`}
@@ -179,7 +179,7 @@ export function SignatureDialog({ isOpen, onClose, slip, newStatus, onConfirm }:
                 />
             </ScrollArea>
 
-            <div className="flex flex-col gap-2 justify-center items-center">
+            <div className="lg:col-span-3 flex flex-col gap-2 justify-center items-center">
                  <p className="font-medium text-center">Employee Signature:</p>
                 <canvas
                     ref={canvasRef}
