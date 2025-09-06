@@ -534,11 +534,29 @@ function EmployeeSelector({ employees, value, onChange }: EmployeeSelectorProps)
       backgroundColor: 'hsl(var(--background))',
       borderColor: 'hsl(var(--input))',
       color: 'hsl(var(--foreground))',
-      minHeight: '2.5rem',
+      minHeight: '2.25rem', // h-9
+      height: '2.25rem',
       boxShadow: 'none',
       '&:hover': {
         borderColor: 'hsl(var(--input))',
       },
+    }),
+    valueContainer: (provided) => ({
+        ...provided,
+        padding: '0 0.5rem',
+    }),
+    input: (provided) => ({
+        ...provided,
+        margin: '0',
+        padding: '0',
+        color: 'hsl(var(--foreground))',
+    }),
+    indicatorSeparator: () => ({
+        display: 'none',
+    }),
+    indicatorsContainer: (provided) => ({
+        ...provided,
+        height: '2.25rem',
     }),
     singleValue: (provided) => ({
       ...provided,
@@ -561,10 +579,6 @@ function EmployeeSelector({ employees, value, onChange }: EmployeeSelectorProps)
       '&:active': {
         backgroundColor: 'hsl(var(--accent))',
       },
-    }),
-    input: (provided) => ({
-      ...provided,
-      color: 'hsl(var(--foreground))',
     }),
   };
 
@@ -591,3 +605,5 @@ function EmployeeSelector({ employees, value, onChange }: EmployeeSelectorProps)
     />
   );
 }
+
+    
