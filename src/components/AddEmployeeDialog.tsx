@@ -1,7 +1,7 @@
 
 "use client";
 
-import { useState, useContext, useEffect } from 'react';
+import { useState, useContext, useEffect, memo } from 'react';
 import { useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { z } from 'zod';
@@ -42,7 +42,7 @@ type AddEmployeeDialogProps = {
   trigger?: React.ReactNode;
 };
 
-export function AddEmployeeDialog({ open: openProp, onOpenChange, trigger: triggerProp }: AddEmployeeDialogProps) {
+function AddEmployeeDialogComponent({ open: openProp, onOpenChange, trigger: triggerProp }: AddEmployeeDialogProps) {
   const { toast } = useToast();
   const [internalOpen, setInternalOpen] = useState(false);
   const [isLoading, setIsLoading] = useState(false);
@@ -174,3 +174,5 @@ export function AddEmployeeDialog({ open: openProp, onOpenChange, trigger: trigg
     </Dialog>
   );
 }
+
+export const AddEmployeeDialog = memo(AddEmployeeDialogComponent);

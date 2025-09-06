@@ -1,7 +1,7 @@
 
 "use client";
 
-import { useState, useContext, useEffect } from 'react';
+import { useState, useContext, useEffect, memo } from 'react';
 import { useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { z } from 'zod';
@@ -48,17 +48,15 @@ export type NewTransactionData = Omit<Transaction, 'id'>;
 
 type AddTransactionDialogProps = {
   type: 'Credit' | 'Debit';
-  onAddTransaction: (transaction: NewTransactionData) => void;
-  useFab?: boolean;
   open?: boolean;
   onOpenChange?: (open: boolean) => void;
   trigger?: React.ReactNode;
   employeeId?: string; // Optional: To pre-select employee
 };
 
-export function AddTransactionDialog({ type, onAddTransaction, useFab = false, open: openProp, onOpenChange, trigger: triggerProp, employeeId }: AddTransactionDialogProps) {
+function AddTransactionDialogComponent({ type, open: openProp, onOpenChange, trigger: triggerProp, employeeId }: AddTransactionDialogProps) {
   const { toast } = useToast();
-  const { employees } = useContext(EmployeeContext);
+  const { employees, addTransaction } = useContext(EmployeeContext);
   const [internalOpen, setInternalOpen] = useState(false);
   const [isLoading, setIsLoading] = useState(false);
 
@@ -96,17 +94,16 @@ export function AddTransactionDialog({ type, onAddTransaction, useFab = false, o
     const combinedDateTime = new Date(values.date);
     combinedDateTime.setHours(hours, minutes);
     
-    values.employeeIds.forEach(employeeId => {
-        const newTransaction: NewTransactionData = {
-          employeeId: employeeId,
-          amount: values.amount,
-          note: values.note,
-          attachment: values.attachment,
-          type,
-          date: combinedDateTime.toISOString(),
-        };
-        onAddTransaction(newTransaction);
-    });
+    const newTransactions: NewTransactionData[] = values.employeeIds.map(employeeId => ({
+        employeeId: employeeId,
+        amount: values.amount,
+        note: values.note,
+        attachment: values.attachment,
+        type,
+        date: combinedDateTime.toISOString(),
+    }));
+    
+    addTransaction(newTransactions);
     
     setIsLoading(false);
     setOpen(false);
@@ -121,15 +118,6 @@ export function AddTransactionDialog({ type, onAddTransaction, useFab = false, o
 
   const trigger = triggerProp ? (
      <div onClick={() => setOpen(true)}>{triggerProp}</div>
-  ) : useFab ? (
-      <Button
-        variant={isCredit ? 'default' : 'destructive'}
-        className="rounded-full w-14 h-14 shadow-lg bg-green-500 hover:bg-green-600 text-white"
-        size="icon"
-        onClick={() => setOpen(true)}
-      >
-        {isCredit ? <Plus className="h-6 w-6" /> : <Minus className="h-6 w-6" />}
-      </Button>
   ) : (
       <DialogTrigger asChild>
         <Button variant={isCredit ? 'default' : 'destructive'} onClick={() => setOpen(true)}>
@@ -295,3 +283,5 @@ export function AddTransactionDialog({ type, onAddTransaction, useFab = false, o
     </Dialog>
   );
 }
+
+export const AddTransactionDialog = memo(AddTransactionDialogComponent);

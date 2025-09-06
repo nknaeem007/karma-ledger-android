@@ -3,7 +3,7 @@
 
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
-import { useState, useContext, useMemo } from 'react';
+import React, { useState, useContext, useMemo } from 'react';
 import {
   Home,
   Users,
@@ -26,8 +26,6 @@ import {
   SidebarMenuItem,
   SidebarMenuButton,
   SidebarFooter,
-  SidebarTrigger,
-  SidebarInset,
 } from '@/components/ui/sidebar';
 import { Button } from '@/components/ui/button';
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
@@ -37,23 +35,24 @@ import {
   DropdownMenuItem,
   DropdownMenuTrigger,
   DropdownMenuSeparator,
-  DropdownMenuPortal,
-  DropdownMenuSub,
-  DropdownMenuSubTrigger,
   DropdownMenuGroup,
 } from './ui/dropdown-menu';
-import { AddTransactionDialog, NewTransactionData } from './AddTransactionDialog';
 import { EmployeeContext } from '@/context/EmployeeContext';
 import { cn } from '@/lib/utils';
 import { useIsMobile } from '@/hooks/use-mobile';
-import { AddEmployeeDialog } from './AddEmployeeDialog';
+import dynamic from 'next/dynamic';
+
+const AddTransactionDialog = dynamic(() => import('./AddTransactionDialog').then(mod => mod.AddTransactionDialog), { ssr: false });
+const AddEmployeeDialog = dynamic(() => import('./AddEmployeeDialog').then(mod => mod.AddEmployeeDialog), { ssr: false });
+
 
 const menuItems = [
   { href: '/', label: 'Dashboard', icon: Home },
   { href: '/employees', label: 'Employees', icon: Users },
   { href: '/analyze', label: 'Analyze', icon: PieChart },
   { href: '/send-sms', label: 'Send SMS', icon: MessageSquareText },
-  { href: '/gallery', label: 'Payment Slip Gallery', icon: GalleryVertical },
+  { href: '/payment-slip', label: 'Generate Slip', icon: Scale },
+  { href: '/gallery', label: 'Gallery', icon: GalleryVertical },
   { href: '/settings', label: 'Settings', icon: Settings },
 ];
 
@@ -61,13 +60,7 @@ export function AppLayout({ children }: { children: React.ReactNode }) {
   const pathname = usePathname();
   const [transactionDialogType, setTransactionDialogType] = useState<'Credit' | 'Debit' | null>(null);
   const [isAddEmployeeDialogOpen, setIsAddEmployeeDialogOpen] = useState(false);
-  const { addTransaction, employees, transactions } = useContext(EmployeeContext);
   const isMobile = useIsMobile();
-
-  const handleAddTransaction = (transaction: NewTransactionData) => {
-    addTransaction(transaction);
-    setTransactionDialogType(null);
-  };
   
   const bottomNavItems = [
      { href: '/', label: 'Dashboard', icon: Home },
@@ -92,31 +85,19 @@ export function AppLayout({ children }: { children: React.ReactNode }) {
         </SidebarHeader>
         <SidebarContent>
           <SidebarMenu>
-             <SidebarMenuItem>
-                 <DropdownMenu>
-                    <DropdownMenuTrigger asChild>
-                      <SidebarMenuButton
-                        isActive={pathname.startsWith('/settings')}
-                        tooltip={{ children: 'Settings & Menu' }}
-                      >
-                        <Settings />
-                        <span>Settings</span>
-                      </SidebarMenuButton>
-                    </DropdownMenuTrigger>
-                    <DropdownMenuContent className="w-56 mb-2" side="right" align="start">
-                      <DropdownMenuGroup>
-                        {menuItems.map(item => (
-                           <Link href={item.href} key={item.href}>
-                             <DropdownMenuItem className="cursor-pointer">
-                               <item.icon className="mr-2 h-4 w-4" />
-                               <span>{item.label}</span>
-                             </DropdownMenuItem>
-                           </Link>
-                        ))}
-                      </DropdownMenuGroup>
-                   </DropdownMenuContent>
-                 </DropdownMenu>
-            </SidebarMenuItem>
+            {menuItems.map(item => (
+                <SidebarMenuItem key={item.href}>
+                    <Link href={item.href} passHref legacyBehavior>
+                        <SidebarMenuButton
+                            isActive={pathname === item.href}
+                            tooltip={{ children: item.label }}
+                        >
+                            <item.icon />
+                            <span>{item.label}</span>
+                        </SidebarMenuButton>
+                    </Link>
+                </SidebarMenuItem>
+            ))}
           </SidebarMenu>
         </SidebarContent>
         <SidebarFooter>
@@ -193,11 +174,11 @@ export function AppLayout({ children }: { children: React.ReactNode }) {
         {transactionDialogType && (
           <AddTransactionDialog
             type={transactionDialogType}
-            onAddTransaction={handleAddTransaction}
             open={!!transactionDialogType}
             onOpenChange={(isOpen) => !isOpen && setTransactionDialogType(null)}
           />
         )}
+        
         <AddEmployeeDialog 
             open={isAddEmployeeDialogOpen}
             onOpenChange={setIsAddEmployeeDialogOpen}

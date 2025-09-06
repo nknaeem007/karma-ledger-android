@@ -1,7 +1,7 @@
 
 "use client";
 
-import React, { createContext, useState, ReactNode, useEffect, useCallback } from 'react';
+import React, { createContext, useState, ReactNode, useEffect, useCallback, useMemo } from 'react';
 import type { AutoBackupSettings } from '@/app/settings/page';
 
 const initialEmployees = [
@@ -93,7 +93,7 @@ interface EmployeeContextType {
     employees: Employee[];
     addEmployee: (employeeData: NewEmployeeData) => void;
     transactions: Transaction[];
-    addTransaction: (transactionData: NewTransactionData) => void;
+    addTransaction: (transactionData: NewTransactionData | NewTransactionData[]) => void;
     restoreData: (employees: Employee[], transactions: Transaction[]) => void;
     backupData: () => void;
 }
@@ -149,7 +149,19 @@ export const EmployeeProvider = ({ children }: { children: ReactNode }) => {
                 setEmployees(JSON.parse(storedEmployees));
                 setTransactions(JSON.parse(storedTransactions));
             } else {
-                setEmployees(initialEmployees);
+                // Initialize with balances calculated from transactions
+                const balances = new Map<string, number>();
+                initialTransactions.forEach(t => {
+                    const currentBalance = balances.get(t.employeeId) || 0;
+                    const newBalance = t.type === 'Credit' ? currentBalance + t.amount : currentBalance - t.amount;
+                    balances.set(t.employeeId, newBalance);
+                });
+
+                const updatedInitialEmployees = initialEmployees.map(e => ({
+                    ...e,
+                    balance: balances.get(e.id) || 0,
+                }));
+                setEmployees(updatedInitialEmployees);
                 setTransactions(initialTransactions);
             }
         } catch (error) {
@@ -231,7 +243,7 @@ export const EmployeeProvider = ({ children }: { children: ReactNode }) => {
         }
     }, [employees, transactions, isLoaded]);
 
-    const addEmployee = (newEmployeeData: NewEmployeeData) => {
+    const addEmployee = useCallback((newEmployeeData: NewEmployeeData) => {
         const newEmployee: Employee = {
             ...newEmployeeData,
             id: 'e' + (Math.random().toString(36).substr(2, 9)),
@@ -241,36 +253,47 @@ export const EmployeeProvider = ({ children }: { children: ReactNode }) => {
             initials: newEmployeeData.name.split(' ').map(n => n[0]).join('').toUpperCase(),
         };
         setEmployees(prevEmployees => [...prevEmployees, newEmployee]);
-    };
+    }, [employees.length]);
 
-    const addTransaction = (transactionData: NewTransactionData) => {
-        const newTransaction: Transaction = {
-            ...transactionData,
+    const addTransaction = useCallback((transactionData: NewTransactionData | NewTransactionData[]) => {
+        const transactionsToAdd = Array.isArray(transactionData) ? transactionData : [transactionData];
+
+        const newTransactions = transactionsToAdd.map(t => ({
+            ...t,
             id: `t${Math.random().toString(36).substr(2, 9)}`,
-            date: transactionData.date || new Date().toISOString(),
-        };
+            date: t.date || new Date().toISOString(),
+        }));
 
-        setTransactions(prevTransactions => [...prevTransactions, newTransaction].sort((a,b) => new Date(b.date).getTime() - new Date(a.date).getTime()));
+        setTransactions(prev => [...newTransactions, ...prev].sort((a,b) => new Date(b.date).getTime() - new Date(a.date).getTime()));
+        
+        setEmployees(prev => 
+            prev.map(emp => {
+                const relevantTransactions = transactionsToAdd.filter(t => t.employeeId === emp.id);
+                if (relevantTransactions.length === 0) return emp;
 
-        setEmployees(prevEmployees => 
-            prevEmployees.map(emp => {
-                if (emp.id === transactionData.employeeId) {
-                    const newBalance = transactionData.type === 'Credit' 
-                        ? emp.balance + transactionData.amount
-                        : emp.balance - transactionData.amount;
-                    return { ...emp, balance: newBalance };
-                }
-                return emp;
+                const newBalance = relevantTransactions.reduce((balance, t) => {
+                    return t.type === 'Credit' ? balance + t.amount : balance - t.amount;
+                }, emp.balance);
+
+                return {...emp, balance: newBalance};
             })
         );
-    };
+    }, []);
 
-    const restoreData = (newEmployees: Employee[], newTransactions: Transaction[]) => {
+
+    const restoreData = useCallback((newEmployees: Employee[], newTransactions: Transaction[]) => {
         setEmployees(newEmployees);
         setTransactions(newTransactions.sort((a,b) => new Date(b.date).getTime() - new Date(a.date).getTime()));
-    };
+    }, []);
 
-    const value = { employees, addEmployee, transactions, addTransaction, restoreData, backupData };
+    const value = useMemo(() => ({ 
+        employees, 
+        addEmployee, 
+        transactions, 
+        addTransaction, 
+        restoreData, 
+        backupData 
+    }), [employees, addEmployee, transactions, addTransaction, restoreData, backupData]);
 
     return (
         <EmployeeContext.Provider value={value}>

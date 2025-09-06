@@ -1,30 +1,50 @@
 
 "use client";
 
-import { useState, useContext, useMemo } from 'react';
+import { useState, useContext, useMemo, memo } from 'react';
 import { useParams } from 'next/navigation';
 import { EmployeeContext, Transaction } from '@/context/EmployeeContext';
 import { Card, CardHeader, CardTitle, CardDescription, CardContent } from "@/components/ui/card";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { IndianRupee, ArrowUpRight, ArrowDownLeft } from 'lucide-react';
-import {
-  Table,
-  TableBody,
-  TableCell,
-  TableHead,
-  TableHeader,
-  TableRow,
-} from '@/components/ui/table';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
-import { AddTransactionDialog, NewTransactionData } from '@/components/AddTransactionDialog';
+import { AddTransactionDialog } from '@/components/AddTransactionDialog';
 import { format } from 'date-fns';
 import { ChartContainer, ChartTooltip, ChartTooltipContent, ChartConfig } from '@/components/ui/chart';
 import { Bar, BarChart, CartesianGrid, XAxis, YAxis, Tooltip } from 'recharts';
 
+const EmployeeTransactionList = memo(function EmployeeTransactionList({ transactions }: { transactions: Transaction[] }) {
+    if (transactions.length === 0) {
+        return <div className="text-center py-8 text-muted-foreground">No transactions yet.</div>;
+    }
+
+    return (
+        <div className="space-y-2">
+            {transactions.map((transaction) => (
+                 <div key={transaction.id} className="flex items-center p-2 -mx-2 rounded-lg border-b border-border/50 last:border-b-0">
+                    <div className={`flex items-center justify-center w-10 h-10 rounded-full ${transaction.type === 'Credit' ? 'bg-green-100 dark:bg-green-900/50 text-green-500 dark:text-green-400' : 'bg-red-100 dark:bg-red-900/50 text-red-500 dark:text-red-400'}`}>
+                        {transaction.type === 'Credit' ? <ArrowUpRight className="h-5 w-5" /> : <ArrowDownLeft className="h-5 w-5" />}
+                    </div>
+                    <div className="ml-4 flex-grow">
+                      <p className="font-medium">{transaction.note}</p>
+                      <p className="text-sm text-muted-foreground">{format(new Date(transaction.date), 'PPp')}</p>
+                    </div>
+                    <div className="text-right font-mono text-lg">
+                       <span className={transaction.type === 'Credit' ? 'text-green-500' : 'text-red-500'}>
+                            {transaction.type === 'Credit' ? '+' : '-'}₹{transaction.amount.toLocaleString('en-IN')}
+                       </span>
+                    </div>
+                </div>
+            ))}
+        </div>
+    );
+});
+
+
 export default function EmployeeDetailPage() {
     const { id } = useParams();
-    const { employees, transactions, addTransaction } = useContext(EmployeeContext);
+    const { employees, transactions } = useContext(EmployeeContext);
     const [dialogType, setDialogType] = useState<'Credit' | 'Debit' | null>(null);
 
     const employee = useMemo(() => employees.find(e => e.id === id), [employees, id]);
@@ -52,13 +72,6 @@ export default function EmployeeDetailPage() {
             color: 'hsl(var(--chart-5))',
         }
     } satisfies ChartConfig;
-
-
-    const handleAddTransaction = (transaction: NewTransactionData) => {
-        if (!id) return;
-        addTransaction({ ...transaction, employeeId: id as string });
-        setDialogType(null);
-    };
 
     const openDialog = (type: 'Credit' | 'Debit') => {
         setDialogType(type);
@@ -139,33 +152,13 @@ export default function EmployeeDetailPage() {
                     <CardDescription>A record of all payments and advances for {employee.name}.</CardDescription>
                 </CardHeader>
                 <CardContent>
-                     <div className="space-y-2">
-                        {employeeTransactions.length > 0 ? employeeTransactions.map((transaction) => (
-                             <div key={transaction.id} className="flex items-center p-2 -mx-2 rounded-lg border-b border-border/50 last:border-b-0">
-                                <div className={`flex items-center justify-center w-10 h-10 rounded-full ${transaction.type === 'Credit' ? 'bg-green-100 dark:bg-green-900/50 text-green-500 dark:text-green-400' : 'bg-red-100 dark:bg-red-900/50 text-red-500 dark:text-red-400'}`}>
-                                    {transaction.type === 'Credit' ? <ArrowUpRight className="h-5 w-5" /> : <ArrowDownLeft className="h-5 w-5" />}
-                                </div>
-                                <div className="ml-4 flex-grow">
-                                  <p className="font-medium">{transaction.note}</p>
-                                  <p className="text-sm text-muted-foreground">{format(new Date(transaction.date), 'PPp')}</p>
-                                </div>
-                                <div className="text-right font-mono text-lg">
-                                   <span className={transaction.type === 'Credit' ? 'text-green-500' : 'text-red-500'}>
-                                        {transaction.type === 'Credit' ? '+' : '-'}₹{transaction.amount.toLocaleString('en-IN')}
-                                   </span>
-                                </div>
-                            </div>
-                        )) : (
-                            <div className="text-center py-8 text-muted-foreground">No transactions yet.</div>
-                        )}
-                        </div>
+                     <EmployeeTransactionList transactions={employeeTransactions} />
                 </CardContent>
             </Card>
 
             {dialogType && (
               <AddTransactionDialog
                 type={dialogType}
-                onAddTransaction={handleAddTransaction}
                 open={!!dialogType}
                 onOpenChange={(isOpen) => !isOpen && setDialogType(null)}
                 employeeId={id as string}
