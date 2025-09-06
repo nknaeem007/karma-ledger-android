@@ -13,21 +13,6 @@ import { Separator } from '@/components/ui/separator';
 
 const COLORS = ['#0088FE', '#00C49F', '#FFBB28', '#FF8042', '#8884d8', '#82ca9d'];
 
-const CustomTooltip = ({ active, payload }: any) => {
-    if (active && payload && payload.length) {
-      const data = payload[0];
-      return (
-        <div className="bg-background border border-border shadow-lg rounded-lg p-2 text-sm">
-          <p className="font-bold">{`${data.name}`}</p>
-          <p className="text-muted-foreground">{`Debit: ₹${data.value.toLocaleString()}`}</p>
-        </div>
-      );
-    }
-  
-    return null;
-  };
-
-
 export default function AnalyzePage() {
     const { transactions, employees } = React.useContext(EmployeeContext);
     const { theme } = useTheme();
@@ -161,7 +146,7 @@ export default function AnalyzePage() {
                     <CardContent>
                         <ChartContainer config={{}} className="w-full h-[200px] sm:h-[250px]">
                             <PieChart>
-                                <Tooltip content={<CustomTooltip />} />
+                                <Tooltip content={<ChartTooltipContent />} />
                                 <Pie
                                     data={employeeDebitData}
                                     cx="50%"
