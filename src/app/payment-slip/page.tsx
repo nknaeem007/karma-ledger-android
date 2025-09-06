@@ -350,8 +350,11 @@ export default function PaymentSlipPage() {
                                     <CommandItem
                                         value={employee.name}
                                         key={employee.id}
-                                        onSelect={() => {
-                                            setValue("employeeId", employee.id, { shouldValidate: true });
+                                        onSelect={(currentValue) => {
+                                            const selectedId = employees.find(e => e.name.toLowerCase() === currentValue)?.id;
+                                            if (selectedId) {
+                                                setValue("employeeId", selectedId, { shouldValidate: true });
+                                            }
                                             setIsComboboxOpen(false);
                                         }}
                                         >
@@ -528,3 +531,5 @@ export default function PaymentSlipPage() {
     </>
   );
 }
+
+    
