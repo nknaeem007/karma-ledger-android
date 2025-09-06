@@ -1,3 +1,4 @@
+
 "use client";
 
 import * as React from 'react';
@@ -76,21 +77,38 @@ export default function PaymentSlipPage() {
     },
   });
 
-  const { register, control, handleSubmit, watch, formState: { errors } } = form;
+  const { register, control, handleSubmit, watch, formState: { errors }, reset, getValues } = form;
   
 
-  const { fields, append, remove } = useFieldArray({
+  const { fields, append, remove, replace } = useFieldArray({
     control,
     name: 'deductions',
   });
   
   React.useEffect(() => {
     const subscription = watch((values, { name, type }) => {
+      // Employee selection logic
       if (name === 'employeeId' && values.employeeId) {
         const employee = employees.find(e => e.id === values.employeeId);
         setSelectedEmployee(employee || null);
+        
+        // Reset form but keep employeeId and payPeriod
+        const currentPayPeriod = getValues('payPeriod');
+        reset({
+            employeeId: values.employeeId,
+            payPeriod: currentPayPeriod,
+            hoursWorked: 0,
+            hourlyRate: 0,
+            deductions: []
+        });
+
+        // Add advance deduction if employee has a debit balance
+        if(employee && employee.balance < 0) {
+            append({ name: 'Advance', amount: Math.abs(employee.balance) });
+        }
       }
 
+      // Real-time calculation logic
       const hours = parseFloat(String(values.hoursWorked || 0));
       const rate = parseFloat(String(values.hourlyRate || 0));
       const earnings = hours * rate;
@@ -102,7 +120,7 @@ export default function PaymentSlipPage() {
     });
 
     return () => subscription.unsubscribe();
-  }, [watch, employees]);
+  }, [watch, employees, reset, append, getValues]);
   
   const loadSettings = React.useCallback(() => {
     const savedTemplate = localStorage.getItem('paymentSlipTemplate') || 'template1';
