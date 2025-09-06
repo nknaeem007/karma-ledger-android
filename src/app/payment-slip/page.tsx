@@ -40,7 +40,7 @@ import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover
 import { ScrollArea } from '@/components/ui/scroll-area';
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
 import { cn } from '@/lib/utils';
-import { DropdownMenu, DropdownMenuCheckboxItem, DropdownMenuContent, DropdownMenuTrigger } from '@/components/ui/dropdown-menu';
+import { Command, CommandEmpty, CommandGroup, CommandInput, CommandItem, CommandList } from '@/components/ui/command';
 
 
 const paymentSlipSchema = z.object({
@@ -489,14 +489,16 @@ interface EmployeeSelectorProps {
 }
 
 function EmployeeSelector({ employees, value, onChange }: EmployeeSelectorProps) {
+  const [open, setOpen] = React.useState(false);
   const selectedEmployee = employees.find((e) => e.id === value);
 
   return (
-    <DropdownMenu>
-      <DropdownMenuTrigger asChild>
+    <Popover open={open} onOpenChange={setOpen}>
+      <PopoverTrigger asChild>
         <Button
           variant="outline"
           role="combobox"
+          aria-expanded={open}
           className="w-full justify-between"
         >
           {selectedEmployee ? (
@@ -515,28 +517,44 @@ function EmployeeSelector({ employees, value, onChange }: EmployeeSelectorProps)
           )}
           <ChevronsUpDown className="ml-2 h-4 w-4 shrink-0 opacity-50" />
         </Button>
-      </DropdownMenuTrigger>
-      <DropdownMenuContent className="w-[--radix-dropdown-menu-trigger-width]">
-        <ScrollArea className="h-72">
-          {employees.map((employee) => (
-            <DropdownMenuCheckboxItem
-              key={employee.id}
-              checked={value === employee.id}
-              onSelect={() => {
-                onChange(employee.id);
-              }}
-            >
-              <Avatar className="mr-2 h-6 w-6">
-                <AvatarImage src={employee.avatar} alt={employee.name} />
-                <AvatarFallback>{employee.initials}</AvatarFallback>
-              </Avatar>
-              {employee.name}
-            </DropdownMenuCheckboxItem>
-          ))}
-        </ScrollArea>
-      </DropdownMenuContent>
-    </DropdownMenu>
+      </PopoverTrigger>
+      <PopoverContent className="w-[--radix-popover-trigger-width] p-0">
+        <Command>
+          <CommandInput placeholder="Search employee..." />
+          <CommandList>
+            <CommandEmpty>No employee found.</CommandEmpty>
+            <CommandGroup>
+              <ScrollArea className="h-72">
+                {employees.map((employee) => (
+                  <CommandItem
+                    key={employee.id}
+                    value={employee.name}
+                    onSelect={() => {
+                      onChange(employee.id);
+                      setOpen(false);
+                    }}
+                  >
+                    <Check
+                      className={cn(
+                        "mr-2 h-4 w-4",
+                        value === employee.id ? "opacity-100" : "opacity-0"
+                      )}
+                    />
+                    <Avatar className="mr-2 h-6 w-6">
+                      <AvatarImage src={employee.avatar} alt={employee.name} />
+                      <AvatarFallback>{employee.initials}</AvatarFallback>
+                    </Avatar>
+                    {employee.name}
+                  </CommandItem>
+                ))}
+              </ScrollArea>
+            </CommandGroup>
+          </CommandList>
+        </Command>
+      </PopoverContent>
+    </Popover>
   );
 }
+    
 
     
