@@ -107,19 +107,30 @@ export default function PaymentSlipPage() {
             const employee = employees.find(e => e.id === employeeId);
             setSelectedEmployee(employee || null);
             
-            const currentDeductions = values.deductions || [];
+            const currentDeductions = getValues('deductions') || [];
             const nonAdvanceDeductions = currentDeductions.filter(d => d.name !== 'Advance');
+            const advanceDeductionIndex = currentDeductions.findIndex(d => d.name === 'Advance');
 
             if (employee && employee.balance < 0) {
-                replace([...nonAdvanceDeductions, { name: 'Advance', amount: Math.abs(employee.balance) }]);
+                const newAdvance = { name: 'Advance', amount: Math.abs(employee.balance) };
+                if (advanceDeductionIndex > -1) {
+                    // Update existing advance
+                    const updatedDeductions = [...nonAdvanceDeductions];
+                    updatedDeductions.splice(advanceDeductionIndex, 0, newAdvance);
+                    replace(updatedDeductions);
+                } else {
+                    // Add new advance
+                    replace([...nonAdvanceDeductions, newAdvance]);
+                }
             } else {
+                 // Remove advance if it exists
                 replace(nonAdvanceDeductions);
             }
         }
     });
 
     return () => subscription.unsubscribe();
-  }, [watch, employees, replace]);
+  }, [watch, employees, replace, getValues]);
   
   const loadSettings = React.useCallback(() => {
     const savedTemplate = localStorage.getItem('paymentSlipTemplate') || 'template1';
@@ -185,7 +196,11 @@ export default function PaymentSlipPage() {
             }
         }
     }
-    generateImage();
+    
+    // Use a timeout to ensure the DOM has updated before capturing the image
+    if (slipData) {
+        setTimeout(generateImage, 100);
+    }
   }, [slipData]);
 
   return (
@@ -333,7 +348,7 @@ export default function PaymentSlipPage() {
                       <Separator/>
                       <div className="flex justify-between items-center bg-primary/10 p-4 rounded-lg">
                           <h3 className="text-xl font-bold text-primary">Net Pay</h3>
-                          <p className="text-2xl font-bold text-primary font-mono">₹{calculatedTotals.net.toLocaleString('en-IN', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}</p>
+                          <p className="text-2xl font-bold text-primary font-mono">₹{calculatedTotals.net.toLocaleString('en-in', { minimumfractiondigits: 2, maximumfractiondigits: 2 })}</p>
                       </div>
                   </div>
               </div>
