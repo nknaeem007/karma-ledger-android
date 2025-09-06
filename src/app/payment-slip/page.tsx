@@ -107,23 +107,16 @@ export default function PaymentSlipPage() {
             const employee = employees.find(e => e.id === employeeId);
             setSelectedEmployee(employee || null);
             
+            // Get current deductions, but filter out any existing "Advance"
             const currentDeductions = getValues('deductions') || [];
             const nonAdvanceDeductions = currentDeductions.filter(d => d.name !== 'Advance');
-            const advanceDeductionIndex = currentDeductions.findIndex(d => d.name === 'Advance');
 
             if (employee && employee.balance < 0) {
+                // If there's a balance, add the advance deduction to the list
                 const newAdvance = { name: 'Advance', amount: Math.abs(employee.balance) };
-                if (advanceDeductionIndex > -1) {
-                    // Update existing advance
-                    const updatedDeductions = [...nonAdvanceDeductions];
-                    updatedDeductions.splice(advanceDeductionIndex, 0, newAdvance);
-                    replace(updatedDeductions);
-                } else {
-                    // Add new advance
-                    replace([...nonAdvanceDeductions, newAdvance]);
-                }
+                replace([...nonAdvanceDeductions, newAdvance]);
             } else {
-                 // Remove advance if it exists
+                 // Otherwise, just use the list without any advance
                 replace(nonAdvanceDeductions);
             }
         }
