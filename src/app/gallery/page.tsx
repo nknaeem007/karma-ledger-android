@@ -378,6 +378,9 @@ export default function GalleryPage() {
                               />
                           </DialogContent>
                         </Dialog>
+                        <Button variant="secondary" size="icon" className="m-1" onClick={() => handleDownloadPdf(slip)}>
+                           <FileDown className="h-5 w-5" />
+                        </Button>
                       </div>
 
                        <div className={cn(
