@@ -532,8 +532,8 @@ function EmployeeSelector({ employees, value, onChange }: EmployeeSelectorProps)
                   <CommandItem
                     key={employee.id}
                     value={employee.id}
-                    onSelect={() => {
-                      onChange(employee.id === value ? "" : employee.id);
+                    onSelect={(currentValue) => {
+                      onChange(currentValue === value ? "" : currentValue);
                       setOpen(false);
                     }}
                   >
@@ -558,5 +558,7 @@ function EmployeeSelector({ employees, value, onChange }: EmployeeSelectorProps)
     </Popover>
   );
 }
+
+    
 
     
