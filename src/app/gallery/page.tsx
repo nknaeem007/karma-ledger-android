@@ -14,7 +14,7 @@ import {
 } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
-import { Search, FileDown, Eye, Trash2 } from 'lucide-react';
+import { Search, FileDown, Eye, Trash2, CheckCircle2, AlertCircle, XCircle, Hourglass, MoreVertical } from 'lucide-react';
 import {
   Dialog,
   DialogContent,
@@ -22,6 +22,12 @@ import {
   DialogTitle,
   DialogTrigger,
 } from '@/components/ui/dialog';
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuTrigger,
+} from "@/components/ui/dropdown-menu";
 import Image from 'next/image';
 import type { PaymentSlipData } from '@/components/PaymentSlipTemplate';
 import { Checkbox } from '@/components/ui/checkbox';
@@ -40,12 +46,23 @@ import { useToast } from '@/hooks/use-toast';
 import { cn } from '@/lib/utils';
 import { format } from 'date-fns';
 
+export type SlipStatus = 'Paid' | 'Pending' | 'Hold' | 'Partially Paid';
+
 export type StoredSlip = {
   id: string;
   imageData: string; // base64 data URI for the JPG
   data: PaymentSlipData;
   timestamp: string;
+  status: SlipStatus;
 };
+
+const statusConfig: { [key in SlipStatus]: { icon: React.ElementType, color: string, label: string } } = {
+    Paid: { icon: CheckCircle2, color: 'bg-green-500/80', label: 'Paid' },
+    Pending: { icon: Hourglass, color: 'bg-yellow-500/80', label: 'Pending' },
+    Hold: { icon: XCircle, color: 'bg-red-500/80', label: 'On Hold' },
+    'Partially Paid': { icon: AlertCircle, color: 'bg-blue-500/80', label: 'Partially Paid' },
+};
+
 
 export default function GalleryPage() {
   const [slips, setSlips] = React.useState<StoredSlip[]>([]);
@@ -62,11 +79,27 @@ export default function GalleryPage() {
     const savedSlips = localStorage.getItem('paymentSlips');
     if (savedSlips) {
       const parsedSlips: StoredSlip[] = JSON.parse(savedSlips);
-      parsedSlips.sort((a, b) => new Date(b.timestamp).getTime() - new Date(a.timestamp).getTime());
-      setSlips(parsedSlips);
-      setFilteredSlips(parsedSlips);
+      // Ensure all slips have a status
+      const slipsWithStatus = parsedSlips.map(s => ({ ...s, status: s.status || 'Pending' }));
+      slipsWithStatus.sort((a, b) => new Date(b.timestamp).getTime() - new Date(a.timestamp).getTime());
+      setSlips(slipsWithStatus);
+      setFilteredSlips(slipsWithStatus);
     }
   };
+  
+  const updateSlipsInStorage = (updatedSlips: StoredSlip[]) => {
+      localStorage.setItem('paymentSlips', JSON.stringify(updatedSlips));
+      setSlips(updatedSlips);
+  }
+
+  const handleChangeStatus = (slipId: string, newStatus: SlipStatus) => {
+    const updatedSlips = slips.map(s => s.id === slipId ? { ...s, status: newStatus } : s);
+    updateSlipsInStorage(updatedSlips);
+     toast({
+        title: 'Status Updated',
+        description: `Slip status changed to ${newStatus}.`,
+    });
+  }
 
   React.useEffect(() => {
     const results = slips.filter(slip =>
@@ -111,8 +144,7 @@ export default function GalleryPage() {
   
   const handleBulkDelete = () => {
     const newSlips = slips.filter(slip => !selectedSlips.includes(slip.id));
-    localStorage.setItem('paymentSlips', JSON.stringify(newSlips));
-    setSlips(newSlips);
+    updateSlipsInStorage(newSlips);
     setSelectedSlips([]);
     toast({
         title: 'Slips Deleted',
@@ -189,70 +221,105 @@ export default function GalleryPage() {
 
           {filteredSlips.length > 0 ? (
             <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-6 xl:grid-cols-8 gap-2 p-4">
-              {filteredSlips.map((slip, index) => (
-                <Card key={slip.id} className={cn(
-                    "overflow-hidden group relative transition-all",
-                    selectedSlips.includes(slip.id) && "ring-2 ring-primary ring-offset-2"
-                )}>
-                   <div className="absolute top-1 right-1 z-10 bg-black/60 text-white text-xs font-bold rounded-full h-5 w-5 flex items-center justify-center tabular-nums">
-                        {slips.length - slips.findIndex(s => s.id === slip.id)}
-                    </div>
+              {filteredSlips.map((slip, index) => {
+                const StatusIcon = statusConfig[slip.status].icon;
+                const statusColor = statusConfig[slip.status].color;
+
+                return (
+                  <Card key={slip.id} className={cn(
+                      "overflow-hidden group relative transition-all",
+                      selectedSlips.includes(slip.id) && "ring-2 ring-primary ring-offset-2"
+                  )}>
                     <div className="absolute top-1 left-1 z-10">
-                        <Checkbox
-                            className="bg-white/70 backdrop-blur-sm border-slate-400 data-[state=checked]:bg-primary"
-                            checked={selectedSlips.includes(slip.id)}
-                            onCheckedChange={(checked) => handleSelectSlip(slip.id, Boolean(checked))}
-                         />
-                    </div>
-                  <CardContent className="p-0 relative">
-                    <Image
-                      src={slip.imageData}
-                      alt={`Payment slip for ${slip.data.employee.name}`}
-                      width={400}
-                      height={565}
-                      className="object-cover w-full h-auto"
-                      data-ai-hint="payment slip"
-                    />
-                    <div className="absolute inset-0 bg-black/60 flex items-center justify-center opacity-0 group-hover:opacity-100 transition-opacity">
-                      <Dialog>
-                        <DialogTrigger asChild>
-                          <Button variant="secondary" size="icon" className="m-1">
-                            <Eye className="h-5 w-5" />
-                          </Button>
-                        </DialogTrigger>
-                        <DialogContent className="max-w-3xl">
-                           <DialogHeader>
-                            <DialogTitle>Payment Slip Preview</DialogTitle>
-                           </DialogHeader>
-                           <Image
-                              src={slip.imageData}
-                              alt={`Payment slip for ${slip.data.employee.name}`}
-                              width={800}
-                              height={1130}
-                              className="w-full h-auto rounded-lg"
-                            />
-                        </DialogContent>
-                      </Dialog>
-                      <Button
-                        variant="secondary"
-                        size="icon"
-                        className="m-1"
-                        onClick={() => handleDownloadPdf(slip)}
-                      >
-                        <FileDown className="h-5 w-5" />
-                      </Button>
-                    </div>
-                  </CardContent>
-                  <CardFooter className="p-3 bg-muted/50">
-                    <div>
-                      <p className="font-semibold truncate text-sm">{getDisplayName(slip.data.employee.name)}</p>
-                      <p className="text-xs text-muted-foreground">
-                        {format(new Date(slip.timestamp), 'dd MMM, yyyy')}
-                      </p>
-                    </div>
-                  </CardFooter>
-                </Card>
-              ))}
+                          <Checkbox
+                              className="bg-white/70 backdrop-blur-sm border-slate-400 data-[state=checked]:bg-primary"
+                              checked={selectedSlips.includes(slip.id)}
+                              onCheckedChange={(checked) => handleSelectSlip(slip.id, Boolean(checked))}
+                          />
+                      </div>
+                      <DropdownMenu>
+                            <DropdownMenuTrigger asChild>
+                               <Button variant="ghost" size="icon" className="absolute top-0 right-0 z-10 h-8 w-8 bg-black/30 hover:bg-black/70 text-white hover:text-white">
+                                    <MoreVertical className="h-4 w-4" />
+                               </Button>
+                            </DropdownMenuTrigger>
+                            <DropdownMenuContent align="end">
+                                {Object.keys(statusConfig).map(status => {
+                                    const Icon = statusConfig[status as SlipStatus].icon;
+                                    return (
+                                        <DropdownMenuItem key={status} onSelect={() => handleChangeStatus(slip.id, status as SlipStatus)}>
+                                            <Icon className="mr-2 h-4 w-4" />
+                                            <span>{statusConfig[status as SlipStatus].label}</span>
+                                        </DropdownMenuItem>
+                                    )
+                                })}
+                            </DropdownMenuContent>
+                        </DropdownMenu>
+
+                    <CardContent className="p-0 relative">
+                      <Image
+                        src={slip.imageData}
+                        alt={`Payment slip for ${slip.data.employee.name}`}
+                        width={400}
+                        height={565}
+                        className="object-cover w-full h-auto"
+                        data-ai-hint="payment slip"
+                      />
+                       <div className="absolute inset-0 bg-black/60 flex items-center justify-center opacity-0 group-hover:opacity-100 transition-opacity">
+                        <Dialog>
+                          <DialogTrigger asChild>
+                            <Button variant="secondary" size="icon" className="m-1">
+                              <Eye className="h-5 w-5" />
+                            </Button>
+                          </DialogTrigger>
+                          <DialogContent className="max-w-3xl">
+                            <DialogHeader>
+                              <DialogTitle>Payment Slip Preview</DialogTitle>
+                            </DialogHeader>
+                            <Image
+                                src={slip.imageData}
+                                alt={`Payment slip for ${slip.data.employee.name}`}
+                                width={800}
+                                height={1130}
+                                className="w-full h-auto rounded-lg"
+                              />
+                          </DialogContent>
+                        </Dialog>
+                        <Button
+                          variant="secondary"
+                          size="icon"
+                          className="m-1"
+                          onClick={() => handleDownloadPdf(slip)}
+                        >
+                          <FileDown className="h-5 w-5" />
+                        </Button>
+                      </div>
+
+                       <div className={cn(
+                          "absolute bottom-0 left-0 right-0 p-4 flex items-center justify-center transform -rotate-12",
+                          "bg-black/10 backdrop-blur-sm"
+                        )}>
+                            <div className={cn(
+                                "flex items-center gap-2 text-white font-bold text-lg uppercase tracking-wider p-2 rounded-md",
+                                statusColor
+                            )}>
+                                <StatusIcon className="h-6 w-6"/>
+                                <span>{statusConfig[slip.status].label}</span>
+                            </div>
+                        </div>
+
+                    </CardContent>
+                    <CardFooter className="p-3 bg-muted/50">
+                      <div>
+                        <p className="font-semibold truncate text-sm">{getDisplayName(slip.data.employee.name)}</p>
+                        <p className="text-xs text-muted-foreground">
+                          {format(new Date(slip.timestamp), 'dd MMM, yyyy')}
+                        </p>
+                      </div>
+                    </CardFooter>
+                  </Card>
+                );
+              })}
             </div>
           ) : (
             <div className="text-center py-16 text-muted-foreground">
