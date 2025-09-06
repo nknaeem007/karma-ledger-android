@@ -19,7 +19,7 @@ import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Separator } from '@/components/ui/separator';
 import { EmployeeContext, Employee } from '@/context/EmployeeContext';
-import { PlusCircle, Trash2, IndianRupee, FileImage, Loader2, GalleryVertical, Search, ChevronsUpDown, User, X } from 'lucide-react';
+import { PlusCircle, Trash2, IndianRupee, FileImage, Loader2, GalleryVertical, Search } from 'lucide-react';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
 import { PaymentSlipTemplate, type PaymentSlipData, type CompanyDetails } from '@/components/PaymentSlipTemplate';
 import { useToast } from '@/hooks/use-toast';
@@ -329,7 +329,7 @@ export default function PaymentSlipPage() {
                     <EmployeeSelector
                       employees={employees}
                       selectedEmployee={selectedEmployee}
-                      onSelect={(employee) => setValue('employeeId', employee.id, { shouldValidate: true, shouldDirty: true })}
+                      onSelect={(employee) => setValue('employeeId', employee.id, { shouldValidate: true, shouldDirty: true, shouldTouch: true })}
                       open={isEmployeeDialogOpen}
                       onOpenChange={setIsEmployeeDialogOpen}
                     />
@@ -501,20 +501,26 @@ interface EmployeeSelectorProps {
 function EmployeeSelector({ employees, selectedEmployee, onSelect, open, onOpenChange }: EmployeeSelectorProps) {
   const [searchTerm, setSearchTerm] = React.useState('');
 
-  const filteredEmployees = employees.filter(employee =>
-    employee.name.toLowerCase().includes(searchTerm.toLowerCase())
-  );
+  const filteredEmployees = React.useMemo(() => 
+    employees.filter(employee =>
+      employee.name.toLowerCase().includes(searchTerm.toLowerCase())
+    ), [employees, searchTerm]);
 
   const handleSelect = (employee: Employee) => {
     onSelect(employee);
     onOpenChange(false);
-    setSearchTerm('');
   }
+  
+  React.useEffect(() => {
+    if (!open) {
+      setSearchTerm('');
+    }
+  }, [open]);
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogTrigger asChild>
-        <Button variant="outline" className="w-full justify-start text-left">
+        <Button variant="outline" className="w-full justify-start text-left font-normal">
           {selectedEmployee ? (
             <div className="flex items-center gap-2">
                 <Avatar className="h-6 w-6">
@@ -576,6 +582,5 @@ function EmployeeSelector({ employees, selectedEmployee, onSelect, open, onOpenC
     </Dialog>
   );
 }
-
 
     
