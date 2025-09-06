@@ -26,7 +26,7 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select";
-import { PlusCircle, Trash2, IndianRupee, FileImage, Loader2, GalleryVertical } from 'lucide-react';
+import { PlusCircle, Trash2, IndianRupee, FileImage, Loader2, GalleryVertical, ChevronsUpDown, Check } from 'lucide-react';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
 import { PaymentSlipTemplate, type PaymentSlipData, type CompanyDetails } from '@/components/PaymentSlipTemplate';
 import { useToast } from '@/hooks/use-toast';
@@ -43,6 +43,9 @@ import {
 } from "@/components/ui/alert-dialog";
 import type { StoredSlip } from '@/app/gallery/page';
 import { format } from 'date-fns';
+import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover';
+import { Command, CommandEmpty, CommandGroup, CommandInput, CommandItem, CommandList } from '@/components/ui/command';
+import { cn } from '@/lib/utils';
 
 
 const paymentSlipSchema = z.object({
@@ -96,7 +99,7 @@ export default function PaymentSlipPage() {
     },
   });
 
-  const { register, control, handleSubmit, watch, formState: { errors }, reset, getValues } = form;
+  const { register, control, handleSubmit, watch, formState: { errors }, reset, getValues, setValue } = form;
   
 
   const { fields, append, remove } = useFieldArray({
@@ -264,7 +267,8 @@ export default function PaymentSlipPage() {
                 const link = document.createElement('a');
                 const generationDate = slipDataForCapture.generationDate ? new Date(slipDataForCapture.generationDate) : new Date();
                 const formattedDate = format(generationDate, 'dd,MMM,yy');
-                link.download = `payment-slip-${slipDataForCapture.employee.name.replace(/ /g, '-')}-${formattedDate}.jpg`;
+                const employeeName = slipDataForCapture.employee.name.replace(/ /g, '-');
+                link.download = `payment-slip-${employeeName}-${formattedDate}.jpg`;
                 link.href = imageDataUrl;
                 link.click();
                 
@@ -323,18 +327,54 @@ export default function PaymentSlipPage() {
                     name="employeeId"
                     control={control}
                     render={({ field }) => (
-                      <Select onValueChange={field.onChange} value={field.value}>
-                        <SelectTrigger>
-                          <SelectValue placeholder="Select an employee" />
-                        </SelectTrigger>
-                        <SelectContent>
-                          {employees.map(employee => (
-                            <SelectItem key={employee.id} value={employee.id}>
-                              {employee.name}
-                            </SelectItem>
-                          ))}
-                        </SelectContent>
-                      </Select>
+                      <Popover>
+                        <PopoverTrigger asChild>
+                           <Button
+                                variant="outline"
+                                role="combobox"
+                                className={cn(
+                                "w-full justify-between",
+                                !field.value && "text-muted-foreground"
+                                )}
+                            >
+                                {field.value
+                                ? employees.find(
+                                    (employee) => employee.id === field.value
+                                    )?.name
+                                : "Select an employee"}
+                                <ChevronsUpDown className="ml-2 h-4 w-4 shrink-0 opacity-50" />
+                            </Button>
+                        </PopoverTrigger>
+                        <PopoverContent className="w-[--radix-popover-trigger-width] p-0">
+                          <Command>
+                            <CommandInput placeholder="Search employee..." />
+                            <CommandList>
+                                <CommandEmpty>No employee found.</CommandEmpty>
+                                <CommandGroup>
+                                {employees.map((employee) => (
+                                    <CommandItem
+                                        value={employee.name}
+                                        key={employee.id}
+                                        onSelect={() => {
+                                            setValue("employeeId", employee.id);
+                                        }}
+                                        >
+                                    <Check
+                                        className={cn(
+                                            "mr-2 h-4 w-4",
+                                            employee.id === field.value
+                                            ? "opacity-100"
+                                            : "opacity-0"
+                                        )}
+                                    />
+                                    {employee.name}
+                                    </CommandItem>
+                                ))}
+                                </CommandGroup>
+                            </CommandList>
+                          </Command>
+                        </PopoverContent>
+                      </Popover>
                     )}
                   />
                   {errors.employeeId && <p className="text-sm font-medium text-destructive">{errors.employeeId.message}</p>}
@@ -496,3 +536,4 @@ export default function PaymentSlipPage() {
     
 
     
+
