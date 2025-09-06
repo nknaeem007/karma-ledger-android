@@ -15,6 +15,7 @@ import { useToast } from '@/hooks/use-toast';
 import type { StoredSlip, SlipStatus } from '@/app/gallery/page';
 import Image from 'next/image';
 import { Eraser, Save } from 'lucide-react';
+import { ScrollArea } from './ui/scroll-area';
 
 interface SignatureDialogProps {
   isOpen: boolean;
@@ -116,7 +117,6 @@ export function SignatureDialog({ isOpen, onClose, slip, newStatus, onConfirm }:
     const signatureCanvas = canvasRef.current;
     if (!signatureCanvas) return;
 
-    // Check if signature is empty
     const isCanvasBlank = !signatureCanvas.getContext('2d')
         ?.getImageData(0, 0, signatureCanvas.width, signatureCanvas.height).data
         .some(channel => channel !== 0);
@@ -143,15 +143,15 @@ export function SignatureDialog({ isOpen, onClose, slip, newStatus, onConfirm }:
         ctx.drawImage(slipImage, 0, 0);
 
         // Draw "Received By" text
-        ctx.font = 'bold 24px sans-serif';
+        ctx.font = 'bold 32px sans-serif';
         ctx.fillStyle = 'rgba(0, 0, 0, 0.7)';
-        const textX = finalCanvas.width - 250;
-        const textY = finalCanvas.height - 120;
+        const textX = finalCanvas.width - 350;
+        const textY = finalCanvas.height - 150;
         ctx.fillText('Received By:', textX, textY);
 
         // Draw signature image onto the final canvas
         // This positions the signature below the "Received By" text
-        ctx.drawImage(signatureCanvas, textX, textY + 10, 200, 100);
+        ctx.drawImage(signatureCanvas, textX, textY + 10, 300, 150);
 
         const signedImageData = finalCanvas.toDataURL('image/jpeg', 0.9);
         onConfirm(slip.id, newStatus, signedImageData);
@@ -169,7 +169,7 @@ export function SignatureDialog({ isOpen, onClose, slip, newStatus, onConfirm }:
         </DialogHeader>
         
         <div className="grid grid-cols-1 lg:grid-cols-2 gap-6 my-4">
-            <div className="rounded-lg overflow-hidden border self-start max-h-[50vh] overflow-y-auto">
+            <ScrollArea className="rounded-lg border self-start max-h-[60vh]">
                 <Image
                     src={slip.imageData}
                     alt={`Payment slip for ${slip.data.employee.name}`}
@@ -177,14 +177,14 @@ export function SignatureDialog({ isOpen, onClose, slip, newStatus, onConfirm }:
                     height={565}
                     className="w-full h-auto object-contain"
                 />
-            </div>
+            </ScrollArea>
 
             <div className="flex flex-col gap-2 justify-center items-center">
                  <p className="font-medium text-center">Employee Signature:</p>
                 <canvas
                     ref={canvasRef}
-                    width="300"
-                    height="150"
+                    width="400"
+                    height="200"
                     className="border-2 border-dashed rounded-lg cursor-crosshair bg-gray-50 touch-none"
                     onMouseDown={startDrawing}
                     onMouseMove={draw}
