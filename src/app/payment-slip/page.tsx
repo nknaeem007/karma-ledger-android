@@ -19,7 +19,7 @@ import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Separator } from '@/components/ui/separator';
 import { EmployeeContext, Employee } from '@/context/EmployeeContext';
-import { PlusCircle, Trash2, IndianRupee, FileImage, Loader2, GalleryVertical, ChevronsUpDown } from 'lucide-react';
+import { PlusCircle, Trash2, IndianRupee, FileImage, Loader2, GalleryVertical, ChevronsUpDown, Check } from 'lucide-react';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
 import { PaymentSlipTemplate, type PaymentSlipData, type CompanyDetails } from '@/components/PaymentSlipTemplate';
 import { useToast } from '@/hooks/use-toast';
@@ -38,7 +38,9 @@ import type { StoredSlip } from '@/app/gallery/page';
 import { format } from 'date-fns';
 import { ScrollArea } from '@/components/ui/scroll-area';
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
+import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover';
+import { Command, CommandEmpty, CommandGroup, CommandInput, CommandItem, CommandList } from '@/components/ui/command';
+import { cn } from '@/lib/utils';
 
 
 const paymentSlipSchema = z.object({
@@ -493,42 +495,68 @@ interface EmployeeSelectorProps {
 }
 
 function EmployeeSelector({ employees, value, onChange }: EmployeeSelectorProps) {
+  const [open, setOpen] = React.useState(false);
   const selectedEmployee = employees.find((employee) => employee.id === value);
 
   return (
-    <Select value={value} onValueChange={onChange}>
-      <SelectTrigger className="w-full">
-        <SelectValue placeholder="Select an employee...">
+    <Popover open={open} onOpenChange={setOpen}>
+      <PopoverTrigger asChild>
+        <Button
+          variant="outline"
+          role="combobox"
+          aria-expanded={open}
+          className="w-full justify-between"
+        >
           {selectedEmployee ? (
-            <div className="flex items-center gap-2">
-              <Avatar className="h-6 w-6">
-                <AvatarImage src={selectedEmployee.avatar} alt={selectedEmployee.name} />
-                <AvatarFallback>{selectedEmployee.initials}</AvatarFallback>
-              </Avatar>
-              <span>{selectedEmployee.name}</span>
-            </div>
+             <div className="flex items-center gap-2">
+                <Avatar className="h-6 w-6">
+                  <AvatarImage src={selectedEmployee.avatar} alt={selectedEmployee.name} />
+                  <AvatarFallback>{selectedEmployee.initials}</AvatarFallback>
+                </Avatar>
+                <span>{selectedEmployee.name}</span>
+              </div>
           ) : (
             "Select an employee..."
           )}
-        </SelectValue>
-      </SelectTrigger>
-      <SelectContent>
-        <ScrollArea className="h-72">
-          {employees.map((employee) => (
-            <SelectItem key={employee.id} value={employee.id}>
-              <div className="flex items-center gap-2">
-                <Avatar className="h-6 w-6">
-                  <AvatarImage src={employee.avatar} alt={employee.name} />
-                  <AvatarFallback>{employee.initials}</AvatarFallback>
-                </Avatar>
-                <span>{employee.name}</span>
-              </div>
-            </SelectItem>
-          ))}
-        </ScrollArea>
-      </SelectContent>
-    </Select>
+          <ChevronsUpDown className="ml-2 h-4 w-4 shrink-0 opacity-50" />
+        </Button>
+      </PopoverTrigger>
+      <PopoverContent className="w-[var(--radix-popover-trigger-width)] p-0">
+        <Command>
+          <CommandInput placeholder="Search employees..." />
+          <CommandList>
+            <CommandEmpty>No employee found.</CommandEmpty>
+            <CommandGroup>
+                <ScrollArea className="h-72">
+                    {employees.map((employee) => (
+                        <CommandItem
+                        key={employee.id}
+                        value={employee.id}
+                        onSelect={(currentValue) => {
+                          onChange(currentValue === value ? "" : currentValue);
+                          setOpen(false);
+                        }}
+                      >
+                        <Check
+                          className={cn(
+                            "mr-2 h-4 w-4",
+                            value === employee.id ? "opacity-100" : "opacity-0"
+                          )}
+                        />
+                         <div className="flex items-center gap-2">
+                            <Avatar className="h-6 w-6">
+                                <AvatarImage src={employee.avatar} alt={employee.name} />
+                                <AvatarFallback>{employee.initials}</AvatarFallback>
+                            </Avatar>
+                            <span>{employee.name}</span>
+                        </div>
+                      </CommandItem>
+                    ))}
+                </ScrollArea>
+            </CommandGroup>
+          </CommandList>
+        </Command>
+      </PopoverContent>
+    </Popover>
   );
 }
-
-    
