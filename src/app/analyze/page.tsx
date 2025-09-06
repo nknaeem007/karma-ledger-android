@@ -90,8 +90,8 @@ export default function AnalyzePage() {
     return (
         <div className="flex flex-col gap-6">
             <div>
-                <h1 className="text-3xl font-bold font-headline">Analysis</h1>
-                <p className="text-muted-foreground">Visual insights into your financial data.</p>
+                <h1 className="text-2xl sm:text-3xl font-bold font-headline">Analysis</h1>
+                <p className="text-sm text-muted-foreground">Visual insights into your financial data.</p>
             </div>
             
              <Card>
@@ -123,13 +123,13 @@ export default function AnalyzePage() {
                    <ChartContainer config={chartConfig} className="w-full h-[200px] sm:h-[250px]">
                         <BarChart data={monthlyData}>
                             <CartesianGrid vertical={false} />
-                            <XAxis dataKey="name" tickLine={false} axisLine={false} tick={{fontSize: 12}} />
-                            <YAxis tickLine={false} axisLine={false} tickFormatter={(value) => `₹${Number(value)/1000}k`} tick={{fontSize: 12}} />
+                            <XAxis dataKey="name" tickLine={false} axisLine={false} tick={{fontSize: 10}} />
+                            <YAxis tickLine={false} axisLine={false} tickFormatter={(value) => `₹${Number(value)/1000}k`} tick={{fontSize: 10}} />
                             <Tooltip
                                 cursor={false}
                                 content={<ChartTooltipContent indicator="dot" />}
                             />
-                            <Legend />
+                            <Legend wrapperStyle={{fontSize: '12px'}}/>
                             <Bar dataKey="Credit" fill="var(--color-Credit)" radius={4} />
                             <Bar dataKey="Debit" fill="var(--color-Debit)" radius={4} />
                         </BarChart>
@@ -176,7 +176,7 @@ export default function AnalyzePage() {
                              <BarChart data={employeeTransactionVolume} layout="vertical" margin={{ left: 10, right: 10 }}>
                                 <CartesianGrid horizontal={false} />
                                 <XAxis type="number" hide />
-                                <YAxis dataKey="name" type="category" tickLine={false} axisLine={false} width={100} tick={{fontSize: 12}} />
+                                <YAxis dataKey="name" type="category" tickLine={false} axisLine={false} width={100} tick={{fontSize: 10}} />
                                 <Tooltip cursor={{ fill: 'hsl(var(--muted))' }} content={<ChartTooltipContent />} />
                                 <Bar dataKey="value" name="Transactions" fill="var(--color-Credit)" radius={4} />
                             </BarChart>
