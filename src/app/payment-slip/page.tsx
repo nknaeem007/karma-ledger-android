@@ -37,7 +37,7 @@ import {
 import type { StoredSlip } from '@/app/gallery/page';
 import { format } from 'date-fns';
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
-import Select, { type StylesConfig, type OptionProps, components } from 'react-select';
+import Select, { type StylesConfig, type OptionProps } from 'react-select';
 import { useTheme } from 'next-themes';
 
 
@@ -588,7 +588,7 @@ function EmployeeSelector({ employees, value, onChange }: EmployeeSelectorProps)
         options={options}
         value={selectedOption}
         onChange={(option) => onChange(option ? option.value : '')}
-        placeholder="Search or select an employee..."
+        placeholder="Search employee"
         styles={customStyles}
         components={{ Option: CustomOption, SingleValue: (props) => {
             const {data} = props;
