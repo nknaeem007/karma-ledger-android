@@ -173,8 +173,8 @@ export function SignatureDialog({ isOpen, onClose, slip, newStatus, onConfirm }:
                 <Image
                     src={slip.imageData}
                     alt={`Payment slip for ${slip.data.employee.name}`}
-                    width={30}
-                    height={43}
+                    width={800}
+                    height={1130}
                     className="w-full h-auto object-contain"
                 />
             </ScrollArea>
