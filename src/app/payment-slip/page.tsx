@@ -317,59 +317,55 @@ export default function PaymentSlipPage() {
               <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                 <div className="space-y-2">
                   <Label htmlFor="employeeId">Employee</Label>
-                  <Controller
+                   <Controller
                     name="employeeId"
                     control={control}
                     render={({ field }) => (
                       <Popover open={isComboboxOpen} onOpenChange={setIsComboboxOpen}>
                         <PopoverTrigger asChild>
-                           <Button
-                                variant="outline"
-                                role="combobox"
-                                aria-expanded={isComboboxOpen}
-                                className={cn(
-                                "w-full justify-between",
-                                !field.value && "text-muted-foreground"
-                                )}
-                            >
-                                {field.value
-                                ? employees.find(
-                                    (employee) => employee.id === field.value
-                                    )?.name
-                                : "Select an employee"}
-                                <ChevronsUpDown className="ml-2 h-4 w-4 shrink-0 opacity-50" />
-                            </Button>
+                          <Button
+                            variant="outline"
+                            role="combobox"
+                            className={cn(
+                              "w-full justify-between",
+                              !field.value && "text-muted-foreground"
+                            )}
+                          >
+                            {field.value
+                              ? employees.find(
+                                  (employee) => employee.id === field.value
+                                )?.name
+                              : "Select an employee"}
+                            <ChevronsUpDown className="ml-2 h-4 w-4 shrink-0 opacity-50" />
+                          </Button>
                         </PopoverTrigger>
                         <PopoverContent className="w-[--radix-popover-trigger-width] p-0">
                           <Command>
                             <CommandInput placeholder="Search employee..." />
                             <CommandList>
-                                <CommandEmpty>No employee found.</CommandEmpty>
-                                <CommandGroup>
+                              <CommandEmpty>No employee found.</CommandEmpty>
+                              <CommandGroup>
                                 {employees.map((employee) => (
-                                    <CommandItem
-                                        value={employee.name}
-                                        key={employee.id}
-                                        onSelect={(currentValue) => {
-                                            const selectedId = employees.find(e => e.name.toLowerCase() === currentValue)?.id;
-                                            if (selectedId) {
-                                                setValue("employeeId", selectedId, { shouldValidate: true });
-                                            }
-                                            setIsComboboxOpen(false);
-                                        }}
-                                        >
+                                  <CommandItem
+                                    value={employee.name}
+                                    key={employee.id}
+                                    onSelect={() => {
+                                      setValue("employeeId", employee.id, { shouldValidate: true });
+                                      setIsComboboxOpen(false);
+                                    }}
+                                  >
                                     <Check
-                                        className={cn(
-                                            "mr-2 h-4 w-4",
-                                            employee.id === field.value
-                                            ? "opacity-100"
-                                            : "opacity-0"
-                                        )}
+                                      className={cn(
+                                        "mr-2 h-4 w-4",
+                                        employee.id === field.value
+                                          ? "opacity-100"
+                                          : "opacity-0"
+                                      )}
                                     />
                                     {employee.name}
-                                    </CommandItem>
+                                  </CommandItem>
                                 ))}
-                                </CommandGroup>
+                              </CommandGroup>
                             </CommandList>
                           </Command>
                         </PopoverContent>
@@ -531,5 +527,7 @@ export default function PaymentSlipPage() {
     </>
   );
 }
+
+    
 
     
