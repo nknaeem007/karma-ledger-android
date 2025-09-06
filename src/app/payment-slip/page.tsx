@@ -83,7 +83,7 @@ export default function PaymentSlipPage() {
   const { register, control, handleSubmit, watch, getValues, formState: { errors }, reset, setValue } = form;
   
 
-  const { fields, append, remove } = useFieldArray({
+  const { fields, append, remove, replace } = useFieldArray({
     control,
     name: 'deductions',
   });
@@ -104,25 +104,24 @@ export default function PaymentSlipPage() {
         
         if (name === 'employeeId' && values.employeeId) {
             const employee = employees.find(e => e.id === values.employeeId);
-            if (employee) {
-                // Reset form but keep employeeId
-                reset({
-                    ...defaultFormValues,
-                    employeeId: employee.id,
-                });
-                setSelectedEmployee(employee);
+            setSelectedEmployee(employee || null);
+            
+            // Reset form but keep employeeId
+            const currentDeductions = getValues('deductions');
+            reset({
+                ...defaultFormValues,
+                employeeId: values.employeeId,
+                deductions: [],
+            });
 
-                if (employee.balance < 0) {
-                     setValue('deductions', [{ name: 'Advance', amount: Math.abs(employee.balance) }]);
-                }
-            } else {
-                setSelectedEmployee(null);
+            if (employee && employee.balance < 0) {
+                 setValue('deductions', [{ name: 'Advance', amount: Math.abs(employee.balance) }]);
             }
         }
     });
 
     return () => subscription.unsubscribe();
-  }, [watch, employees, reset, setValue]);
+  }, [watch, employees, reset, setValue, getValues]);
   
   const loadSettings = React.useCallback(() => {
     const savedTemplate = localStorage.getItem('paymentSlipTemplate') || 'template1';
@@ -146,18 +145,6 @@ export default function PaymentSlipPage() {
     if (!selectedEmployee) return;
     setIsGenerating(true);
 
-    let finalDeductions = data.deductions.filter(d => d.name !== 'Advance');
-    
-    if (selectedEmployee.balance < 0) {
-      finalDeductions.push({ name: 'Advance', amount: Math.abs(selectedEmployee.balance) });
-    }
-
-    const finalTotals = {
-        earnings: data.hoursWorked * data.hourlyRate,
-        deductions: finalDeductions.reduce((sum, d) => sum + d.amount, 0),
-        net: (data.hoursWorked * data.hourlyRate) - finalDeductions.reduce((sum, d) => sum + d.amount, 0),
-    };
-
     const finalData: PaymentSlipData = {
         company: companyDetails,
         employee: selectedEmployee,
@@ -166,10 +153,14 @@ export default function PaymentSlipPage() {
             description: 'Hours Worked',
             hours: data.hoursWorked,
             rate: data.hourlyRate,
-            total: finalTotals.earnings,
+            total: data.hoursWorked * data.hourlyRate,
         },
-        deductions: finalDeductions,
-        totals: finalTotals,
+        deductions: data.deductions,
+        totals: {
+          earnings: data.hoursWorked * data.hourlyRate,
+          deductions: data.deductions.reduce((sum, d) => sum + d.amount, 0),
+          net: (data.hoursWorked * data.hourlyRate) - data.deductions.reduce((sum, d) => sum + d.amount, 0),
+        },
     };
     setSlipData(finalData);
   };
@@ -377,5 +368,3 @@ export default function PaymentSlipPage() {
     </>
   );
 }
-
-    
