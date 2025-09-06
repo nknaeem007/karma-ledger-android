@@ -17,6 +17,14 @@ export default function RootLayout({
   children: React.ReactNode;
 }>) {
 
+  React.useEffect(() => {
+    if ('serviceWorker' in navigator) {
+      navigator.serviceWorker
+        .register('/sw.js')
+        .then((registration) => console.log('scope is: ', registration.scope));
+    }
+  }, []);
+
   return (
     <html lang="en" suppressHydrationWarning>
       <head>
