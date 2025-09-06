@@ -78,10 +78,10 @@ export default function PaymentSlipPage() {
     },
   });
 
-  const { register, control, handleSubmit, watch, getValues, formState: { errors }, reset, setValue, replace } = form;
+  const { register, control, handleSubmit, watch, getValues, formState: { errors } } = form;
   
 
-  const { fields, append, remove } = useFieldArray({
+  const { fields, append, remove, replace } = useFieldArray({
     control,
     name: 'deductions',
   });
@@ -145,10 +145,10 @@ export default function PaymentSlipPage() {
     let finalDeductions = [...data.deductions];
     const advanceExists = finalDeductions.some(d => d.name === 'Advance');
     
-    // Remove old advance if it exists
+    // Filter out old advance deduction if present, keep manual ones
     finalDeductions = finalDeductions.filter(d => d.name !== 'Advance');
-
-    // Add new advance if needed
+    
+    // Add current advance if needed
     if(selectedEmployee.balance < 0) {
         finalDeductions.push({ name: 'Advance', amount: Math.abs(selectedEmployee.balance) });
     }
@@ -378,5 +378,3 @@ export default function PaymentSlipPage() {
     </>
   );
 }
-
-    
