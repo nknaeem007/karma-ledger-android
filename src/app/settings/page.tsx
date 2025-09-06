@@ -5,7 +5,7 @@ import { useState, useEffect, useContext } from 'react';
 import { Card, CardHeader, CardTitle, CardDescription, CardContent, CardFooter } from "@/components/ui/card";
 import { Label } from "@/components/ui/label";
 import { RadioGroup, RadioGroupItem } from "@/components/ui/radio-group";
-import { Check, Palette, Upload, Download, Clock, Save, FileText, Building, Mail, Phone, MapPin } from 'lucide-react';
+import { Check, Palette, Upload, Download, Clock, Save, FileText, Building, Mail, Phone, MapPin, Printer } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import { Button } from '@/components/ui/button';
 import { useToast } from '@/hooks/use-toast';
@@ -28,11 +28,11 @@ const accentColors = [
 ];
 
 const slipTemplates = [
-    { id: 'template1', name: 'Modern', preview: 'https://placehold.co/150x210/DDEFFD/1E88E5?text=Modern' },
-    { id: 'template2', name: 'Classic', preview: 'https://placehold.co/150x210/F3E5F5/8E24AA?text=Classic' },
-    { id: 'template3', name: 'Minimal', preview: 'https://placehold.co/150x210/E8F5E9/43A047?text=Minimal' },
-    { id: 'template4', name: 'Corporate', preview: 'https://placehold.co/150x210/E3F2FD/1976D2?text=Corporate' },
-    { id: 'template5', name: 'Compact', preview: 'https://placehold.co/150x210/FFF3E0/FB8C00?text=Compact' },
+    { id: 'template1', name: 'Modern', format: 'a4' as const, preview: 'https://placehold.co/150x210/DDEFFD/1E88E5?text=Modern' },
+    { id: 'template2', name: 'Classic', format: 'a4' as const, preview: 'https://placehold.co/150x210/F3E5F5/8E24AA?text=Classic' },
+    { id: 'template3', name: 'Minimal', format: 'a4' as const, preview: 'https://placehold.co/150x210/E8F5E9/43A047?text=Minimal' },
+    { id: 'template4', name: 'Corporate', format: 'a4' as const, preview: 'https://placehold.co/150x210/E3F2FD/1976D2?text=Corporate' },
+    { id: 'template5', name: 'Compact', format: 'thermal' as const, preview: 'https://placehold.co/150x210/FFF3E0/FB8C00?text=Compact' },
 ]
 
 export type AutoBackupSettings = {
@@ -49,12 +49,15 @@ export type CompanyDetails = {
     address: string;
 }
 
+type PrintFormat = 'a4' | 'thermal';
+
 export default function SettingsPage() {
     const { toast } = useToast();
     const { restoreData, backupData } = useContext(EmployeeContext);
     const { theme, setTheme } = useTheme();
     const [accentColor, setAccentColor] = useState('195 90% 50%');
     const [slipTemplate, setSlipTemplate] = useState('template1');
+    const [printFormat, setPrintFormat] = useState<PrintFormat>('a4');
 
     const [companyDetails, setCompanyDetails] = useState<CompanyDetails>({
         name: '',
@@ -82,6 +85,10 @@ export default function SettingsPage() {
 
         const savedTemplate = localStorage.getItem('paymentSlipTemplate') || 'template1';
         setSlipTemplate(savedTemplate);
+
+        const templateDetails = slipTemplates.find(t => t.id === savedTemplate);
+        setPrintFormat(templateDetails?.format || 'a4');
+
 
         const savedCompanyDetails = localStorage.getItem('companyDetails');
         if (savedCompanyDetails) {
@@ -116,6 +123,15 @@ export default function SettingsPage() {
             description: `Payment slips will now use the "${slipTemplates.find(t => t.id === templateId)?.name}" template.`,
         });
     };
+
+    const handlePrintFormatChange = (format: PrintFormat) => {
+        setPrintFormat(format);
+        // Automatically select the first template of the chosen format
+        const firstTemplateOfFormat = slipTemplates.find(t => t.format === format);
+        if (firstTemplateOfFormat) {
+            handleTemplateChange(firstTemplateOfFormat.id);
+        }
+    }
 
     const handleCompanyDetailsChange = (e: React.ChangeEvent<HTMLInputElement | HTMLTextAreaElement>) => {
         const { name, value } = e.target;
@@ -195,6 +211,8 @@ export default function SettingsPage() {
          // Optionally, you could trigger a check immediately in the context
         window.dispatchEvent(new Event('storage'));
     };
+
+    const filteredTemplates = slipTemplates.filter(t => t.format === printFormat);
 
     return (
         <div className="flex flex-col gap-8">
@@ -341,31 +359,58 @@ export default function SettingsPage() {
                     <CardTitle>Payment Slip Templates</CardTitle>
                     <CardDescription>Choose a template for generating and printing payment slips.</CardDescription>
                 </CardHeader>
-                <CardContent>
-                     <RadioGroup
-                        value={slipTemplate}
-                        onValueChange={handleTemplateChange}
-                        className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 gap-4"
-                    >
-                        {slipTemplates.map((template) => (
-                            <Label 
-                                key={template.id} 
-                                htmlFor={template.id}
-                                className="block cursor-pointer rounded-lg border-2 border-muted bg-popover p-2 hover:border-accent has-[[data-state=checked]]:border-primary"
-                            >
-                                <RadioGroupItem value={template.id} id={template.id} className="sr-only" />
-                                <Image 
-                                    src={template.preview} 
-                                    alt={`${template.name} Template Preview`} 
-                                    width={150} 
-                                    height={210}
-                                    className="rounded-md object-cover"
-                                    data-ai-hint="payment slip"
-                                />
-                                <span className="mt-2 block text-center text-sm font-medium">{template.name}</span>
-                            </Label>
-                        ))}
-                    </RadioGroup>
+                <CardContent className="space-y-6">
+                     <div className="space-y-2">
+                        <Label>Print Format</Label>
+                        <p className="text-sm text-muted-foreground">Choose the paper size for printing.</p>
+                        <RadioGroup
+                            value={printFormat}
+                            onValueChange={(value) => handlePrintFormatChange(value as PrintFormat)}
+                            className="flex space-x-4 pt-2"
+                        >
+                            <div className="flex items-center space-x-2">
+                                <RadioGroupItem value="a4" id="a4"/>
+                                <Label htmlFor="a4">A4 Page</Label>
+                            </div>
+                            <div className="flex items-center space-x-2">
+                                <RadioGroupItem value="thermal" id="thermal"/>
+                                <Label htmlFor="thermal">80mm Thermal</Label>
+                            </div>
+                        </RadioGroup>
+                    </div>
+                    <div className="space-y-2">
+                        <Label>Template Style</Label>
+                        <p className="text-sm text-muted-foreground">Select a template for the chosen format.</p>
+                        <RadioGroup
+                            value={slipTemplate}
+                            onValueChange={handleTemplateChange}
+                            className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 gap-4 pt-2"
+                        >
+                            {filteredTemplates.map((template) => (
+                                <Label 
+                                    key={template.id} 
+                                    htmlFor={template.id}
+                                    className="block cursor-pointer rounded-lg border-2 border-muted bg-popover p-2 hover:border-accent has-[[data-state=checked]]:border-primary"
+                                >
+                                    <RadioGroupItem value={template.id} id={template.id} className="sr-only" />
+                                    <Image 
+                                        src={template.preview} 
+                                        alt={`${template.name} Template Preview`} 
+                                        width={150} 
+                                        height={210}
+                                        className="rounded-md object-cover"
+                                        data-ai-hint="payment slip"
+                                    />
+                                    <span className="mt-2 block text-center text-sm font-medium">{template.name}</span>
+                                </Label>
+                            ))}
+                        </RadioGroup>
+                         {filteredTemplates.length === 0 && (
+                            <div className="text-center py-8 text-muted-foreground bg-muted/50 rounded-lg">
+                                No templates available for this format.
+                            </div>
+                        )}
+                    </div>
                 </CardContent>
             </Card>
 
@@ -446,6 +491,5 @@ export default function SettingsPage() {
             </Card>
         </div>
     );
-}
 
     
