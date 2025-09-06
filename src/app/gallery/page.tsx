@@ -280,6 +280,31 @@ export default function GalleryPage() {
                                </Button>
                             </DropdownMenuTrigger>
                             <DropdownMenuContent align="end">
+                                <Dialog>
+                                    <DialogTrigger asChild>
+                                        <DropdownMenuItem onSelect={(e) => e.preventDefault()}>
+                                            <Eye className="mr-2 h-4 w-4" />
+                                            <span>View Slip</span>
+                                        </DropdownMenuItem>
+                                    </DialogTrigger>
+                                    <DialogContent className="max-w-3xl">
+                                        <DialogHeader>
+                                            <DialogTitle>Payment Slip Preview</DialogTitle>
+                                        </DialogHeader>
+                                        <Image
+                                            src={slip.imageData}
+                                            alt={`Payment slip for ${slip.data.employee.name}`}
+                                            width={800}
+                                            height={1130}
+                                            className="w-full h-auto rounded-lg"
+                                        />
+                                    </DialogContent>
+                                </Dialog>
+                                <DropdownMenuItem onSelect={() => handleDownloadPdf(slip)}>
+                                    <FileDown className="mr-2 h-4 w-4" />
+                                    <span>Download PDF</span>
+                                </DropdownMenuItem>
+                                <DropdownMenuSeparator/>
                                 {Object.keys(statusConfig).map(status => {
                                     const Icon = statusConfig[status as SlipStatus].icon;
                                     return (
@@ -334,7 +359,7 @@ export default function GalleryPage() {
                         data-ai-hint="payment slip"
                       />
                        <div className="absolute inset-0 bg-black/60 flex items-center justify-center opacity-0 group-hover:opacity-100 transition-opacity">
-                        <Dialog>
+                         <Dialog>
                           <DialogTrigger asChild>
                             <Button variant="secondary" size="icon" className="m-1">
                               <Eye className="h-5 w-5" />
@@ -353,14 +378,6 @@ export default function GalleryPage() {
                               />
                           </DialogContent>
                         </Dialog>
-                        <Button
-                          variant="secondary"
-                          size="icon"
-                          className="m-1"
-                          onClick={() => handleDownloadPdf(slip)}
-                        >
-                          <FileDown className="h-5 w-5" />
-                        </Button>
                       </div>
 
                        <div className={cn(
@@ -411,11 +428,3 @@ export default function GalleryPage() {
     </>
   );
 }
-
-    
-
-    
-
-
-
-    
