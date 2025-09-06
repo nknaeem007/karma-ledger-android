@@ -19,7 +19,7 @@ import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Separator } from '@/components/ui/separator';
 import { EmployeeContext, Employee } from '@/context/EmployeeContext';
-import { PlusCircle, Trash2, IndianRupee, FileImage, Loader2, GalleryVertical } from 'lucide-react';
+import { PlusCircle, Trash2, IndianRupee, FileImage, Loader2, GalleryVertical, ChevronsUpDown, Check } from 'lucide-react';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
 import { PaymentSlipTemplate, type PaymentSlipData, type CompanyDetails } from '@/components/PaymentSlipTemplate';
 import { useToast } from '@/hooks/use-toast';
@@ -36,11 +36,13 @@ import {
 } from "@/components/ui/alert-dialog";
 import type { StoredSlip } from '@/app/gallery/page';
 import { format } from 'date-fns';
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
+import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover';
+import { Command, CommandEmpty, CommandGroup, CommandInput, CommandItem, CommandList } from '@/components/ui/command';
+import { cn } from '@/lib/utils';
 
 
 const paymentSlipSchema = z.object({
-  employeeId: z.string().min(1, 'Employee is required.'),
+  employeeId: z.string({ required_error: 'Employee is required.'}).min(1, 'Employee is required.'),
   payPeriod: z.string().min(1, 'Pay period is required.'),
   hoursWorked: z.coerce.number().min(0, 'Hours must be positive.'),
   hourlyRate: z.coerce.number().min(0, 'Rate must be positive.'),
@@ -56,6 +58,62 @@ type CalculatedTotals = {
     earnings: number;
     deductions: number;
     net: number;
+};
+
+const EmployeeSelector: React.FC<{
+  employees: Employee[];
+  value: string;
+  onChange: (value: string) => void;
+}> = ({ employees, value, onChange }) => {
+  const [open, setOpen] = React.useState(false);
+  const selectedEmployee = employees.find((e) => e.id === value);
+
+  return (
+    <Popover open={open} onOpenChange={setOpen}>
+      <PopoverTrigger asChild>
+        <Button
+          variant="outline"
+          role="combobox"
+          aria-expanded={open}
+          className="w-full justify-between"
+        >
+          {selectedEmployee ? selectedEmployee.name : "Select employee..."}
+          <ChevronsUpDown className="ml-2 h-4 w-4 shrink-0 opacity-50" />
+        </Button>
+      </PopoverTrigger>
+      <PopoverContent className="w-[--radix-popover-trigger-width] p-0">
+        <Command>
+          <CommandInput placeholder="Search employee..." />
+          <CommandList>
+            <CommandEmpty>No employee found.</CommandEmpty>
+            <CommandGroup>
+              {employees.map((employee) => (
+                <CommandItem
+                  key={employee.id}
+                  value={employee.name}
+                  onSelect={(currentValue) => {
+                    const selected = employees.find(e => e.name.toLowerCase() === currentValue.toLowerCase());
+                    if (selected) {
+                      onChange(selected.id);
+                    }
+                    setOpen(false);
+                  }}
+                >
+                  <Check
+                    className={cn(
+                      "mr-2 h-4 w-4",
+                      value === employee.id ? "opacity-100" : "opacity-0"
+                    )}
+                  />
+                  {employee.name}
+                </CommandItem>
+              ))}
+            </CommandGroup>
+          </CommandList>
+        </Command>
+      </PopoverContent>
+    </Popover>
+  );
 };
 
 
@@ -324,18 +382,11 @@ export default function PaymentSlipPage() {
                         control={control}
                         name="employeeId"
                         render={({ field }) => (
-                          <Select onValueChange={field.onChange} value={field.value}>
-                            <SelectTrigger>
-                              <SelectValue placeholder="Select an employee" />
-                            </SelectTrigger>
-                            <SelectContent>
-                              {employees.map((employee) => (
-                                <SelectItem key={employee.id} value={employee.id}>
-                                  {employee.name}
-                                </SelectItem>
-                              ))}
-                            </SelectContent>
-                          </Select>
+                           <EmployeeSelector
+                                employees={employees}
+                                value={field.value}
+                                onChange={field.onChange}
+                           />
                         )}
                     />
                   {errors.employeeId && <p className="text-sm font-medium text-destructive">{errors.employeeId.message}</p>}
@@ -492,3 +543,5 @@ export default function PaymentSlipPage() {
     </>
   );
 }
+
+    
