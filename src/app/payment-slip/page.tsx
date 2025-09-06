@@ -81,6 +81,7 @@ export default function PaymentSlipPage() {
   const [template, setTemplate] = React.useState('template1');
   const [companyDetails, setCompanyDetails] = React.useState<CompanyDetails | null>(null);
   const [isGenerating, setIsGenerating] = React.useState(false);
+  const [isComboboxOpen, setIsComboboxOpen] = React.useState(false);
 
   const [overwriteAlertOpen, setOverwriteAlertOpen] = React.useState(false);
   const [pendingSlipData, setPendingSlipData] = React.useState<PaymentSlipData | null>(null);
@@ -305,7 +306,7 @@ export default function PaymentSlipPage() {
               <h1 className="text-3xl font-bold font-headline">Generate Payment Slip</h1>
               <p className="text-muted-foreground">Create and calculate employee payment slips.</p>
             </div>
-            <Link href="/gallery" passHref>
+             <Link href="/gallery" passHref>
                 <Button variant="outline">
                     <GalleryVertical className="mr-2 h-4 w-4" />
                     View Gallery
@@ -327,7 +328,7 @@ export default function PaymentSlipPage() {
                     name="employeeId"
                     control={control}
                     render={({ field }) => (
-                      <Popover>
+                      <Popover open={isComboboxOpen} onOpenChange={setIsComboboxOpen}>
                         <PopoverTrigger asChild>
                            <Button
                                 variant="outline"
@@ -356,7 +357,8 @@ export default function PaymentSlipPage() {
                                         value={employee.name}
                                         key={employee.id}
                                         onSelect={() => {
-                                            setValue("employeeId", employee.id);
+                                            setValue("employeeId", employee.id, { shouldValidate: true });
+                                            setIsComboboxOpen(false);
                                         }}
                                         >
                                     <Check
@@ -534,6 +536,3 @@ export default function PaymentSlipPage() {
 }
 
     
-
-    
-
