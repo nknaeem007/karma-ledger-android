@@ -26,10 +26,11 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select";
-import { PlusCircle, Trash2, IndianRupee, FileImage, Loader2 } from 'lucide-react';
+import { PlusCircle, Trash2, IndianRupee, FileImage, Loader2, GalleryVertical } from 'lucide-react';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
 import { PaymentSlipTemplate, type PaymentSlipData, type CompanyDetails } from '@/components/PaymentSlipTemplate';
 import { useToast } from '@/hooks/use-toast';
+import Link from 'next/link';
 
 const paymentSlipSchema = z.object({
   employeeId: z.string().min(1, 'Employee is required.'),
@@ -93,18 +94,15 @@ export default function PaymentSlipPage() {
         const employee = employees.find(e => e.id === values.employeeId);
         setSelectedEmployee(employee || null);
         
-        // Reset form but keep employeeId and payPeriod
-        const currentDeductions = getValues('deductions');
-        const nonAdvanceDeductions = currentDeductions.filter(d => d.name !== 'Advance');
-        
+        // Reset form fields but keep employeeId and payPeriod
         reset({
             employeeId: values.employeeId,
             payPeriod: values.payPeriod,
             hoursWorked: 0,
             hourlyRate: 0,
-            deductions: nonAdvanceDeductions
+            deductions: [] // Start with empty deductions
         });
-
+        
         // Add advance deduction if employee has a debit balance
         if(employee && employee.balance < 0) {
             append({ name: 'Advance', amount: Math.abs(employee.balance) });
@@ -234,9 +232,17 @@ export default function PaymentSlipPage() {
   return (
     <>
       <div className="flex flex-col gap-6 print:hidden">
-        <div>
-          <h1 className="text-3xl font-bold font-headline">Generate Payment Slip</h1>
-          <p className="text-muted-foreground">Create and calculate employee payment slips.</p>
+        <div className="flex justify-between items-center">
+            <div>
+              <h1 className="text-3xl font-bold font-headline">Generate Payment Slip</h1>
+              <p className="text-muted-foreground">Create and calculate employee payment slips.</p>
+            </div>
+            <Link href="/gallery" passHref>
+                <Button variant="outline">
+                    <GalleryVertical className="mr-2 h-4 w-4" />
+                    View Gallery
+                </Button>
+            </Link>
         </div>
 
         <form onSubmit={handleSubmit(onSubmit)}>

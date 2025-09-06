@@ -12,6 +12,7 @@ import {
   TrendingDown,
   ChevronLeft,
   ChevronRight,
+  GalleryVertical,
 } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import {
@@ -150,7 +151,13 @@ export default function DashboardPage() {
             </DropdownMenu>
             <Button variant="outline" size="icon" className="h-8 w-8" onClick={handleNextDay}>
               <ChevronRight className="h-4 w-4" />
-          </Button>
+            </Button>
+            <Link href="/gallery" passHref>
+                <Button variant="outline" size="icon" className="h-8 w-8">
+                    <GalleryVertical className="h-4 w-4" />
+                    <span className="sr-only">View Gallery</span>
+                </Button>
+            </Link>
       </div>
 
       <Card>
