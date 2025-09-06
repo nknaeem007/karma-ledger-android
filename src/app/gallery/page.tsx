@@ -115,6 +115,9 @@ export default function GalleryPage() {
                           </Button>
                         </DialogTrigger>
                         <DialogContent className="max-w-3xl">
+                           <DialogHeader>
+                            <DialogTitle>Payment Slip Preview</DialogTitle>
+                           </DialogHeader>
                            <Image
                               src={slip.imageData}
                               alt={`Payment slip for ${slip.data.employee.name}`}
