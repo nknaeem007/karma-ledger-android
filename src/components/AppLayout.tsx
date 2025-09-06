@@ -15,6 +15,7 @@ import {
   MessageSquareText,
   UserPlus,
   Scale,
+  GalleryVertical,
 } from 'lucide-react';
 import {
   SidebarProvider,
@@ -52,6 +53,7 @@ const menuItems = [
   { href: '/employees', label: 'Employees', icon: Users },
   { href: '/analyze', label: 'Analyze', icon: PieChart },
   { href: '/send-sms', label: 'Send SMS', icon: MessageSquareText },
+  { href: '/gallery', label: 'Payment Slip Gallery', icon: GalleryVertical },
   { href: '/settings', label: 'Settings', icon: Settings },
 ];
 

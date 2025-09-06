@@ -29,7 +29,7 @@ import {
 import { PlusCircle, Trash2, IndianRupee, FileImage, Loader2 } from 'lucide-react';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
 import { PaymentSlipTemplate, type PaymentSlipData, type CompanyDetails } from '@/components/PaymentSlipTemplate';
-
+import { useToast } from '@/hooks/use-toast';
 
 const paymentSlipSchema = z.object({
   employeeId: z.string().min(1, 'Employee is required.'),
@@ -53,13 +53,14 @@ type CalculatedTotals = {
 
 export default function PaymentSlipPage() {
   const { employees } = React.useContext(EmployeeContext);
+  const { toast } = useToast();
   const [selectedEmployee, setSelectedEmployee] = React.useState<Employee | null>(null);
   const [calculatedTotals, setCalculatedTotals] = React.useState<CalculatedTotals>({
     earnings: 0,
     deductions: 0,
     net: 0,
   });
-  const [slipData, setSlipData] = React.useState<PaymentSlipData | null>(null);
+  const [slipDataForCapture, setSlipDataForCapture] = React.useState<PaymentSlipData | null>(null);
   const [template, setTemplate] = React.useState('template1');
   const [companyDetails, setCompanyDetails] = React.useState<CompanyDetails | null>(null);
   const [isGenerating, setIsGenerating] = React.useState(false);
@@ -77,7 +78,7 @@ export default function PaymentSlipPage() {
     },
   });
 
-  const { register, control, handleSubmit, watch, formState: { errors }, reset } = form;
+  const { register, control, handleSubmit, watch, formState: { errors }, reset, getValues, setValue } = form;
   
 
   const { fields, append, remove } = useFieldArray({
@@ -86,19 +87,22 @@ export default function PaymentSlipPage() {
   });
   
   React.useEffect(() => {
-    const subscription = watch((values, { name }) => {
+    const subscription = watch((values, { name, type }) => {
       // Employee selection logic
-      if (name === 'employeeId' && values.employeeId) {
+      if (name === 'employeeId' && type === 'change') {
         const employee = employees.find(e => e.id === values.employeeId);
         setSelectedEmployee(employee || null);
         
         // Reset form but keep employeeId and payPeriod
+        const currentDeductions = getValues('deductions');
+        const nonAdvanceDeductions = currentDeductions.filter(d => d.name !== 'Advance');
+        
         reset({
             employeeId: values.employeeId,
             payPeriod: values.payPeriod,
             hoursWorked: 0,
             hourlyRate: 0,
-            deductions: []
+            deductions: nonAdvanceDeductions
         });
 
         // Add advance deduction if employee has a debit balance
@@ -108,18 +112,19 @@ export default function PaymentSlipPage() {
       }
 
       // Real-time calculation logic for display
-      const hours = parseFloat(String(values.hoursWorked || 0));
-      const rate = parseFloat(String(values.hourlyRate || 0));
+      const currentVals = getValues();
+      const hours = parseFloat(String(currentVals.hoursWorked || 0));
+      const rate = parseFloat(String(currentVals.hourlyRate || 0));
       const earnings = hours * rate;
       
-      const deductionsTotal = (values.deductions || []).reduce((sum, d) => sum + parseFloat(String(d.amount || 0)), 0);
+      const deductionsTotal = (currentVals.deductions || []).reduce((sum, d) => sum + parseFloat(String(d.amount || 0)), 0);
       const net = earnings - deductionsTotal;
 
       setCalculatedTotals({ earnings, deductions: deductionsTotal, net });
     });
 
     return () => subscription.unsubscribe();
-  }, [watch, employees, reset, append]);
+  }, [watch, employees, reset, append, getValues]);
   
   const loadSettings = React.useCallback(() => {
     const savedTemplate = localStorage.getItem('paymentSlipTemplate') || 'template1';
@@ -164,37 +169,67 @@ export default function PaymentSlipPage() {
           net,
         },
     };
-    setSlipData(finalData);
+    setSlipDataForCapture(finalData);
   };
   
+  const saveSlipToGallery = (imageData: string, data: PaymentSlipData) => {
+      const newSlip = {
+          id: `slip_${new Date().getTime()}`,
+          imageData,
+          data,
+          timestamp: new Date().toISOString(),
+      };
+
+      const existingSlips = JSON.parse(localStorage.getItem('paymentSlips') || '[]');
+      existingSlips.push(newSlip);
+      localStorage.setItem('paymentSlips', JSON.stringify(existingSlips));
+      
+      toast({
+          title: "Saved to Gallery",
+          description: "The payment slip has been saved to the gallery.",
+      });
+  }
+
   React.useEffect(() => {
     const generateImage = async () => {
-        if (slipData && slipRef.current) {
+        if (slipDataForCapture && slipRef.current) {
             setIsGenerating(true);
             try {
                 const canvas = await html2canvas(slipRef.current, {
                     scale: 2,
                     useCORS: true,
                 });
+                const imageDataUrl = canvas.toDataURL('image/jpeg', 0.9);
+                
+                // Offer download
                 const link = document.createElement('a');
-                link.download = `payment-slip-${slipData.employee.name.replace(/ /g, '-')}-${slipData.payPeriod}.jpg`;
-                link.href = canvas.toDataURL('image/jpeg', 0.9);
+                link.download = `payment-slip-${slipDataForCapture.employee.name.replace(/ /g, '-')}-${slipDataForCapture.payPeriod}.jpg`;
+                link.href = imageDataUrl;
                 link.click();
+                
+                // Save to gallery
+                saveSlipToGallery(imageDataUrl, slipDataForCapture);
+
             } catch (error) {
                 console.error("Error generating JPG:", error);
+                 toast({
+                    variant: 'destructive',
+                    title: 'Generation Failed',
+                    description: 'Could not generate the payment slip image.',
+                });
             } finally {
                 setIsGenerating(false);
-                setSlipData(null); 
+                setSlipDataForCapture(null); 
             }
         }
     }
     
-    if (slipData) {
+    if (slipDataForCapture) {
         // Use a timeout to ensure the DOM is updated before capturing
         const timer = setTimeout(generateImage, 100);
         return () => clearTimeout(timer);
     }
-  }, [slipData]);
+  }, [slipDataForCapture, toast]);
 
   return (
     <>
@@ -351,7 +386,7 @@ export default function PaymentSlipPage() {
                 ) : (
                   <FileImage className="mr-2 h-4 w-4" />
                 )}
-                {isGenerating ? 'Generating...' : 'Generate JPG'}
+                {isGenerating ? 'Generating...' : 'Generate & Save JPG'}
               </Button>
             </CardFooter>
           </Card>
@@ -359,10 +394,10 @@ export default function PaymentSlipPage() {
       </div>
 
       {/* This element is rendered off-screen for html2canvas to capture */}
-      {slipData && (
+      {slipDataForCapture && (
         <div className="absolute left-[-9999px] top-[-9999px]">
             <div ref={slipRef}>
-                 <PaymentSlipTemplate data={slipData} templateId={template} />
+                 <PaymentSlipTemplate data={slipDataForCapture} templateId={template} />
             </div>
         </div>
       )}
