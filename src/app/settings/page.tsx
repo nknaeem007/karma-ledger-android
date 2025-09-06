@@ -5,7 +5,7 @@ import { useState, useEffect, useContext } from 'react';
 import { Card, CardHeader, CardTitle, CardDescription, CardContent, CardFooter } from "@/components/ui/card";
 import { Label } from "@/components/ui/label";
 import { RadioGroup, RadioGroupItem } from "@/components/ui/radio-group";
-import { Check, Palette, Upload, Download, Clock, Save, FileText, Building, Mail, Phone, MapPin, Printer } from 'lucide-react';
+import { Check, Palette, Upload, Download, Clock, Save, FileText, Building, Mail, Phone, MapPin, Printer, Smartphone } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import { Button } from '@/components/ui/button';
 import { useToast } from '@/hooks/use-toast';
@@ -58,6 +58,7 @@ export default function SettingsPage() {
     const [accentColor, setAccentColor] = useState('195 90% 50%');
     const [slipTemplate, setSlipTemplate] = useState('template1');
     const [printFormat, setPrintFormat] = useState<PrintFormat>('a4');
+    const [appIcon, setAppIcon] = useState('/icon-192x192.png');
 
     const [companyDetails, setCompanyDetails] = useState<CompanyDetails>({
         name: '',
@@ -93,6 +94,11 @@ export default function SettingsPage() {
         const savedCompanyDetails = localStorage.getItem('companyDetails');
         if (savedCompanyDetails) {
             setCompanyDetails(JSON.parse(savedCompanyDetails));
+        }
+
+        const savedIcon = localStorage.getItem('pwa-icon-192');
+        if (savedIcon) {
+            setAppIcon(savedIcon);
         }
 
     }, []);
@@ -210,6 +216,36 @@ export default function SettingsPage() {
         });
          // Optionally, you could trigger a check immediately in the context
         window.dispatchEvent(new Event('storage'));
+    };
+
+    const handleIconUpload = (event: React.ChangeEvent<HTMLInputElement>) => {
+        const file = event.target.files?.[0];
+        if (!file) return;
+
+        if (file.type !== 'image/png') {
+            toast({ variant: 'destructive', title: 'Invalid File Type', description: 'Please upload a PNG file.' });
+            return;
+        }
+
+        const reader = new FileReader();
+        reader.onload = (e) => {
+            const dataUrl = e.target?.result as string;
+            
+            const img = new window.Image();
+            img.onload = () => {
+                if (img.width !== 192 || img.height !== 192) {
+                    toast({ variant: 'destructive', title: 'Invalid Image Dimensions', description: 'Icon must be 192x192 pixels.' });
+                    return;
+                }
+                localStorage.setItem('pwa-icon-192', dataUrl);
+                setAppIcon(dataUrl);
+                toast({ title: 'App Icon Updated', description: 'The app icon has been changed. You may need to reinstall the PWA to see the change.' });
+                // Trigger a reload or a re-render of the layout to update the manifest link
+                 window.location.reload();
+            };
+            img.src = dataUrl;
+        };
+        reader.readAsDataURL(file);
     };
 
     const filteredTemplates = slipTemplates.filter(t => t.format === printFormat);
@@ -354,6 +390,33 @@ export default function SettingsPage() {
                 </CardContent>
             </Card>
 
+             <Card>
+                <CardHeader>
+                    <CardTitle>App Icon</CardTitle>
+                    <CardDescription>Customize the icon for the Progressive Web App (PWA).</CardDescription>
+                </CardHeader>
+                <CardContent className="flex flex-col sm:flex-row items-center gap-6">
+                    <Image 
+                        src={appIcon}
+                        alt="Current App Icon"
+                        width={96}
+                        height={96}
+                        className="rounded-xl shadow-md"
+                        unoptimized // Required for data URLs
+                    />
+                    <div className="flex-1 space-y-2">
+                        <p className="text-sm text-muted-foreground">Upload a 192x192 PNG image to use as the app icon on your home screen.</p>
+                         <Button variant="outline" asChild>
+                           <Label>
+                             <Upload className="mr-2 h-4 w-4" />
+                             Upload Icon
+                             <input type="file" accept="image/png" className="sr-only" onChange={handleIconUpload} />
+                           </Label>
+                        </Button>
+                    </div>
+                </CardContent>
+            </Card>
+
             <Card>
                 <CardHeader>
                     <CardTitle>Payment Slip Templates</CardTitle>
@@ -492,3 +555,4 @@ export default function SettingsPage() {
         </div>
     );
 }
+
