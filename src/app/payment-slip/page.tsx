@@ -19,7 +19,7 @@ import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Separator } from '@/components/ui/separator';
 import { EmployeeContext, Employee } from '@/context/EmployeeContext';
-import { PlusCircle, Trash2, IndianRupee, FileImage, Loader2, GalleryVertical, ChevronsUpDown, Check } from 'lucide-react';
+import { PlusCircle, Trash2, IndianRupee, FileImage, Loader2, GalleryVertical, ChevronsUpDown } from 'lucide-react';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
 import { PaymentSlipTemplate, type PaymentSlipData, type CompanyDetails } from '@/components/PaymentSlipTemplate';
 import { useToast } from '@/hooks/use-toast';
@@ -36,11 +36,9 @@ import {
 } from "@/components/ui/alert-dialog";
 import type { StoredSlip } from '@/app/gallery/page';
 import { format } from 'date-fns';
-import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover';
 import { ScrollArea } from '@/components/ui/scroll-area';
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
-import { cn } from '@/lib/utils';
-import { Command, CommandEmpty, CommandGroup, CommandInput, CommandItem, CommandList } from '@/components/ui/command';
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 
 
 const paymentSlipSchema = z.object({
@@ -320,12 +318,18 @@ export default function PaymentSlipPage() {
               <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                 <div className="space-y-2">
                   <Label htmlFor="employeeId">Employee</Label>
-                    <EmployeeSelector
-                      employees={employees}
-                      value={watch('employeeId')}
-                      onChange={(id) => setValue('employeeId', id, { shouldValidate: true, shouldDirty: true, shouldTouch: true })}
+                    <Controller
+                        control={control}
+                        name="employeeId"
+                        render={({ field }) => (
+                            <EmployeeSelector
+                                employees={employees}
+                                value={field.value}
+                                onChange={field.onChange}
+                            />
+                        )}
                     />
-                  {errors.employeeId && !selectedEmployee && <p className="text-sm font-medium text-destructive">{errors.employeeId.message}</p>}
+                  {errors.employeeId && <p className="text-sm font-medium text-destructive">{errors.employeeId.message}</p>}
                 </div>
                 <div className="space-y-2">
                   <Label htmlFor="payPeriod">Pay Period</Label>
@@ -489,73 +493,42 @@ interface EmployeeSelectorProps {
 }
 
 function EmployeeSelector({ employees, value, onChange }: EmployeeSelectorProps) {
-  const [open, setOpen] = React.useState(false);
   const selectedEmployee = employees.find((employee) => employee.id === value);
 
   return (
-    <Popover open={open} onOpenChange={setOpen}>
-      <PopoverTrigger asChild>
-        <Button
-          variant="outline"
-          role="combobox"
-          aria-expanded={open}
-          className="w-full justify-between"
-        >
+    <Select value={value} onValueChange={onChange}>
+      <SelectTrigger className="w-full">
+        <SelectValue placeholder="Select an employee...">
           {selectedEmployee ? (
             <div className="flex items-center gap-2">
               <Avatar className="h-6 w-6">
-                <AvatarImage
-                  src={selectedEmployee.avatar}
-                  alt={selectedEmployee.name}
-                />
+                <AvatarImage src={selectedEmployee.avatar} alt={selectedEmployee.name} />
                 <AvatarFallback>{selectedEmployee.initials}</AvatarFallback>
               </Avatar>
-              {selectedEmployee.name}
+              <span>{selectedEmployee.name}</span>
             </div>
           ) : (
-            'Select employee...'
+            "Select an employee..."
           )}
-          <ChevronsUpDown className="ml-2 h-4 w-4 shrink-0 opacity-50" />
-        </Button>
-      </PopoverTrigger>
-      <PopoverContent className="w-[--radix-popover-trigger-width] p-0">
-        <Command>
-          <CommandInput placeholder="Search employee..." />
-          <CommandEmpty>No employee found.</CommandEmpty>
-          <CommandGroup>
-            <ScrollArea className="h-72">
-              <CommandList>
-                {employees.map((employee) => (
-                  <CommandItem
-                    key={employee.id}
-                    value={employee.name}
-                    onSelect={() => {
-                      onChange(employee.id);
-                      setOpen(false);
-                    }}
-                  >
-                    <div
-                      className={cn(
-                        "mr-2 flex h-4 w-4 items-center justify-center rounded-sm border border-primary",
-                        value === employee.id
-                          ? "bg-primary text-primary-foreground"
-                          : "opacity-50 [&_svg]:invisible"
-                      )}
-                    >
-                      <Check className={cn("h-4 w-4")} />
-                    </div>
-                    <Avatar className="mr-2 h-6 w-6">
-                      <AvatarImage src={employee.avatar} alt={employee.name} />
-                      <AvatarFallback>{employee.initials}</AvatarFallback>
-                    </Avatar>
-                    <span>{employee.name}</span>
-                  </CommandItem>
-                ))}
-              </CommandList>
-            </ScrollArea>
-          </CommandGroup>
-        </Command>
-      </PopoverContent>
-    </Popover>
+        </SelectValue>
+      </SelectTrigger>
+      <SelectContent>
+        <ScrollArea className="h-72">
+          {employees.map((employee) => (
+            <SelectItem key={employee.id} value={employee.id}>
+              <div className="flex items-center gap-2">
+                <Avatar className="h-6 w-6">
+                  <AvatarImage src={employee.avatar} alt={employee.name} />
+                  <AvatarFallback>{employee.initials}</AvatarFallback>
+                </Avatar>
+                <span>{employee.name}</span>
+              </div>
+            </SelectItem>
+          ))}
+        </ScrollArea>
+      </SelectContent>
+    </Select>
   );
 }
+
+    
