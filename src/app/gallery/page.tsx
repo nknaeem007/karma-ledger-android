@@ -57,6 +57,7 @@ export type StoredSlip = {
   timestamp: string;
   status: SlipStatus;
   signed?: boolean;
+  signatureData?: string; // Will store the signature-only image
 };
 
 const statusConfig: { [key in SlipStatus]: { icon: React.ElementType, color: string, label: string } } = {
@@ -110,7 +111,7 @@ export default function GalleryPage() {
     if (newStatus === 'Paid' || newStatus === 'Partially Paid') {
         setSignatureRequest({ slip: slipToUpdate, newStatus });
     } else {
-        const updatedSlips = slips.map(s => s.id === slipId ? { ...s, status: newStatus, signed: false } : s); // Reset signature if moved to non-paid status
+        const updatedSlips = slips.map(s => s.id === slipId ? { ...s, status: newStatus, signed: false, signatureData: undefined } : s); // Reset signature if moved to non-paid status
         updateSlipsInStorage(updatedSlips);
          toast({
             title: 'Status Updated',
@@ -119,10 +120,10 @@ export default function GalleryPage() {
     }
   }
 
-  const handleSignatureComplete = (slipId: string, newStatus: SlipStatus, signedImageData: string) => {
+  const handleSignatureComplete = (slipId: string, newStatus: SlipStatus, signedImageData: string, signatureOnlyData: string) => {
     const updatedSlips = slips.map(s => 
         s.id === slipId 
-        ? { ...s, status: newStatus, imageData: signedImageData, timestamp: new Date().toISOString(), signed: true } 
+        ? { ...s, status: newStatus, imageData: signedImageData, timestamp: new Date().toISOString(), signed: true, signatureData: signatureOnlyData } 
         : s
     );
     updateSlipsInStorage(updatedSlips);
@@ -296,17 +297,19 @@ export default function GalleryPage() {
                                                 <span>View Signature</span>
                                             </DropdownMenuItem>
                                            </DialogTrigger>
-                                           <DialogContent className="max-w-3xl">
+                                           <DialogContent>
                                                 <DialogHeader>
-                                                  <DialogTitle>Signed Payment Slip</DialogTitle>
+                                                  <DialogTitle>Signature for {slip.data.employee.name}</DialogTitle>
                                                 </DialogHeader>
-                                                <Image
-                                                    src={slip.imageData}
-                                                    alt={`Signed payment slip for ${slip.data.employee.name}`}
-                                                    width={800}
-                                                    height={1130}
-                                                    className="w-full h-auto rounded-lg"
-                                                  />
+                                                <div className="flex justify-center items-center p-4 bg-white rounded-lg">
+                                                    <Image
+                                                        src={slip.signatureData || slip.imageData}
+                                                        alt={`Signature for ${slip.data.employee.name}`}
+                                                        width={slip.signatureData ? 400 : 800}
+                                                        height={slip.signatureData ? 200 : 1130}
+                                                        className="h-auto rounded-lg"
+                                                      />
+                                                </div>
                                               </DialogContent>
                                         </Dialog>
                                     </>
@@ -401,5 +404,7 @@ export default function GalleryPage() {
     </>
   );
 }
+
+    
 
     

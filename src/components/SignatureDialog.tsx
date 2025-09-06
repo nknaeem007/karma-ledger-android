@@ -23,7 +23,7 @@ interface SignatureDialogProps {
   onClose: () => void;
   slip: StoredSlip;
   newStatus: SlipStatus;
-  onConfirm: (slipId: string, newStatus: SlipStatus, signedImageData: string) => void;
+  onConfirm: (slipId: string, newStatus: SlipStatus, signedImageData: string, signatureOnlyData: string) => void;
 }
 
 export function SignatureDialog({ isOpen, onClose, slip, newStatus, onConfirm }: SignatureDialogProps) {
@@ -131,6 +131,9 @@ export function SignatureDialog({ isOpen, onClose, slip, newStatus, onConfirm }:
         return;
     }
 
+    // Create signature-only image
+    const signatureOnlyData = signatureCanvas.toDataURL('image/png');
+
     const slipImage = new window.Image();
     slipImage.src = slip.imageData;
     slipImage.onload = () => {
@@ -155,13 +158,13 @@ export function SignatureDialog({ isOpen, onClose, slip, newStatus, onConfirm }:
         ctx.drawImage(signatureCanvas, textX, textY + 10, 300, 150);
 
         const signedImageData = finalCanvas.toDataURL('image/jpeg', 0.9);
-        onConfirm(slip.id, newStatus, signedImageData);
+        onConfirm(slip.id, newStatus, signedImageData, signatureOnlyData);
     };
   };
 
   return (
     <Dialog open={isOpen} onOpenChange={onClose}>
-      <DialogContent className="max-w-md md:max-w-3xl">
+      <DialogContent className="max-w-md md:max-w-xl">
         <DialogHeader>
           <DialogTitle>Signature Required</DialogTitle>
           <DialogDescription>
@@ -169,21 +172,21 @@ export function SignatureDialog({ isOpen, onClose, slip, newStatus, onConfirm }:
           </DialogDescription>
         </DialogHeader>
         
-        <div className="flex flex-col md:flex-row gap-4 my-4">
-            <div className="md:w-2/5 flex flex-col gap-2">
+        <div className="grid gap-4 my-4 grid-cols-1 md:grid-cols-[1fr_2fr]">
+            <div className="flex flex-col gap-2">
                 <p className="text-sm font-medium text-center">Payment Slip Preview</p>
-                <ScrollArea className="rounded-lg border max-h-[30vh] md:max-h-[40vh]">
+                <ScrollArea className="rounded-lg border max-h-[25vh] md:max-h-[40vh]">
                     <Image
                         src={slip.imageData}
                         alt={`Payment slip for ${slip.data.employee.name}`}
-                        width={210}
-                        height={297}
+                        width={63}
+                        height={89}
                         className="w-full h-auto object-contain p-2"
                     />
                 </ScrollArea>
             </div>
 
-            <div className="md:w-3/5 flex flex-col gap-2 justify-center items-center">
+            <div className="flex flex-col gap-2 justify-center items-center">
                  <p className="font-medium text-center">Employee Signature:</p>
                 <canvas
                     ref={canvasRef}
