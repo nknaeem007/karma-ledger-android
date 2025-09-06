@@ -42,6 +42,7 @@ import {
   AlertDialogTitle,
 } from "@/components/ui/alert-dialog";
 import type { StoredSlip } from '@/app/gallery/page';
+import { format } from 'date-fns';
 
 
 const paymentSlipSchema = z.object({
@@ -261,7 +262,9 @@ export default function PaymentSlipPage() {
                 
                 // Offer download
                 const link = document.createElement('a');
-                link.download = `payment-slip-${slipDataForCapture.employee.name.replace(/ /g, '-')}-${slipDataForCapture.payPeriod}.jpg`;
+                const generationDate = slipDataForCapture.generationDate ? new Date(slipDataForCapture.generationDate) : new Date();
+                const formattedDate = format(generationDate, 'dd,MMM,yy');
+                link.download = `payment-slip-${slipDataForCapture.employee.name.replace(/ /g, '-')}-${formattedDate}.jpg`;
                 link.href = imageDataUrl;
                 link.click();
                 
