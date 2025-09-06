@@ -88,7 +88,7 @@ export default function GalleryPage() {
       const pdfHeight = (imgProps.height * pdfWidth) / imgProps.width;
       pdf.addImage(img, 'JPEG', 0, 0, pdfWidth, pdfHeight);
       
-      const generationDate = slip.data.generationDate ? new Date(slip.data.generationDate) : new Date();
+      const generationDate = slip.data.generationDate ? new Date(slip.data.generationDate) : new Date(slip.timestamp);
       const formattedDate = format(generationDate, 'dd,MMM,yy');
       const fileName = `payment-slip-${slip.data.employee.name.replace(/ /g, '-')}-${formattedDate}.pdf`;
       pdf.save(fileName);
@@ -247,7 +247,7 @@ export default function GalleryPage() {
                     <div>
                       <p className="font-semibold truncate text-sm">{getDisplayName(slip.data.employee.name)}</p>
                       <p className="text-xs text-muted-foreground">
-                        {slip.data.payPeriod}
+                        {format(new Date(slip.timestamp), 'dd MMM, yyyy')}
                       </p>
                     </div>
                   </CardFooter>
