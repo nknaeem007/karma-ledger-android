@@ -98,7 +98,7 @@ export function AppLayout({ children }: { children: React.ReactNode }) {
                 </SidebarMenuItem>
             ))}
           </SidebarMenu>
-        </SidebarFooter>
+        </SidebarContent>
         <SidebarFooter>
            <DropdownMenu>
             <DropdownMenuTrigger asChild>
