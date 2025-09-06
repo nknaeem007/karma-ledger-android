@@ -393,5 +393,3 @@ const CompactTemplate = ({ data }: { data: PaymentSlipData }) => {
         </div>
     );
 };
-
-    
