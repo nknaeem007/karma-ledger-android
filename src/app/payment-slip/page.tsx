@@ -356,8 +356,11 @@ export default function PaymentSlipPage() {
                                        <CommandItem
                                          value={employee.name}
                                          key={employee.id}
-                                         onSelect={() => {
-                                           setValue("employeeId", employee.id, { shouldValidate: true, shouldDirty: true });
+                                         onSelect={(currentValue) => {
+                                           const employeeId = employees.find(emp => emp.name.toLowerCase() === currentValue)?.id
+                                           if(employeeId) {
+                                               setValue("employeeId", employeeId, { shouldValidate: true, shouldDirty: true });
+                                           }
                                            setIsSearchPopoverOpen(false);
                                          }}
                                        >
