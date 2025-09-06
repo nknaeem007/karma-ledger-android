@@ -19,7 +19,7 @@ import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Separator } from '@/components/ui/separator';
 import { EmployeeContext, Employee } from '@/context/EmployeeContext';
-import { PlusCircle, Trash2, IndianRupee, FileImage, Loader2, GalleryVertical, Search, ChevronsUpDown, Check } from 'lucide-react';
+import { PlusCircle, Trash2, IndianRupee, FileImage, Loader2, GalleryVertical, ChevronsUpDown } from 'lucide-react';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
 import { PaymentSlipTemplate, type PaymentSlipData, type CompanyDetails } from '@/components/PaymentSlipTemplate';
 import { useToast } from '@/hooks/use-toast';
@@ -40,7 +40,7 @@ import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover
 import { ScrollArea } from '@/components/ui/scroll-area';
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
 import { cn } from '@/lib/utils';
-import { Command, CommandEmpty, CommandGroup, CommandInput, CommandItem, CommandList } from '@/components/ui/command';
+import { DropdownMenu, DropdownMenuContent, DropdownMenuRadioGroup, DropdownMenuRadioItem, DropdownMenuTrigger } from '@/components/ui/dropdown-menu';
 
 
 const paymentSlipSchema = z.object({
@@ -489,16 +489,14 @@ interface EmployeeSelectorProps {
 }
 
 function EmployeeSelector({ employees, value, onChange }: EmployeeSelectorProps) {
-  const [open, setOpen] = React.useState(false);
   const selectedEmployee = employees.find((e) => e.id === value);
 
   return (
-    <Popover open={open} onOpenChange={setOpen}>
-      <PopoverTrigger asChild>
+     <DropdownMenu>
+      <DropdownMenuTrigger asChild>
         <Button
           variant="outline"
           role="combobox"
-          aria-expanded={open}
           className="w-full justify-between"
         >
           {selectedEmployee ? (
@@ -517,42 +515,23 @@ function EmployeeSelector({ employees, value, onChange }: EmployeeSelectorProps)
           )}
           <ChevronsUpDown className="ml-2 h-4 w-4 shrink-0 opacity-50" />
         </Button>
-      </PopoverTrigger>
-      <PopoverContent className="w-[--radix-popover-trigger-width] p-0">
-        <Command>
-          <CommandInput placeholder="Search employee..." />
-          <CommandList>
-            <CommandEmpty>No employee found.</CommandEmpty>
-            <CommandGroup>
-              <ScrollArea className="h-72">
-                {employees.map((employee) => (
-                  <CommandItem
-                    key={employee.id}
-                    value={employee.name}
-                    onSelect={() => {
-                      onChange(employee.id);
-                      setOpen(false);
-                    }}
-                  >
-                    <Check
-                      className={cn(
-                        "mr-2 h-4 w-4",
-                        value === employee.id ? "opacity-100" : "opacity-0"
-                      )}
-                    />
-                    <Avatar className="mr-2 h-6 w-6">
+      </DropdownMenuTrigger>
+      <DropdownMenuContent className="w-[--radix-dropdown-menu-trigger-width]">
+          <DropdownMenuRadioGroup value={value} onValueChange={onChange}>
+            <ScrollArea className="h-72">
+              {employees.map((employee) => (
+                <DropdownMenuRadioItem key={employee.id} value={employee.id} className="cursor-pointer">
+                   <Avatar className="mr-2 h-6 w-6">
                       <AvatarImage src={employee.avatar} alt={employee.name} />
                       <AvatarFallback>{employee.initials}</AvatarFallback>
                     </Avatar>
                     {employee.name}
-                  </CommandItem>
-                ))}
-              </ScrollArea>
-            </CommandGroup>
-          </CommandList>
-        </Command>
-      </PopoverContent>
-    </Popover>
+                </DropdownMenuRadioItem>
+              ))}
+            </ScrollArea>
+          </DropdownMenuRadioGroup>
+      </DropdownMenuContent>
+    </DropdownMenu>
   );
 }
     
