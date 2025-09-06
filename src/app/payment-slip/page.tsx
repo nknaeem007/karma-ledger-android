@@ -333,6 +333,7 @@ export default function PaymentSlipPage() {
                            <Button
                                 variant="outline"
                                 role="combobox"
+                                aria-expanded={isComboboxOpen}
                                 className={cn(
                                 "w-full justify-between",
                                 !field.value && "text-muted-foreground"
@@ -356,8 +357,11 @@ export default function PaymentSlipPage() {
                                     <CommandItem
                                         value={employee.name}
                                         key={employee.id}
-                                        onSelect={() => {
-                                            setValue("employeeId", employee.id, { shouldValidate: true });
+                                        onSelect={(currentValue) => {
+                                            const selectedEmployee = employees.find(emp => emp.name.toLowerCase() === currentValue.toLowerCase());
+                                            if (selectedEmployee) {
+                                                setValue("employeeId", selectedEmployee.id, { shouldValidate: true });
+                                            }
                                             setIsComboboxOpen(false);
                                         }}
                                         >
@@ -535,4 +539,5 @@ export default function PaymentSlipPage() {
   );
 }
 
+    
     
