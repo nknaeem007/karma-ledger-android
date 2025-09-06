@@ -123,7 +123,7 @@ export default function GalleryPage() {
   const handleSignatureComplete = (slipId: string, newStatus: SlipStatus, signedImageData: string, signatureOnlyData: string) => {
     const updatedSlips = slips.map(s => 
         s.id === slipId 
-        ? { ...s, status: newStatus, imageData: signedImageData, timestamp: new Date().toISOString(), signed: true, signatureData: signatureOnlyData } 
+        ? { ...s, status: newStatus, imageData: signedImageData, signed: true, signatureData: signatureOnlyData } 
         : s
     );
     updateSlipsInStorage(updatedSlips);
@@ -408,3 +408,4 @@ export default function GalleryPage() {
     
 
     
+
