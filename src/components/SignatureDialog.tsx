@@ -43,6 +43,7 @@ export function SignatureDialog({ isOpen, onClose, slip, newStatus, onConfirm }:
   };
 
   const startDrawing = (e: React.MouseEvent | React.TouchEvent) => {
+    e.preventDefault();
     const canvas = canvasRef.current;
     const ctx = canvas?.getContext('2d');
     if (!ctx || !canvas) return;
@@ -54,6 +55,7 @@ export function SignatureDialog({ isOpen, onClose, slip, newStatus, onConfirm }:
   };
 
   const draw = (e: React.MouseEvent | React.TouchEvent) => {
+    e.preventDefault();
     if (!isDrawing) return;
     const canvas = canvasRef.current;
     const ctx = canvas?.getContext('2d');
@@ -64,7 +66,8 @@ export function SignatureDialog({ isOpen, onClose, slip, newStatus, onConfirm }:
     ctx.stroke();
   };
 
-  const stopDrawing = () => {
+  const stopDrawing = (e: React.MouseEvent | React.TouchEvent) => {
+    e.preventDefault();
     const canvas = canvasRef.current;
     const ctx = canvas?.getContext('2d');
     if (!ctx || !canvas) return;
@@ -81,9 +84,23 @@ export function SignatureDialog({ isOpen, onClose, slip, newStatus, onConfirm }:
     
     // Set drawing style
     ctx.strokeStyle = '#000000';
-    ctx.lineWidth = 2;
+    ctx.lineWidth = 2.5;
     ctx.lineCap = 'round';
     ctx.lineJoin = 'round';
+
+    const preventScroll = (e: TouchEvent) => {
+      e.preventDefault();
+    };
+
+    canvas.addEventListener('touchstart', preventScroll, { passive: false });
+    canvas.addEventListener('touchmove', preventScroll, { passive: false });
+    canvas.addEventListener('touchend', preventScroll, { passive: false });
+
+    return () => {
+      canvas.removeEventListener('touchstart', preventScroll);
+      canvas.removeEventListener('touchmove', preventScroll);
+      canvas.removeEventListener('touchend', preventScroll);
+    };
 
   }, [isOpen]);
 
@@ -143,7 +160,7 @@ export function SignatureDialog({ isOpen, onClose, slip, newStatus, onConfirm }:
 
   return (
     <Dialog open={isOpen} onOpenChange={onClose}>
-      <DialogContent className="max-w-2xl">
+      <DialogContent className="max-w-4xl">
         <DialogHeader>
           <DialogTitle>Signature Required for Payment Confirmation</DialogTitle>
           <DialogDescription>
@@ -151,8 +168,8 @@ export function SignatureDialog({ isOpen, onClose, slip, newStatus, onConfirm }:
           </DialogDescription>
         </DialogHeader>
         
-        <div className="grid grid-cols-1 md:grid-cols-2 gap-4 my-4">
-            <div className="rounded-lg overflow-hidden border">
+        <div className="grid grid-cols-1 md:grid-cols-3 gap-6 my-4">
+            <div className="md:col-span-1 rounded-lg overflow-hidden border self-start">
                 <Image
                     src={slip.imageData}
                     alt={`Payment slip for ${slip.data.employee.name}`}
@@ -162,12 +179,12 @@ export function SignatureDialog({ isOpen, onClose, slip, newStatus, onConfirm }:
                 />
             </div>
 
-            <div className="flex flex-col gap-2 justify-center items-center">
+            <div className="md:col-span-2 flex flex-col gap-2 justify-center items-center">
                  <p className="font-medium text-center">Employee Signature:</p>
                 <canvas
                     ref={canvasRef}
-                    width="300"
-                    height="150"
+                    width="400"
+                    height="200"
                     className="border-2 border-dashed rounded-lg cursor-crosshair bg-gray-50 touch-none"
                     onMouseDown={startDrawing}
                     onMouseMove={draw}
@@ -197,4 +214,3 @@ export function SignatureDialog({ isOpen, onClose, slip, newStatus, onConfirm }:
     </Dialog>
   );
 }
-
