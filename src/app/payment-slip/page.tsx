@@ -38,7 +38,7 @@ const paymentSlipSchema = z.object({
   hourlyRate: z.coerce.number().min(0, 'Rate must be positive.'),
   deductions: z.array(z.object({
     name: z.string().min(1, 'Deduction name is required.'),
-    amount: z.coerce.number(),
+    amount: z.coerce.number().min(0, 'Amount must be positive.'),
   })),
 });
 
@@ -66,21 +66,18 @@ export default function PaymentSlipPage() {
 
   const slipRef = React.useRef<HTMLDivElement>(null);
 
-  const defaultFormValues: PaymentSlipFormValues = {
-    employeeId: '',
-    payPeriod: `${new Date().getFullYear()}-${String(new Date().getMonth() + 1).padStart(2, '0')}`,
-    hoursWorked: 0,
-    hourlyRate: 0,
-    deductions: [],
-  };
-
-
   const form = useForm<PaymentSlipFormValues>({
     resolver: zodResolver(paymentSlipSchema),
-    defaultValues: defaultFormValues,
+    defaultValues: {
+      employeeId: '',
+      payPeriod: `${new Date().getFullYear()}-${String(new Date().getMonth() + 1).padStart(2, '0')}`,
+      hoursWorked: 0,
+      hourlyRate: 0,
+      deductions: [],
+    },
   });
 
-  const { register, control, handleSubmit, watch, getValues, formState: { errors }, reset, setValue } = form;
+  const { register, control, handleSubmit, watch, formState: { errors } } = form;
   
 
   const { fields, append, remove } = useFieldArray({
@@ -90,36 +87,23 @@ export default function PaymentSlipPage() {
   
   React.useEffect(() => {
     const subscription = watch((values, { name, type }) => {
-        const hours = parseFloat(String(values.hoursWorked || 0));
-        const rate = parseFloat(String(values.hourlyRate || 0));
-        const earnings = hours * rate;
+      if (name === 'employeeId' && values.employeeId) {
+        const employee = employees.find(e => e.id === values.employeeId);
+        setSelectedEmployee(employee || null);
+      }
 
-        const deductionsTotal = (values.deductions || []).reduce((sum, d) => {
-             const amount = parseFloat(String(d.amount || 0));
-             return sum + (isNaN(amount) ? 0 : amount);
-        }, 0);
-        
-        const net = earnings - deductionsTotal;
-        setCalculatedTotals({ earnings, deductions: deductionsTotal, net });
-        
-        if (name === 'employeeId' && values.employeeId) {
-            const employee = employees.find(e => e.id === values.employeeId);
-            setSelectedEmployee(employee || null);
-            
-            reset({
-                ...defaultFormValues,
-                employeeId: values.employeeId,
-                deductions: [],
-            });
+      const hours = parseFloat(String(values.hoursWorked || 0));
+      const rate = parseFloat(String(values.hourlyRate || 0));
+      const earnings = hours * rate;
+      
+      const deductionsTotal = (values.deductions || []).reduce((sum, d) => sum + parseFloat(String(d.amount || 0)), 0);
+      const net = earnings - deductionsTotal;
 
-            if (employee && employee.balance !== 0) {
-                 setValue('deductions', [{ name: 'Advance/Settlement', amount: employee.balance < 0 ? Math.abs(employee.balance) : -employee.balance }]);
-            }
-        }
+      setCalculatedTotals({ earnings, deductions: deductionsTotal, net });
     });
 
     return () => subscription.unsubscribe();
-  }, [watch, employees, reset, setValue, getValues]);
+  }, [watch, employees]);
   
   const loadSettings = React.useCallback(() => {
     const savedTemplate = localStorage.getItem('paymentSlipTemplate') || 'template1';
@@ -141,7 +125,6 @@ export default function PaymentSlipPage() {
 
   const onSubmit = (data: PaymentSlipFormValues) => {
     if (!selectedEmployee) return;
-    setIsGenerating(true);
 
     const finalData: PaymentSlipData = {
         company: companyDetails,
@@ -155,9 +138,9 @@ export default function PaymentSlipPage() {
         },
         deductions: data.deductions,
         totals: {
-          earnings: data.hoursWorked * data.hourlyRate,
-          deductions: data.deductions.reduce((sum, d) => sum + d.amount, 0),
-          net: (data.hoursWorked * data.hourlyRate) - data.deductions.reduce((sum, d) => sum + d.amount, 0),
+          earnings: calculatedTotals.earnings,
+          deductions: calculatedTotals.deductions,
+          net: calculatedTotals.net,
         },
     };
     setSlipData(finalData);
@@ -166,6 +149,7 @@ export default function PaymentSlipPage() {
   React.useEffect(() => {
     const generateImage = async () => {
         if (slipData && slipRef.current) {
+            setIsGenerating(true);
             try {
                 const canvas = await html2canvas(slipRef.current, {
                     scale: 2,
@@ -178,13 +162,14 @@ export default function PaymentSlipPage() {
             } catch (error) {
                 console.error("Error generating JPG:", error);
             } finally {
-                setSlipData(null); 
                 setIsGenerating(false);
+                setSlipData(null); 
             }
         }
     }
     
     if (slipData) {
+        // Use a timeout to ensure the DOM is updated before capturing
         const timer = setTimeout(generateImage, 100);
         return () => clearTimeout(timer);
     }
@@ -287,7 +272,6 @@ export default function PaymentSlipPage() {
                                 <Input
                                   {...register(`deductions.${index}.name`)}
                                   placeholder="Deduction Name"
-                                  readOnly={field.name.includes('Advance')}
                                 />
                               </TableCell>
                               <TableCell>
@@ -299,12 +283,11 @@ export default function PaymentSlipPage() {
                                           {...register(`deductions.${index}.amount`)}
                                           placeholder="Amount"
                                           className="pl-8 text-right min-w-[100px] font-mono"
-                                          readOnly={field.name.includes('Advance')}
                                       />
                                   </div>
                               </TableCell>
                               <TableCell>
-                                <Button type="button" variant="ghost" size="icon" onClick={() => remove(index)} disabled={field.name.includes('Advance')}>
+                                <Button type="button" variant="ghost" size="icon" onClick={() => remove(index)}>
                                   <Trash2 className="h-4 w-4 text-destructive" />
                                 </Button>
                               </TableCell>
