@@ -78,10 +78,10 @@ export default function PaymentSlipPage() {
     },
   });
 
-  const { register, control, handleSubmit, watch, getValues, formState: { errors }, reset, setValue } = form;
+  const { register, control, handleSubmit, watch, getValues, formState: { errors }, reset, setValue, replace } = form;
   
 
-  const { fields, append, remove, replace } = useFieldArray({
+  const { fields, append, remove } = useFieldArray({
     control,
     name: 'deductions',
   });
@@ -110,8 +110,7 @@ export default function PaymentSlipPage() {
             const nonAdvanceDeductions = currentDeductions.filter(d => d.name !== 'Advance');
 
             if (employee && employee.balance < 0) {
-                const newAdvance = { name: 'Advance', amount: Math.abs(employee.balance) };
-                replace([...nonAdvanceDeductions, newAdvance]);
+                replace([...nonAdvanceDeductions, { name: 'Advance', amount: Math.abs(employee.balance) }]);
             } else {
                 replace(nonAdvanceDeductions);
             }
@@ -143,8 +142,13 @@ export default function PaymentSlipPage() {
     if (!selectedEmployee) return;
     setIsGenerating(true);
 
-    // Re-check for advance just before generating
-    let finalDeductions = [...data.deductions].filter(d => d.name !== 'Advance');
+    let finalDeductions = [...data.deductions];
+    const advanceExists = finalDeductions.some(d => d.name === 'Advance');
+    
+    // Remove old advance if it exists
+    finalDeductions = finalDeductions.filter(d => d.name !== 'Advance');
+
+    // Add new advance if needed
     if(selectedEmployee.balance < 0) {
         finalDeductions.push({ name: 'Advance', amount: Math.abs(selectedEmployee.balance) });
     }
@@ -193,7 +197,9 @@ export default function PaymentSlipPage() {
     }
     
     if (slipData) {
-        setTimeout(generateImage, 100);
+        // Use a timeout to ensure the DOM is updated before capturing
+        const timer = setTimeout(generateImage, 100);
+        return () => clearTimeout(timer);
     }
   }, [slipData]);
 
