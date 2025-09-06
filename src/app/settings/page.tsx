@@ -51,6 +51,8 @@ export type CompanyDetails = {
 
 type PrintFormat = 'a4' | 'thermal';
 
+const DEFAULT_ICON = "/icon-192x192.png";
+
 export default function SettingsPage() {
     const { toast } = useToast();
     const { restoreData, backupData } = useContext(EmployeeContext);
@@ -58,7 +60,7 @@ export default function SettingsPage() {
     const [accentColor, setAccentColor] = useState('195 90% 50%');
     const [slipTemplate, setSlipTemplate] = useState('template1');
     const [printFormat, setPrintFormat] = useState<PrintFormat>('a4');
-    const [appIcon, setAppIcon] = useState('/icon-192x192.png');
+    const [appIcon, setAppIcon] = useState(DEFAULT_ICON);
 
     const [companyDetails, setCompanyDetails] = useState<CompanyDetails>({
         name: '',
@@ -99,6 +101,10 @@ export default function SettingsPage() {
         const savedIcon = localStorage.getItem('pwa-icon-192');
         if (savedIcon) {
             setAppIcon(savedIcon);
+        } else {
+            // If no custom icon, maybe generate a default one based on theme
+            // For now, we just use the placeholder.
+            setAppIcon(DEFAULT_ICON);
         }
 
     }, []);
@@ -234,14 +240,31 @@ export default function SettingsPage() {
             const img = new window.Image();
             img.onload = () => {
                 if (img.width !== 192 || img.height !== 192) {
-                    toast({ variant: 'destructive', title: 'Invalid Image Dimensions', description: 'Icon must be 192x192 pixels.' });
-                    return;
+                     // For simplicity, we can try to resize it.
+                    const canvas = document.createElement('canvas');
+                    canvas.width = 192;
+                    canvas.height = 192;
+                    const ctx = canvas.getContext('2d');
+                    if (!ctx) {
+                        toast({ variant: 'destructive', title: 'Image Error', description: 'Could not process the image.' });
+                        return;
+                    }
+                    ctx.drawImage(img, 0, 0, 192, 192);
+                    const resizedDataUrl = canvas.toDataURL('image/png');
+                    
+                    localStorage.setItem('pwa-icon-192', resizedDataUrl);
+                    setAppIcon(resizedDataUrl);
+                    toast({ title: 'App Icon Updated', description: 'Icon was resized to 192x192. Reload the app to see changes.' });
+                    window.location.reload();
+
+
+                } else {
+                    localStorage.setItem('pwa-icon-192', dataUrl);
+                    setAppIcon(dataUrl);
+                    toast({ title: 'App Icon Updated', description: 'The app icon has been changed. You may need to reinstall the PWA to see the change.' });
+                    // Trigger a reload or a re-render of the layout to update the manifest link
+                     window.location.reload();
                 }
-                localStorage.setItem('pwa-icon-192', dataUrl);
-                setAppIcon(dataUrl);
-                toast({ title: 'App Icon Updated', description: 'The app icon has been changed. You may need to reinstall the PWA to see the change.' });
-                // Trigger a reload or a re-render of the layout to update the manifest link
-                 window.location.reload();
             };
             img.src = dataUrl;
         };
