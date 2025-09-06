@@ -37,10 +37,10 @@ import {
 import type { StoredSlip } from '@/app/gallery/page';
 import { format } from 'date-fns';
 import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover';
-import { Command, CommandEmpty, CommandGroup, CommandInput, CommandItem, CommandList } from '@/components/ui/command';
 import { ScrollArea } from '@/components/ui/scroll-area';
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
 import { cn } from '@/lib/utils';
+import { DropdownMenu, DropdownMenuCheckboxItem, DropdownMenuContent, DropdownMenuTrigger } from '@/components/ui/dropdown-menu';
 
 
 const paymentSlipSchema = z.object({
@@ -489,72 +489,54 @@ interface EmployeeSelectorProps {
 }
 
 function EmployeeSelector({ employees, value, onChange }: EmployeeSelectorProps) {
-  const [open, setOpen] = React.useState(false);
-  const selectedEmployee = employees.find(e => e.id === value);
+  const selectedEmployee = employees.find((e) => e.id === value);
 
   return (
-    <Popover open={open} onOpenChange={setOpen}>
-      <PopoverTrigger asChild>
+    <DropdownMenu>
+      <DropdownMenuTrigger asChild>
         <Button
           variant="outline"
           role="combobox"
-          aria-expanded={open}
           className="w-full justify-between"
         >
           {selectedEmployee ? (
             <div className="flex items-center gap-2">
               <Avatar className="h-6 w-6">
-                <AvatarImage src={selectedEmployee.avatar} alt={selectedEmployee.name} />
+                <AvatarImage
+                  src={selectedEmployee.avatar}
+                  alt={selectedEmployee.name}
+                />
                 <AvatarFallback>{selectedEmployee.initials}</AvatarFallback>
               </Avatar>
               {selectedEmployee.name}
             </div>
           ) : (
-            "Select employee..."
+            'Select employee...'
           )}
           <ChevronsUpDown className="ml-2 h-4 w-4 shrink-0 opacity-50" />
         </Button>
-      </PopoverTrigger>
-      <PopoverContent className="w-[--radix-popover-trigger-width] p-0">
-        <Command
-            filter={(value, search) => {
-              const employee = employees.find(e => e.id === value);
-              if (employee?.name.toLowerCase().includes(search.toLowerCase())) return 1;
-              return 0;
-            }}
-        >
-          <CommandInput placeholder="Search employee..." />
-          <CommandList>
-            <CommandEmpty>No employee found.</CommandEmpty>
-            <CommandGroup>
-              <ScrollArea className="h-72">
-                {employees.map((employee) => (
-                  <CommandItem
-                    key={employee.id}
-                    value={employee.id}
-                    onSelect={(currentValue) => {
-                      onChange(currentValue === value ? "" : currentValue);
-                      setOpen(false);
-                    }}
-                  >
-                    <Check
-                      className={cn(
-                        "mr-2 h-4 w-4",
-                        value === employee.id ? "opacity-100" : "opacity-0"
-                      )}
-                    />
-                    <Avatar className="mr-2 h-6 w-6">
-                      <AvatarImage src={employee.avatar} alt={employee.name} />
-                      <AvatarFallback>{employee.initials}</AvatarFallback>
-                    </Avatar>
-                    {employee.name}
-                  </CommandItem>
-                ))}
-              </ScrollArea>
-            </CommandGroup>
-          </CommandList>
-        </Command>
-      </PopoverContent>
-    </Popover>
+      </DropdownMenuTrigger>
+      <DropdownMenuContent className="w-[--radix-dropdown-menu-trigger-width]">
+        <ScrollArea className="h-72">
+          {employees.map((employee) => (
+            <DropdownMenuCheckboxItem
+              key={employee.id}
+              checked={value === employee.id}
+              onSelect={() => {
+                onChange(employee.id);
+              }}
+            >
+              <Avatar className="mr-2 h-6 w-6">
+                <AvatarImage src={employee.avatar} alt={employee.name} />
+                <AvatarFallback>{employee.initials}</AvatarFallback>
+              </Avatar>
+              {employee.name}
+            </DropdownMenuCheckboxItem>
+          ))}
+        </ScrollArea>
+      </DropdownMenuContent>
+    </DropdownMenu>
   );
 }
+
+    
