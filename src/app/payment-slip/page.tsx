@@ -138,13 +138,11 @@ export default function PaymentSlipPage() {
         window.removeEventListener('storage', loadSettings);
     }
   }, [loadSettings]);
-  
-  const onSubmit = async (data: PaymentSlipFormValues) => {
-    if (!selectedEmployee) return;
 
+  const onSubmit = (data: PaymentSlipFormValues) => {
+    if (!selectedEmployee) return;
     setIsGenerating(true);
 
-    // Recalculate totals one last time to ensure they are up-to-date
     const finalTotals = {
         earnings: data.hoursWorked * data.hourlyRate,
         deductions: (data.deductions || []).reduce((sum, d) => sum + d.amount, 0),
@@ -165,30 +163,30 @@ export default function PaymentSlipPage() {
         totals: finalTotals,
     };
     setSlipData(finalData);
-
-    // Wait for the slipData state to update and the component to re-render
-    await new Promise(resolve => setTimeout(resolve, 100));
-
-    if (slipRef.current) {
-        try {
-            const canvas = await html2canvas(slipRef.current, {
-                scale: 2, // Higher scale for better quality
-                useCORS: true,
-            });
-            const link = document.createElement('a');
-            link.download = 'payment-slip.jpg';
-            link.href = canvas.toDataURL('image/jpeg', 0.9); // 0.9 is quality
-            link.click();
-        } catch (error) {
-            console.error("Error generating JPG:", error);
-        } finally {
-            setSlipData(null); // Clean up the rendered template
-            setIsGenerating(false);
-        }
-    } else {
-        setIsGenerating(false);
-    }
   };
+  
+  React.useEffect(() => {
+    const generateImage = async () => {
+        if (slipData && slipRef.current) {
+            try {
+                const canvas = await html2canvas(slipRef.current, {
+                    scale: 2,
+                    useCORS: true,
+                });
+                const link = document.createElement('a');
+                link.download = 'payment-slip.jpg';
+                link.href = canvas.toDataURL('image/jpeg', 0.9);
+                link.click();
+            } catch (error) {
+                console.error("Error generating JPG:", error);
+            } finally {
+                setSlipData(null); 
+                setIsGenerating(false);
+            }
+        }
+    }
+    generateImage();
+  }, [slipData]);
 
   return (
     <>
