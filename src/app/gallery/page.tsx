@@ -45,6 +45,7 @@ import {
 import { useToast } from '@/hooks/use-toast';
 import { cn } from '@/lib/utils';
 import { format } from 'date-fns';
+import { SignatureDialog } from '@/components/SignatureDialog';
 
 export type SlipStatus = 'Paid' | 'Pending' | 'Hold' | 'Partially Paid';
 
@@ -71,6 +72,8 @@ export default function GalleryPage() {
   const [selectedSlips, setSelectedSlips] = React.useState<string[]>([]);
   const { toast } = useToast();
 
+  const [signatureRequest, setSignatureRequest] = React.useState<{slip: StoredSlip, newStatus: SlipStatus} | null>(null);
+
   React.useEffect(() => {
     loadSlips();
   }, []);
@@ -93,13 +96,34 @@ export default function GalleryPage() {
   }
 
   const handleChangeStatus = (slipId: string, newStatus: SlipStatus) => {
-    const updatedSlips = slips.map(s => s.id === slipId ? { ...s, status: newStatus } : s);
-    updateSlipsInStorage(updatedSlips);
-     toast({
-        title: 'Status Updated',
-        description: `Slip status changed to ${newStatus}.`,
-    });
+    const slipToUpdate = slips.find(s => s.id === slipId);
+    if (!slipToUpdate) return;
+    
+    if (newStatus === 'Paid' || newStatus === 'Partially Paid') {
+        setSignatureRequest({ slip: slipToUpdate, newStatus });
+    } else {
+        const updatedSlips = slips.map(s => s.id === slipId ? { ...s, status: newStatus } : s);
+        updateSlipsInStorage(updatedSlips);
+         toast({
+            title: 'Status Updated',
+            description: `Slip status changed to ${newStatus}.`,
+        });
+    }
   }
+
+  const handleSignatureComplete = (slipId: string, newStatus: SlipStatus, signedImageData: string) => {
+    const updatedSlips = slips.map(s => 
+        s.id === slipId 
+        ? { ...s, status: newStatus, imageData: signedImageData, timestamp: new Date().toISOString() } 
+        : s
+    );
+    updateSlipsInStorage(updatedSlips);
+    toast({
+        title: 'Status Updated',
+        description: `Slip for ${signatureRequest?.slip.data.employee.name} marked as ${newStatus} with signature.`,
+    });
+    setSignatureRequest(null);
+  };
 
   React.useEffect(() => {
     const results = slips.filter(slip =>
@@ -160,6 +184,7 @@ export default function GalleryPage() {
   }
 
   return (
+    <>
     <div className="flex flex-col gap-6">
       <div>
         <h1 className="text-3xl font-bold font-headline">Payment Slip Gallery</h1>
@@ -330,5 +355,16 @@ export default function GalleryPage() {
         </CardContent>
       </Card>
     </div>
+
+    {signatureRequest && (
+        <SignatureDialog
+            isOpen={!!signatureRequest}
+            onClose={() => setSignatureRequest(null)}
+            slip={signatureRequest.slip}
+            newStatus={signatureRequest.newStatus}
+            onConfirm={handleSignatureComplete}
+        />
+    )}
+    </>
   );
 }
