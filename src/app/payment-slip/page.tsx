@@ -121,7 +121,7 @@ export default function PaymentSlipPage() {
     return () => subscription.unsubscribe();
   }, [watch, employees, replace]);
   
-  React.useEffect(() => {
+  const loadSettings = React.useCallback(() => {
     const savedTemplate = localStorage.getItem('paymentSlipTemplate') || 'template1';
     setTemplate(savedTemplate);
 
@@ -130,6 +130,14 @@ export default function PaymentSlipPage() {
         setCompanyDetails(JSON.parse(savedCompanyDetails));
     }
   }, []);
+
+  React.useEffect(() => {
+    loadSettings();
+    window.addEventListener('storage', loadSettings);
+    return () => {
+        window.removeEventListener('storage', loadSettings);
+    }
+  }, [loadSettings]);
   
   const onSubmit = async (data: PaymentSlipFormValues) => {
     if (!selectedEmployee) return;
