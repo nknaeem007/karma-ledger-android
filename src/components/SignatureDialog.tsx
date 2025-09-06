@@ -1,4 +1,3 @@
-
 "use client";
 
 import React, { useRef, useEffect, useState } from 'react';
@@ -168,8 +167,8 @@ export function SignatureDialog({ isOpen, onClose, slip, newStatus, onConfirm }:
           </DialogDescription>
         </DialogHeader>
         
-        <div className="grid grid-cols-1 md:grid-cols-3 gap-6 my-4">
-            <div className="md:col-span-1 rounded-lg overflow-hidden border self-start">
+        <div className="grid grid-cols-1 md:grid-cols-2 gap-6 my-4">
+            <div className="rounded-lg overflow-hidden border self-start">
                 <Image
                     src={slip.imageData}
                     alt={`Payment slip for ${slip.data.employee.name}`}
@@ -179,12 +178,12 @@ export function SignatureDialog({ isOpen, onClose, slip, newStatus, onConfirm }:
                 />
             </div>
 
-            <div className="md:col-span-2 flex flex-col gap-2 justify-center items-center">
+            <div className="flex flex-col gap-2 justify-center items-center">
                  <p className="font-medium text-center">Employee Signature:</p>
                 <canvas
                     ref={canvasRef}
-                    width="400"
-                    height="200"
+                    width="300"
+                    height="150"
                     className="border-2 border-dashed rounded-lg cursor-crosshair bg-gray-50 touch-none"
                     onMouseDown={startDrawing}
                     onMouseMove={draw}
