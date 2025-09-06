@@ -19,7 +19,7 @@ import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Separator } from '@/components/ui/separator';
 import { EmployeeContext, Employee } from '@/context/EmployeeContext';
-import { PlusCircle, Trash2, IndianRupee, FileImage, Loader2, GalleryVertical, ChevronsUpDown, Check } from 'lucide-react';
+import { PlusCircle, Trash2, IndianRupee, FileImage, Loader2, GalleryVertical } from 'lucide-react';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
 import { PaymentSlipTemplate, type PaymentSlipData, type CompanyDetails } from '@/components/PaymentSlipTemplate';
 import { useToast } from '@/hooks/use-toast';
@@ -36,11 +36,9 @@ import {
 } from "@/components/ui/alert-dialog";
 import type { StoredSlip } from '@/app/gallery/page';
 import { format } from 'date-fns';
-import { ScrollArea } from '@/components/ui/scroll-area';
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
-import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover';
-import { Command, CommandEmpty, CommandGroup, CommandInput, CommandItem, CommandList } from '@/components/ui/command';
-import { cn } from '@/lib/utils';
+import Select, { type StylesConfig, type OptionProps, components } from 'react-select';
+import { useTheme } from 'next-themes';
 
 
 const paymentSlipSchema = z.object({
@@ -94,7 +92,7 @@ export default function PaymentSlipPage() {
     },
   });
 
-  const { register, control, handleSubmit, watch, formState: { errors }, reset, getValues, setValue } = form;
+  const { register, control, handleSubmit, watch, formState: { errors }, reset, getValues } = form;
   
 
   const { fields, append, remove } = useFieldArray({
@@ -491,76 +489,105 @@ export default function PaymentSlipPage() {
 }
 
 
-// Employee Selector Component
+// Employee Selector Component using react-select
+interface EmployeeOption {
+  value: string;
+  label: string;
+  avatar: string;
+  initials: string;
+}
+
 interface EmployeeSelectorProps {
   employees: Employee[];
   value: string;
   onChange: (value: string) => void;
 }
 
+const CustomOption = (props: OptionProps<EmployeeOption>) => {
+  const { innerProps, label, data } = props;
+  return (
+    <div {...innerProps} className="flex items-center gap-2 p-2 hover:bg-accent cursor-pointer">
+      <Avatar className="h-6 w-6">
+        <AvatarImage src={data.avatar} alt={label} />
+        <AvatarFallback>{data.initials}</AvatarFallback>
+      </Avatar>
+      <span>{label}</span>
+    </div>
+  );
+};
+
+
 function EmployeeSelector({ employees, value, onChange }: EmployeeSelectorProps) {
-  const [open, setOpen] = React.useState(false);
-  const selectedEmployee = employees.find((employee) => employee.id === value);
+  const { theme } = useTheme();
+  const options: EmployeeOption[] = employees.map(e => ({
+    value: e.id,
+    label: e.name,
+    avatar: e.avatar,
+    initials: e.initials,
+  }));
+
+  const selectedOption = options.find(opt => opt.value === value) || null;
+
+  const customStyles: StylesConfig<EmployeeOption> = {
+    control: (provided) => ({
+      ...provided,
+      backgroundColor: 'hsl(var(--background))',
+      borderColor: 'hsl(var(--input))',
+      color: 'hsl(var(--foreground))',
+      minHeight: '2.5rem',
+      boxShadow: 'none',
+      '&:hover': {
+        borderColor: 'hsl(var(--input))',
+      },
+    }),
+    singleValue: (provided) => ({
+      ...provided,
+      color: 'hsl(var(--foreground))',
+    }),
+    placeholder: (provided) => ({
+        ...provided,
+        color: 'hsl(var(--muted-foreground))',
+    }),
+    menu: (provided) => ({
+      ...provided,
+      backgroundColor: 'hsl(var(--background))',
+      borderColor: 'hsl(var(--border))',
+      zIndex: 50,
+    }),
+    option: (provided, state) => ({
+      ...provided,
+      backgroundColor: state.isFocused ? 'hsl(var(--accent))' : 'transparent',
+      color: 'hsl(var(--foreground))',
+      '&:active': {
+        backgroundColor: 'hsl(var(--accent))',
+      },
+    }),
+    input: (provided) => ({
+      ...provided,
+      color: 'hsl(var(--foreground))',
+    }),
+  };
 
   return (
-    <Popover open={open} onOpenChange={setOpen}>
-      <PopoverTrigger asChild>
-        <Button
-          variant="outline"
-          role="combobox"
-          aria-expanded={open}
-          className="w-full justify-between"
-        >
-          {selectedEmployee ? (
-             <div className="flex items-center gap-2">
-                <Avatar className="h-6 w-6">
-                  <AvatarImage src={selectedEmployee.avatar} alt={selectedEmployee.name} />
-                  <AvatarFallback>{selectedEmployee.initials}</AvatarFallback>
-                </Avatar>
-                <span>{selectedEmployee.name}</span>
-              </div>
-          ) : (
-            "Select an employee..."
-          )}
-          <ChevronsUpDown className="ml-2 h-4 w-4 shrink-0 opacity-50" />
-        </Button>
-      </PopoverTrigger>
-      <PopoverContent className="w-[var(--radix-popover-trigger-width)] p-0">
-        <Command>
-          <CommandInput placeholder="Search employees..." />
-          <CommandList>
-            <CommandEmpty>No employee found.</CommandEmpty>
-            <CommandGroup>
-                <ScrollArea className="h-72">
-                    {employees.map((employee) => (
-                        <CommandItem
-                        key={employee.id}
-                        value={employee.id}
-                        onSelect={(currentValue) => {
-                          onChange(currentValue === value ? "" : currentValue);
-                          setOpen(false);
-                        }}
-                      >
-                        <Check
-                          className={cn(
-                            "mr-2 h-4 w-4",
-                            value === employee.id ? "opacity-100" : "opacity-0"
-                          )}
-                        />
-                         <div className="flex items-center gap-2">
-                            <Avatar className="h-6 w-6">
-                                <AvatarImage src={employee.avatar} alt={employee.name} />
-                                <AvatarFallback>{employee.initials}</AvatarFallback>
-                            </Avatar>
-                            <span>{employee.name}</span>
-                        </div>
-                      </CommandItem>
-                    ))}
-                </ScrollArea>
-            </CommandGroup>
-          </CommandList>
-        </Command>
-      </PopoverContent>
-    </Popover>
+    <Select<EmployeeOption>
+        instanceId="employee-selector"
+        options={options}
+        value={selectedOption}
+        onChange={(option) => onChange(option ? option.value : '')}
+        placeholder="Search or select an employee..."
+        styles={customStyles}
+        components={{ Option: CustomOption, SingleValue: (props) => {
+            const {data} = props;
+            return (
+                 <div className="flex items-center gap-2">
+                    <Avatar className="h-6 w-6">
+                        <AvatarImage src={data.avatar} alt={data.label} />
+                        <AvatarFallback>{data.initials}</AvatarFallback>
+                    </Avatar>
+                    <span>{data.label}</span>
+                </div>
+            )
+        }}}
+    />
   );
 }
