@@ -255,7 +255,7 @@ export const EmployeeProvider = ({ children }: { children: ReactNode }) => {
         window.addEventListener('storage', loadAutoBackupSettings);
         return () => window.removeEventListener('storage', loadAutoBackupSettings);
 
-    }, [loadAutoBackupSettings]);
+    }, [loadAutoBackupSettings, isLoaded]);
 
     // Auto backup logic
     useEffect(() => {
