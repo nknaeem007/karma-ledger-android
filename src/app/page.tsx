@@ -93,80 +93,83 @@ export default function DashboardPage() {
 
   return (
     <div className="flex flex-col gap-4 h-full">
-       <Card className="flex-shrink-0">
-          <CardContent className="p-3 flex justify-around items-center">
-              <div className="flex items-center gap-2">
-                  <Users className="h-4 w-4 text-muted-foreground" />
-                  <div className="text-lg font-bold">{employees.length}</div>
-              </div>
-              <Separator orientation="vertical" className="h-6"/>
-              <div className="flex items-center gap-2">
-                  <TrendingDown className="h-4 w-4 text-muted-foreground text-red-500" />
-                  <div className="text-lg font-bold text-red-500">₹{totalDebit.toLocaleString('en-IN')}</div>
-              </div>
-          </CardContent>
-       </Card>
+       <div className="flex-shrink-0 space-y-4">
+         <Card>
+            <CardContent className="p-3 flex justify-around items-center">
+                <div className="flex items-center gap-2">
+                    <Users className="h-4 w-4 text-muted-foreground" />
+                    <div className="text-lg font-bold">{employees.length}</div>
+                </div>
+                <Separator orientation="vertical" className="h-6"/>
+                <div className="flex items-center gap-2">
+                    <TrendingDown className="h-4 w-4 text-muted-foreground text-red-500" />
+                    <div className="text-lg font-bold text-red-500">₹{totalDebit.toLocaleString('en-IN')}</div>
+                </div>
+            </CardContent>
+        </Card>
 
-      <div className="flex-shrink-0 flex items-center justify-center gap-2">
-          <Button variant="outline" size="icon" className="h-8 w-8" onClick={handlePreviousDay}>
-              <ChevronLeft className="h-4 w-4" />
-          </Button>
-           <DropdownMenu>
-              <DropdownMenuTrigger asChild>
-                <Button variant="outline" size="sm" className="h-8 gap-1 w-full max-w-xs justify-start">
-                   <CalendarIcon className="h-4 w-4 mr-2" />
-                    {date?.from ? (
-                        date.to && date.from !== date.to ? (
-                            <>
-                            {format(date.from, "d MMM yy")} - {format(date.to, "d MMM yy")}
-                            </>
-                        ) : (
-                            format(date.from, "d MMM yy")
-                        )
-                        ) : (
-                        <span>Pick a date</span>
-                        )
-                    }
-                </Button>
-              </DropdownMenuTrigger>
-              <DropdownMenuContent align="center" className="w-[200px]">
-                <DropdownMenuItem onSelect={() => setDate({from: new Date(), to: new Date()})}>Daily</DropdownMenuItem>
-                <DropdownMenuItem onSelect={() => setDate({from: startOfWeek(new Date()), to: endOfWeek(new Date())})}>Weekly</DropdownMenuItem>
-                <DropdownMenuItem onSelect={() => setDate({from: startOfMonth(new Date()), to: endOfMonth(new Date())})}>Monthly</DropdownMenuItem>
-                <DropdownMenuSeparator />
-                <Popover open={isCustomPopoverOpen} onOpenChange={setIsCustomPopoverOpen}>
-                    <PopoverTrigger asChild>
-                         <DropdownMenuItem onSelect={(e) => e.preventDefault()}>Custom</DropdownMenuItem>
-                    </PopoverTrigger>
-                    <PopoverContent className="w-auto p-0" align="center" side="bottom">
-                        <Calendar
-                        initialFocus
-                        mode="range"
-                        defaultMonth={date?.from}
-                        selected={date}
-                        onSelect={handleDateSelect}
-                        numberOfMonths={2}
-                        />
-                    </PopoverContent>
-                </Popover>
-              </DropdownMenuContent>
-            </DropdownMenu>
-            <Button variant="outline" size="icon" className="h-8 w-8" onClick={handleNextDay}>
-              <ChevronRight className="h-4 w-4" />
+        <div className="flex items-center justify-center gap-2">
+            <Button variant="outline" size="icon" className="h-8 w-8" onClick={handlePreviousDay}>
+                <ChevronLeft className="h-4 w-4" />
             </Button>
-            <Link href="/gallery" passHref>
-                <Button variant="outline" size="icon" className="h-8 w-8">
-                    <GalleryVertical className="h-4 w-4" />
-                    <span className="sr-only">View Gallery</span>
+            <DropdownMenu>
+                <DropdownMenuTrigger asChild>
+                    <Button variant="outline" size="sm" className="h-8 gap-1 w-full max-w-xs justify-start">
+                    <CalendarIcon className="h-4 w-4 mr-2" />
+                        {date?.from ? (
+                            date.to && date.from !== date.to ? (
+                                <>
+                                {format(date.from, "d MMM yy")} - {format(date.to, "d MMM yy")}
+                                </>
+                            ) : (
+                                format(date.from, "d MMM yy")
+                            )
+                            ) : (
+                            <span>Pick a date</span>
+                            )
+                        }
+                    </Button>
+                </DropdownMenuTrigger>
+                <DropdownMenuContent align="center" className="w-[200px]">
+                    <DropdownMenuItem onSelect={() => setDate({from: new Date(), to: new Date()})}>Daily</DropdownMenuItem>
+                    <DropdownMenuItem onSelect={() => setDate({from: startOfWeek(new Date()), to: endOfWeek(new Date())})}>Weekly</DropdownMenuItem>
+                    <DropdownMenuItem onSelect={() => setDate({from: startOfMonth(new Date()), to: endOfMonth(new Date())})}>Monthly</DropdownMenuItem>
+                    <DropdownMenuSeparator />
+                    <Popover open={isCustomPopoverOpen} onOpenChange={setIsCustomPopoverOpen}>
+                        <PopoverTrigger asChild>
+                            <DropdownMenuItem onSelect={(e) => e.preventDefault()}>Custom</DropdownMenuItem>
+                        </PopoverTrigger>
+                        <PopoverContent className="w-auto p-0" align="center" side="bottom">
+                            <Calendar
+                            initialFocus
+                            mode="range"
+                            defaultMonth={date?.from}
+                            selected={date}
+                            onSelect={handleDateSelect}
+                            numberOfMonths={2}
+                            />
+                        </PopoverContent>
+                    </Popover>
+                </DropdownMenuContent>
+                </DropdownMenu>
+                <Button variant="outline" size="icon" className="h-8 w-8" onClick={handleNextDay}>
+                <ChevronRight className="h-4 w-4" />
                 </Button>
-            </Link>
+                <Link href="/gallery" passHref>
+                    <Button variant="outline" size="icon" className="h-8 w-8">
+                        <GalleryVertical className="h-4 w-4" />
+                        <span className="sr-only">View Gallery</span>
+                    </Button>
+                </Link>
+        </div>
       </div>
 
-      <Card className="flex-grow flex flex-col">
+
+      <Card className="flex-grow flex flex-col overflow-hidden">
         <CardHeader className="flex-shrink-0">
             <CardTitle className="text-base font-semibold">Recent Transactions</CardTitle>
         </CardHeader>
-        <CardContent className="flex-grow overflow-hidden p-0">
+        <CardContent className="flex-grow p-0 overflow-y-auto">
             <ScrollArea className="h-full">
               <div className="space-y-2 p-4 pt-0">
                 {filteredTransactions.slice(0, 15).map((transaction) => {
