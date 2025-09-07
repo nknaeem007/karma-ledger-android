@@ -68,7 +68,7 @@ function AddTransactionDialogComponent({ type, open: openProp, onOpenChange, tri
   const isEditMode = !!transactionToEdit;
 
   const open = openProp ?? internalOpen;
-  const setOpen = onOpenChange ?? setInternalOpen;
+  const setOpen = onOpenChange ?? internalOpen;
   
   const employeeOptions = employees.map(e => ({ value: e.id, label: e.name }));
   
@@ -188,8 +188,8 @@ function AddTransactionDialogComponent({ type, open: openProp, onOpenChange, tri
   return (
     <Dialog open={open} onOpenChange={setOpen}>
       {!isEditMode && trigger}
-      <DialogContent className="max-w-[280px] grid-rows-[auto_1fr_auto] max-h-[90svh] p-4 flex flex-col sm:max-w-sm">
-        <DialogHeader>
+      <DialogContent className="max-w-[280px] grid-rows-[auto_1fr_auto] max-h-[90svh] p-0 flex flex-col sm:max-w-sm">
+        <DialogHeader className="p-4 pb-0">
           <DialogTitle>{isEditMode ? 'Edit' : 'Add'} Transaction</DialogTitle>
           <DialogDescription className="text-xs">
             {isEditMode ? 'Update the details of the transaction.' : `Record a new transaction.`}
@@ -197,8 +197,8 @@ function AddTransactionDialogComponent({ type, open: openProp, onOpenChange, tri
         </DialogHeader>
         <Form {...form}>
           <form onSubmit={form.handleSubmit(onSubmit)} className="flex-1 flex flex-col min-h-0">
-             <ScrollArea className="pr-2 -mr-4">
-              <div className="space-y-3 pr-4">
+             <ScrollArea className="flex-1">
+              <div className="space-y-3 px-4">
                 {!isEditMode ? (
                     <FormField
                     control={form.control}
@@ -412,7 +412,7 @@ function AddTransactionDialogComponent({ type, open: openProp, onOpenChange, tri
                 />
               </div>
             </ScrollArea>
-             <DialogFooter className="pt-4 border-t mt-auto">
+             <DialogFooter className="p-4 pt-2 border-t mt-auto">
               <Button type="submit" disabled={isLoading} className="w-full h-9">
                 {isLoading ? (
                   <Loader2 className="mr-2 h-4 w-4 animate-spin" />
