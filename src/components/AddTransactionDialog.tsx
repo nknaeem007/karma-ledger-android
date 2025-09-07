@@ -148,7 +148,7 @@ function AddTransactionDialogComponent({ type, open: openProp, onOpenChange, tri
           </DialogDescription>
         </DialogHeader>
         <Form {...form}>
-          <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-4">
+          <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-3">
             <FormField
               control={form.control}
               name="employeeIds"
@@ -171,48 +171,47 @@ function AddTransactionDialogComponent({ type, open: openProp, onOpenChange, tri
                 </FormItem>
               )}
             />
-            <FormField
-              control={form.control}
-              name="amount"
-              render={({ field }) => (
-                <FormItem>
-                  <FormLabel>Amount (per employee)</FormLabel>
-                   <div className="relative">
-                     <IndianRupee className="absolute left-2.5 top-2.5 h-4 w-4 text-muted-foreground" />
-                     <FormControl>
-                        <Input type="number" placeholder="0.00" className="pl-8" {...field} />
-                    </FormControl>
-                   </div>
-                  <FormMessage />
-                </FormItem>
-              )}
-            />
-             <FormField
-                control={form.control}
-                name="categoryId"
-                render={({ field }) => (
+            <div className="grid grid-cols-2 gap-3">
+                <FormField
+                  control={form.control}
+                  name="amount"
+                  render={({ field }) => (
                     <FormItem>
-                    <FormLabel>Category</FormLabel>
-                    <Select onValueChange={field.onChange} defaultValue={field.value}>
-                        <FormControl>
-                            <div className="relative">
-                               <Tag className="absolute left-2.5 top-2.5 h-4 w-4 text-muted-foreground" />
-                                <SelectTrigger className="pl-8">
-                                    <SelectValue placeholder={`Select a ${type} category...`} />
-                                </SelectTrigger>
-                            </div>
+                      <FormLabel>Amount</FormLabel>
+                       <div className="relative">
+                         <IndianRupee className="absolute left-2.5 top-2.5 h-4 w-4 text-muted-foreground" />
+                         <FormControl>
+                            <Input type="number" placeholder="0.00" className="pl-8" {...field} />
                         </FormControl>
-                        <SelectContent>
-                        {categoryOptions.map(cat => (
-                            <SelectItem key={cat.id} value={cat.id}>{cat.name}</SelectItem>
-                        ))}
-                        </SelectContent>
-                    </Select>
-                    <FormMessage />
+                       </div>
+                      <FormMessage />
                     </FormItem>
-                )}
-            />
-            <div className="grid grid-cols-2 gap-4">
+                  )}
+                />
+                <FormField
+                    control={form.control}
+                    name="categoryId"
+                    render={({ field }) => (
+                        <FormItem>
+                        <FormLabel>Category</FormLabel>
+                        <Select onValueChange={field.onChange} defaultValue={field.value}>
+                            <FormControl>
+                                <SelectTrigger>
+                                    <SelectValue placeholder="Select..." />
+                                </SelectTrigger>
+                            </FormControl>
+                            <SelectContent>
+                            {categoryOptions.map(cat => (
+                                <SelectItem key={cat.id} value={cat.id}>{cat.name}</SelectItem>
+                            ))}
+                            </SelectContent>
+                        </Select>
+                        <FormMessage />
+                        </FormItem>
+                    )}
+                />
+            </div>
+            <div className="grid grid-cols-2 gap-3">
                <FormField
                 control={form.control}
                 name="date"
@@ -278,6 +277,7 @@ function AddTransactionDialogComponent({ type, open: openProp, onOpenChange, tri
                     <Textarea
                       placeholder={`e.g. ${isCredit ? 'Weekly Salary' : 'Advance for expenses'}`}
                       className="resize-none"
+                      rows={2}
                       {...field}
                     />
                   </FormControl>
@@ -294,14 +294,14 @@ function AddTransactionDialogComponent({ type, open: openProp, onOpenChange, tri
                    <div className="relative">
                      <Paperclip className="absolute left-2.5 top-2.5 h-4 w-4 text-muted-foreground" />
                      <FormControl>
-                        <Input type="file" className="pl-8 file:text-foreground" onChange={(e) => field.onChange(e.target.files?.[0])} />
+                        <Input type="file" className="pl-8 file:text-foreground text-xs" onChange={(e) => field.onChange(e.target.files?.[0])} />
                     </FormControl>
                    </div>
                   <FormMessage />
                 </FormItem>
               )}
             />
-            <DialogFooter>
+            <DialogFooter className="pt-2">
               <Button type="submit" disabled={isLoading} className="w-full">
                 {isLoading ? (
                   <Loader2 className="mr-2 h-4 w-4 animate-spin" />
