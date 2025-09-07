@@ -34,6 +34,8 @@ import { Calendar } from "@/components/ui/calendar";
 import { Separator } from '@/components/ui/separator';
 import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover';
 import { cn } from '@/lib/utils';
+import { ScrollArea } from '@/components/ui/scroll-area';
+
 
 export default function DashboardPage() {
   noStore();
@@ -90,22 +92,22 @@ export default function DashboardPage() {
   
 
   return (
-    <div className="relative flex flex-col gap-6 pb-16">
-       <Card>
+    <div className="flex flex-col gap-4 h-full">
+       <Card className="flex-shrink-0">
           <CardContent className="p-3 flex justify-around items-center">
               <div className="flex items-center gap-2">
-                  <Users className="h-5 w-5 text-muted-foreground" />
-                  <div className="text-xl font-bold">{employees.length}</div>
+                  <Users className="h-4 w-4 text-muted-foreground" />
+                  <div className="text-lg font-bold">{employees.length}</div>
               </div>
-              <Separator orientation="vertical" className="h-8"/>
+              <Separator orientation="vertical" className="h-6"/>
               <div className="flex items-center gap-2">
-                  <TrendingDown className="h-5 w-5 text-muted-foreground text-red-500" />
-                  <div className="text-xl font-bold text-red-500">₹{totalDebit.toLocaleString('en-IN')}</div>
+                  <TrendingDown className="h-4 w-4 text-muted-foreground text-red-500" />
+                  <div className="text-lg font-bold text-red-500">₹{totalDebit.toLocaleString('en-IN')}</div>
               </div>
           </CardContent>
        </Card>
 
-      <div className="flex items-center justify-center gap-2">
+      <div className="flex-shrink-0 flex items-center justify-center gap-2">
           <Button variant="outline" size="icon" className="h-8 w-8" onClick={handlePreviousDay}>
               <ChevronLeft className="h-4 w-4" />
           </Button>
@@ -160,42 +162,45 @@ export default function DashboardPage() {
             </Link>
       </div>
 
-      <Card>
-        <CardHeader>
+      <Card className="flex-grow flex flex-col">
+        <CardHeader className="flex-shrink-0">
             <CardTitle className="text-base font-semibold">Recent Transactions</CardTitle>
         </CardHeader>
-        <CardContent>
-          <div className="space-y-2">
-            {filteredTransactions.slice(0, 15).map((transaction) => {
-              const employee = getEmployeeInfo(transaction.employeeId);
-              if (!employee) return null;
-              return (
-                 <Link href={`/employees/${employee.id}`} key={transaction.id} className="block">
-                    <div className="flex items-center p-2 -mx-2 rounded-lg hover:bg-muted/50 transition-colors border-b border-border/50 last:border-b-0">
-                      <Avatar className="h-9 w-9">
-                        <AvatarImage src={employee.avatar} alt={employee.name} data-ai-hint="person portrait" />
-                        <AvatarFallback>{employee.initials}</AvatarFallback>
-                      </Avatar>
-                      <div className="ml-4 flex-grow">
-                        <p className="font-medium">{employee.name}</p>
-                        <p className="text-sm text-muted-foreground">{transaction.note}</p>
-                      </div>
-                      <div className="text-right">
-                         <p className={`font-mono font-semibold ${transaction.type === 'Credit' ? 'text-green-500' : 'text-red-500'}`}>
-                           {transaction.type === 'Credit' ? '+' : '-'}₹{transaction.amount.toLocaleString('en-IN')}
-                         </p>
-                         <p className="text-sm text-muted-foreground">{format(new Date(transaction.date), 'PP')}</p>
-                      </div>
+        <CardContent className="flex-grow overflow-hidden p-0">
+            <ScrollArea className="h-full">
+              <div className="space-y-2 p-4 pt-0">
+                {filteredTransactions.slice(0, 15).map((transaction) => {
+                  const employee = getEmployeeInfo(transaction.employeeId);
+                  if (!employee) return null;
+                  return (
+                     <Link href={`/employees/${employee.id}`} key={transaction.id} className="block">
+                        <div className="flex items-center p-2 -mx-2 rounded-lg hover:bg-muted/50 transition-colors border-b border-border/50 last:border-b-0">
+                          <Avatar className="h-9 w-9">
+                            <AvatarImage src={employee.avatar} alt={employee.name} data-ai-hint="person portrait" />
+                            <AvatarFallback>{employee.initials}</AvatarFallback>
+                          </Avatar>
+                          <div className="ml-4 flex-grow">
+                            <p className="font-medium">{employee.name}</p>
+                            <p className="text-sm text-muted-foreground">{transaction.note}</p>
+                          </div>
+                          <div className="text-right">
+                             <p className={`font-mono font-semibold ${transaction.type === 'Credit' ? 'text-green-500' : 'text-red-500'}`}>
+                               {transaction.type === 'Credit' ? '+' : '-'}₹{transaction.amount.toLocaleString('en-IN')}
+                             </p>
+                             <p className="text-sm text-muted-foreground">{format(new Date(transaction.date), 'PP')}</p>
+                          </div>
+                        </div>
+                     </Link>
+                  );
+                })}
+                 {filteredTransactions.length === 0 && (
+                    <div className="text-center py-8 text-muted-foreground flex flex-col items-center justify-center h-full">
+                        <p>No transactions found.</p>
+                        <p className="text-xs">Try changing the date range.</p>
                     </div>
-                 </Link>
-              );
-            })}
-             {filteredTransactions.length === 0 && (
-                <div className="text-center py-8 text-muted-foreground">
-                    No transactions found for the selected date range.
-                </div>
-            )}
-          </div>
+                )}
+              </div>
+          </ScrollArea>
         </CardContent>
       </Card>
     </div>
