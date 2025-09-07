@@ -1,4 +1,3 @@
-
 "use client";
 
 import { useState, useContext, useEffect, memo } from 'react';
@@ -188,24 +187,24 @@ function AddTransactionDialogComponent({ type, open: openProp, onOpenChange, tri
   return (
     <Dialog open={open} onOpenChange={setOpen}>
       {!isEditMode && trigger}
-      <DialogContent className="max-w-sm grid-rows-[auto_1fr_auto] max-h-[90vh] p-4">
-        <DialogHeader>
+      <DialogContent className="max-w-[280px] grid-rows-[auto_1fr_auto] max-h-[90vh] p-3 sm:max-w-sm sm:p-4">
+        <DialogHeader className="p-1">
           <DialogTitle>{isEditMode ? 'Edit' : 'Add'} Transaction</DialogTitle>
-          <DialogDescription>
-            {isEditMode ? 'Update the details of the transaction.' : `Record a new transaction. Fill in the details below.`}
+          <DialogDescription className="text-xs">
+            {isEditMode ? 'Update the details of the transaction.' : `Record a new transaction.`}
           </DialogDescription>
         </DialogHeader>
         <Form {...form}>
           <form onSubmit={form.handleSubmit(onSubmit)} className="h-full flex flex-col">
-            <ScrollArea className="pr-2 -mr-2">
-              <div className="space-y-2">
+            <ScrollArea className="pr-1 -mr-2">
+              <div className="space-y-2 px-1">
                 {!isEditMode ? (
                     <FormField
                     control={form.control}
                     name="employeeIds"
                     render={({ field }) => (
                         <FormItem>
-                        <FormLabel>Employee(s)</FormLabel>
+                        <FormLabel className="text-xs">Employee(s)</FormLabel>
                         <FormControl>
                             <MultiSelect
                                 options={employeeOptions}
@@ -227,9 +226,9 @@ function AddTransactionDialogComponent({ type, open: openProp, onOpenChange, tri
                         name="employeeIds"
                         render={({ field }) => (
                             <FormItem>
-                            <FormLabel>Employee</FormLabel>
+                            <FormLabel className="text-xs">Employee</FormLabel>
                             <FormControl>
-                                <Input value={employees.find(e => e.id === field.value?.[0])?.name || ''} disabled />
+                                <Input className="h-9" value={employees.find(e => e.id === field.value?.[0])?.name || ''} disabled />
                             </FormControl>
                             <FormMessage />
                             </FormItem>
@@ -242,7 +241,7 @@ function AddTransactionDialogComponent({ type, open: openProp, onOpenChange, tri
                   name="type"
                   render={({ field }) => (
                     <FormItem className="space-y-1">
-                      <FormLabel>Transaction Type</FormLabel>
+                      <FormLabel className="text-xs">Type</FormLabel>
                       <FormControl>
                         <RadioGroup
                           onValueChange={field.onChange}
@@ -254,10 +253,10 @@ function AddTransactionDialogComponent({ type, open: openProp, onOpenChange, tri
                               <RadioGroupItem value="Credit" id="credit" className="sr-only" />
                             </FormControl>
                             <FormLabel htmlFor="credit" className={cn(
-                                "flex flex-col items-center justify-between rounded-md border-2 border-muted bg-popover p-2 hover:bg-accent hover:text-accent-foreground text-sm",
+                                "flex flex-col items-center justify-between rounded-md border-2 border-muted bg-popover p-1.5 hover:bg-accent hover:text-accent-foreground text-xs",
                                 field.value === 'Credit' && "border-green-500"
                             )}>
-                                <Plus className="mb-1 h-4 w-4 text-green-500"/>
+                                <Plus className="mb-1 h-3 w-3 text-green-500"/>
                                 Credit
                             </FormLabel>
                           </FormItem>
@@ -266,10 +265,10 @@ function AddTransactionDialogComponent({ type, open: openProp, onOpenChange, tri
                                 <RadioGroupItem value="Debit" id="debit" className="sr-only" />
                             </FormControl>
                              <FormLabel htmlFor="debit" className={cn(
-                                "flex flex-col items-center justify-between rounded-md border-2 border-muted bg-popover p-2 hover:bg-accent hover:text-accent-foreground text-sm",
+                                "flex flex-col items-center justify-between rounded-md border-2 border-muted bg-popover p-1.5 hover:bg-accent hover:text-accent-foreground text-xs",
                                 field.value === 'Debit' && "border-red-500"
                             )}>
-                                <Minus className="mb-1 h-4 w-4 text-red-500"/>
+                                <Minus className="mb-1 h-3 w-3 text-red-500"/>
                                 Debit
                             </FormLabel>
                           </FormItem>
@@ -279,48 +278,47 @@ function AddTransactionDialogComponent({ type, open: openProp, onOpenChange, tri
                     </FormItem>
                   )}
                 />
-
-                <div className="grid grid-cols-2 gap-2">
-                    <FormField
-                      control={form.control}
-                      name="amount"
-                      render={({ field }) => (
+                
+                <FormField
+                  control={form.control}
+                  name="amount"
+                  render={({ field }) => (
+                    <FormItem>
+                      <FormLabel className="text-xs">Amount</FormLabel>
+                       <div className="relative">
+                         <IndianRupee className="absolute left-2.5 top-2.5 h-3 w-3 text-muted-foreground" />
+                         <FormControl>
+                            <Input type="number" placeholder="0.00" className="pl-7 h-9" {...field} />
+                        </FormControl>
+                       </div>
+                      <FormMessage />
+                    </FormItem>
+                  )}
+                />
+                <FormField
+                    control={form.control}
+                    name="categoryId"
+                    render={({ field }) => (
                         <FormItem>
-                          <FormLabel className="text-xs">Amount</FormLabel>
-                           <div className="relative">
-                             <IndianRupee className="absolute left-2.5 top-2.5 h-4 w-4 text-muted-foreground" />
-                             <FormControl>
-                                <Input type="number" placeholder="0.00" className="pl-8" {...field} />
+                        <FormLabel className="text-xs">Category</FormLabel>
+                        <Select onValueChange={field.onChange} value={field.value}>
+                            <FormControl>
+                                <SelectTrigger className="h-9">
+                                    <SelectValue placeholder="Select..." />
+                                </SelectTrigger>
                             </FormControl>
-                           </div>
-                          <FormMessage />
+                            <SelectContent>
+                            {categoryOptions.map(cat => (
+                                <SelectItem key={cat.id} value={cat.id}>{cat.name}</SelectItem>
+                            ))}
+                             <SelectItem value="uncategorized">Uncategorized</SelectItem>
+                            </SelectContent>
+                        </Select>
+                        <FormMessage />
                         </FormItem>
-                      )}
-                    />
-                    <FormField
-                        control={form.control}
-                        name="categoryId"
-                        render={({ field }) => (
-                            <FormItem>
-                            <FormLabel className="text-xs">Category</FormLabel>
-                            <Select onValueChange={field.onChange} value={field.value}>
-                                <FormControl>
-                                    <SelectTrigger>
-                                        <SelectValue placeholder="Select..." />
-                                    </SelectTrigger>
-                                </FormControl>
-                                <SelectContent>
-                                {categoryOptions.map(cat => (
-                                    <SelectItem key={cat.id} value={cat.id}>{cat.name}</SelectItem>
-                                ))}
-                                 <SelectItem value="uncategorized">Uncategorized</SelectItem>
-                                </SelectContent>
-                            </Select>
-                            <FormMessage />
-                            </FormItem>
-                        )}
-                    />
-                </div>
+                    )}
+                />
+
                 <div className="grid grid-cols-2 gap-2">
                    <FormField
                     control={form.control}
@@ -334,7 +332,7 @@ function AddTransactionDialogComponent({ type, open: openProp, onOpenChange, tri
                               <Button
                                 variant={"outline"}
                                 className={cn(
-                                  "w-full pl-3 text-left font-normal",
+                                  "w-full pl-2 text-left font-normal h-9",
                                   !field.value && "text-muted-foreground"
                                 )}
                               >
@@ -343,7 +341,7 @@ function AddTransactionDialogComponent({ type, open: openProp, onOpenChange, tri
                                 ) : (
                                   <span>Pick a date</span>
                                 )}
-                                <CalendarIcon className="ml-auto h-4 w-4 opacity-50" />
+                                <CalendarIcon className="ml-auto h-3 w-3 opacity-50" />
                               </Button>
                             </FormControl>
                           </PopoverTrigger>
@@ -367,9 +365,9 @@ function AddTransactionDialogComponent({ type, open: openProp, onOpenChange, tri
                         <FormItem>
                           <FormLabel className="text-xs">Time</FormLabel>
                            <div className="relative">
-                             <Clock className="absolute left-2.5 top-2.5 h-4 w-4 text-muted-foreground" />
+                             <Clock className="absolute left-2.5 top-2.5 h-3 w-3 text-muted-foreground" />
                              <FormControl>
-                                <Input type="time" className="pl-8" {...field} />
+                                <Input type="time" className="pl-7 h-9" {...field} />
                             </FormControl>
                            </div>
                           <FormMessage />
@@ -385,7 +383,7 @@ function AddTransactionDialogComponent({ type, open: openProp, onOpenChange, tri
                       <FormLabel className="text-xs">Note / Description</FormLabel>
                       <FormControl>
                         <Textarea
-                          placeholder={`e.g. ${isCredit ? 'Weekly Salary' : 'Advance for expenses'}`}
+                          placeholder={`e.g. ${isCredit ? 'Weekly Salary' : 'Advance'}`}
                           className="resize-none"
                           rows={2}
                           {...field}
@@ -402,9 +400,9 @@ function AddTransactionDialogComponent({ type, open: openProp, onOpenChange, tri
                     <FormItem>
                       <FormLabel className="text-xs">Attachment (Optional)</FormLabel>
                        <div className="relative">
-                         <Paperclip className="absolute left-2.5 top-2.5 h-4 w-4 text-muted-foreground" />
+                         <Paperclip className="absolute left-2.5 top-2.5 h-3 w-3 text-muted-foreground" />
                          <FormControl>
-                            <Input type="file" className="pl-8 file:text-foreground text-xs" onChange={(e) => field.onChange(e.target.files?.[0])} />
+                            <Input type="file" className="pl-7 file:text-foreground text-xs h-9" onChange={(e) => field.onChange(e.target.files?.[0])} />
                         </FormControl>
                        </div>
                       <FormMessage />
@@ -414,7 +412,7 @@ function AddTransactionDialogComponent({ type, open: openProp, onOpenChange, tri
               </div>
             </ScrollArea>
              <DialogFooter className="pt-2 border-t mt-2">
-              <Button type="submit" disabled={isLoading} className="w-full">
+              <Button type="submit" disabled={isLoading} className="w-full h-9">
                 {isLoading ? (
                   <Loader2 className="mr-2 h-4 w-4 animate-spin" />
                 ) : isEditMode ? (
@@ -433,5 +431,3 @@ function AddTransactionDialogComponent({ type, open: openProp, onOpenChange, tri
 }
 
 export const AddTransactionDialog = memo(AddTransactionDialogComponent);
-
-    
