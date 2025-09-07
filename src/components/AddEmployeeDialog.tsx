@@ -96,7 +96,7 @@ function AddEmployeeDialogComponent({ open: openProp, onOpenChange, trigger: tri
   return (
     <Dialog open={open} onOpenChange={setOpen}>
       {!triggerProp && trigger}
-      <DialogContent className="sm:max-w-[425px]">
+      <DialogContent className="max-w-md">
         <DialogHeader>
           <DialogTitle>Add New Employee</DialogTitle>
           <DialogDescription>
@@ -104,7 +104,7 @@ function AddEmployeeDialogComponent({ open: openProp, onOpenChange, trigger: tri
           </DialogDescription>
         </DialogHeader>
         <Form {...form}>
-          <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-4">
+          <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-3">
             <FormField
               control={form.control}
               name="name"
@@ -195,7 +195,7 @@ function AddEmployeeDialogComponent({ open: openProp, onOpenChange, trigger: tri
                 </FormItem>
               )}
             />
-            <DialogFooter>
+            <DialogFooter className="pt-4">
               <Button type="submit" disabled={isLoading} className="w-full">
                 {isLoading ? (
                   <Loader2 className="mr-2 h-4 w-4 animate-spin" />
