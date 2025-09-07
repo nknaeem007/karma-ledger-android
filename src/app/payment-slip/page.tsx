@@ -39,7 +39,7 @@ import {
   AlertDialogTitle,
 } from "@/components/ui/alert-dialog";
 import type { StoredSlip } from '@/app/gallery/page';
-import { format } from 'date-fns';
+import { format, startOfMonth, endOfMonth, parseISO } from 'date-fns';
 import { Select as ShadSelect, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 
 const deductionSchema = z.object({
@@ -117,9 +117,8 @@ const EmployeeSelector: React.FC<{
 
 
 function PaymentSlipPageComponent() {
-  const { employees, debitCategories } = React.useContext(EmployeeContext);
+  const { employees, debitCategories, transactions } = React.useContext(EmployeeContext);
   const { toast } = useToast();
-  const [selectedEmployee, setSelectedEmployee] = React.useState<Employee | null>(null);
   const [calculatedTotals, setCalculatedTotals] = React.useState<CalculatedTotals>({
     earnings: 0,
     deductions: 0,
@@ -150,32 +149,16 @@ function PaymentSlipPageComponent() {
   const { register, control, handleSubmit, watch, formState: { errors }, reset, getValues, setValue } = form;
   
 
-  const { fields, append, remove } = useFieldArray({
+  const { fields, append, remove, replace } = useFieldArray({
     control,
     name: 'deductions',
   });
   
+  const watchedEmployeeId = watch('employeeId');
+  const watchedPayPeriod = watch('payPeriod');
+
   React.useEffect(() => {
     const subscription = watch((values, { name, type }) => {
-      if (name === 'employeeId' && type === 'change') {
-        const employee = employees.find(e => e.id === values.employeeId);
-        setSelectedEmployee(employee || null);
-        
-        if (employee) {
-            reset({
-                employeeId: values.employeeId,
-                payPeriod: values.payPeriod,
-                hoursWorked: 0,
-                hourlyRate: 0,
-                deductions: []
-            });
-            
-            if(employee.balance < 0) {
-                append({ name: 'Advance', amount: Math.abs(employee.balance), categoryId: 'advance' });
-            }
-        }
-      }
-
       const currentVals = getValues();
       const hours = parseFloat(String(currentVals.hoursWorked || 0));
       const rate = parseFloat(String(currentVals.hourlyRate || 0));
@@ -188,7 +171,53 @@ function PaymentSlipPageComponent() {
     });
 
     return () => subscription.unsubscribe();
-  }, [watch, employees, reset, append, getValues]);
+  }, [watch, getValues]);
+
+   React.useEffect(() => {
+    if (!watchedEmployeeId || !watchedPayPeriod) {
+        replace([]);
+        return;
+    };
+
+    const [year, month] = watchedPayPeriod.split('-').map(Number);
+    const periodStart = startOfMonth(new Date(year, month - 1));
+    const periodEnd = endOfMonth(new Date(year, month - 1));
+
+    const employeeDebits = transactions.filter(t => 
+        t.employeeId === watchedEmployeeId && 
+        t.type === 'Debit' &&
+        parseISO(t.date) >= periodStart &&
+        parseISO(t.date) <= periodEnd
+    );
+
+    const advanceTotal = employeeDebits
+        .filter(t => t.categoryName?.toLowerCase() === 'advance')
+        .reduce((sum, t) => sum + t.amount, 0);
+
+    const otherDebits = employeeDebits
+        .filter(t => t.categoryName?.toLowerCase() !== 'advance');
+
+    const newDeductions: any[] = [];
+
+    if (advanceTotal > 0) {
+        newDeductions.push({
+            name: 'Advance',
+            amount: advanceTotal,
+            categoryId: debitCategories.find(c => c.name.toLowerCase() === 'advance')?.id || 'advance'
+        });
+    }
+
+    otherDebits.forEach(debit => {
+        newDeductions.push({
+            name: debit.categoryName || 'Deduction',
+            amount: debit.amount,
+            categoryId: debit.categoryId
+        });
+    });
+
+    replace(newDeductions);
+
+   }, [watchedEmployeeId, watchedPayPeriod, transactions, debitCategories, replace]);
   
   const loadSettings = React.useCallback(() => {
     const savedTemplate = localStorage.getItem('paymentSlipTemplate') || 'template1';
@@ -560,3 +589,5 @@ function PaymentSlipPageComponent() {
 }
 
 export default React.memo(PaymentSlipPageComponent);
+
+    
