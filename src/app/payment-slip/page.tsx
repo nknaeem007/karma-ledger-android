@@ -190,22 +190,22 @@ function PaymentSlipPageComponent() {
         parseISO(t.date) <= periodEnd
     );
 
+    const newDeductions: { name: string, amount: number, categoryId?: string }[] = [];
+
     const advanceTotal = employeeDebits
         .filter(t => t.categoryName?.toLowerCase() === 'advance')
         .reduce((sum, t) => sum + t.amount, 0);
-
-    const otherDebits = employeeDebits
-        .filter(t => t.categoryName?.toLowerCase() !== 'advance');
-
-    const newDeductions: any[] = [];
 
     if (advanceTotal > 0) {
         newDeductions.push({
             name: 'Advance',
             amount: advanceTotal,
-            categoryId: debitCategories.find(c => c.name.toLowerCase() === 'advance')?.id || 'advance'
+            categoryId: debitCategories.find(c => c.name.toLowerCase() === 'advance')?.id
         });
     }
+
+    const otherDebits = employeeDebits
+        .filter(t => t.categoryName?.toLowerCase() !== 'advance');
 
     otherDebits.forEach(debit => {
         newDeductions.push({
@@ -466,48 +466,66 @@ function PaymentSlipPageComponent() {
                           {fields.map((field, index) => (
                             <TableRow key={field.id}>
                               <TableCell>
-                                <ShadSelect
-                                     onValueChange={(value) => {
+                                <Controller
+                                  control={control}
+                                  name={`deductions.${index}.categoryId`}
+                                  render={({ field: controllerField }) => (
+                                    <ShadSelect
+                                      onValueChange={(value) => {
+                                        controllerField.onChange(value);
                                         const selectedCategory = debitCategories.find(c => c.id === value);
                                         if (selectedCategory) {
                                             setValue(`deductions.${index}.name`, selectedCategory.name);
-                                            setValue(`deductions.${index}.categoryId`, selectedCategory.id);
                                         } else if (value === 'Other') {
                                             setValue(`deductions.${index}.name`, '');
-                                            setValue(`deductions.${index}.categoryId`, 'Other');
                                         }
-                                     }}
-                                     defaultValue={field.categoryId}
-                                >
-                                    <SelectTrigger>
+                                      }}
+                                      defaultValue={controllerField.value}
+                                    >
+                                      <SelectTrigger>
                                         <SelectValue placeholder="Select a deduction..." />
-                                    </SelectTrigger>
-                                    <SelectContent>
+                                      </SelectTrigger>
+                                      <SelectContent>
                                         {debitCategories.map((cat) => (
-                                            <SelectItem key={cat.id} value={cat.id}>{cat.name}</SelectItem>
+                                          <SelectItem key={cat.id} value={cat.id}>{cat.name}</SelectItem>
                                         ))}
                                         <SelectItem value="Other">Other (Custom)</SelectItem>
-                                    </SelectContent>
-                                </ShadSelect>
+                                      </SelectContent>
+                                    </ShadSelect>
+                                  )}
+                                />
                                 {watch(`deductions.${index}.categoryId`) === 'Other' && (
-                                     <Input
-                                        {...register(`deductions.${index}.name`)}
+                                  <Controller
+                                    control={control}
+                                    name={`deductions.${index}.name`}
+                                    render={({ field }) => (
+                                      <Input
+                                        {...field}
                                         placeholder="Deduction Name"
                                         className="mt-2"
-                                     />
+                                      />
+                                    )}
+                                  />
                                 )}
                               </TableCell>
                               <TableCell>
                                 <div className="relative flex items-center justify-end">
-                                      <IndianRupee className="absolute left-2.5 h-4 w-4 text-muted-foreground" />
+                                  <IndianRupee className="absolute left-2.5 h-4 w-4 text-muted-foreground" />
+                                  <Controller
+                                    control={control}
+                                    name={`deductions.${index}.amount`}
+                                    render={({ field }) => (
                                       <Input
-                                          type="number"
-                                          step="0.01"
-                                          {...register(`deductions.${index}.amount`)}
-                                          placeholder="Amount"
-                                          className="pl-8 text-right min-w-[100px] font-mono"
+                                        type="number"
+                                        step="0.01"
+                                        {...field}
+                                        placeholder="Amount"
+                                        className="pl-8 text-right min-w-[100px] font-mono"
+                                        onChange={(e) => field.onChange(parseFloat(e.target.value) || 0)}
                                       />
-                                  </div>
+                                    )}
+                                  />
+                                </div>
                               </TableCell>
                               <TableCell>
                                 <Button type="button" variant="ghost" size="icon" onClick={() => remove(index)}>
