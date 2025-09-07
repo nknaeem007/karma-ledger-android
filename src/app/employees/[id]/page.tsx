@@ -54,25 +54,6 @@ export default function EmployeeDetailPage() {
         return transactions.filter(t => t.employeeId === id).sort((a,b) => new Date(b.date).getTime() - new Date(a.date).getTime());
     }, [id, transactions]);
 
-    const chartData = useMemo(() => {
-        return employeeTransactions.slice(0, 10).reverse().map(t => ({
-            date: format(new Date(t.date), 'MMM d'),
-            Credit: t.type === 'Credit' ? t.amount : 0,
-            Debit: t.type === 'Debit' ? t.amount : 0,
-        }));
-    }, [employeeTransactions]);
-
-    const chartConfig: ChartConfig = {
-        Credit: {
-            label: 'Credit',
-            color: 'hsl(var(--chart-2))',
-        },
-        Debit: {
-            label: 'Debit',
-            color: 'hsl(var(--chart-5))',
-        }
-    } satisfies ChartConfig;
-
     const openDialog = (type: 'Credit' | 'Debit') => {
         setDialogType(type);
     }
@@ -116,34 +97,6 @@ export default function EmployeeDetailPage() {
                         </div>
                     </div>
                 </CardHeader>
-            </Card>
-
-            <Card>
-                <CardHeader>
-                    <CardTitle>Transaction Overview</CardTitle>
-                    <CardDescription>A visual summary of the last 10 transactions.</CardDescription>
-                </CardHeader>
-                <CardContent>
-                    <ChartContainer config={chartConfig} className="w-full h-[200px]">
-                        <BarChart accessibilityLayer data={chartData}>
-                            <CartesianGrid vertical={false} />
-                            <XAxis
-                                dataKey="date"
-                                tickLine={false}
-                                tickMargin={10}
-                                axisLine={false}
-                                tickFormatter={(value) => value}
-                            />
-                            <YAxis tickLine={false} axisLine={false} />
-                             <Tooltip
-                                cursor={false}
-                                content={<ChartTooltipContent indicator="dot" />}
-                                />
-                            <Bar dataKey="Credit" fill="var(--color-Credit)" radius={4} />
-                            <Bar dataKey="Debit" fill="var(--color-Debit)" radius={4} />
-                        </BarChart>
-                    </ChartContainer>
-                </CardContent>
             </Card>
 
             <Card>
