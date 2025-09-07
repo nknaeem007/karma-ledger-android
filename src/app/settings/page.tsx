@@ -2,19 +2,25 @@
 "use client";
 
 import { useState, useEffect, useContext } from 'react';
+import { useForm } from 'react-hook-form';
 import { Card, CardHeader, CardTitle, CardDescription, CardContent, CardFooter } from "@/components/ui/card";
 import { Label } from "@/components/ui/label";
 import { RadioGroup, RadioGroupItem } from "@/components/ui/radio-group";
-import { Check, Palette, Upload, Download, Clock, Save, FileText, Building, Mail, Phone, MapPin, Printer, Smartphone } from 'lucide-react';
+import { Check, Palette, Upload, Download, Clock, Save, FileText, Building, Mail, Phone, MapPin, Printer, Smartphone, PlusCircle, Trash2, Edit, Tag, icons, Icon as LucideIcon } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import { Button } from '@/components/ui/button';
 import { useToast } from '@/hooks/use-toast';
-import { EmployeeContext } from '@/context/EmployeeContext';
+import { EmployeeContext, TransactionCategory, NewCategoryData } from '@/context/EmployeeContext';
 import { Switch } from '@/components/ui/switch';
 import { Input } from '@/components/ui/input';
 import { useTheme } from 'next-themes';
 import Image from 'next/image';
 import { Textarea } from '@/components/ui/textarea';
+import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription, DialogFooter, DialogTrigger } from '@/components/ui/dialog';
+import { Form, FormControl, FormField, FormItem, FormLabel, FormMessage } from '@/components/ui/form';
+import { zodResolver } from '@hookform/resolvers/zod';
+import { z } from 'zod';
+import { ScrollArea } from '@/components/ui/scroll-area';
 
 const accentColors = [
   { name: 'Cyan', hsl: '195 90% 50%' },
@@ -53,9 +59,131 @@ type PrintFormat = 'a4' | 'thermal';
 
 const DEFAULT_ICON = "/icon-192x192.png";
 
+const iconNames = Object.keys(icons) as (keyof typeof icons)[];
+
+const categorySchema = z.object({
+    name: z.string().min(1, 'Category name is required.'),
+    icon: z.string().min(1, 'Icon is required.'),
+});
+
+type CategoryFormValues = z.infer<typeof categorySchema>;
+
+interface CategoryDialogProps {
+    type: 'credit' | 'debit';
+    category?: TransactionCategory;
+    onSave: (data: any) => void;
+    children: React.ReactNode;
+}
+
+function CategoryDialog({ type, category, onSave, children }: CategoryDialogProps) {
+    const [isOpen, setIsOpen] = useState(false);
+    
+    const form = useForm<CategoryFormValues>({
+        resolver: zodResolver(categorySchema),
+        defaultValues: {
+            name: category?.name || '',
+            icon: category?.icon || 'Package',
+        },
+    });
+
+    useEffect(() => {
+        if(isOpen) {
+            form.reset({
+                name: category?.name || '',
+                icon: category?.icon || 'Package',
+            })
+        }
+    }, [isOpen, category, form]);
+
+    const onSubmit = (data: CategoryFormValues) => {
+        onSave({ ...data, id: category?.id });
+        setIsOpen(false);
+    };
+
+    const SelectedIcon = icons[form.watch('icon') as keyof typeof icons] || icons.Package;
+    
+    return (
+        <Dialog open={isOpen} onOpenChange={setIsOpen}>
+            <DialogTrigger asChild>{children}</DialogTrigger>
+            <DialogContent>
+                <DialogHeader>
+                    <DialogTitle>{category ? 'Edit' : 'Add'} {type === 'credit' ? 'Credit' : 'Debit'} Category</DialogTitle>
+                    <DialogDescription>Define a category for your transactions.</DialogDescription>
+                </DialogHeader>
+                <Form {...form}>
+                    <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-4">
+                        <FormField
+                            control={form.control}
+                            name="name"
+                            render={({ field }) => (
+                                <FormItem>
+                                    <FormLabel>Category Name</FormLabel>
+                                    <FormControl>
+                                        <Input {...field} placeholder="e.g. Salary, Advance" />
+                                    </FormControl>
+                                    <FormMessage />
+                                </FormItem>
+                            )}
+                        />
+                        <FormField
+                            control={form.control}
+                            name="icon"
+                            render={({ field }) => (
+                                <FormItem>
+                                     <FormLabel>Icon</FormLabel>
+                                    <Popover>
+                                        <PopoverTrigger asChild>
+                                            <FormControl>
+                                                <Button variant="outline" role="combobox" className="w-full justify-between">
+                                                    <div className="flex items-center gap-2">
+                                                        <SelectedIcon />
+                                                        {field.value}
+                                                    </div>
+                                                </Button>
+                                            </FormControl>
+                                        </PopoverTrigger>
+                                        <PopoverContent className="w-[300px] p-0">
+                                            <Command>
+                                                <CommandInput placeholder="Search icons..." />
+                                                <CommandEmpty>No icon found.</CommandEmpty>
+                                                <ScrollArea className="h-64">
+                                                    <CommandGroup>
+                                                        {iconNames.map((iconName) => {
+                                                            const Icon = icons[iconName];
+                                                            return(
+                                                            <CommandItem
+                                                                value={iconName}
+                                                                key={iconName}
+                                                                onSelect={() => {
+                                                                    form.setValue('icon', iconName)
+                                                                }}
+                                                            >
+                                                               <Icon className="mr-2 h-4 w-4" />
+                                                                {iconName}
+                                                            </CommandItem>
+                                                        )})}
+                                                    </CommandGroup>
+                                                </ScrollArea>
+                                            </Command>
+                                        </PopoverContent>
+                                    </Popover>
+                                    <FormMessage />
+                                </FormItem>
+                            )}
+                        />
+                         <DialogFooter>
+                            <Button type="submit">Save Category</Button>
+                        </DialogFooter>
+                    </form>
+                </Form>
+            </DialogContent>
+        </Dialog>
+    )
+}
+
 export default function SettingsPage() {
     const { toast } = useToast();
-    const { restoreData, backupData } = useContext(EmployeeContext);
+    const { restoreData, backupData, creditCategories, debitCategories, addCategory, updateCategory, deleteCategory } = useContext(EmployeeContext);
     const { theme, setTheme } = useTheme();
     const [accentColor, setAccentColor] = useState('195 90% 50%');
     const [slipTemplate, setSlipTemplate] = useState('template1');
@@ -76,40 +204,22 @@ export default function SettingsPage() {
         time: '09:00',
     });
 
-    // Load saved settings from local storage on mount
     useEffect(() => {
         const savedColor = localStorage.getItem('accentColor') || '195 90% 50%';
         setAccentColor(savedColor);
-
         const savedBackupSettings = localStorage.getItem('autoBackupSettings');
-        if (savedBackupSettings) {
-            setAutoBackupSettings(JSON.parse(savedBackupSettings));
-        }
-
+        if (savedBackupSettings) setAutoBackupSettings(JSON.parse(savedBackupSettings));
         const savedTemplate = localStorage.getItem('paymentSlipTemplate') || 'template1';
         setSlipTemplate(savedTemplate);
-
         const templateDetails = slipTemplates.find(t => t.id === savedTemplate);
         setPrintFormat(templateDetails?.format || 'a4');
-
-
         const savedCompanyDetails = localStorage.getItem('companyDetails');
-        if (savedCompanyDetails) {
-            setCompanyDetails(JSON.parse(savedCompanyDetails));
-        }
-
+        if (savedCompanyDetails) setCompanyDetails(JSON.parse(savedCompanyDetails));
         const savedIcon = localStorage.getItem('pwa-icon-192');
-        if (savedIcon) {
-            setAppIcon(savedIcon);
-        } else {
-            // If no custom icon, maybe generate a default one based on theme
-            // For now, we just use the placeholder.
-            setAppIcon(DEFAULT_ICON);
-        }
-
+        if (savedIcon) setAppIcon(savedIcon);
+        else setAppIcon(DEFAULT_ICON);
     }, []);
     
-    // Apply accent color to the document
     useEffect(() => {
         const root = window.document.documentElement;
         root.style.setProperty('--primary', accentColor);
@@ -121,28 +231,19 @@ export default function SettingsPage() {
     const handleAccentColorChange = (newColor: string) => {
         setAccentColor(newColor);
         localStorage.setItem('accentColor', newColor);
-         toast({
-            title: 'Accent Color Updated',
-            description: `The primary color has been changed.`,
-        });
+         toast({ title: 'Accent Color Updated', description: `The primary color has been changed.` });
     };
 
     const handleTemplateChange = (templateId: string) => {
         setSlipTemplate(templateId);
         localStorage.setItem('paymentSlipTemplate', templateId);
-         toast({
-            title: 'Template Updated',
-            description: `Payment slips will now use the "${slipTemplates.find(t => t.id === templateId)?.name}" template.`,
-        });
+         toast({ title: 'Template Updated', description: `Payment slips will now use the "${slipTemplates.find(t => t.id === templateId)?.name}" template.`});
     };
 
     const handlePrintFormatChange = (format: PrintFormat) => {
         setPrintFormat(format);
-        // Automatically select the first template of the chosen format
         const firstTemplateOfFormat = slipTemplates.find(t => t.format === format);
-        if (firstTemplateOfFormat) {
-            handleTemplateChange(firstTemplateOfFormat.id);
-        }
+        if (firstTemplateOfFormat) handleTemplateChange(firstTemplateOfFormat.id);
     }
 
     const handleCompanyDetailsChange = (e: React.ChangeEvent<HTMLInputElement | HTMLTextAreaElement>) => {
@@ -152,18 +253,12 @@ export default function SettingsPage() {
     
     const saveCompanyDetails = () => {
         localStorage.setItem('companyDetails', JSON.stringify(companyDetails));
-        toast({
-            title: 'Company Details Saved',
-            description: 'Your company information has been updated.',
-        });
+        toast({ title: 'Company Details Saved', description: 'Your company information has been updated.' });
     };
 
     const handleBackup = () => {
         backupData();
-        toast({
-            title: 'Backup Successful',
-            description: 'Your data has been downloaded.',
-        });
+        toast({ title: 'Backup Successful', description: 'Your data has been downloaded.' });
     };
 
     const handleRestore = (event: React.ChangeEvent<HTMLInputElement>) => {
@@ -174,39 +269,22 @@ export default function SettingsPage() {
         reader.onload = (e) => {
             try {
                 const text = e.target?.result;
-                if (typeof text !== 'string') {
-                    throw new Error('Failed to read file');
-                }
+                if (typeof text !== 'string') throw new Error('Failed to read file');
                 const data = JSON.parse(text);
 
                 if (data.employees && data.transactions) {
-                    restoreData(data.employees, data.transactions);
-                    toast({
-                        title: 'Restore Successful',
-                        description: 'Your data has been restored from the backup file.',
-                    });
+                    restoreData(data.employees, data.transactions, data.categories);
+                    toast({ title: 'Restore Successful', description: 'Your data has been restored.' });
                 } else {
                     throw new Error('Invalid backup file format.');
                 }
             } catch (error) {
                 console.error('Restore error:', error);
-                toast({
-                    variant: 'destructive',
-                    title: 'Restore Failed',
-                    description: (error as Error).message || 'Could not restore data from the selected file.',
-                });
+                toast({ variant: 'destructive', title: 'Restore Failed', description: (error as Error).message || 'Could not restore data.' });
             }
         };
-        reader.onerror = () => {
-             toast({
-                variant: 'destructive',
-                title: 'Restore Failed',
-                description: 'Could not read the selected file.',
-            });
-        };
+        reader.onerror = () => { toast({ variant: 'destructive', title: 'Restore Failed', description: 'Could not read the selected file.' }) };
         reader.readAsText(file);
-
-        // Reset file input to allow restoring the same file again
         event.target.value = '';
     };
 
@@ -216,18 +294,13 @@ export default function SettingsPage() {
 
     const saveAutoBackupSettings = () => {
         localStorage.setItem('autoBackupSettings', JSON.stringify(autoBackupSettings));
-        toast({
-            title: 'Settings Saved',
-            description: 'Your automatic backup settings have been updated.',
-        });
-         // Optionally, you could trigger a check immediately in the context
+        toast({ title: 'Settings Saved', description: 'Automatic backup settings updated.' });
         window.dispatchEvent(new Event('storage'));
     };
 
     const handleIconUpload = (event: React.ChangeEvent<HTMLInputElement>) => {
         const file = event.target.files?.[0];
         if (!file) return;
-
         if (file.type !== 'image/png') {
             toast({ variant: 'destructive', title: 'Invalid File Type', description: 'Please upload a PNG file.' });
             return;
@@ -236,40 +309,41 @@ export default function SettingsPage() {
         const reader = new FileReader();
         reader.onload = (e) => {
             const dataUrl = e.target?.result as string;
-            
             const img = new window.Image();
             img.onload = () => {
-                if (img.width !== 192 || img.height !== 192) {
-                     // For simplicity, we can try to resize it.
-                    const canvas = document.createElement('canvas');
-                    canvas.width = 192;
-                    canvas.height = 192;
-                    const ctx = canvas.getContext('2d');
-                    if (!ctx) {
-                        toast({ variant: 'destructive', title: 'Image Error', description: 'Could not process the image.' });
-                        return;
-                    }
-                    ctx.drawImage(img, 0, 0, 192, 192);
-                    const resizedDataUrl = canvas.toDataURL('image/png');
-                    
-                    localStorage.setItem('pwa-icon-192', resizedDataUrl);
-                    setAppIcon(resizedDataUrl);
-                    toast({ title: 'App Icon Updated', description: 'Icon was resized to 192x192. Reload the app to see changes.' });
-                    window.location.reload();
-
-
-                } else {
-                    localStorage.setItem('pwa-icon-192', dataUrl);
-                    setAppIcon(dataUrl);
-                    toast({ title: 'App Icon Updated', description: 'The app icon has been changed. You may need to reinstall the PWA to see the change.' });
-                    // Trigger a reload or a re-render of the layout to update the manifest link
-                     window.location.reload();
+                const canvas = document.createElement('canvas');
+                canvas.width = 192;
+                canvas.height = 192;
+                const ctx = canvas.getContext('2d');
+                if (!ctx) {
+                    toast({ variant: 'destructive', title: 'Image Error', description: 'Could not process image.' });
+                    return;
                 }
+                ctx.drawImage(img, 0, 0, 192, 192);
+                const resizedDataUrl = canvas.toDataURL('image/png');
+                
+                localStorage.setItem('pwa-icon-192', resizedDataUrl);
+                setAppIcon(resizedDataUrl);
+                toast({ title: 'App Icon Updated', description: 'Reload the app to see changes.' });
+                window.location.reload();
             };
             img.src = dataUrl;
         };
         reader.readAsDataURL(file);
     };
+
+    const handleSaveCategory = (type: 'credit' | 'debit') => (data: CategoryFormValues & {id?: string}) => {
+        const { id, ...newValues } = data;
+        const categoryData: NewCategoryData = { name: newValues.name, icon: newValues.icon as keyof typeof icons };
+        
+        if (id) { // Update
+            updateCategory(type, { ...categoryData, id });
+            toast({ title: 'Category Updated', description: `The "${data.name}" category has been saved.` });
+        } else { // Add
+            addCategory(type, categoryData);
+            toast({ title: 'Category Added', description: `The "${data.name}" category has been created.` });
+        }
+    }
 
     const filteredTemplates = slipTemplates.filter(t => t.format === printFormat);
 
@@ -279,6 +353,52 @@ export default function SettingsPage() {
                 <h1 className="text-3xl font-bold font-headline">Settings</h1>
                 <p className="text-muted-foreground">Manage your account, theme, and application settings.</p>
             </div>
+
+            <Card>
+                <CardHeader>
+                    <CardTitle>Transaction Categories</CardTitle>
+                    <CardDescription>Customize categories for credits and debits to organize your ledger.</CardDescription>
+                </CardHeader>
+                <CardContent className="grid md:grid-cols-2 gap-6">
+                    { (['credit', 'debit'] as const).map(type => (
+                        <div key={type} className="space-y-2">
+                             <div className="flex justify-between items-center">
+                                <h3 className="font-medium capitalize">{type} Categories</h3>
+                                <CategoryDialog type={type} onSave={handleSaveCategory(type)}>
+                                    <Button variant="ghost" size="sm">
+                                        <PlusCircle className="mr-2 h-4 w-4" />
+                                        Add New
+                                    </Button>
+                                </CategoryDialog>
+                             </div>
+                             <div className="border rounded-lg p-2 space-y-1 min-h-[100px]">
+                                {(type === 'credit' ? creditCategories : debitCategories).map(cat => {
+                                    const Icon = icons[cat.icon] || Tag;
+                                    return (
+                                        <div key={cat.id} className="flex items-center justify-between p-1 rounded-md hover:bg-muted/50">
+                                            <div className="flex items-center gap-2">
+                                                <Icon className="h-4 w-4 text-muted-foreground" />
+                                                <span className="text-sm">{cat.name}</span>
+                                            </div>
+                                            <div className="flex items-center">
+                                                 <CategoryDialog type={type} category={cat} onSave={handleSaveCategory(type)}>
+                                                    <Button variant="ghost" size="icon" className="h-7 w-7">
+                                                        <Edit className="h-4 w-4" />
+                                                    </Button>
+                                                 </CategoryDialog>
+                                                <Button variant="ghost" size="icon" className="h-7 w-7 text-destructive hover:text-destructive" onClick={() => deleteCategory(type, cat.id)}>
+                                                    <Trash2 className="h-4 w-4" />
+                                                </Button>
+                                            </div>
+                                        </div>
+                                    )
+                                })}
+                             </div>
+                        </div>
+                    ))}
+                </CardContent>
+            </Card>
+
 
             <Card>
                 <CardHeader>
@@ -425,7 +545,7 @@ export default function SettingsPage() {
                         width={96}
                         height={96}
                         className="rounded-xl shadow-md"
-                        unoptimized // Required for data URLs
+                        unoptimized
                     />
                     <div className="flex-1 space-y-2">
                         <p className="text-sm text-muted-foreground">Upload a 192x192 PNG image to use as the app icon on your home screen.</p>
@@ -578,4 +698,3 @@ export default function SettingsPage() {
         </div>
     );
 }
-

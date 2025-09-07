@@ -3,6 +3,7 @@
 
 import React, { createContext, useState, ReactNode, useEffect, useCallback, useMemo } from 'react';
 import type { AutoBackupSettings } from '@/app/settings/page';
+import { icons } from 'lucide-react';
 
 const initialEmployees = [
   {
@@ -74,12 +75,23 @@ const initialEmployees = [
 ];
 
 const initialTransactions = [
-    { id: 't1', employeeId: '1', type: 'Credit' as const, amount: 2500, date: '2024-05-20T10:00:00.000Z', note: 'Weekly Salary' },
-    { id: 't2', employeeId: '1', type: 'Debit' as const, amount: 500, date: '2024-05-22T14:30:00.000Z', note: 'Advance for tools' },
-    { id: 't3', employeeId: '2', type: 'Credit' as const, amount: 2500, date: '2024-05-13T10:00:00.000Z', note: 'Weekly Salary' },
-    { id: 't4', employeeId: '4', type: 'Debit' as const, amount: 150, date: '2024-05-15T12:00:00.000Z', note: 'Lunch expense' },
+    { id: 't1', employeeId: '1', type: 'Credit' as const, amount: 2500, date: '2024-05-20T10:00:00.000Z', note: 'Weekly Salary', categoryId: 'salary', categoryName: 'Salary' },
+    { id: 't2', employeeId: '1', type: 'Debit' as const, amount: 500, date: '2024-05-22T14:30:00.000Z', note: 'Advance for tools', categoryId: 'advance', categoryName: 'Advance' },
+    { id: 't3', employeeId: '2', type: 'Credit' as const, amount: 2500, date: '2024-05-13T10:00:00.000Z', note: 'Weekly Salary', categoryId: 'salary', categoryName: 'Salary' },
+    { id: 't4', employeeId: '4', type: 'Debit' as const, amount: 150, date: '2024-05-15T12:00:00.000Z', note: 'Lunch expense', categoryId: 'expense', categoryName: 'Expense' },
 ];
 
+const initialCategories = {
+    credit: [
+        { id: 'salary', name: 'Salary', icon: 'Wallet' },
+        { id: 'bonus', name: 'Bonus', icon: 'Award' },
+    ],
+    debit: [
+        { id: 'advance', name: 'Advance', icon: 'IndianRupee' },
+        { id: 'expense', name: 'Expense', icon: 'ShoppingCart' },
+        { id: 'fine', name: 'Fine', icon: 'CircleOff' },
+    ]
+}
 
 export type Employee = {
     id: string;
@@ -111,8 +123,19 @@ export type Transaction = {
     date: string;
     note: string;
     attachment?: any;
+    categoryId?: string;
+    categoryName?: string;
+    categoryIcon?: keyof typeof icons;
 };
+
 export type NewTransactionData = Omit<Transaction, 'id'>;
+
+export type TransactionCategory = {
+    id: string;
+    name: string;
+    icon: keyof typeof icons;
+}
+export type NewCategoryData = Omit<TransactionCategory, 'id'>;
 
 
 interface EmployeeContextType {
@@ -120,8 +143,13 @@ interface EmployeeContextType {
     addEmployee: (employeeData: NewEmployeeData) => void;
     transactions: Transaction[];
     addTransaction: (transactionData: NewTransactionData | NewTransactionData[]) => void;
-    restoreData: (employees: Employee[], transactions: Transaction[]) => void;
+    restoreData: (employees: Employee[], transactions: Transaction[], categories?: { credit: TransactionCategory[], debit: TransactionCategory[]}) => void;
     backupData: () => void;
+    creditCategories: TransactionCategory[];
+    debitCategories: TransactionCategory[];
+    addCategory: (type: 'credit' | 'debit', category: NewCategoryData) => void;
+    updateCategory: (type: 'credit' | 'debit', category: TransactionCategory) => void;
+    deleteCategory: (type: 'credit' | 'debit', categoryId: string) => void;
 }
 
 export const EmployeeContext = createContext<EmployeeContextType>({
@@ -131,11 +159,18 @@ export const EmployeeContext = createContext<EmployeeContextType>({
     addTransaction: () => {},
     restoreData: () => {},
     backupData: () => {},
+    creditCategories: [],
+    debitCategories: [],
+    addCategory: () => {},
+    updateCategory: () => {},
+    deleteCategory: () => {},
 });
 
 export const EmployeeProvider = ({ children }: { children: ReactNode }) => {
     const [employees, setEmployees] = useState<Employee[]>([]);
     const [transactions, setTransactions] = useState<Transaction[]>([]);
+    const [creditCategories, setCreditCategories] = useState<TransactionCategory[]>([]);
+    const [debitCategories, setDebitCategories] = useState<TransactionCategory[]>([]);
     const [isLoaded, setIsLoaded] = useState(false);
     const [autoBackupSettings, setAutoBackupSettings] = useState<AutoBackupSettings | null>(null);
 
@@ -143,6 +178,7 @@ export const EmployeeProvider = ({ children }: { children: ReactNode }) => {
         const dataToBackup = {
             employees,
             transactions,
+            categories: { credit: creditCategories, debit: debitCategories },
         };
         const dataStr = JSON.stringify(dataToBackup, null, 2);
         const blob = new Blob([dataStr], { type: 'application/json' });
@@ -155,7 +191,7 @@ export const EmployeeProvider = ({ children }: { children: ReactNode }) => {
         link.click();
         document.body.removeChild(link);
         URL.revokeObjectURL(url);
-    }, [employees, transactions]);
+    }, [employees, transactions, creditCategories, debitCategories]);
 
     const loadAutoBackupSettings = useCallback(() => {
          const savedSettings = localStorage.getItem('autoBackupSettings');
@@ -170,12 +206,12 @@ export const EmployeeProvider = ({ children }: { children: ReactNode }) => {
         try {
             const storedEmployees = localStorage.getItem('employees');
             const storedTransactions = localStorage.getItem('transactions');
+            const storedCategories = localStorage.getItem('transactionCategories');
 
             if (storedEmployees && storedTransactions) {
                 setEmployees(JSON.parse(storedEmployees));
                 setTransactions(JSON.parse(storedTransactions));
             } else {
-                // Initialize with balances calculated from transactions
                 const balances = new Map<string, number>();
                 initialTransactions.forEach(t => {
                     const currentBalance = balances.get(t.employeeId) || 0;
@@ -190,15 +226,27 @@ export const EmployeeProvider = ({ children }: { children: ReactNode }) => {
                 setEmployees(updatedInitialEmployees);
                 setTransactions(initialTransactions);
             }
+
+            if (storedCategories) {
+                const { credit, debit } = JSON.parse(storedCategories);
+                setCreditCategories(credit);
+                setDebitCategories(debit);
+            } else {
+                setCreditCategories(initialCategories.credit);
+                setDebitCategories(initialCategories.debit);
+            }
+
+
         } catch (error) {
             console.error("Failed to load data from localStorage", error);
             setEmployees(initialEmployees);
             setTransactions(initialTransactions);
+            setCreditCategories(initialCategories.credit);
+            setDebitCategories(initialCategories.debit);
         }
         loadAutoBackupSettings();
         setIsLoaded(true);
 
-        // Listen for changes from the settings page
         window.addEventListener('storage', loadAutoBackupSettings);
         return () => window.removeEventListener('storage', loadAutoBackupSettings);
 
@@ -214,9 +262,9 @@ export const EmployeeProvider = ({ children }: { children: ReactNode }) => {
             const [hours, minutes] = autoBackupSettings.time.split(':').map(Number);
             const backupTimeToday = new Date(now.getFullYear(), now.getMonth(), now.getDate(), hours, minutes);
 
-            if (now < backupTimeToday) return; // Backup time hasn't come yet today
+            if (now < backupTimeToday) return; 
 
-            if (!lastBackup) { // Never backed up before
+            if (!lastBackup) { 
                 console.log("Performing initial automatic backup.");
                 backupData();
                 localStorage.setItem('lastAutoBackup', now.toISOString());
@@ -228,20 +276,17 @@ export const EmployeeProvider = ({ children }: { children: ReactNode }) => {
             
             switch (autoBackupSettings.frequency) {
                 case 'daily':
-                    // If the last backup was before today's backup time
                     if (lastBackupDate < backupTimeToday) {
                         shouldBackup = true;
                     }
                     break;
                 case 'weekly':
-                    // If it's been 7 days and we are past the backup time
                     const sevenDaysAgo = new Date(now.getTime() - 7 * 24 * 60 * 60 * 1000);
                     if (lastBackupDate < sevenDaysAgo && now >= backupTimeToday) {
                         shouldBackup = true;
                     }
                     break;
                 case 'monthly':
-                    // If it's a new month and we are past the backup time
                      const oneMonthAgo = new Date(now.getFullYear(), now.getMonth() - 1, now.getDate(), hours, minutes);
                      if (lastBackupDate < oneMonthAgo && now >= backupTimeToday) {
                         shouldBackup = true;
@@ -257,7 +302,7 @@ export const EmployeeProvider = ({ children }: { children: ReactNode }) => {
         };
 
         const interval = setInterval(checkBackup, 60 * 60 * 1000); // Check every hour
-        checkBackup(); // Also check on initial load
+        checkBackup();
 
         return () => clearInterval(interval);
     }, [autoBackupSettings, backupData]);
@@ -266,8 +311,9 @@ export const EmployeeProvider = ({ children }: { children: ReactNode }) => {
         if(isLoaded) {
             localStorage.setItem('employees', JSON.stringify(employees));
             localStorage.setItem('transactions', JSON.stringify(transactions));
+            localStorage.setItem('transactionCategories', JSON.stringify({ credit: creditCategories, debit: debitCategories }));
         }
-    }, [employees, transactions, isLoaded]);
+    }, [employees, transactions, creditCategories, debitCategories, isLoaded]);
 
     const addEmployee = useCallback((newEmployeeData: NewEmployeeData) => {
         const { avatarFile, ...restData } = newEmployeeData;
@@ -307,14 +353,12 @@ export const EmployeeProvider = ({ children }: { children: ReactNode }) => {
 
         setTransactions(prev => [...newTransactions, ...prev].sort((a,b) => new Date(b.date).getTime() - new Date(a.date).getTime()));
         
-        // Create a map of balance changes
         const balanceChanges = new Map<string, number>();
         transactionsToAdd.forEach(t => {
             const change = t.type === 'Credit' ? t.amount : -t.amount;
             balanceChanges.set(t.employeeId, (balanceChanges.get(t.employeeId) || 0) + change);
         });
 
-        // Update employees based on the balance changes map
         setEmployees(prev => 
             prev.map(emp => {
                 if (balanceChanges.has(emp.id)) {
@@ -326,9 +370,41 @@ export const EmployeeProvider = ({ children }: { children: ReactNode }) => {
     }, []);
 
 
-    const restoreData = useCallback((newEmployees: Employee[], newTransactions: Transaction[]) => {
+    const restoreData = useCallback((newEmployees: Employee[], newTransactions: Transaction[], categories?: { credit: TransactionCategory[], debit: TransactionCategory[]}) => {
         setEmployees(newEmployees);
         setTransactions(newTransactions.sort((a,b) => new Date(b.date).getTime() - new Date(a.date).getTime()));
+        if (categories) {
+            setCreditCategories(categories.credit || []);
+            setDebitCategories(categories.debit || []);
+        }
+    }, []);
+
+    const addCategory = useCallback((type: 'credit' | 'debit', category: NewCategoryData) => {
+        const newCategory: TransactionCategory = {
+            ...category,
+            id: 'c' + (Math.random().toString(36).substr(2, 9)),
+        };
+        if (type === 'credit') {
+            setCreditCategories(prev => [...prev, newCategory]);
+        } else {
+            setDebitCategories(prev => [...prev, newCategory]);
+        }
+    }, []);
+
+    const updateCategory = useCallback((type: 'credit' | 'debit', category: TransactionCategory) => {
+        if (type === 'credit') {
+            setCreditCategories(prev => prev.map(c => c.id === category.id ? category : c));
+        } else {
+            setDebitCategories(prev => prev.map(c => c.id === category.id ? category : c));
+        }
+    }, []);
+
+    const deleteCategory = useCallback((type: 'credit' | 'debit', categoryId: string) => {
+        if (type === 'credit') {
+            setCreditCategories(prev => prev.filter(c => c.id !== categoryId));
+        } else {
+            setDebitCategories(prev => prev.filter(c => c.id !== categoryId));
+        }
     }, []);
 
     const value = useMemo(() => ({ 
@@ -337,12 +413,17 @@ export const EmployeeProvider = ({ children }: { children: ReactNode }) => {
         transactions, 
         addTransaction, 
         restoreData, 
-        backupData 
-    }), [employees, addEmployee, transactions, addTransaction, restoreData, backupData]);
+        backupData,
+        creditCategories,
+        debitCategories,
+        addCategory,
+        updateCategory,
+        deleteCategory
+    }), [employees, addEmployee, transactions, addTransaction, restoreData, backupData, creditCategories, debitCategories, addCategory, updateCategory, deleteCategory]);
 
     return (
         <EmployeeContext.Provider value={value}>
-            {isLoaded ? children : null /* Or a loading spinner */}
+            {isLoaded ? children : null}
         </EmployeeContext.Provider>
     );
 };

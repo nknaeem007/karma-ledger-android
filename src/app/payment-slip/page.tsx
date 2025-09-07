@@ -40,6 +40,7 @@ import {
 } from "@/components/ui/alert-dialog";
 import type { StoredSlip } from '@/app/gallery/page';
 import { format } from 'date-fns';
+import { Select as ShadSelect, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 
 const paymentSlipSchema = z.object({
   employeeId: z.string({ required_error: 'Employee is required.'}).min(1, 'Employee is required.'),
@@ -113,7 +114,7 @@ const EmployeeSelector: React.FC<{
 
 
 function PaymentSlipPageComponent() {
-  const { employees } = React.useContext(EmployeeContext);
+  const { employees, debitCategories } = React.useContext(EmployeeContext);
   const { toast } = useToast();
   const [selectedEmployee, setSelectedEmployee] = React.useState<Employee | null>(null);
   const [calculatedTotals, setCalculatedTotals] = React.useState<CalculatedTotals>({
@@ -143,7 +144,7 @@ function PaymentSlipPageComponent() {
     },
   });
 
-  const { register, control, handleSubmit, watch, formState: { errors }, reset, getValues } = form;
+  const { register, control, handleSubmit, watch, formState: { errors }, reset, getValues, setValue } = form;
   
 
   const { fields, append, remove } = useFieldArray({
@@ -153,29 +154,25 @@ function PaymentSlipPageComponent() {
   
   React.useEffect(() => {
     const subscription = watch((values, { name, type }) => {
-      // Employee selection logic
       if (name === 'employeeId' && type === 'change') {
         const employee = employees.find(e => e.id === values.employeeId);
         setSelectedEmployee(employee || null);
         
         if (employee) {
-            // Reset form fields but keep employeeId and payPeriod
             reset({
                 employeeId: values.employeeId,
                 payPeriod: values.payPeriod,
                 hoursWorked: 0,
                 hourlyRate: 0,
-                deductions: [] // Start with empty deductions
+                deductions: []
             });
             
-            // Add advance deduction if employee has a debit balance
             if(employee.balance < 0) {
                 append({ name: 'Advance', amount: Math.abs(employee.balance) });
             }
         }
       }
 
-      // Real-time calculation logic for display
       const currentVals = getValues();
       const hours = parseFloat(String(currentVals.hoursWorked || 0));
       const rate = parseFloat(String(currentVals.hourlyRate || 0));
@@ -215,7 +212,6 @@ function PaymentSlipPageComponent() {
         return;
     }
 
-    // Recalculate totals directly from form data to ensure accuracy
     const earnings = data.hoursWorked * data.hourlyRate;
     const deductionsTotal = data.deductions.reduce((sum, d) => sum + d.amount, 0);
     const net = earnings - deductionsTotal;
@@ -239,7 +235,6 @@ function PaymentSlipPageComponent() {
         generationDate: new Date().toISOString(),
     };
     
-    // Check for existing slip
     const existingSlips: StoredSlip[] = JSON.parse(localStorage.getItem('paymentSlips') || '[]');
     const duplicate = existingSlips.find(slip => 
         slip.data.employee.id === finalData.employee.id && 
@@ -265,7 +260,7 @@ function PaymentSlipPageComponent() {
 
   const handleSaveAsNew = () => {
     if (pendingSlipData) {
-        setExistingSlipId(null); // Ensure it's treated as a new slip
+        setExistingSlipId(null);
         setSlipDataForCapture(pendingSlipData);
     }
     setOverwriteAlertOpen(false);
@@ -280,17 +275,17 @@ function PaymentSlipPageComponent() {
           imageData,
           data,
           timestamp: new Date().toISOString(),
-          status: 'Pending', // Default status
+          status: 'Pending',
       };
       
-      if (existingSlipId) { // Overwrite existing
+      if (existingSlipId) {
           const index = existingSlips.findIndex(slip => slip.id === existingSlipId);
           if (index !== -1) {
-              existingSlips[index] = { ...newSlip, status: existingSlips[index].status }; // Preserve status on overwrite
+              existingSlips[index] = { ...newSlip, status: existingSlips[index].status };
           } else {
-             existingSlips.push(newSlip); // If not found, add as new
+             existingSlips.push(newSlip);
           }
-      } else { // Save as new
+      } else {
           existingSlips.push(newSlip);
       }
       
@@ -310,11 +305,10 @@ function PaymentSlipPageComponent() {
                 const canvas = await html2canvas(slipRef.current, {
                     scale: 2,
                     useCORS: true,
-                    backgroundColor: null, // Transparent background for the canvas
+                    backgroundColor: null,
                 });
                 const imageDataUrl = canvas.toDataURL('image/jpeg', 0.9);
                 
-                // Offer download
                 const link = document.createElement('a');
                 const generationDate = slipDataForCapture.generationDate ? new Date(slipDataForCapture.generationDate) : new Date();
                 const formattedDate = format(generationDate, 'dd,MMM,yy');
@@ -323,7 +317,6 @@ function PaymentSlipPageComponent() {
                 link.href = imageDataUrl;
                 link.click();
                 
-                // Save to gallery
                 saveSlipToGallery(imageDataUrl, slipDataForCapture);
 
             } catch (error) {
@@ -342,7 +335,6 @@ function PaymentSlipPageComponent() {
     }
     
     if (slipDataForCapture) {
-        // Use a timeout to ensure the DOM is updated before capturing
         const timer = setTimeout(generateImage, 100);
         return () => clearTimeout(timer);
     }
@@ -442,10 +434,27 @@ function PaymentSlipPageComponent() {
                           {fields.map((field, index) => (
                             <TableRow key={field.id}>
                               <TableCell>
-                                <Input
-                                  {...register(`deductions.${index}.name`)}
-                                  placeholder="Deduction Name"
-                                />
+                                <ShadSelect
+                                     onValueChange={(value) => setValue(`deductions.${index}.name`, value)}
+                                     defaultValue={field.name}
+                                >
+                                    <SelectTrigger>
+                                        <SelectValue placeholder="Select a deduction..." />
+                                    </SelectTrigger>
+                                    <SelectContent>
+                                        {debitCategories.map((cat) => (
+                                            <SelectItem key={cat.id} value={cat.name}>{cat.name}</SelectItem>
+                                        ))}
+                                        <SelectItem value="Other">Other (Custom)</SelectItem>
+                                    </SelectContent>
+                                </ShadSelect>
+                                {watch(`deductions.${index}.name`) === 'Other' && (
+                                     <Input
+                                        {...register(`deductions.${index}.name`)}
+                                        placeholder="Deduction Name"
+                                        className="mt-2"
+                                     />
+                                )}
                               </TableCell>
                               <TableCell>
                                 <div className="relative flex items-center justify-end">
@@ -510,7 +519,6 @@ function PaymentSlipPageComponent() {
         </form>
       </div>
 
-      {/* This element is rendered off-screen for html2canvas to capture */}
       {slipDataForCapture && (
         <div className="absolute left-[-9999px] top-[-9999px] w-[210mm] h-[297mm]">
             <div ref={slipRef} className="h-full w-full">
@@ -519,7 +527,6 @@ function PaymentSlipPageComponent() {
         </div>
       )}
 
-      {/* Overwrite Confirmation Dialog */}
        <AlertDialog open={overwriteAlertOpen} onOpenChange={setOverwriteAlertOpen}>
             <AlertDialogContent>
                 <AlertDialogHeader>

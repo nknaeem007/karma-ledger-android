@@ -2,7 +2,7 @@
 "use client";
 
 import { useState, useContext, useEffect, memo } from 'react';
-import { useForm } from 'react-hook-form';
+import { useForm, Controller } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { z } from 'zod';
 import { Button } from '@/components/ui/button';
@@ -13,7 +13,6 @@ import {
   DialogFooter,
   DialogHeader,
   DialogTitle,
-  DialogTrigger,
 } from '@/components/ui/dialog';
 import { Input } from '@/components/ui/input';
 import {
@@ -26,13 +25,14 @@ import {
 } from '@/components/ui/form';
 import { Textarea } from '@/components/ui/textarea';
 import { useToast } from '@/hooks/use-toast';
-import { Loader2, Plus, Minus, Paperclip, IndianRupee, Calendar as CalendarIcon, Clock } from 'lucide-react';
-import { EmployeeContext, Transaction } from '@/context/EmployeeContext';
+import { Loader2, Plus, Minus, Paperclip, IndianRupee, Calendar as CalendarIcon, Clock, Tag } from 'lucide-react';
+import { EmployeeContext, Transaction, NewTransactionData } from '@/context/EmployeeContext';
 import { Popover, PopoverContent, PopoverTrigger } from './ui/popover';
 import { cn } from '@/lib/utils';
 import { format } from 'date-fns';
 import { Calendar } from './ui/calendar';
 import { MultiSelect } from './ui/multi-select';
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from './ui/select';
 
 
 const formSchema = z.object({
@@ -42,21 +42,21 @@ const formSchema = z.object({
   time: z.string().regex(/^([0-1]?[0-9]|2[0-3]):[0-5][0-9]$/, { message: "Invalid time format (HH:MM)"}),
   note: z.string().min(2, { message: 'Note must be at least 2 characters.' }),
   attachment: z.any().optional(),
+  categoryId: z.string().optional(),
 });
 
-export type NewTransactionData = Omit<Transaction, 'id'>;
 
 type AddTransactionDialogProps = {
   type: 'Credit' | 'Debit';
   open?: boolean;
   onOpenChange?: (open: boolean) => void;
   trigger?: React.ReactNode;
-  employeeId?: string; // Optional: To pre-select employee
+  employeeId?: string;
 };
 
 function AddTransactionDialogComponent({ type, open: openProp, onOpenChange, trigger: triggerProp, employeeId }: AddTransactionDialogProps) {
   const { toast } = useToast();
-  const { employees, addTransaction } = useContext(EmployeeContext);
+  const { employees, addTransaction, creditCategories, debitCategories } = useContext(EmployeeContext);
   const [internalOpen, setInternalOpen] = useState(false);
   const [isLoading, setIsLoading] = useState(false);
 
@@ -64,6 +64,7 @@ function AddTransactionDialogComponent({ type, open: openProp, onOpenChange, tri
   const setOpen = onOpenChange ?? setInternalOpen;
   
   const employeeOptions = employees.map(e => ({ value: e.id, label: e.name }));
+  const categoryOptions = type === 'Credit' ? creditCategories : debitCategories;
 
   const form = useForm<z.infer<typeof formSchema>>({
     resolver: zodResolver(formSchema),
@@ -73,10 +74,10 @@ function AddTransactionDialogComponent({ type, open: openProp, onOpenChange, tri
       note: '',
       date: new Date(),
       time: format(new Date(), "HH:mm"),
+      categoryId: '',
     },
   });
 
-  // If employeeId prop changes, or dialog opens, reset the form
   useEffect(() => {
     form.reset({
         employeeIds: employeeId ? [employeeId] : [],
@@ -84,6 +85,7 @@ function AddTransactionDialogComponent({ type, open: openProp, onOpenChange, tri
         note: '',
         date: new Date(),
         time: format(new Date(), "HH:mm"),
+        categoryId: '',
     })
   }, [employeeId, open, form]);
 
@@ -93,6 +95,8 @@ function AddTransactionDialogComponent({ type, open: openProp, onOpenChange, tri
     const [hours, minutes] = values.time.split(':').map(Number);
     const combinedDateTime = new Date(values.date);
     combinedDateTime.setHours(hours, minutes);
+
+    const selectedCategory = categoryOptions.find(c => c.id === values.categoryId);
     
     const newTransactions: NewTransactionData[] = values.employeeIds.map(employeeId => ({
         employeeId: employeeId,
@@ -101,6 +105,9 @@ function AddTransactionDialogComponent({ type, open: openProp, onOpenChange, tri
         attachment: values.attachment,
         type,
         date: combinedDateTime.toISOString(),
+        categoryId: selectedCategory?.id,
+        categoryName: selectedCategory?.name,
+        categoryIcon: selectedCategory?.icon,
     }));
     
     addTransaction(newTransactions);
@@ -177,6 +184,31 @@ function AddTransactionDialogComponent({ type, open: openProp, onOpenChange, tri
                   <FormMessage />
                 </FormItem>
               )}
+            />
+             <FormField
+                control={form.control}
+                name="categoryId"
+                render={({ field }) => (
+                    <FormItem>
+                    <FormLabel>Category</FormLabel>
+                    <Select onValueChange={field.onChange} defaultValue={field.value}>
+                        <FormControl>
+                            <div className="relative">
+                               <Tag className="absolute left-2.5 top-2.5 h-4 w-4 text-muted-foreground" />
+                                <SelectTrigger className="pl-8">
+                                    <SelectValue placeholder={`Select a ${type} category...`} />
+                                </SelectTrigger>
+                            </div>
+                        </FormControl>
+                        <SelectContent>
+                        {categoryOptions.map(cat => (
+                            <SelectItem key={cat.id} value={cat.id}>{cat.name}</SelectItem>
+                        ))}
+                        </SelectContent>
+                    </Select>
+                    <FormMessage />
+                    </FormItem>
+                )}
             />
             <div className="grid grid-cols-2 gap-4">
                <FormField

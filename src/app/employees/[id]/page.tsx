@@ -6,7 +6,7 @@ import { useParams } from 'next/navigation';
 import { EmployeeContext, Transaction } from '@/context/EmployeeContext';
 import { Card, CardHeader, CardTitle, CardDescription, CardContent } from "@/components/ui/card";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
-import { IndianRupee, ArrowUpRight, ArrowDownLeft } from 'lucide-react';
+import { IndianRupee, ArrowUpRight, ArrowDownLeft, icons } from 'lucide-react';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { AddTransactionDialog } from '@/components/AddTransactionDialog';
@@ -21,22 +21,28 @@ const EmployeeTransactionList = memo(function EmployeeTransactionList({ transact
 
     return (
         <div className="space-y-0.5">
-            {transactions.map((transaction) => (
-                 <div key={transaction.id} className="flex items-center p-1 -mx-1 rounded-lg border-b border-border/50 last:border-b-0">
-                    <div className={`flex items-center justify-center w-6 h-6 rounded-full ${transaction.type === 'Credit' ? 'bg-green-100 dark:bg-green-900/50 text-green-500 dark:text-green-400' : 'bg-red-100 dark:bg-red-900/50 text-red-500 dark:text-red-400'}`}>
-                        {transaction.type === 'Credit' ? <ArrowUpRight className="h-3 w-3" /> : <ArrowDownLeft className="h-3 w-3" />}
+            {transactions.map((transaction) => {
+                 const CategoryIcon = transaction.categoryIcon ? icons[transaction.categoryIcon] : (transaction.type === 'Credit' ? ArrowUpRight : ArrowDownLeft);
+                 return(
+                     <div key={transaction.id} className="flex items-center p-1.5 -mx-1.5 rounded-lg border-b border-border/50 last:border-b-0">
+                        <div className={`flex items-center justify-center w-7 h-7 rounded-full ${transaction.type === 'Credit' ? 'bg-green-100 dark:bg-green-900/50 text-green-500 dark:text-green-400' : 'bg-red-100 dark:bg-red-900/50 text-red-500 dark:text-red-400'}`}>
+                            <CategoryIcon className="h-4 w-4" />
+                        </div>
+                        <div className="ml-2 flex-grow">
+                          <p className="font-medium text-xs leading-tight">{transaction.note}</p>
+                          <p className="text-xs text-muted-foreground">
+                            {transaction.categoryName && <Badge variant="outline" className="mr-1 py-0 px-1 text-[10px]">{transaction.categoryName}</Badge>}
+                            {format(new Date(transaction.date), 'dd/MM/yy, h:mma')}
+                          </p>
+                        </div>
+                        <div className="text-right font-mono text-xs">
+                           <span className={transaction.type === 'Credit' ? 'text-green-500' : 'text-red-500'}>
+                                {transaction.type === 'Credit' ? '+' : '-'}₹{transaction.amount.toLocaleString('en-IN')}
+                           </span>
+                        </div>
                     </div>
-                    <div className="ml-2 flex-grow">
-                      <p className="font-medium text-xs leading-tight">{transaction.note}</p>
-                      <p className="text-xs text-muted-foreground">{format(new Date(transaction.date), 'dd/MM/yy, h:mma')}</p>
-                    </div>
-                    <div className="text-right font-mono text-xs">
-                       <span className={transaction.type === 'Credit' ? 'text-green-500' : 'text-red-500'}>
-                            {transaction.type === 'Credit' ? '+' : '-'}₹{transaction.amount.toLocaleString('en-IN')}
-                       </span>
-                    </div>
-                </div>
-            ))}
+                )
+            })}
         </div>
     );
 });
@@ -75,25 +81,25 @@ export default function EmployeeDetailPage() {
         <div className="flex flex-col gap-4 pb-24">
             <Card>
                 <CardHeader className="p-3">
-                     <div className="flex flex-row items-center gap-3">
-                        <Avatar className="h-12 w-12 border-2 border-primary/50 shadow-md">
+                     <div className="flex flex-row items-start gap-3">
+                        <Avatar className="h-10 w-10 border shadow-sm">
                             <AvatarImage src={employee.avatar} alt={employee.name} data-ai-hint="person portrait"/>
                             <AvatarFallback>{employee.initials}</AvatarFallback>
                         </Avatar>
                         <div className="flex-1">
-                            <CardTitle className="text-base font-bold font-headline">{employee.name}</CardTitle>
+                            <CardTitle className="text-sm font-bold font-headline leading-none">{employee.name}</CardTitle>
                             <CardDescription className="text-xs text-muted-foreground">{employee.company} - {employee.group}</CardDescription>
-                            <div className="mt-1 flex items-center gap-1">
-                                <IndianRupee className="h-4 w-4 text-muted-foreground" />
-                                <span className={`text-lg font-bold ${employee.balance >= 0 ? 'text-green-500' : 'text-red-500'}`}>
+                            <div className="mt-1.5 flex items-center gap-1">
+                                <IndianRupee className="h-3 w-3 text-muted-foreground" />
+                                <span className={`text-base font-bold ${employee.balance >= 0 ? 'text-green-500' : 'text-red-500'}`}>
                                     {Math.abs(employee.balance).toLocaleString('en-IN', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
                                 </span>
                                 <span className="text-xs text-muted-foreground self-end">Balance</span>
                             </div>
                         </div>
                          <div className="flex flex-col gap-1.5">
-                            <Button onClick={() => openDialog('Credit')} size="sm" className="h-7 px-2 text-xs">Credit</Button>
-                            <Button onClick={() => openDialog('Debit')} variant="destructive" size="sm" className="h-7 px-2 text-xs">Debit</Button>
+                            <Button onClick={() => openDialog('Credit')} size="sm" className="h-6 px-2 text-xs">Credit</Button>
+                            <Button onClick={() => openDialog('Debit')} variant="destructive" size="sm" className="h-6 px-2 text-xs">Debit</Button>
                         </div>
                     </div>
                 </CardHeader>
