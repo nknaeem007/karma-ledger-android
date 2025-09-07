@@ -81,7 +81,7 @@ function AddTransactionDialogComponent({ type, open: openProp, onOpenChange, tri
       note: '',
       date: new Date(),
       time: format(new Date(), "HH:mm"),
-      categoryId: '',
+      categoryId: 'uncategorized',
     },
   });
 
@@ -428,3 +428,5 @@ function AddTransactionDialogComponent({ type, open: openProp, onOpenChange, tri
 }
 
 export const AddTransactionDialog = memo(AddTransactionDialogComponent);
+
+    
