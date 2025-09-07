@@ -89,3 +89,9 @@
     @apply bg-background text-foreground;
   }
 }
+
+@layer components {
+  #growth {
+    overflow-y: scroll;
+  }
+}
