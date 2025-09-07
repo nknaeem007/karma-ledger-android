@@ -543,8 +543,8 @@ function PaymentSlipPageComponent() {
 
               <Separator/>
               
-              <div className="flex flex-col md:flex-row items-center justify-end gap-4">
-                  <div className="w-full md:max-w-sm space-y-2 pt-4">
+              <div className="flex justify-end pt-4">
+                  <div className="w-full max-w-sm space-y-2">
                       <div className="flex justify-between items-center text-lg">
                           <span className="font-medium">Total Earnings:</span>
                           <span className="font-mono">₹{calculatedTotals.earnings.toLocaleString('en-IN', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}</span>
