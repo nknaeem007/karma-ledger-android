@@ -20,17 +20,17 @@ const EmployeeTransactionList = memo(function EmployeeTransactionList({ transact
     }
 
     return (
-        <div className="space-y-2">
+        <div className="space-y-1">
             {transactions.map((transaction) => (
-                 <div key={transaction.id} className="flex items-center p-2 -mx-2 rounded-lg border-b border-border/50 last:border-b-0">
-                    <div className={`flex items-center justify-center w-10 h-10 rounded-full ${transaction.type === 'Credit' ? 'bg-green-100 dark:bg-green-900/50 text-green-500 dark:text-green-400' : 'bg-red-100 dark:bg-red-900/50 text-red-500 dark:text-red-400'}`}>
-                        {transaction.type === 'Credit' ? <ArrowUpRight className="h-5 w-5" /> : <ArrowDownLeft className="h-5 w-5" />}
+                 <div key={transaction.id} className="flex items-center p-1.5 -mx-1.5 rounded-lg border-b border-border/50 last:border-b-0">
+                    <div className={`flex items-center justify-center w-8 h-8 rounded-full ${transaction.type === 'Credit' ? 'bg-green-100 dark:bg-green-900/50 text-green-500 dark:text-green-400' : 'bg-red-100 dark:bg-red-900/50 text-red-500 dark:text-red-400'}`}>
+                        {transaction.type === 'Credit' ? <ArrowUpRight className="h-4 w-4" /> : <ArrowDownLeft className="h-4 w-4" />}
                     </div>
-                    <div className="ml-4 flex-grow">
-                      <p className="font-medium">{transaction.note}</p>
-                      <p className="text-sm text-muted-foreground">{format(new Date(transaction.date), 'PPp')}</p>
+                    <div className="ml-3 flex-grow">
+                      <p className="font-medium text-sm">{transaction.note}</p>
+                      <p className="text-xs text-muted-foreground">{format(new Date(transaction.date), 'dd MMM, yy hh:mma')}</p>
                     </div>
-                    <div className="text-right font-mono text-lg">
+                    <div className="text-right font-mono text-base">
                        <span className={transaction.type === 'Credit' ? 'text-green-500' : 'text-red-500'}>
                             {transaction.type === 'Credit' ? '+' : '-'}₹{transaction.amount.toLocaleString('en-IN')}
                        </span>
@@ -101,8 +101,8 @@ export default function EmployeeDetailPage() {
 
             <Card>
                 <CardHeader>
-                    <CardTitle>Transaction History</CardTitle>
-                    <CardDescription>A record of all payments and advances for {employee.name}.</CardDescription>
+                    <CardTitle className="text-lg">Transaction History</CardTitle>
+                    <CardDescription className="text-sm">A record of all payments and advances for {employee.name}.</CardDescription>
                 </CardHeader>
                 <CardContent>
                      <EmployeeTransactionList transactions={employeeTransactions} />
