@@ -92,15 +92,15 @@ export default function DashboardPage() {
   return (
     <div className="relative flex flex-col gap-6 pb-16">
        <Card>
-          <CardContent className="p-4 flex justify-around items-center">
-              <div className="flex items-center gap-4">
-                  <Users className="h-6 w-6 text-muted-foreground" />
-                  <div className="text-2xl font-bold">{employees.length}</div>
+          <CardContent className="p-3 flex justify-around items-center">
+              <div className="flex items-center gap-2">
+                  <Users className="h-5 w-5 text-muted-foreground" />
+                  <div className="text-xl font-bold">{employees.length}</div>
               </div>
-              <Separator orientation="vertical" className="h-10"/>
-              <div className="flex items-center gap-4">
-                  <TrendingDown className="h-6 w-6 text-muted-foreground text-red-500" />
-                  <div className="text-2xl font-bold text-red-500">₹{totalDebit.toLocaleString('en-IN')}</div>
+              <Separator orientation="vertical" className="h-8"/>
+              <div className="flex items-center gap-2">
+                  <TrendingDown className="h-5 w-5 text-muted-foreground text-red-500" />
+                  <div className="text-xl font-bold text-red-500">₹{totalDebit.toLocaleString('en-IN')}</div>
               </div>
           </CardContent>
        </Card>
