@@ -188,7 +188,7 @@ function AddTransactionDialogComponent({ type, open: openProp, onOpenChange, tri
   return (
     <Dialog open={open} onOpenChange={setOpen}>
       {!isEditMode && trigger}
-      <DialogContent className="max-w-sm grid-rows-[auto_1fr_auto] max-h-[85vh]">
+      <DialogContent className="max-w-sm grid-rows-[auto_1fr_auto] max-h-[90vh] p-4">
         <DialogHeader>
           <DialogTitle>{isEditMode ? 'Edit' : 'Add'} Transaction</DialogTitle>
           <DialogDescription>
@@ -197,8 +197,8 @@ function AddTransactionDialogComponent({ type, open: openProp, onOpenChange, tri
         </DialogHeader>
         <Form {...form}>
           <form onSubmit={form.handleSubmit(onSubmit)} className="h-full flex flex-col">
-            <ScrollArea className="pr-4 -mr-4">
-              <div className="space-y-3">
+            <ScrollArea className="pr-2 -mr-2">
+              <div className="space-y-2">
                 {!isEditMode ? (
                     <FormField
                     control={form.control}
@@ -241,23 +241,23 @@ function AddTransactionDialogComponent({ type, open: openProp, onOpenChange, tri
                   control={form.control}
                   name="type"
                   render={({ field }) => (
-                    <FormItem className="space-y-2">
+                    <FormItem className="space-y-1">
                       <FormLabel>Transaction Type</FormLabel>
                       <FormControl>
                         <RadioGroup
                           onValueChange={field.onChange}
                           value={field.value}
-                          className="grid grid-cols-2 gap-4"
+                          className="grid grid-cols-2 gap-2"
                         >
                           <FormItem>
                             <FormControl>
                               <RadioGroupItem value="Credit" id="credit" className="sr-only" />
                             </FormControl>
                             <FormLabel htmlFor="credit" className={cn(
-                                "flex flex-col items-center justify-between rounded-md border-2 border-muted bg-popover p-2 hover:bg-accent hover:text-accent-foreground",
+                                "flex flex-col items-center justify-between rounded-md border-2 border-muted bg-popover p-2 hover:bg-accent hover:text-accent-foreground text-sm",
                                 field.value === 'Credit' && "border-green-500"
                             )}>
-                                <Plus className="mb-1 h-5 w-5 text-green-500"/>
+                                <Plus className="mb-1 h-4 w-4 text-green-500"/>
                                 Credit
                             </FormLabel>
                           </FormItem>
@@ -266,10 +266,10 @@ function AddTransactionDialogComponent({ type, open: openProp, onOpenChange, tri
                                 <RadioGroupItem value="Debit" id="debit" className="sr-only" />
                             </FormControl>
                              <FormLabel htmlFor="debit" className={cn(
-                                "flex flex-col items-center justify-between rounded-md border-2 border-muted bg-popover p-2 hover:bg-accent hover:text-accent-foreground",
+                                "flex flex-col items-center justify-between rounded-md border-2 border-muted bg-popover p-2 hover:bg-accent hover:text-accent-foreground text-sm",
                                 field.value === 'Debit' && "border-red-500"
                             )}>
-                                <Minus className="mb-1 h-5 w-5 text-red-500"/>
+                                <Minus className="mb-1 h-4 w-4 text-red-500"/>
                                 Debit
                             </FormLabel>
                           </FormItem>
@@ -280,13 +280,13 @@ function AddTransactionDialogComponent({ type, open: openProp, onOpenChange, tri
                   )}
                 />
 
-                <div className="grid grid-cols-2 gap-3">
+                <div className="grid grid-cols-2 gap-2">
                     <FormField
                       control={form.control}
                       name="amount"
                       render={({ field }) => (
                         <FormItem>
-                          <FormLabel>Amount</FormLabel>
+                          <FormLabel className="text-xs">Amount</FormLabel>
                            <div className="relative">
                              <IndianRupee className="absolute left-2.5 top-2.5 h-4 w-4 text-muted-foreground" />
                              <FormControl>
@@ -302,7 +302,7 @@ function AddTransactionDialogComponent({ type, open: openProp, onOpenChange, tri
                         name="categoryId"
                         render={({ field }) => (
                             <FormItem>
-                            <FormLabel>Category</FormLabel>
+                            <FormLabel className="text-xs">Category</FormLabel>
                             <Select onValueChange={field.onChange} value={field.value}>
                                 <FormControl>
                                     <SelectTrigger>
@@ -321,13 +321,13 @@ function AddTransactionDialogComponent({ type, open: openProp, onOpenChange, tri
                         )}
                     />
                 </div>
-                <div className="grid grid-cols-2 gap-3">
+                <div className="grid grid-cols-2 gap-2">
                    <FormField
                     control={form.control}
                     name="date"
                     render={({ field }) => (
                       <FormItem className="flex flex-col">
-                        <FormLabel>Date</FormLabel>
+                        <FormLabel className="text-xs">Date</FormLabel>
                         <Popover>
                           <PopoverTrigger asChild>
                             <FormControl>
@@ -365,7 +365,7 @@ function AddTransactionDialogComponent({ type, open: openProp, onOpenChange, tri
                       name="time"
                       render={({ field }) => (
                         <FormItem>
-                          <FormLabel>Time</FormLabel>
+                          <FormLabel className="text-xs">Time</FormLabel>
                            <div className="relative">
                              <Clock className="absolute left-2.5 top-2.5 h-4 w-4 text-muted-foreground" />
                              <FormControl>
@@ -382,7 +382,7 @@ function AddTransactionDialogComponent({ type, open: openProp, onOpenChange, tri
                   name="note"
                   render={({ field }) => (
                     <FormItem>
-                      <FormLabel>Note / Description</FormLabel>
+                      <FormLabel className="text-xs">Note / Description</FormLabel>
                       <FormControl>
                         <Textarea
                           placeholder={`e.g. ${isCredit ? 'Weekly Salary' : 'Advance for expenses'}`}
@@ -400,7 +400,7 @@ function AddTransactionDialogComponent({ type, open: openProp, onOpenChange, tri
                   name="attachment"
                   render={({ field }) => (
                     <FormItem>
-                      <FormLabel>Attachment (Optional)</FormLabel>
+                      <FormLabel className="text-xs">Attachment (Optional)</FormLabel>
                        <div className="relative">
                          <Paperclip className="absolute left-2.5 top-2.5 h-4 w-4 text-muted-foreground" />
                          <FormControl>
@@ -413,7 +413,7 @@ function AddTransactionDialogComponent({ type, open: openProp, onOpenChange, tri
                 />
               </div>
             </ScrollArea>
-             <DialogFooter className="pt-4 border-t mt-4">
+             <DialogFooter className="pt-2 border-t mt-2">
               <Button type="submit" disabled={isLoading} className="w-full">
                 {isLoading ? (
                   <Loader2 className="mr-2 h-4 w-4 animate-spin" />
