@@ -12,7 +12,6 @@ import {
   DialogFooter,
   DialogHeader,
   DialogTitle,
-  DialogTrigger,
 } from '@/components/ui/dialog';
 import { Input } from '@/components/ui/input';
 import {
@@ -187,17 +186,17 @@ function AddTransactionDialogComponent({ type, open: openProp, onOpenChange, tri
   return (
     <Dialog open={open} onOpenChange={setOpen}>
       {!isEditMode && trigger}
-      <DialogContent className="max-w-[280px] grid-rows-[auto_1fr_auto] max-h-[90vh] p-3 sm:max-w-sm sm:p-4">
-        <DialogHeader className="p-1">
+      <DialogContent className="max-w-[280px] grid-rows-[auto_1fr_auto] max-h-[90svh] p-4 flex flex-col sm:max-w-sm">
+        <DialogHeader>
           <DialogTitle>{isEditMode ? 'Edit' : 'Add'} Transaction</DialogTitle>
           <DialogDescription className="text-xs">
             {isEditMode ? 'Update the details of the transaction.' : `Record a new transaction.`}
           </DialogDescription>
         </DialogHeader>
         <Form {...form}>
-          <form onSubmit={form.handleSubmit(onSubmit)} className="h-full flex flex-col">
-            <ScrollArea className="pr-1 -mr-2">
-              <div className="space-y-2 px-1">
+          <form onSubmit={form.handleSubmit(onSubmit)} className="flex-1 flex flex-col min-h-0">
+             <ScrollArea className="pr-2 -mr-4">
+              <div className="space-y-3 pr-4">
                 {!isEditMode ? (
                     <FormField
                     control={form.control}
@@ -411,7 +410,7 @@ function AddTransactionDialogComponent({ type, open: openProp, onOpenChange, tri
                 />
               </div>
             </ScrollArea>
-             <DialogFooter className="pt-2 border-t mt-2">
+             <DialogFooter className="pt-4 border-t mt-auto">
               <Button type="submit" disabled={isLoading} className="w-full h-9">
                 {isLoading ? (
                   <Loader2 className="mr-2 h-4 w-4 animate-spin" />
