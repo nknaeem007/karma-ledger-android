@@ -93,19 +93,28 @@ export default function DashboardPage() {
 
   return (
     <div className="flex flex-col gap-4">
-      <Card>
-          <CardContent className="p-4 flex justify-around items-center">
-              <div className="flex items-center gap-2">
-                  <Users className="h-5 w-5 text-muted-foreground" />
-                  <div className="text-xl font-bold">{employees.length}</div>
-              </div>
-              <Separator orientation="vertical" className="h-8"/>
-              <div className="flex items-center gap-2">
-                  <TrendingDown className="h-5 w-5 text-muted-foreground text-red-500" />
-                  <div className="text-xl font-bold text-red-500">₹{totalDebit.toLocaleString('en-IN')}</div>
-              </div>
-          </CardContent>
-      </Card>
+      <div className="grid gap-4 md:grid-cols-2">
+        <Card>
+            <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
+              <CardTitle className="text-sm font-medium">Total Employees</CardTitle>
+              <Users className="h-4 w-4 text-muted-foreground" />
+            </CardHeader>
+            <CardContent>
+              <div className="text-2xl font-bold">{employees.length}</div>
+              <p className="text-xs text-muted-foreground">The total number of employees managed in the system.</p>
+            </CardContent>
+        </Card>
+         <Card>
+            <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
+              <CardTitle className="text-sm font-medium">Total Outstanding Debit</CardTitle>
+              <TrendingDown className="h-4 w-4 text-red-500" />
+            </CardHeader>
+            <CardContent>
+              <div className="text-2xl font-bold text-red-500">₹{totalDebit.toLocaleString('en-IN')}</div>
+              <p className="text-xs text-muted-foreground">The total amount of debit currently outstanding.</p>
+            </CardContent>
+        </Card>
+      </div>
 
       <div className="flex items-center justify-center gap-2">
           <Button variant="outline" size="icon" className="h-8 w-8" onClick={handlePreviousDay}>
