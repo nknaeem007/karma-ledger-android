@@ -4,6 +4,7 @@
 import React, { createContext, useState, ReactNode, useEffect, useCallback, useMemo } from 'react';
 import type { AutoBackupSettings } from '@/app/settings/page';
 import { icons } from 'lucide-react';
+import { parseISO } from 'date-fns';
 
 const initialEmployees = [
   {
@@ -145,6 +146,7 @@ interface EmployeeContextType {
     addEmployee: (employeeData: NewEmployeeData) => void;
     transactions: Transaction[];
     addTransaction: (transactionData: NewTransactionData | NewTransactionData[]) => void;
+    updateTransaction: (updatedTransaction: Transaction) => void;
     restoreData: (employees: Employee[], transactions: Transaction[], categories?: { credit: TransactionCategory[], debit: TransactionCategory[]}) => void;
     backupData: () => void;
     creditCategories: TransactionCategory[];
@@ -159,6 +161,7 @@ export const EmployeeContext = createContext<EmployeeContextType>({
     addEmployee: () => {},
     transactions: [],
     addTransaction: () => {},
+    updateTransaction: () => {},
     restoreData: () => {},
     backupData: () => {},
     creditCategories: [],
@@ -212,8 +215,10 @@ export const EmployeeProvider = ({ children }: { children: ReactNode }) => {
 
             if (storedEmployees && storedTransactions) {
                 setEmployees(JSON.parse(storedEmployees));
-                setTransactions(JSON.parse(storedTransactions));
+                setTransactions(JSON.parse(storedTransactions).map((t: Transaction) => ({...t, date: t.date || new Date().toISOString()})).sort((a: Transaction, b: Transaction) => parseISO(b.date).getTime() - parseISO(a.date).getTime()));
+
             } else {
+                // For initial load, calculate balances from scratch
                 const balances = new Map<string, number>();
                 initialTransactions.forEach(t => {
                     const currentBalance = balances.get(t.employeeId) || 0;
@@ -231,8 +236,8 @@ export const EmployeeProvider = ({ children }: { children: ReactNode }) => {
 
             if (storedCategories) {
                 const { credit, debit } = JSON.parse(storedCategories);
-                setCreditCategories(credit);
-                setDebitCategories(debit);
+                setCreditCategories(credit || initialCategories.credit);
+                setDebitCategories(debit || initialCategories.debit);
             } else {
                 setCreditCategories(initialCategories.credit);
                 setDebitCategories(initialCategories.debit);
@@ -353,7 +358,7 @@ export const EmployeeProvider = ({ children }: { children: ReactNode }) => {
             date: t.date || new Date().toISOString(),
         }));
 
-        setTransactions(prev => [...newTransactions, ...prev].sort((a,b) => new Date(b.date).getTime() - new Date(a.date).getTime()));
+        setTransactions(prev => [...newTransactions, ...prev].sort((a,b) => parseISO(b.date).getTime() - parseISO(a.date).getTime()));
         
         const balanceChanges = new Map<string, number>();
         transactionsToAdd.forEach(t => {
@@ -370,11 +375,40 @@ export const EmployeeProvider = ({ children }: { children: ReactNode }) => {
             })
         );
     }, []);
+    
+    const updateTransaction = useCallback((updatedTransaction: Transaction) => {
+        let originalTransaction: Transaction | undefined;
+        setTransactions(prev => {
+            const newTransactions = prev.map(t => {
+                if (t.id === updatedTransaction.id) {
+                    originalTransaction = t;
+                    return updatedTransaction;
+                }
+                return t;
+            });
+            return newTransactions.sort((a,b) => parseISO(b.date).getTime() - parseISO(a.date).getTime());
+        });
+
+        if (originalTransaction) {
+            const originalAmount = originalTransaction.type === 'Credit' ? originalTransaction.amount : -originalTransaction.amount;
+            const updatedAmount = updatedTransaction.type === 'Credit' ? updatedTransaction.amount : -updatedTransaction.amount;
+            const balanceDifference = updatedAmount - originalAmount;
+
+            setEmployees(prev =>
+                prev.map(emp => {
+                    if (emp.id === updatedTransaction.employeeId) {
+                        return { ...emp, balance: emp.balance + balanceDifference };
+                    }
+                    return emp;
+                })
+            );
+        }
+    }, []);
 
 
     const restoreData = useCallback((newEmployees: Employee[], newTransactions: Transaction[], categories?: { credit: TransactionCategory[], debit: TransactionCategory[]}) => {
         setEmployees(newEmployees);
-        setTransactions(newTransactions.sort((a,b) => new Date(b.date).getTime() - new Date(a.date).getTime()));
+        setTransactions(newTransactions.sort((a,b) => parseISO(b.date).getTime() - parseISO(a.date).getTime()));
         if (categories) {
             setCreditCategories(categories.credit || []);
             setDebitCategories(categories.debit || []);
@@ -414,6 +448,7 @@ export const EmployeeProvider = ({ children }: { children: ReactNode }) => {
         addEmployee, 
         transactions, 
         addTransaction, 
+        updateTransaction,
         restoreData, 
         backupData,
         creditCategories,
@@ -421,7 +456,7 @@ export const EmployeeProvider = ({ children }: { children: ReactNode }) => {
         addCategory,
         updateCategory,
         deleteCategory
-    }), [employees, addEmployee, transactions, addTransaction, restoreData, backupData, creditCategories, debitCategories, addCategory, updateCategory, deleteCategory]);
+    }), [employees, addEmployee, transactions, addTransaction, updateTransaction, restoreData, backupData, creditCategories, debitCategories, addCategory, updateCategory, deleteCategory]);
 
     return (
         <EmployeeContext.Provider value={value}>

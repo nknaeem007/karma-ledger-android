@@ -26,11 +26,11 @@ import {
 } from '@/components/ui/form';
 import { Textarea } from '@/components/ui/textarea';
 import { useToast } from '@/hooks/use-toast';
-import { Loader2, Plus, Minus, Paperclip, IndianRupee, Calendar as CalendarIcon, Clock, Tag } from 'lucide-react';
+import { Loader2, Plus, Minus, Paperclip, IndianRupee, Calendar as CalendarIcon, Clock, Tag, Save } from 'lucide-react';
 import { EmployeeContext, Transaction, NewTransactionData } from '@/context/EmployeeContext';
 import { Popover, PopoverContent, PopoverTrigger } from './ui/popover';
 import { cn } from '@/lib/utils';
-import { format } from 'date-fns';
+import { format, parseISO } from 'date-fns';
 import { Calendar } from './ui/calendar';
 import { MultiSelect } from './ui/multi-select';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from './ui/select';
@@ -53,13 +53,16 @@ type AddTransactionDialogProps = {
   onOpenChange?: (open: boolean) => void;
   trigger?: React.ReactNode;
   employeeId?: string;
+  transactionToEdit?: Transaction | null;
 };
 
-function AddTransactionDialogComponent({ type, open: openProp, onOpenChange, trigger: triggerProp, employeeId }: AddTransactionDialogProps) {
+function AddTransactionDialogComponent({ type, open: openProp, onOpenChange, trigger: triggerProp, employeeId, transactionToEdit }: AddTransactionDialogProps) {
   const { toast } = useToast();
-  const { employees, addTransaction, creditCategories, debitCategories } = useContext(EmployeeContext);
+  const { employees, addTransaction, updateTransaction, creditCategories, debitCategories } = useContext(EmployeeContext);
   const [internalOpen, setInternalOpen] = useState(false);
   const [isLoading, setIsLoading] = useState(false);
+  
+  const isEditMode = !!transactionToEdit;
 
   const open = openProp ?? internalOpen;
   const setOpen = onOpenChange ?? setInternalOpen;
@@ -80,15 +83,29 @@ function AddTransactionDialogComponent({ type, open: openProp, onOpenChange, tri
   });
 
   useEffect(() => {
-    form.reset({
-        employeeIds: employeeId ? [employeeId] : [],
-        amount: 0,
-        note: '',
-        date: new Date(),
-        time: format(new Date(), "HH:mm"),
-        categoryId: '',
-    })
-  }, [employeeId, open, form]);
+    if (open) {
+        if (isEditMode && transactionToEdit) {
+            const transactionDate = parseISO(transactionToEdit.date);
+            form.reset({
+                employeeIds: [transactionToEdit.employeeId],
+                amount: transactionToEdit.amount,
+                note: transactionToEdit.note,
+                date: transactionDate,
+                time: format(transactionDate, "HH:mm"),
+                categoryId: transactionToEdit.categoryId || '',
+            });
+        } else {
+            form.reset({
+                employeeIds: employeeId ? [employeeId] : [],
+                amount: 0,
+                note: '',
+                date: new Date(),
+                time: format(new Date(), "HH:mm"),
+                categoryId: '',
+            });
+        }
+    }
+  }, [transactionToEdit, isEditMode, open, form, employeeId]);
 
   async function onSubmit(values: z.infer<typeof formSchema>) {
     setIsLoading(true);
@@ -99,28 +116,46 @@ function AddTransactionDialogComponent({ type, open: openProp, onOpenChange, tri
 
     const selectedCategory = categoryOptions.find(c => c.id === values.categoryId);
     
-    const newTransactions: NewTransactionData[] = values.employeeIds.map(employeeId => ({
-        employeeId: employeeId,
-        amount: values.amount,
-        note: values.note,
-        attachment: values.attachment,
-        type,
-        date: combinedDateTime.toISOString(),
-        categoryId: selectedCategory?.id,
-        categoryName: selectedCategory?.name,
-        categoryIcon: selectedCategory?.icon,
-        categoryColor: selectedCategory?.color,
-    }));
-    
-    addTransaction(newTransactions);
+    if (isEditMode && transactionToEdit) {
+         const updatedTransaction: Transaction = {
+            ...transactionToEdit,
+            amount: values.amount,
+            note: values.note,
+            date: combinedDateTime.toISOString(),
+            categoryId: selectedCategory?.id,
+            categoryName: selectedCategory?.name,
+            categoryIcon: selectedCategory?.icon,
+            categoryColor: selectedCategory?.color,
+        };
+        updateTransaction(updatedTransaction);
+         toast({
+            title: 'Transaction Updated',
+            description: `The transaction has been successfully updated.`,
+        });
+    } else {
+        const newTransactions: NewTransactionData[] = values.employeeIds.map(employeeId => ({
+            employeeId: employeeId,
+            amount: values.amount,
+            note: values.note,
+            attachment: values.attachment,
+            type,
+            date: combinedDateTime.toISOString(),
+            categoryId: selectedCategory?.id,
+            categoryName: selectedCategory?.name,
+            categoryIcon: selectedCategory?.icon,
+            categoryColor: selectedCategory?.color,
+        }));
+        
+        addTransaction(newTransactions);
+        
+        toast({
+            title: `Bulk Transaction Added`,
+            description: `${type} of ₹${values.amount} for ${values.employeeIds.length} employees has been recorded.`,
+        });
+    }
     
     setIsLoading(false);
     setOpen(false);
-
-    toast({
-      title: `Bulk Transaction Added`,
-      description: `${type} of ₹${values.amount} for ${values.employeeIds.length} employees has been recorded.`,
-    });
   }
 
   const isCredit = type === 'Credit';
@@ -139,12 +174,12 @@ function AddTransactionDialogComponent({ type, open: openProp, onOpenChange, tri
 
   return (
     <Dialog open={open} onOpenChange={setOpen}>
-      {trigger}
+      {!isEditMode && trigger}
       <DialogContent className="max-w-sm">
         <DialogHeader>
-          <DialogTitle>Add {type}</DialogTitle>
+          <DialogTitle>{isEditMode ? 'Edit' : 'Add'} {type}</DialogTitle>
           <DialogDescription>
-            Record a new {type.toLowerCase()} transaction. Fill in the details below.
+            {isEditMode ? 'Update the details of the transaction.' : `Record a new ${type.toLowerCase()} transaction. Fill in the details below.`}
           </DialogDescription>
         </DialogHeader>
         <Form {...form}>
@@ -154,17 +189,17 @@ function AddTransactionDialogComponent({ type, open: openProp, onOpenChange, tri
               name="employeeIds"
               render={({ field }) => (
                 <FormItem>
-                  <FormLabel>Employees</FormLabel>
+                  <FormLabel>Employee</FormLabel>
                   <FormControl>
                     <MultiSelect
                         options={employeeOptions}
                         onValueChange={field.onChange}
                         defaultValue={field.value}
-                        placeholder="Select employees..."
+                        placeholder="Select employee..."
                         variant="inverted"
                         animation={2}
-                        maxCount={3}
-                        disabled={!!employeeId}
+                        maxCount={1}
+                        disabled={true}
                     />
                   </FormControl>
                   <FormMessage />
@@ -194,7 +229,7 @@ function AddTransactionDialogComponent({ type, open: openProp, onOpenChange, tri
                     render={({ field }) => (
                         <FormItem>
                         <FormLabel>Category</FormLabel>
-                        <Select onValueChange={field.onChange} defaultValue={field.value}>
+                        <Select onValueChange={field.onChange} value={field.value}>
                             <FormControl>
                                 <SelectTrigger>
                                     <SelectValue placeholder="Select..." />
@@ -305,10 +340,12 @@ function AddTransactionDialogComponent({ type, open: openProp, onOpenChange, tri
               <Button type="submit" disabled={isLoading} className="w-full">
                 {isLoading ? (
                   <Loader2 className="mr-2 h-4 w-4 animate-spin" />
+                ) : isEditMode ? (
+                  <Save className="mr-2 h-4 w-4" />
                 ) : (
                   isCredit ? <Plus className="mr-2 h-4 w-4" /> : <Minus className="mr-2 h-4 w-4" />
                 )}
-                Confirm {type}
+                {isEditMode ? 'Save Changes' : `Confirm ${type}`}
               </Button>
             </DialogFooter>
           </form>
