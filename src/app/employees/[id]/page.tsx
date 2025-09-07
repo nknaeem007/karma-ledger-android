@@ -30,10 +30,10 @@ const EmployeeTransactionList = memo(function EmployeeTransactionList({ transact
                         </div>
                         <div className="ml-2 flex-grow">
                           <p className="font-medium text-xs leading-tight">{transaction.note}</p>
-                          <p className="text-xs text-muted-foreground">
+                          <div className="text-xs text-muted-foreground">
                             {transaction.categoryName && <Badge variant="outline" className="mr-1 py-0 px-1 text-[10px]">{transaction.categoryName}</Badge>}
                             {format(new Date(transaction.date), 'dd/MM, h:mma')}
-                          </p>
+                          </div>
                         </div>
                         <div className="text-right font-mono text-xs">
                            <span className={transaction.type === 'Credit' ? 'text-green-500' : 'text-red-500'}>
