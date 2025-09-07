@@ -96,15 +96,15 @@ function AddEmployeeDialogComponent({ open: openProp, onOpenChange, trigger: tri
   return (
     <Dialog open={open} onOpenChange={setOpen}>
       {!triggerProp && trigger}
-      <DialogContent className="max-w-md">
-        <DialogHeader>
-          <DialogTitle>Add New Employee</DialogTitle>
-          <DialogDescription>
+      <DialogContent className="max-w-sm p-4">
+        <DialogHeader className="text-left">
+          <DialogTitle className="text-lg">Add New Employee</DialogTitle>
+          <DialogDescription className="text-xs">
             Enter the details of the new employee below. Only name is required.
           </DialogDescription>
         </DialogHeader>
         <Form {...form}>
-          <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-3">
+          <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-2">
             <FormField
               control={form.control}
               name="name"
