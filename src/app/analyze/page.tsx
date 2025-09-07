@@ -88,27 +88,27 @@ function AnalyzePageComponent() {
     } satisfies ChartConfig;
 
     return (
-        <div className="flex flex-col gap-6">
+        <div className="flex flex-col gap-4">
             <div>
-                <h1 className="text-2xl sm:text-3xl font-bold font-headline">Analysis</h1>
+                <h1 className="text-2xl font-bold font-headline">Analysis</h1>
                 <p className="text-sm text-muted-foreground">Visual insights into your financial data.</p>
             </div>
             
              <Card>
-                <CardContent className="p-4 flex justify-around items-center">
-                    <div className="flex items-center gap-2 sm:gap-4">
-                        <TrendingUp className="h-5 w-5 sm:h-6 sm:w-6 text-green-500" />
+                <CardContent className="p-3 flex justify-around items-center">
+                    <div className="flex items-center gap-2">
+                        <TrendingUp className="h-5 w-5 text-green-500" />
                         <div>
-                            <p className="text-xs sm:text-sm text-muted-foreground">Total Credit</p>
-                            <p className="text-base sm:text-xl font-bold text-green-500">₹{totals.totalCredit.toLocaleString('en-IN')}</p>
+                            <p className="text-xs text-muted-foreground">Total Credit</p>
+                            <p className="text-lg font-bold text-green-500">₹{totals.totalCredit.toLocaleString('en-IN')}</p>
                         </div>
                     </div>
                     <Separator orientation="vertical" className="h-10"/>
-                    <div className="flex items-center gap-2 sm:gap-4">
-                        <TrendingDown className="h-5 w-5 sm:h-6 sm:w-6 text-red-500" />
+                    <div className="flex items-center gap-2">
+                        <TrendingDown className="h-5 w-5 text-red-500" />
                         <div>
-                            <p className="text-xs sm:text-sm text-muted-foreground">Total Debit</p>
-                            <p className="text-base sm:text-xl font-bold text-red-500">₹{totals.totalDebit.toLocaleString('en-IN')}</p>
+                            <p className="text-xs text-muted-foreground">Total Debit</p>
+                            <p className="text-lg font-bold text-red-500">₹{totals.totalDebit.toLocaleString('en-IN')}</p>
                         </div>
                     </div>
                 </CardContent>
@@ -120,7 +120,7 @@ function AnalyzePageComponent() {
                     <CardDescription>Comparison over the last 6 months.</CardDescription>
                 </CardHeader>
                 <CardContent className="pl-0 pr-4">
-                   <ChartContainer config={chartConfig} className="w-full h-[200px] sm:h-[250px]">
+                   <ChartContainer config={chartConfig} className="w-full h-[180px] sm:h-[250px]">
                         <BarChart data={monthlyData}>
                             <CartesianGrid vertical={false} />
                             <XAxis dataKey="name" tickLine={false} axisLine={false} tick={{fontSize: 10}} />
@@ -137,22 +137,22 @@ function AnalyzePageComponent() {
                 </CardContent>
             </Card>
 
-             <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
+             <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
                  <Card>
                     <CardHeader className="p-4">
                         <CardTitle>Top 6 Employee Debits</CardTitle>
                         <CardDescription>Highest outstanding debit balance.</CardDescription>
                     </CardHeader>
                     <CardContent>
-                        <ChartContainer config={{}} className="w-full h-[200px] sm:h-[250px]">
+                        <ChartContainer config={{}} className="w-full h-[180px] sm:h-[250px]">
                             <PieChart>
                                 <Tooltip content={<ChartTooltipContent nameKey="name" />} />
                                 <Pie
                                     data={employeeDebitData}
                                     cx="50%"
                                     cy="50%"
-                                    innerRadius={50}
-                                    outerRadius={80}
+                                    innerRadius={40}
+                                    outerRadius={60}
                                     fill="#8884d8"
                                     paddingAngle={5}
                                     dataKey="value"
@@ -160,11 +160,11 @@ function AnalyzePageComponent() {
                                     labelLine={false}
                                     label={({ cx, cy, midAngle, innerRadius, outerRadius, percent, index }) => {
                                         const RADIAN = Math.PI / 180;
-                                        const radius = innerRadius + (outerRadius - innerRadius) * 1.2;
+                                        const radius = innerRadius + (outerRadius - innerRadius) * 1.3;
                                         const x = cx + radius * Math.cos(-midAngle * RADIAN);
                                         const y = cy + radius * Math.sin(-midAngle * RADIAN);
                                         return (
-                                        <text x={x} y={y} fill="currentColor" textAnchor={x > cx ? 'start' : 'end'} dominantBaseline="central" className="text-xs fill-foreground">
+                                        <text x={x} y={y} fill="currentColor" textAnchor={x > cx ? 'start' : 'end'} dominantBaseline="central" className="text-[10px] fill-foreground">
                                             {employeeDebitData[index].name.split(' ')[0]} ({(percent * 100).toFixed(0)}%)
                                         </text>
                                         );
@@ -184,11 +184,11 @@ function AnalyzePageComponent() {
                         <CardDescription>Employees with the most transactions.</CardDescription>
                     </CardHeader>
                     <CardContent className="pl-0 pr-4">
-                        <ChartContainer config={{}} className="w-full h-[200px] sm:h-[250px]">
-                             <BarChart data={employeeTransactionVolume} layout="vertical" margin={{ left: 20, right: 10 }}>
+                        <ChartContainer config={{}} className="w-full h-[180px] sm:h-[250px]">
+                             <BarChart data={employeeTransactionVolume} layout="vertical" margin={{ left: 10, right: 10 }}>
                                 <CartesianGrid horizontal={false} />
                                 <XAxis type="number" hide />
-                                <YAxis dataKey="name" type="category" tickLine={false} axisLine={false} width={80} tick={{fontSize: 10}} />
+                                <YAxis dataKey="name" type="category" tickLine={false} axisLine={false} width={70} tick={{fontSize: 10}} />
                                 <Tooltip cursor={{ fill: 'hsl(var(--muted))' }} content={<ChartTooltipContent />} />
                                 <Bar dataKey="value" name="Transactions" fill="var(--color-Credit)" radius={4} />
                             </BarChart>
@@ -201,5 +201,3 @@ function AnalyzePageComponent() {
 }
 
 export default React.memo(AnalyzePageComponent);
-
-    
