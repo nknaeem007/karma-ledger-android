@@ -100,7 +100,7 @@ function AddTransactionDialogComponent({ type, open: openProp, onOpenChange, tri
                 note: transactionToEdit.note,
                 date: transactionDate,
                 time: format(transactionDate, "HH:mm"),
-                categoryId: transactionToEdit.categoryId || '',
+                categoryId: transactionToEdit.categoryId || 'uncategorized',
             });
         } else {
             form.reset({
@@ -110,7 +110,7 @@ function AddTransactionDialogComponent({ type, open: openProp, onOpenChange, tri
                 note: '',
                 date: new Date(),
                 time: format(new Date(), "HH:mm"),
-                categoryId: '',
+                categoryId: 'uncategorized',
             });
         }
     }
@@ -124,7 +124,8 @@ function AddTransactionDialogComponent({ type, open: openProp, onOpenChange, tri
     combinedDateTime.setHours(hours, minutes);
 
     const currentCategoryOptions = values.type === 'Credit' ? creditCategories : debitCategories;
-    const selectedCategory = currentCategoryOptions.find(c => c.id === values.categoryId);
+    const finalCategoryId = values.categoryId === 'uncategorized' ? undefined : values.categoryId;
+    const selectedCategory = currentCategoryOptions.find(c => c.id === finalCategoryId);
     
     if (isEditMode && transactionToEdit) {
          const updatedTransaction: Transaction = {
@@ -244,7 +245,6 @@ function AddTransactionDialogComponent({ type, open: openProp, onOpenChange, tri
                       onValueChange={field.onChange}
                       value={field.value}
                       className="grid grid-cols-2 gap-4"
-                      disabled={!isEditMode}
                     >
                       <FormItem>
                         <FormControl>
@@ -310,7 +310,7 @@ function AddTransactionDialogComponent({ type, open: openProp, onOpenChange, tri
                             {categoryOptions.map(cat => (
                                 <SelectItem key={cat.id} value={cat.id}>{cat.name}</SelectItem>
                             ))}
-                             <SelectItem value="">Uncategorized</SelectItem>
+                             <SelectItem value="uncategorized">Uncategorized</SelectItem>
                             </SelectContent>
                         </Select>
                         <FormMessage />
@@ -428,3 +428,5 @@ function AddTransactionDialogComponent({ type, open: openProp, onOpenChange, tri
 }
 
 export const AddTransactionDialog = memo(AddTransactionDialogComponent);
+
+    
