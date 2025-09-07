@@ -26,16 +26,14 @@ import {
 } from '@/components/ui/form';
 import { Textarea } from '@/components/ui/textarea';
 import { useToast } from '@/hooks/use-toast';
-import { Loader2, Plus, Minus, Paperclip, IndianRupee, Calendar as CalendarIcon, Clock, Tag, Save } from 'lucide-react';
-import { EmployeeContext, Transaction, NewTransactionData } from '@/context/EmployeeContext';
+import { Loader2, Plus, Minus, Paperclip, IndianRupee, Calendar as CalendarIcon, Clock, Tag } from 'lucide-react';
+import { EmployeeContext, NewTransactionData } from '@/context/EmployeeContext';
 import { Popover, PopoverContent, PopoverTrigger } from './ui/popover';
 import { cn } from '@/lib/utils';
-import { format, parseISO } from 'date-fns';
+import { format } from 'date-fns';
 import { Calendar } from './ui/calendar';
 import { MultiSelect } from './ui/multi-select';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from './ui/select';
-import { RadioGroup, RadioGroupItem } from './ui/radio-group';
-import { ScrollArea } from './ui/scroll-area';
 
 
 const formSchema = z.object({
@@ -56,16 +54,13 @@ type AddTransactionDialogProps = {
   onOpenChange?: (open: boolean) => void;
   trigger?: React.ReactNode;
   employeeId?: string;
-  transactionToEdit?: Transaction | null;
 };
 
-function AddTransactionDialogComponent({ type, open: openProp, onOpenChange, trigger: triggerProp, employeeId, transactionToEdit }: AddTransactionDialogProps) {
+function AddTransactionDialogComponent({ type, open: openProp, onOpenChange, trigger: triggerProp, employeeId }: AddTransactionDialogProps) {
   const { toast } = useToast();
-  const { employees, addTransaction, updateTransaction, creditCategories, debitCategories } = useContext(EmployeeContext);
+  const { employees, addTransaction, creditCategories, debitCategories } = useContext(EmployeeContext);
   const [internalOpen, setInternalOpen] = useState(false);
   const [isLoading, setIsLoading] = useState(false);
-  
-  const isEditMode = !!transactionToEdit;
 
   const open = openProp ?? internalOpen;
   const setOpen = onOpenChange ?? setInternalOpen;
@@ -82,7 +77,7 @@ function AddTransactionDialogComponent({ type, open: openProp, onOpenChange, tri
       note: '',
       date: new Date(),
       time: format(new Date(), "HH:mm"),
-      categoryId: 'uncategorized',
+      categoryId: "uncategorized",
     },
   });
 
@@ -92,30 +87,17 @@ function AddTransactionDialogComponent({ type, open: openProp, onOpenChange, tri
 
   useEffect(() => {
     if (open) {
-        if (isEditMode && transactionToEdit) {
-            const transactionDate = parseISO(transactionToEdit.date);
-            form.reset({
-                employeeIds: [transactionToEdit.employeeId],
-                type: transactionToEdit.type,
-                amount: transactionToEdit.amount,
-                note: transactionToEdit.note,
-                date: transactionDate,
-                time: format(transactionDate, "HH:mm"),
-                categoryId: transactionToEdit.categoryId || 'uncategorized',
-            });
-        } else {
-            form.reset({
-                employeeIds: employeeId ? [employeeId] : [],
-                type: type,
-                amount: 0,
-                note: '',
-                date: new Date(),
-                time: format(new Date(), "HH:mm"),
-                categoryId: 'uncategorized',
-            });
-        }
+      form.reset({
+        employeeIds: employeeId ? [employeeId] : [],
+        type: type,
+        amount: 0,
+        note: '',
+        date: new Date(),
+        time: format(new Date(), "HH:mm"),
+        categoryId: 'uncategorized',
+      });
     }
-  }, [transactionToEdit, isEditMode, open, form, employeeId, type]);
+  }, [open, form, employeeId, type]);
 
   async function onSubmit(values: z.infer<typeof formSchema>) {
     setIsLoading(true);
@@ -128,44 +110,25 @@ function AddTransactionDialogComponent({ type, open: openProp, onOpenChange, tri
     const finalCategoryId = values.categoryId === 'uncategorized' ? undefined : values.categoryId;
     const selectedCategory = currentCategoryOptions.find(c => c.id === finalCategoryId);
     
-    if (isEditMode && transactionToEdit) {
-         const updatedTransaction: Transaction = {
-            ...transactionToEdit,
-            type: values.type,
-            amount: values.amount,
-            note: values.note,
-            date: combinedDateTime.toISOString(),
-            categoryId: selectedCategory?.id,
-            categoryName: selectedCategory?.name,
-            categoryIcon: selectedCategory?.icon,
-            categoryColor: selectedCategory?.color,
-        };
-        updateTransaction(updatedTransaction);
-         toast({
-            title: 'Transaction Updated',
-            description: `The transaction has been successfully updated.`,
-        });
-    } else {
-        const newTransactions: NewTransactionData[] = values.employeeIds.map(employeeId => ({
-            employeeId: employeeId,
-            type: values.type,
-            amount: values.amount,
-            note: values.note,
-            attachment: values.attachment,
-            date: combinedDateTime.toISOString(),
-            categoryId: selectedCategory?.id,
-            categoryName: selectedCategory?.name,
-            categoryIcon: selectedCategory?.icon,
-            categoryColor: selectedCategory?.color,
-        }));
-        
-        addTransaction(newTransactions);
-        
-        toast({
-            title: `Bulk Transaction Added`,
-            description: `${values.type} of ₹${values.amount} for ${values.employeeIds.length} employees has been recorded.`,
-        });
-    }
+    const newTransactions: NewTransactionData[] = values.employeeIds.map(employeeId => ({
+        employeeId: employeeId,
+        type: values.type,
+        amount: values.amount,
+        note: values.note,
+        attachment: values.attachment,
+        date: combinedDateTime.toISOString(),
+        categoryId: selectedCategory?.id,
+        categoryName: selectedCategory?.name,
+        categoryIcon: selectedCategory?.icon,
+        categoryColor: selectedCategory?.color,
+    }));
+    
+    addTransaction(newTransactions);
+    
+    toast({
+        title: `Bulk Transaction Added`,
+        description: `${values.type} of ₹${values.amount} for ${values.employeeIds.length} employees has been recorded.`,
+    });
     
     setIsLoading(false);
     setOpen(false);
@@ -187,241 +150,196 @@ function AddTransactionDialogComponent({ type, open: openProp, onOpenChange, tri
 
   return (
     <Dialog open={open} onOpenChange={setOpen}>
-      {!isEditMode && trigger}
-      <DialogContent className="max-w-[280px] grid-rows-[auto_1fr_auto] max-h-[90svh] p-0 flex flex-col sm:max-w-sm">
-        <DialogHeader className="p-4 pb-0">
-          <DialogTitle>{isEditMode ? 'Edit' : 'Add'} Transaction</DialogTitle>
-          <DialogDescription className="text-xs">
-            {isEditMode ? 'Update the details of the transaction.' : `Record a new transaction.`}
+      {trigger}
+      <DialogContent className="sm:max-w-md">
+        <DialogHeader>
+          <DialogTitle>Add Transaction</DialogTitle>
+          <DialogDescription className="text-sm">
+            Record a new transaction for one or more employees.
           </DialogDescription>
         </DialogHeader>
         <Form {...form}>
-          <form onSubmit={form.handleSubmit(onSubmit)} className="flex-1 flex flex-col min-h-0">
-             <ScrollArea className="flex-1">
-              <div className="space-y-3 px-4">
-                {!isEditMode ? (
-                    <FormField
-                    control={form.control}
-                    name="employeeIds"
-                    render={({ field }) => (
-                        <FormItem>
-                        <FormLabel className="text-xs">Employee(s)</FormLabel>
-                        <FormControl>
-                            <MultiSelect
-                                options={employeeOptions}
-                                onValueChange={field.onChange}
-                                defaultValue={field.value}
-                                placeholder="Select employee(s)..."
-                                variant="inverted"
-                                animation={2}
-                                maxCount={3}
-                            />
-                        </FormControl>
-                        <FormMessage />
-                        </FormItem>
-                    )}
+          <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-4">
+            <FormField
+              control={form.control}
+              name="employeeIds"
+              render={({ field }) => (
+                <FormItem>
+                  <FormLabel>Employee(s)</FormLabel>
+                  <FormControl>
+                     <MultiSelect
+                        options={employeeOptions}
+                        onValueChange={field.onChange}
+                        defaultValue={field.value}
+                        placeholder="Select employee(s)..."
+                        variant="inverted"
+                        animation={2}
+                        maxCount={3}
                     />
-                ) : (
-                     <FormField
-                        control={form.control}
-                        name="employeeIds"
-                        render={({ field }) => (
-                            <FormItem>
-                            <FormLabel className="text-xs">Employee</FormLabel>
-                            <FormControl>
-                                <Input className="h-9" value={employees.find(e => e.id === field.value?.[0])?.name || ''} disabled />
-                            </FormControl>
-                            <FormMessage />
-                            </FormItem>
-                        )}
-                    />
-                )}
-                
-                <FormField
-                  control={form.control}
-                  name="type"
-                  render={({ field }) => (
-                    <FormItem className="space-y-1">
-                      <FormLabel className="text-xs">Type</FormLabel>
+                  </FormControl>
+                  <FormMessage />
+                </FormItem>
+              )}
+            />
+            <div className="grid grid-cols-2 gap-4">
+               <FormField
+                control={form.control}
+                name="type"
+                render={({ field }) => (
+                  <FormItem>
+                    <FormLabel>Type</FormLabel>
+                    <Select onValueChange={field.onChange} defaultValue={field.value}>
                       <FormControl>
-                        <RadioGroup
-                          onValueChange={field.onChange}
-                          value={field.value}
-                          className="grid grid-cols-2 gap-2"
-                        >
-                          <FormItem>
-                            <FormControl>
-                              <RadioGroupItem value="Credit" id="credit" className="sr-only" />
-                            </FormControl>
-                            <FormLabel htmlFor="credit" className={cn(
-                                "flex flex-col items-center justify-between rounded-md border-2 border-muted bg-popover p-1.5 hover:bg-accent hover:text-accent-foreground text-xs",
-                                field.value === 'Credit' && "border-green-500"
-                            )}>
-                                <Plus className="mb-1 h-3 w-3 text-green-500"/>
-                                Credit
-                            </FormLabel>
-                          </FormItem>
-                          <FormItem>
-                            <FormControl>
-                                <RadioGroupItem value="Debit" id="debit" className="sr-only" />
-                            </FormControl>
-                             <FormLabel htmlFor="debit" className={cn(
-                                "flex flex-col items-center justify-between rounded-md border-2 border-muted bg-popover p-1.5 hover:bg-accent hover:text-accent-foreground text-xs",
-                                field.value === 'Debit' && "border-red-500"
-                            )}>
-                                <Minus className="mb-1 h-3 w-3 text-red-500"/>
-                                Debit
-                            </FormLabel>
-                          </FormItem>
-                        </RadioGroup>
+                        <SelectTrigger>
+                          <SelectValue placeholder="Select type" />
+                        </SelectTrigger>
                       </FormControl>
-                      <FormMessage />
-                    </FormItem>
-                  )}
-                />
-                
-                <FormField
+                      <SelectContent>
+                        <SelectItem value="Credit">Credit</SelectItem>
+                        <SelectItem value="Debit">Debit</SelectItem>
+                      </SelectContent>
+                    </Select>
+                    <FormMessage />
+                  </FormItem>
+                )}
+              />
+               <FormField
                   control={form.control}
                   name="amount"
                   render={({ field }) => (
                     <FormItem>
-                      <FormLabel className="text-xs">Amount</FormLabel>
+                      <FormLabel>Amount</FormLabel>
                        <div className="relative">
-                         <IndianRupee className="absolute left-2.5 top-2.5 h-3 w-3 text-muted-foreground" />
+                         <IndianRupee className="absolute left-2.5 top-2.5 h-4 w-4 text-muted-foreground" />
                          <FormControl>
-                            <Input type="number" placeholder="0.00" className="pl-7 h-9" {...field} />
+                            <Input type="number" placeholder="0.00" className="pl-8" {...field} />
                         </FormControl>
                        </div>
                       <FormMessage />
                     </FormItem>
                   )}
                 />
-                <FormField
-                    control={form.control}
-                    name="categoryId"
-                    render={({ field }) => (
-                        <FormItem>
-                        <FormLabel className="text-xs">Category</FormLabel>
-                        <Select onValueChange={field.onChange} value={field.value}>
-                            <FormControl>
-                                <SelectTrigger className="h-9">
-                                    <SelectValue placeholder="Select..." />
-                                </SelectTrigger>
-                            </FormControl>
-                            <SelectContent>
-                            {categoryOptions.map(cat => (
-                                <SelectItem key={cat.id} value={cat.id}>{cat.name}</SelectItem>
-                            ))}
-                             <SelectItem value="uncategorized">Uncategorized</SelectItem>
-                            </SelectContent>
-                        </Select>
-                        <FormMessage />
-                        </FormItem>
-                    )}
-                />
-
-                <div className="grid grid-cols-2 gap-2">
-                   <FormField
-                    control={form.control}
-                    name="date"
-                    render={({ field }) => (
-                      <FormItem className="flex flex-col">
-                        <FormLabel className="text-xs">Date</FormLabel>
-                        <Popover>
-                          <PopoverTrigger asChild>
-                            <FormControl>
-                              <Button
-                                variant={"outline"}
-                                className={cn(
-                                  "w-full pl-2 text-left font-normal h-9",
-                                  !field.value && "text-muted-foreground"
-                                )}
-                              >
-                                {field.value ? (
-                                  format(field.value, "PP")
-                                ) : (
-                                  <span>Pick a date</span>
-                                )}
-                                <CalendarIcon className="ml-auto h-3 w-3 opacity-50" />
-                              </Button>
-                            </FormControl>
-                          </PopoverTrigger>
-                          <PopoverContent className="w-auto p-0" align="start">
-                            <Calendar
-                              mode="single"
-                              selected={field.value}
-                              onSelect={field.onChange}
-                              initialFocus
-                            />
-                          </PopoverContent>
-                        </Popover>
-                        <FormMessage />
-                      </FormItem>
-                    )}
-                  />
-                   <FormField
-                      control={form.control}
-                      name="time"
-                      render={({ field }) => (
-                        <FormItem>
-                          <FormLabel className="text-xs">Time</FormLabel>
-                           <div className="relative">
-                             <Clock className="absolute left-2.5 top-2.5 h-3 w-3 text-muted-foreground" />
-                             <FormControl>
-                                <Input type="time" className="pl-7 h-9" {...field} />
-                            </FormControl>
-                           </div>
-                          <FormMessage />
-                        </FormItem>
-                      )}
-                    />
-                </div>
-                <FormField
-                  control={form.control}
-                  name="note"
-                  render={({ field }) => (
+            </div>
+             <FormField
+                control={form.control}
+                name="categoryId"
+                render={({ field }) => (
                     <FormItem>
-                      <FormLabel className="text-xs">Note / Description</FormLabel>
-                      <FormControl>
-                        <Textarea
-                          placeholder={`e.g. ${isCredit ? 'Weekly Salary' : 'Advance'}`}
-                          className="resize-none"
-                          rows={2}
-                          {...field}
+                    <FormLabel>Category</FormLabel>
+                    <Select onValueChange={field.onChange} defaultValue={field.value}>
+                        <FormControl>
+                        <SelectTrigger>
+                            <SelectValue placeholder="Select a category..." />
+                        </SelectTrigger>
+                        </FormControl>
+                        <SelectContent>
+                        {categoryOptions.map(cat => (
+                            <SelectItem key={cat.id} value={cat.id}>{cat.name}</SelectItem>
+                        ))}
+                         <SelectItem value="uncategorized">Uncategorized</SelectItem>
+                        </SelectContent>
+                    </Select>
+                    <FormMessage />
+                    </FormItem>
+                )}
+            />
+             <div className="grid grid-cols-2 gap-4">
+               <FormField
+                control={form.control}
+                name="date"
+                render={({ field }) => (
+                  <FormItem className="flex flex-col">
+                    <FormLabel>Date</FormLabel>
+                    <Popover>
+                      <PopoverTrigger asChild>
+                        <FormControl>
+                          <Button
+                            variant={"outline"}
+                            className={cn(
+                              "w-full pl-3 text-left font-normal",
+                              !field.value && "text-muted-foreground"
+                            )}
+                          >
+                            {field.value ? (
+                              format(field.value, "PP")
+                            ) : (
+                              <span>Pick a date</span>
+                            )}
+                            <CalendarIcon className="ml-auto h-4 w-4 opacity-50" />
+                          </Button>
+                        </FormControl>
+                      </PopoverTrigger>
+                      <PopoverContent className="w-auto p-0" align="start">
+                        <Calendar
+                          mode="single"
+                          selected={field.value}
+                          onSelect={field.onChange}
+                          initialFocus
                         />
-                      </FormControl>
-                      <FormMessage />
-                    </FormItem>
-                  )}
-                />
-                 <FormField
+                      </PopoverContent>
+                    </Popover>
+                    <FormMessage />
+                  </FormItem>
+                )}
+              />
+               <FormField
                   control={form.control}
-                  name="attachment"
+                  name="time"
                   render={({ field }) => (
                     <FormItem>
-                      <FormLabel className="text-xs">Attachment (Optional)</FormLabel>
+                      <FormLabel>Time</FormLabel>
                        <div className="relative">
-                         <Paperclip className="absolute left-2.5 top-2.5 h-3 w-3 text-muted-foreground" />
+                         <Clock className="absolute left-2.5 top-2.5 h-4 w-4 text-muted-foreground" />
                          <FormControl>
-                            <Input type="file" className="pl-7 file:text-foreground text-xs h-9" onChange={(e) => field.onChange(e.target.files?.[0])} />
+                            <Input type="time" className="pl-8" {...field} />
                         </FormControl>
                        </div>
                       <FormMessage />
                     </FormItem>
                   )}
                 />
-              </div>
-            </ScrollArea>
-             <DialogFooter className="p-4 pt-2 border-t mt-auto">
-              <Button type="submit" disabled={isLoading} className="w-full h-9">
+            </div>
+            <FormField
+              control={form.control}
+              name="note"
+              render={({ field }) => (
+                <FormItem>
+                  <FormLabel>Note / Description</FormLabel>
+                  <FormControl>
+                    <Textarea
+                      placeholder={`e.g. ${isCredit ? 'Weekly Salary' : 'Advance'}`}
+                      className="resize-none"
+                      {...field}
+                    />
+                  </FormControl>
+                  <FormMessage />
+                </FormItem>
+              )}
+            />
+             <FormField
+              control={form.control}
+              name="attachment"
+              render={({ field }) => (
+                <FormItem>
+                  <FormLabel>Attachment (Optional)</FormLabel>
+                   <div className="relative">
+                     <Paperclip className="absolute left-2.5 top-2.5 h-4 w-4 text-muted-foreground" />
+                     <FormControl>
+                        <Input type="file" className="pl-8 file:text-foreground" onChange={(e) => field.onChange(e.target.files?.[0])} />
+                    </FormControl>
+                   </div>
+                  <FormMessage />
+                </FormItem>
+              )}
+            />
+            <DialogFooter className="pt-4">
+              <Button type="submit" disabled={isLoading} className="w-full">
                 {isLoading ? (
                   <Loader2 className="mr-2 h-4 w-4 animate-spin" />
-                ) : isEditMode ? (
-                  <Save className="mr-2 h-4 w-4" />
                 ) : (
                   isCredit ? <Plus className="mr-2 h-4 w-4" /> : <Minus className="mr-2 h-4 w-4" />
                 )}
-                {isEditMode ? 'Save Changes' : `Confirm ${form.getValues('type')}`}
+                Confirm Transaction
               </Button>
             </DialogFooter>
           </form>

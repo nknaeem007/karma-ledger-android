@@ -146,7 +146,6 @@ interface EmployeeContextType {
     addEmployee: (employeeData: NewEmployeeData) => void;
     transactions: Transaction[];
     addTransaction: (transactionData: NewTransactionData | NewTransactionData[]) => void;
-    updateTransaction: (updatedTransaction: Transaction) => void;
     restoreData: (employees: Employee[], transactions: Transaction[], categories?: { credit: TransactionCategory[], debit: TransactionCategory[]}) => void;
     backupData: () => void;
     creditCategories: TransactionCategory[];
@@ -161,7 +160,6 @@ export const EmployeeContext = createContext<EmployeeContextType>({
     addEmployee: () => {},
     transactions: [],
     addTransaction: () => {},
-    updateTransaction: () => {},
     restoreData: () => {},
     backupData: () => {},
     creditCategories: [],
@@ -376,42 +374,6 @@ export const EmployeeProvider = ({ children }: { children: ReactNode }) => {
         );
     }, []);
     
-    const updateTransaction = useCallback((updatedTransaction: Transaction) => {
-        let originalTransaction: Transaction | undefined;
-        setTransactions(prev => {
-            originalTransaction = prev.find(t => t.id === updatedTransaction.id);
-            const newTransactions = prev.map(t => {
-                if (t.id === updatedTransaction.id) {
-                    return updatedTransaction;
-                }
-                return t;
-            });
-            return newTransactions.sort((a,b) => parseISO(b.date).getTime() - parseISO(a.date).getTime());
-        });
-
-        if (originalTransaction) {
-            const originalAmount = originalTransaction.type === 'Credit' ? originalTransaction.amount : -originalTransaction.amount;
-            const updatedAmount = updatedTransaction.type === 'Credit' ? updatedTransaction.amount : -updatedTransaction.amount;
-            const balanceDifference = updatedAmount - originalAmount;
-
-            setEmployees(prev =>
-                prev.map(emp => {
-                    if (emp.id === updatedTransaction.employeeId) {
-                        // If the employee ID hasn't changed, just update the balance
-                        if (originalTransaction?.employeeId === updatedTransaction.employeeId) {
-                            return { ...emp, balance: emp.balance + balanceDifference };
-                        }
-                    }
-                    // If the employee ID has changed, we need to adjust balances for both old and new employee
-                    // This case is not handled as employeeId is disabled on edit form.
-                    // If it were enabled, we'd need to find the old employee and revert their balance,
-                    // and find the new employee and apply the new balance.
-                    return emp;
-                })
-            );
-        }
-    }, []);
-
 
     const restoreData = useCallback((newEmployees: Employee[], newTransactions: Transaction[], categories?: { credit: TransactionCategory[], debit: TransactionCategory[]}) => {
         setEmployees(newEmployees);
@@ -455,7 +417,6 @@ export const EmployeeProvider = ({ children }: { children: ReactNode }) => {
         addEmployee, 
         transactions, 
         addTransaction, 
-        updateTransaction,
         restoreData, 
         backupData,
         creditCategories,
@@ -463,7 +424,7 @@ export const EmployeeProvider = ({ children }: { children: ReactNode }) => {
         addCategory,
         updateCategory,
         deleteCategory
-    }), [employees, addEmployee, transactions, addTransaction, updateTransaction, restoreData, backupData, creditCategories, debitCategories, addCategory, updateCategory, deleteCategory]);
+    }), [employees, addEmployee, transactions, addTransaction, restoreData, backupData, creditCategories, debitCategories, addCategory, updateCategory, deleteCategory]);
 
     return (
         <EmployeeContext.Provider value={value}>
