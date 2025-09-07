@@ -192,20 +192,17 @@ function PaymentSlipPageComponent() {
 
     const newDeductions: { name: string, amount: number, categoryId?: string }[] = [];
 
-    const advanceTotal = employeeDebits
-        .filter(t => t.categoryName?.toLowerCase() === 'advance')
-        .reduce((sum, t) => sum + t.amount, 0);
+    const advances = employeeDebits.filter(t => t.categoryName?.toLowerCase() === 'advance');
+    const otherDebits = employeeDebits.filter(t => t.categoryName?.toLowerCase() !== 'advance');
 
-    if (advanceTotal > 0) {
+    if (advances.length > 0) {
+        const advanceTotal = advances.reduce((sum, t) => sum + t.amount, 0);
         newDeductions.push({
             name: 'Advance',
             amount: advanceTotal,
             categoryId: debitCategories.find(c => c.name.toLowerCase() === 'advance')?.id
         });
     }
-
-    const otherDebits = employeeDebits
-        .filter(t => t.categoryName?.toLowerCase() !== 'advance');
 
     otherDebits.forEach(debit => {
         newDeductions.push({
