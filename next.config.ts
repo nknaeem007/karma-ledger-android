@@ -39,4 +39,5 @@ const nextConfig: NextConfig = {
   },
 };
 
+// Re-trigger cache
 export default withPWA(nextConfig);
