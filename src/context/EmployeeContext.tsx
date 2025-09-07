@@ -76,21 +76,21 @@ const initialEmployees = [
 ];
 
 const initialTransactions = [
-    { id: 't1', employeeId: '1', type: 'Credit' as const, amount: 2500, date: '2024-05-20T10:00:00.000Z', note: 'Weekly Salary', categoryId: 'salary', categoryName: 'Salary', categoryIcon: 'Wallet', color: '#22c55e' },
-    { id: 't2', employeeId: '1', type: 'Debit' as const, amount: 500, date: '2024-05-22T14:30:00.000Z', note: 'Advance for tools', categoryId: 'advance', categoryName: 'Advance', categoryIcon: 'IndianRupee', color: '#f97316' },
-    { id: 't3', employeeId: '2', type: 'Credit' as const, amount: 2500, date: '2024-05-13T10:00:00.000Z', note: 'Weekly Salary', categoryId: 'salary', categoryName: 'Salary', categoryIcon: 'Wallet', color: '#22c55e' },
-    { id: 't4', employeeId: '4', type: 'Debit' as const, amount: 150, date: '2024-05-15T12:00:00.000Z', note: 'Lunch expense', categoryId: 'expense', categoryName: 'Expense', categoryIcon: 'ShoppingCart', color: '#db2777' },
+    { id: 't1', employeeId: '1', type: 'Credit' as const, amount: 2500, date: '2024-05-20T10:00:00.000Z', note: 'Weekly Salary', categoryId: 'salary', categoryName: 'Salary', categoryIcon: 'Wallet', categoryColor: '#22c55e' },
+    { id: 't2', employeeId: '1', type: 'Debit' as const, amount: 500, date: '2024-05-22T14:30:00.000Z', note: 'Advance for tools', categoryId: 'advance', categoryName: 'Advance', categoryIcon: 'IndianRupee', categoryColor: '#f97316' },
+    { id: 't3', employeeId: '2', type: 'Credit' as const, amount: 2500, date: '2024-05-13T10:00:00.000Z', note: 'Weekly Salary', categoryId: 'salary', categoryName: 'Salary', categoryIcon: 'Wallet', categoryColor: '#22c55e' },
+    { id: 't4', employeeId: '4', type: 'Debit' as const, amount: 150, date: '2024-05-15T12:00:00.000Z', note: 'Lunch expense', categoryId: 'expense', categoryName: 'Expense', categoryIcon: 'ShoppingCart', categoryColor: '#db2777' },
 ];
 
 const initialCategories = {
     credit: [
-        { id: 'salary', name: 'Salary', icon: 'Wallet', color: '#22c55e' },
-        { id: 'bonus', name: 'Bonus', icon: 'Award', color: '#f59e0b' },
+        { id: 'salary', name: 'Salary', icon: 'Wallet' as const, color: '#22c55e' },
+        { id: 'bonus', name: 'Bonus', icon: 'Award' as const, color: '#f59e0b' },
     ],
     debit: [
-        { id: 'advance', name: 'Advance', icon: 'IndianRupee', color: '#f97316' },
-        { id: 'expense', name: 'Expense', icon: 'ShoppingCart', color: '#db2777' },
-        { id: 'fine', name: 'Fine', icon: 'CircleOff', color: '#ef4444' },
+        { id: 'advance', name: 'Advance', icon: 'IndianRupee' as const, color: '#f97316' },
+        { id: 'expense', name: 'Expense', icon: 'ShoppingCart' as const, color: '#db2777' },
+        { id: 'fine', name: 'Fine', icon: 'CircleOff' as const, color: '#ef4444' },
     ]
 }
 
@@ -379,9 +379,9 @@ export const EmployeeProvider = ({ children }: { children: ReactNode }) => {
     const updateTransaction = useCallback((updatedTransaction: Transaction) => {
         let originalTransaction: Transaction | undefined;
         setTransactions(prev => {
+            originalTransaction = prev.find(t => t.id === updatedTransaction.id);
             const newTransactions = prev.map(t => {
                 if (t.id === updatedTransaction.id) {
-                    originalTransaction = t;
                     return updatedTransaction;
                 }
                 return t;
@@ -397,8 +397,15 @@ export const EmployeeProvider = ({ children }: { children: ReactNode }) => {
             setEmployees(prev =>
                 prev.map(emp => {
                     if (emp.id === updatedTransaction.employeeId) {
-                        return { ...emp, balance: emp.balance + balanceDifference };
+                        // If the employee ID hasn't changed, just update the balance
+                        if (originalTransaction?.employeeId === updatedTransaction.employeeId) {
+                            return { ...emp, balance: emp.balance + balanceDifference };
+                        }
                     }
+                    // If the employee ID has changed, we need to adjust balances for both old and new employee
+                    // This case is not handled as employeeId is disabled on edit form.
+                    // If it were enabled, we'd need to find the old employee and revert their balance,
+                    // and find the new employee and apply the new balance.
                     return emp;
                 })
             );
