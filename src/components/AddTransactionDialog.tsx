@@ -68,7 +68,7 @@ function AddTransactionDialogComponent({ type, open: openProp, onOpenChange, tri
   const isEditMode = !!transactionToEdit;
 
   const open = openProp ?? internalOpen;
-  const setOpen = onOpenChange ?? internalOpen;
+  const setOpen = onOpenChange ?? setInternalOpen;
   
   const employeeOptions = employees.map(e => ({ value: e.id, label: e.name }));
   
@@ -432,5 +432,3 @@ function AddTransactionDialogComponent({ type, open: openProp, onOpenChange, tri
 }
 
 export const AddTransactionDialog = memo(AddTransactionDialogComponent);
-
-    
