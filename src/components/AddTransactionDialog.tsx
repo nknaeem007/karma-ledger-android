@@ -109,6 +109,7 @@ function AddTransactionDialogComponent({ type, open: openProp, onOpenChange, tri
         categoryId: selectedCategory?.id,
         categoryName: selectedCategory?.name,
         categoryIcon: selectedCategory?.icon,
+        categoryColor: selectedCategory?.color,
     }));
     
     addTransaction(newTransactions);

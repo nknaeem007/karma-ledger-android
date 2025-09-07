@@ -75,21 +75,21 @@ const initialEmployees = [
 ];
 
 const initialTransactions = [
-    { id: 't1', employeeId: '1', type: 'Credit' as const, amount: 2500, date: '2024-05-20T10:00:00.000Z', note: 'Weekly Salary', categoryId: 'salary', categoryName: 'Salary' },
-    { id: 't2', employeeId: '1', type: 'Debit' as const, amount: 500, date: '2024-05-22T14:30:00.000Z', note: 'Advance for tools', categoryId: 'advance', categoryName: 'Advance' },
-    { id: 't3', employeeId: '2', type: 'Credit' as const, amount: 2500, date: '2024-05-13T10:00:00.000Z', note: 'Weekly Salary', categoryId: 'salary', categoryName: 'Salary' },
-    { id: 't4', employeeId: '4', type: 'Debit' as const, amount: 150, date: '2024-05-15T12:00:00.000Z', note: 'Lunch expense', categoryId: 'expense', categoryName: 'Expense' },
+    { id: 't1', employeeId: '1', type: 'Credit' as const, amount: 2500, date: '2024-05-20T10:00:00.000Z', note: 'Weekly Salary', categoryId: 'salary', categoryName: 'Salary', categoryIcon: 'Wallet', color: '#22c55e' },
+    { id: 't2', employeeId: '1', type: 'Debit' as const, amount: 500, date: '2024-05-22T14:30:00.000Z', note: 'Advance for tools', categoryId: 'advance', categoryName: 'Advance', categoryIcon: 'IndianRupee', color: '#f97316' },
+    { id: 't3', employeeId: '2', type: 'Credit' as const, amount: 2500, date: '2024-05-13T10:00:00.000Z', note: 'Weekly Salary', categoryId: 'salary', categoryName: 'Salary', categoryIcon: 'Wallet', color: '#22c55e' },
+    { id: 't4', employeeId: '4', type: 'Debit' as const, amount: 150, date: '2024-05-15T12:00:00.000Z', note: 'Lunch expense', categoryId: 'expense', categoryName: 'Expense', categoryIcon: 'ShoppingCart', color: '#db2777' },
 ];
 
 const initialCategories = {
     credit: [
-        { id: 'salary', name: 'Salary', icon: 'Wallet' },
-        { id: 'bonus', name: 'Bonus', icon: 'Award' },
+        { id: 'salary', name: 'Salary', icon: 'Wallet', color: '#22c55e' },
+        { id: 'bonus', name: 'Bonus', icon: 'Award', color: '#f59e0b' },
     ],
     debit: [
-        { id: 'advance', name: 'Advance', icon: 'IndianRupee' },
-        { id: 'expense', name: 'Expense', icon: 'ShoppingCart' },
-        { id: 'fine', name: 'Fine', icon: 'CircleOff' },
+        { id: 'advance', name: 'Advance', icon: 'IndianRupee', color: '#f97316' },
+        { id: 'expense', name: 'Expense', icon: 'ShoppingCart', color: '#db2777' },
+        { id: 'fine', name: 'Fine', icon: 'CircleOff', color: '#ef4444' },
     ]
 }
 
@@ -126,6 +126,7 @@ export type Transaction = {
     categoryId?: string;
     categoryName?: string;
     categoryIcon?: keyof typeof icons;
+    categoryColor?: string;
 };
 
 export type NewTransactionData = Omit<Transaction, 'id'>;
@@ -134,6 +135,7 @@ export type TransactionCategory = {
     id: string;
     name: string;
     icon: keyof typeof icons;
+    color?: string;
 }
 export type NewCategoryData = Omit<TransactionCategory, 'id'>;
 

@@ -42,15 +42,18 @@ import type { StoredSlip } from '@/app/gallery/page';
 import { format } from 'date-fns';
 import { Select as ShadSelect, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 
+const deductionSchema = z.object({
+    name: z.string().min(1, 'Deduction name is required.'),
+    amount: z.coerce.number().min(0, 'Amount must be positive.'),
+    categoryId: z.string().optional(),
+});
+
 const paymentSlipSchema = z.object({
   employeeId: z.string({ required_error: 'Employee is required.'}).min(1, 'Employee is required.'),
   payPeriod: z.string().min(1, 'Pay period is required.'),
   hoursWorked: z.coerce.number().min(0, 'Hours must be positive.'),
   hourlyRate: z.coerce.number().min(0, 'Rate must be positive.'),
-  deductions: z.array(z.object({
-    name: z.string().min(1, 'Deduction name is required.'),
-    amount: z.coerce.number().min(0, 'Amount must be positive.'),
-  })),
+  deductions: z.array(deductionSchema),
 });
 
 type PaymentSlipFormValues = z.infer<typeof paymentSlipSchema>;
@@ -168,7 +171,7 @@ function PaymentSlipPageComponent() {
             });
             
             if(employee.balance < 0) {
-                append({ name: 'Advance', amount: Math.abs(employee.balance) });
+                append({ name: 'Advance', amount: Math.abs(employee.balance), categoryId: 'advance' });
             }
         }
       }
@@ -226,7 +229,7 @@ function PaymentSlipPageComponent() {
             rate: data.hourlyRate,
             total: earnings,
         },
-        deductions: data.deductions,
+        deductions: data.deductions.map(d => ({ name: d.name, amount: d.amount })),
         totals: {
           earnings,
           deductions: deductionsTotal,
@@ -414,7 +417,7 @@ function PaymentSlipPageComponent() {
                       type="button"
                       variant="outline"
                       size="sm"
-                      onClick={() => append({ name: '', amount: 0 })}
+                      onClick={() => append({ name: '', amount: 0, categoryId: '' })}
                     >
                       <PlusCircle className="mr-2 h-4 w-4" />
                       Add Deduction
@@ -435,20 +438,29 @@ function PaymentSlipPageComponent() {
                             <TableRow key={field.id}>
                               <TableCell>
                                 <ShadSelect
-                                     onValueChange={(value) => setValue(`deductions.${index}.name`, value)}
-                                     defaultValue={field.name}
+                                     onValueChange={(value) => {
+                                        const selectedCategory = debitCategories.find(c => c.id === value);
+                                        if (selectedCategory) {
+                                            setValue(`deductions.${index}.name`, selectedCategory.name);
+                                            setValue(`deductions.${index}.categoryId`, selectedCategory.id);
+                                        } else if (value === 'Other') {
+                                            setValue(`deductions.${index}.name`, '');
+                                            setValue(`deductions.${index}.categoryId`, 'Other');
+                                        }
+                                     }}
+                                     defaultValue={field.categoryId}
                                 >
                                     <SelectTrigger>
                                         <SelectValue placeholder="Select a deduction..." />
                                     </SelectTrigger>
                                     <SelectContent>
                                         {debitCategories.map((cat) => (
-                                            <SelectItem key={cat.id} value={cat.name}>{cat.name}</SelectItem>
+                                            <SelectItem key={cat.id} value={cat.id}>{cat.name}</SelectItem>
                                         ))}
                                         <SelectItem value="Other">Other (Custom)</SelectItem>
                                     </SelectContent>
                                 </ShadSelect>
-                                {watch(`deductions.${index}.name`) === 'Other' && (
+                                {watch(`deductions.${index}.categoryId`) === 'Other' && (
                                      <Input
                                         {...register(`deductions.${index}.name`)}
                                         placeholder="Deduction Name"

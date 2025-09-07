@@ -6,7 +6,7 @@ import { useForm } from 'react-hook-form';
 import { Card, CardHeader, CardTitle, CardDescription, CardContent, CardFooter } from "@/components/ui/card";
 import { Label } from "@/components/ui/label";
 import { RadioGroup, RadioGroupItem } from "@/components/ui/radio-group";
-import { Check, Palette, Upload, Download, Clock, Save, FileText, Building, Mail, Phone, MapPin, Printer, Smartphone, PlusCircle, Trash2, Edit, Tag, icons, Icon as LucideIcon } from 'lucide-react';
+import { Check, Palette, Upload, Download, Clock, Save, FileText, Building, Mail, Phone, MapPin, Printer, Smartphone, PlusCircle, Trash2, Edit, Tag, icons, Icon as LucideIcon, Pipette } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import { Button } from '@/components/ui/button';
 import { useToast } from '@/hooks/use-toast';
@@ -22,7 +22,8 @@ import { zodResolver } from '@hookform/resolvers/zod';
 import { z } from 'zod';
 import { ScrollArea } from '@/components/ui/scroll-area';
 import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover';
-import { Command, CommandEmpty, CommandGroup, CommandInput, CommandItem } from '@/components/ui/command';
+import { Command, CommandEmpty, CommandGroup, CommandInput, CommandItem, CommandList } from '@/components/ui/command';
+
 
 const accentColors = [
   { name: 'Cyan', hsl: '195 90% 50%' },
@@ -33,6 +34,11 @@ const accentColors = [
   { name: 'Red', hsl: '0 84% 60%' },
   { name: 'Yellow', hsl: '48 96% 53%' },
   { name: 'Pink', hsl: '340 82% 52%' },
+];
+
+const categoryColors = [
+  '#2563eb', '#8b5cf6', '#db2777', '#f97316',
+  '#22c55e', '#14b8a6', '#0ea5e9', '#f59e0b'
 ];
 
 const slipTemplates = [
@@ -66,6 +72,7 @@ const iconNames = Object.keys(icons) as (keyof typeof icons)[];
 const categorySchema = z.object({
     name: z.string().min(1, 'Category name is required.'),
     icon: z.string().min(1, 'Icon is required.'),
+    color: z.string().optional(),
 });
 
 type CategoryFormValues = z.infer<typeof categorySchema>;
@@ -85,6 +92,7 @@ function CategoryDialog({ type, category, onSave, children }: CategoryDialogProp
         defaultValues: {
             name: category?.name || '',
             icon: category?.icon || 'Package',
+            color: category?.color || '',
         },
     });
 
@@ -93,6 +101,7 @@ function CategoryDialog({ type, category, onSave, children }: CategoryDialogProp
             form.reset({
                 name: category?.name || '',
                 icon: category?.icon || 'Package',
+                color: category?.color || categoryColors[0],
             })
         }
     }, [isOpen, category, form]);
@@ -127,52 +136,92 @@ function CategoryDialog({ type, category, onSave, children }: CategoryDialogProp
                                 </FormItem>
                             )}
                         />
-                        <FormField
-                            control={form.control}
-                            name="icon"
-                            render={({ field }) => (
-                                <FormItem>
-                                     <FormLabel>Icon</FormLabel>
-                                    <Popover>
-                                        <PopoverTrigger asChild>
-                                            <FormControl>
-                                                <Button variant="outline" role="combobox" className="w-full justify-between">
-                                                    <div className="flex items-center gap-2">
-                                                        <SelectedIcon />
-                                                        {field.value}
-                                                    </div>
-                                                </Button>
-                                            </FormControl>
-                                        </PopoverTrigger>
-                                        <PopoverContent className="w-[300px] p-0">
-                                            <Command>
-                                                <CommandInput placeholder="Search icons..." />
-                                                <CommandEmpty>No icon found.</CommandEmpty>
-                                                <ScrollArea className="h-64">
-                                                    <CommandGroup>
-                                                        {iconNames.map((iconName) => {
-                                                            const Icon = icons[iconName];
-                                                            return(
-                                                            <CommandItem
-                                                                value={iconName}
-                                                                key={iconName}
-                                                                onSelect={() => {
-                                                                    form.setValue('icon', iconName)
-                                                                }}
+                         <div className="grid grid-cols-2 gap-4">
+                            <FormField
+                                control={form.control}
+                                name="icon"
+                                render={({ field }) => (
+                                    <FormItem>
+                                        <FormLabel>Icon</FormLabel>
+                                        <Popover>
+                                            <PopoverTrigger asChild>
+                                                <FormControl>
+                                                    <Button variant="outline" role="combobox" className="w-full justify-between">
+                                                        <div className="flex items-center gap-2">
+                                                            <SelectedIcon />
+                                                            <span className="truncate">{field.value}</span>
+                                                        </div>
+                                                    </Button>
+                                                </FormControl>
+                                            </PopoverTrigger>
+                                            <PopoverContent className="w-[200px] p-0">
+                                                <Command>
+                                                    <CommandInput placeholder="Search icons..." />
+                                                    <CommandList>
+                                                        <ScrollArea className="h-64">
+                                                        <CommandEmpty>No icon found.</CommandEmpty>
+                                                        <CommandGroup>
+                                                            {iconNames.map((iconName) => {
+                                                                const Icon = icons[iconName];
+                                                                return(
+                                                                <CommandItem
+                                                                    value={iconName}
+                                                                    key={iconName}
+                                                                    onSelect={() => {
+                                                                        form.setValue('icon', iconName)
+                                                                    }}
+                                                                >
+                                                                <Icon className="mr-2 h-4 w-4" />
+                                                                    {iconName}
+                                                                </CommandItem>
+                                                            )})}
+                                                        </CommandGroup>
+                                                        </ScrollArea>
+                                                    </CommandList>
+                                                </Command>
+                                            </PopoverContent>
+                                        </Popover>
+                                        <FormMessage />
+                                    </FormItem>
+                                )}
+                            />
+                            <FormField
+                                control={form.control}
+                                name="color"
+                                render={({ field }) => (
+                                    <FormItem>
+                                        <FormLabel>Color</FormLabel>
+                                        <FormControl>
+                                             <Popover>
+                                                <PopoverTrigger asChild>
+                                                    <Button variant="outline" className="w-full justify-start gap-2">
+                                                        <div className="w-4 h-4 rounded-full border" style={{backgroundColor: field.value}}></div>
+                                                        <span>{field.value}</span>
+                                                    </Button>
+                                                </PopoverTrigger>
+                                                <PopoverContent className="w-auto p-2">
+                                                    <div className="grid grid-cols-4 gap-2">
+                                                        {categoryColors.map(color => (
+                                                            <Button
+                                                                key={color}
+                                                                variant="outline"
+                                                                size="icon"
+                                                                className="h-8 w-8"
+                                                                style={{backgroundColor: color}}
+                                                                onClick={() => field.onChange(color)}
                                                             >
-                                                               <Icon className="mr-2 h-4 w-4" />
-                                                                {iconName}
-                                                            </CommandItem>
-                                                        )})}
-                                                    </CommandGroup>
-                                                </ScrollArea>
-                                            </Command>
-                                        </PopoverContent>
-                                    </Popover>
-                                    <FormMessage />
-                                </FormItem>
-                            )}
-                        />
+                                                                {field.value === color && <Check className="h-4 w-4 text-white"/>}
+                                                            </Button>
+                                                        ))}
+                                                    </div>
+                                                </PopoverContent>
+                                            </Popover>
+                                        </FormControl>
+                                        <FormMessage />
+                                    </FormItem>
+                                )}
+                            />
+                        </div>
                          <DialogFooter>
                             <Button type="submit">Save Category</Button>
                         </DialogFooter>
@@ -336,7 +385,7 @@ export default function SettingsPage() {
 
     const handleSaveCategory = (type: 'credit' | 'debit') => (data: CategoryFormValues & {id?: string}) => {
         const { id, ...newValues } = data;
-        const categoryData: NewCategoryData = { name: newValues.name, icon: newValues.icon as keyof typeof icons };
+        const categoryData: NewCategoryData = { name: newValues.name, icon: newValues.icon as keyof typeof icons, color: newValues.color };
         
         if (id) { // Update
             updateCategory(type, { ...categoryData, id });
@@ -379,7 +428,9 @@ export default function SettingsPage() {
                                     return (
                                         <div key={cat.id} className="flex items-center justify-between p-1 rounded-md hover:bg-muted/50">
                                             <div className="flex items-center gap-2">
-                                                <Icon className="h-4 w-4 text-muted-foreground" />
+                                                <div className="w-5 h-5 rounded-sm flex items-center justify-center" style={{ backgroundColor: cat.color ? `${cat.color}20` : 'transparent' }}>
+                                                    <Icon className="h-4 w-4" style={{ color: cat.color }} />
+                                                </div>
                                                 <span className="text-sm">{cat.name}</span>
                                             </div>
                                             <div className="flex items-center">
