@@ -6,7 +6,7 @@ import { useForm, Controller } from 'react-hook-form';
 import { Card, CardHeader, CardTitle, CardDescription, CardContent, CardFooter } from "@/components/ui/card";
 import { Label } from "@/components/ui/label";
 import { RadioGroup, RadioGroupItem } from "@/components/ui/radio-group";
-import { Check, Palette, Upload, Download, Clock, Save, FileText, Building, Mail, Phone, MapPin, Printer, Smartphone, PlusCircle, Trash2, Edit, Tag, icons, Icon as LucideIcon, Pipette } from 'lucide-react';
+import { Check, Palette, Upload, Download, Clock, Save, FileText, Building, Mail, Phone, MapPin, Printer, Smartphone, PlusCircle, Trash2, Edit, Tag, icons, Icon as LucideIcon, Pipette, Search } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import { Button } from '@/components/ui/button';
 import { useToast } from '@/hooks/use-toast';
@@ -21,8 +21,7 @@ import { Form, FormControl, FormField, FormItem, FormLabel, FormMessage } from "
 import { zodResolver } from '@hookform/resolvers/zod';
 import { z } from 'zod';
 import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover';
-import Select, { components } from 'react-select';
-import makeAnimated from 'react-select/animated';
+import { ScrollArea } from '@/components/ui/scroll-area';
 
 
 const accentColors = [
@@ -85,79 +84,56 @@ interface CategoryDialogProps {
     children: React.ReactNode;
 }
 
-const animatedComponents = makeAnimated();
 
-const IconOption = (props: any) => {
-    const Icon = icons[props.data.value as keyof typeof icons];
+const IconPicker: React.FC<{ value: string; onChange: (value: string) => void }> = ({ value, onChange }) => {
+    const [search, setSearch] = useState('');
+    const [isOpen, setIsOpen] = useState(false);
+    const SelectedIcon = icons[value as keyof typeof icons] || Tag;
+    
+    const filteredIcons = iconNames.filter(name => name.toLowerCase().includes(search.toLowerCase()));
+
     return (
-        <components.Option {...props}>
-            <div className="flex items-center gap-2">
-                {Icon && <Icon className="h-5 w-5" />}
-                <span>{props.data.label}</span>
-            </div>
-        </components.Option>
+        <Popover open={isOpen} onOpenChange={setIsOpen}>
+            <PopoverTrigger asChild>
+                <Button variant="outline" className="w-full justify-start gap-2">
+                    <SelectedIcon className="h-5 w-5" />
+                    <span>{value}</span>
+                </Button>
+            </PopoverTrigger>
+            <PopoverContent className="w-[300px] p-2">
+                <div className="flex items-center border-b px-3 mb-2">
+                    <Search className="mr-2 h-4 w-4 shrink-0 opacity-50" />
+                    <Input
+                        value={search}
+                        onChange={(e) => setSearch(e.target.value)}
+                        placeholder="Search icons..."
+                        className="flex h-10 w-full rounded-md border-none bg-transparent py-3 text-sm outline-none placeholder:text-muted-foreground disabled:cursor-not-allowed disabled:opacity-50 focus-visible:ring-0 focus-visible:ring-offset-0"
+                    />
+                </div>
+                <ScrollArea className="h-64">
+                     <div className="grid grid-cols-5 gap-2 p-2">
+                        {filteredIcons.map(iconName => {
+                            const Icon = icons[iconName];
+                            return (
+                                <Button
+                                    key={iconName}
+                                    variant="outline"
+                                    size="icon"
+                                    className={cn("h-10 w-10", value === iconName && "ring-2 ring-primary")}
+                                    onClick={() => {
+                                        onChange(iconName);
+                                        setIsOpen(false);
+                                    }}
+                                >
+                                    <Icon className="h-5 w-5" />
+                                </Button>
+                            );
+                        })}
+                    </div>
+                </ScrollArea>
+            </PopoverContent>
+        </Popover>
     );
-};
-
-const IconSingleValue = (props: any) => {
-    const Icon = icons[props.data.value as keyof typeof icons];
-    return (
-        <components.SingleValue {...props}>
-             <div className="flex items-center gap-2">
-                {Icon && <Icon className="h-5 w-5" />}
-                <span>{props.data.label}</span>
-            </div>
-        </components.SingleValue>
-    );
-};
-
-const IconSelector: React.FC<{
-  value: string;
-  onChange: (value: string) => void;
-}> = ({ value, onChange }) => {
-    const { theme } = useTheme();
-    const iconOptions = iconNames.map(name => ({ value: name, label: name }));
-    const selectedOption = iconOptions.find(o => o.value === value) || null;
-
-    const selectStyles = {
-        control: (base: any, state: any) => ({
-            ...base,
-            backgroundColor: 'hsl(var(--background))',
-            borderColor: state.isFocused ? 'hsl(var(--ring))' : 'hsl(var(--input))',
-            boxShadow: state.isFocused ? '0 0 0 1px hsl(var(--ring))' : 'none',
-             minHeight: '40px',
-            '&:hover': {
-                borderColor: 'hsl(var(--ring))'
-            }
-        }),
-        menu: (base: any) => ({
-            ...base,
-            backgroundColor: 'hsl(var(--background))',
-            zIndex: 100,
-        }),
-        option: (base: any, state: any) => ({
-            ...base,
-            backgroundColor: state.isSelected ? 'hsl(var(--primary))' : state.isFocused ? 'hsl(var(--accent))' : 'hsl(var(--background))',
-            color: state.isSelected ? 'hsl(var(--primary-foreground))' : 'hsl(var(--foreground))',
-             '&:hover': {
-                backgroundColor: 'hsl(var(--accent))'
-            }
-        }),
-        singleValue: (base: any) => ({ ...base, color: 'hsl(var(--foreground))' }),
-        input: (base: any) => ({ ...base, color: 'hsl(var(--foreground))' }),
-    };
-
-    return (
-        <Select
-            options={iconOptions}
-            value={selectedOption}
-            onChange={(option) => onChange(option ? option.value : '')}
-            components={{ ...animatedComponents, Option: IconOption, SingleValue: IconSingleValue }}
-            styles={selectStyles}
-            placeholder="Select icon..."
-            isClearable
-        />
-    )
 };
 
 
@@ -212,17 +188,14 @@ function CategoryDialog({ type, category, onSave, children }: CategoryDialogProp
                             )}
                         />
                          <div className="grid grid-cols-2 gap-4">
-                            <FormField
+                             <FormField
                                 control={form.control}
                                 name="icon"
                                 render={({ field }) => (
                                     <FormItem>
                                         <FormLabel>Icon</FormLabel>
                                         <FormControl>
-                                            <IconSelector
-                                                value={field.value}
-                                                onChange={field.onChange}
-                                            />
+                                            <IconPicker value={field.value} onChange={field.onChange} />
                                         </FormControl>
                                         <FormMessage />
                                     </FormItem>
