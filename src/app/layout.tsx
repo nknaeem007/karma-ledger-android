@@ -7,7 +7,7 @@ import { AppLayout } from '@/components/AppLayout';
 import { cn } from '@/lib/utils';
 import { EmployeeProvider } from '@/context/EmployeeContext';
 import { ThemeProvider } from 'next-themes';
-import React from 'react';
+import React, { useState, useEffect } from 'react';
 
 
 export default function RootLayout({
@@ -15,6 +15,11 @@ export default function RootLayout({
 }: Readonly<{
   children: React.ReactNode;
 }>) {
+  const [isMounted, setIsMounted] = useState(false);
+
+  useEffect(() => {
+    setIsMounted(true);
+  }, []);
 
   return (
     <html lang="en" suppressHydrationWarning>
@@ -33,11 +38,15 @@ export default function RootLayout({
           enableSystem
           disableTransitionOnChange
         >
-          <EmployeeProvider>
-            <AppLayout>
-              {children}
-            </AppLayout>
-          </EmployeeProvider>
+          {isMounted ? (
+            <EmployeeProvider>
+              <AppLayout>
+                {children}
+              </AppLayout>
+            </EmployeeProvider>
+          ) : (
+             <div className="w-full h-screen flex items-center justify-center">Loading...</div>
+          )}
         </ThemeProvider>
         <Toaster />
       </body>

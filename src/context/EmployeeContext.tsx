@@ -188,7 +188,6 @@ export const EmployeeProvider = ({ children }: { children: ReactNode }) => {
     const [creditCategories, setCreditCategories] = useState<TransactionCategory[]>([]);
     const [debitCategories, setDebitCategories] = useState<TransactionCategory[]>([]);
     const [autoBackupSettings, setAutoBackupSettings] = useState<AutoBackupSettings | null>(null);
-    const [isMounted, setIsMounted] = useState(false);
 
     const backupData = useCallback(() => {
         const dataToBackup = {
@@ -261,20 +260,20 @@ export const EmployeeProvider = ({ children }: { children: ReactNode }) => {
 
         loadAutoBackupSettings();
         window.addEventListener('storage', loadAutoBackupSettings);
-        setIsMounted(true);
-
+        
         return () => window.removeEventListener('storage', loadAutoBackupSettings);
     }, [loadAutoBackupSettings]);
 
     // Effect for SAVING data to localStorage whenever it changes
     useEffect(() => {
-        if(isMounted) {
+        // We only save to local storage if employees is not the initial empty array
+        if (employees.length > 0) {
             const employeesToStore = employees.map(({balance, ...rest}) => rest);
             localStorage.setItem('employees', JSON.stringify(employeesToStore));
             localStorage.setItem('transactions', JSON.stringify(transactions));
             localStorage.setItem('transactionCategories', JSON.stringify({ credit: creditCategories, debit: debitCategories }));
         }
-    }, [employees, transactions, creditCategories, debitCategories, isMounted]);
+    }, [employees, transactions, creditCategories, debitCategories]);
 
     // Auto backup logic
     useEffect(() => {
@@ -437,10 +436,6 @@ export const EmployeeProvider = ({ children }: { children: ReactNode }) => {
         updateCategory,
         deleteCategory
     }), [employees, addEmployee, transactions, addTransaction, restoreData, backupData, creditCategories, debitCategories, addCategory, updateCategory, deleteCategory]);
-
-    if (!isMounted) {
-        return <div className="w-full h-screen flex items-center justify-center">Loading...</div>;
-    }
 
     return (
         <EmployeeContext.Provider value={value}>
