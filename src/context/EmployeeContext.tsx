@@ -218,6 +218,7 @@ export const EmployeeProvider = ({ children }: { children: ReactNode }) => {
         }
     }, []);
 
+    // Effect for loading data from localStorage ONCE on startup
     useEffect(() => {
         try {
             const storedEmployees = localStorage.getItem('employees');
@@ -232,7 +233,6 @@ export const EmployeeProvider = ({ children }: { children: ReactNode }) => {
             }
             
             if (storedEmployees) {
-                // We only load the raw data, balance will be calculated
                 loadedRawEmployees = JSON.parse(storedEmployees).map(({ balance, ...rest }: Employee) => rest);
             }
 
@@ -257,13 +257,25 @@ export const EmployeeProvider = ({ children }: { children: ReactNode }) => {
             setTransactions(initialTransactions);
             setCreditCategories(initialCategories.credit);
             setDebitCategories(initialCategories.debit);
+        } finally {
+            setIsLoaded(true);
         }
-        loadAutoBackupSettings();
-        setIsLoaded(true);
 
+        loadAutoBackupSettings();
         window.addEventListener('storage', loadAutoBackupSettings);
+
         return () => window.removeEventListener('storage', loadAutoBackupSettings);
     }, [loadAutoBackupSettings]);
+
+    // Effect for SAVING data to localStorage whenever it changes
+    useEffect(() => {
+        if(isLoaded) {
+            const employeesToStore = employees.map(({balance, ...rest}) => rest);
+            localStorage.setItem('employees', JSON.stringify(employeesToStore));
+            localStorage.setItem('transactions', JSON.stringify(transactions));
+            localStorage.setItem('transactionCategories', JSON.stringify({ credit: creditCategories, debit: debitCategories }));
+        }
+    }, [employees, transactions, creditCategories, debitCategories, isLoaded]);
 
     // Auto backup logic
     useEffect(() => {
@@ -319,16 +331,6 @@ export const EmployeeProvider = ({ children }: { children: ReactNode }) => {
 
         return () => clearInterval(interval);
     }, [autoBackupSettings, backupData]);
-
-    useEffect(() => {
-        if(isLoaded) {
-            // We only store the "raw" employees without the calculated balance.
-            const employeesToStore = employees.map(({balance, ...rest}) => rest);
-            localStorage.setItem('employees', JSON.stringify(employeesToStore));
-            localStorage.setItem('transactions', JSON.stringify(transactions));
-            localStorage.setItem('transactionCategories', JSON.stringify({ credit: creditCategories, debit: debitCategories }));
-        }
-    }, [employees, transactions, creditCategories, debitCategories, isLoaded]);
 
     const addEmployee = useCallback((newEmployeeData: NewEmployeeData) => {
         const { avatarFile, ...restData } = newEmployeeData;
@@ -444,4 +446,3 @@ export const EmployeeProvider = ({ children }: { children: ReactNode }) => {
     );
 };
 
-    
