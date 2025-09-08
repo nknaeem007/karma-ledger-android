@@ -69,26 +69,29 @@ const initialEmployeesRaw = [
 ];
 
 const initialTransactions = [
-    { id: 't1', employeeId: '1', type: 'Credit' as const, amount: 2500, date: '2024-05-20T10:00:00.000Z', note: 'Weekly Salary', categoryId: 'salary', categoryName: 'Salary', categoryIcon: 'Wallet', categoryColor: '#22c55e' },
-    { id: 't2', employeeId: '1', type: 'Debit' as const, amount: 500, date: '2024-05-22T14:30:00.000Z', note: 'Advance for tools', categoryId: 'advance', categoryName: 'Advance', categoryIcon: 'IndianRupee', categoryColor: '#f97316' },
-    { id: 't3', employeeId: '2', type: 'Credit' as const, amount: 2500, date: '2024-05-13T10:00:00.000Z', note: 'Weekly Salary', categoryId: 'salary', categoryName: 'Salary', categoryIcon: 'Wallet', categoryColor: '#22c55e' },
-    { id: 't4', employeeId: '4', type: 'Debit' as const, amount: 150, date: '2024-05-15T12:00:00.000Z', note: 'Lunch expense', categoryId: 'expense', categoryName: 'Expense', categoryIcon: 'ShoppingCart', categoryColor: '#db2777' },
-    { id: 't5', employeeId: '2', type: 'Credit' as const, amount: 1250, date: '2023-10-24T10:00:00.000Z', note: 'Old Salary', categoryId: 'salary', categoryName: 'Salary', categoryIcon: 'Wallet', categoryColor: '#22c55e' },
-    { id: 't6', employeeId: '4', type: 'Debit' as const, amount: 200, date: '2023-10-22T12:00:00.000Z', note: 'Old Lunch expense', categoryId: 'expense', categoryName: 'Expense', categoryIcon: 'ShoppingCart', categoryColor: '#db2777' },
-    { id: 't7', employeeId: '5', type: 'Credit' as const, amount: 750, date: '2023-10-28T10:00:00.000Z', note: 'Old Salary', categoryId: 'salary', categoryName: 'Salary', categoryIcon: 'Wallet', categoryColor: '#22c55e' },
-    { id: 't8', employeeId: '6', type: 'Debit' as const, amount: 150, date: '2023-10-27T12:00:00.000Z', note: 'Old Lunch expense', categoryId: 'expense', categoryName: 'Expense', categoryIcon: 'ShoppingCart', categoryColor: '#db2777' },
+    { id: 't1', employeeId: '1', type: 'Credit' as const, amount: 2500, date: '2024-05-20T10:00:00.000Z', note: 'Weekly Salary', categoryId: 'salary', categoryName: 'Salary', categoryIcon: 'Landmark', categoryColor: '#22c55e' },
+    { id: 't2', employeeId: '1', type: 'Debit' as const, amount: 500, date: '2024-05-22T14:30:00.000Z', note: 'Advance for tools', categoryId: 'advance', categoryName: 'Advance', categoryIcon: 'Coins', categoryColor: '#f97316' },
+    { id: 't3', employeeId: '2', type: 'Credit' as const, amount: 2500, date: '2024-05-13T10:00:00.000Z', note: 'Weekly Salary', categoryId: 'salary', categoryName: 'Salary', categoryIcon: 'Landmark', categoryColor: '#22c55e' },
+    { id: 't4', employeeId: '4', type: 'Debit' as const, amount: 150, date: '2024-05-15T12:00:00.000Z', note: 'Lunch expense', categoryId: 'food', categoryName: 'Food & Drinks', categoryIcon: 'UtensilsCrossed', categoryColor: '#db2777' },
+    { id: 't5', employeeId: '2', type: 'Credit' as const, amount: 1250, date: '2023-10-24T10:00:00.000Z', note: 'Old Salary', categoryId: 'salary', categoryName: 'Salary', categoryIcon: 'Landmark', categoryColor: '#22c55e' },
+    { id: 't6', employeeId: '4', type: 'Debit' as const, amount: 200, date: '2023-10-22T12:00:00.000Z', note: 'Old Lunch expense', categoryId: 'food', categoryName: 'Food & Drinks', categoryIcon: 'UtensilsCrossed', categoryColor: '#db2777' },
+    { id: 't7', employeeId: '5', type: 'Credit' as const, amount: 750, date: '2023-10-28T10:00:00.000Z', note: 'Old Salary', categoryId: 'salary', categoryName: 'Salary', categoryIcon: 'Landmark', categoryColor: '#22c55e' },
+    { id: 't8', employeeId: '6', type: 'Debit' as const, amount: 150, date: '2023-10-27T12:00:00.000Z', note: 'Old Lunch expense', categoryId: 'food', categoryName: 'Food & Drinks', categoryIcon: 'UtensilsCrossed', categoryColor: '#db2777' },
 ];
 
 
 const initialCategories = {
     credit: [
-        { id: 'salary', name: 'Salary', icon: 'Wallet' as const, color: '#22c55e' },
-        { id: 'bonus', name: 'Bonus', icon: 'Award' as const, color: '#f59e0b' },
+        { id: 'salary', name: 'Salary', icon: 'Landmark' as const, color: '#22c55e' },
+        { id: 'bonus', name: 'Bonus / Incentive', icon: 'Star' as const, color: '#f59e0b' },
+        { id: 'reimbursement', name: 'Reimbursement', icon: 'Receipt' as const, color: '#14b8a6' },
+
     ],
     debit: [
-        { id: 'advance', name: 'Advance', icon: 'IndianRupee' as const, color: '#f97316' },
-        { id: 'expense', name: 'Expense', icon: 'ShoppingCart' as const, color: '#db2777' },
-        { id: 'fine', name: 'Fine', icon: 'CircleOff' as const, color: '#ef4444' },
+        { id: 'advance', name: 'Salary Advance', icon: 'Coins' as const, color: '#f97316' },
+        { id: 'food', name: 'Food & Drinks', icon: 'UtensilsCrossed' as const, color: '#db2777' },
+        { id: 'loan', name: 'Loan EMI', icon: 'Banknote' as const, color: '#ef4444' },
+        { id: 'other', name: 'Other Deduction', icon: 'CircleOff' as const, color: '#8b5cf6' },
     ]
 }
 
@@ -443,3 +446,5 @@ export const EmployeeProvider = ({ children }: { children: ReactNode }) => {
         </EmployeeContext.Provider>
     );
 };
+
+    

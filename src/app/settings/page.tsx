@@ -17,12 +17,12 @@ import { useTheme } from 'next-themes';
 import Image from 'next/image';
 import { Textarea } from '@/components/ui/textarea';
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription, DialogFooter, DialogTrigger } from '@/components/ui/dialog';
-import { Form, FormControl, FormField, FormItem, FormLabel, FormMessage } from '@/components/ui/form';
+import { Form, FormControl, FormField, FormItem, FormLabel, FormMessage } from "@/components/ui/form";
 import { zodResolver } from '@hookform/resolvers/zod';
 import { z } from 'zod';
 import { ScrollArea } from '@/components/ui/scroll-area';
-import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover';
-import { Command, CommandEmpty, CommandGroup, CommandInput, CommandItem, CommandList } from '@/components/ui/command';
+import Select, { components } from 'react-select';
+import makeAnimated from 'react-select/animated';
 
 
 const accentColors = [
@@ -84,6 +84,82 @@ interface CategoryDialogProps {
     children: React.ReactNode;
 }
 
+const animatedComponents = makeAnimated();
+
+const IconOption = (props: any) => {
+    const Icon = icons[props.data.value as keyof typeof icons];
+    return (
+        <components.Option {...props}>
+            <div className="flex items-center gap-2">
+                {Icon && <Icon className="h-5 w-5" />}
+                <span>{props.data.label}</span>
+            </div>
+        </components.Option>
+    );
+};
+
+const IconSingleValue = (props: any) => {
+    const Icon = icons[props.data.value as keyof typeof icons];
+    return (
+        <components.SingleValue {...props}>
+             <div className="flex items-center gap-2">
+                {Icon && <Icon className="h-5 w-5" />}
+                <span>{props.data.label}</span>
+            </div>
+        </components.SingleValue>
+    );
+};
+
+const IconSelector: React.FC<{
+  value: string;
+  onChange: (value: string) => void;
+}> = ({ value, onChange }) => {
+    const { theme } = useTheme();
+    const iconOptions = iconNames.map(name => ({ value: name, label: name }));
+    const selectedOption = iconOptions.find(o => o.value === value) || null;
+
+    const selectStyles = {
+        control: (base: any, state: any) => ({
+            ...base,
+            backgroundColor: 'hsl(var(--background))',
+            borderColor: state.isFocused ? 'hsl(var(--ring))' : 'hsl(var(--input))',
+            boxShadow: state.isFocused ? '0 0 0 1px hsl(var(--ring))' : 'none',
+             minHeight: '40px',
+            '&:hover': {
+                borderColor: 'hsl(var(--ring))'
+            }
+        }),
+        menu: (base: any) => ({
+            ...base,
+            backgroundColor: 'hsl(var(--background))',
+            zIndex: 100,
+        }),
+        option: (base: any, state: any) => ({
+            ...base,
+            backgroundColor: state.isSelected ? 'hsl(var(--primary))' : state.isFocused ? 'hsl(var(--accent))' : 'hsl(var(--background))',
+            color: state.isSelected ? 'hsl(var(--primary-foreground))' : 'hsl(var(--foreground))',
+             '&:hover': {
+                backgroundColor: 'hsl(var(--accent))'
+            }
+        }),
+        singleValue: (base: any) => ({ ...base, color: 'hsl(var(--foreground))' }),
+        input: (base: any) => ({ ...base, color: 'hsl(var(--foreground))' }),
+    };
+
+    return (
+        <Select
+            options={iconOptions}
+            value={selectedOption}
+            onChange={(option) => onChange(option ? option.value : '')}
+            components={{ ...animatedComponents, Option: IconOption, SingleValue: IconSingleValue }}
+            styles={selectStyles}
+            placeholder="Select icon..."
+            isClearable
+        />
+    )
+};
+
+
 function CategoryDialog({ type, category, onSave, children }: CategoryDialogProps) {
     const [isOpen, setIsOpen] = useState(false);
     
@@ -110,8 +186,6 @@ function CategoryDialog({ type, category, onSave, children }: CategoryDialogProp
         onSave({ ...data, id: category?.id });
         setIsOpen(false);
     };
-
-    const SelectedIcon = icons[form.watch('icon') as keyof typeof icons] || icons.Package;
     
     return (
         <Dialog open={isOpen} onOpenChange={setIsOpen}>
@@ -143,44 +217,10 @@ function CategoryDialog({ type, category, onSave, children }: CategoryDialogProp
                                 render={({ field }) => (
                                     <FormItem>
                                         <FormLabel>Icon</FormLabel>
-                                        <Popover>
-                                            <PopoverTrigger asChild>
-                                                <FormControl>
-                                                    <Button variant="outline" role="combobox" className="w-full justify-between">
-                                                        <div className="flex items-center gap-2">
-                                                            <SelectedIcon />
-                                                            <span className="truncate">{field.value}</span>
-                                                        </div>
-                                                    </Button>
-                                                </FormControl>
-                                            </PopoverTrigger>
-                                            <PopoverContent className="w-[200px] p-0">
-                                                <Command>
-                                                    <CommandInput placeholder="Search icons..." />
-                                                    <CommandList>
-                                                        <ScrollArea className="h-64">
-                                                        <CommandEmpty>No icon found.</CommandEmpty>
-                                                        <CommandGroup>
-                                                            {iconNames.map((iconName) => {
-                                                                const Icon = icons[iconName];
-                                                                return(
-                                                                <CommandItem
-                                                                    value={iconName}
-                                                                    key={iconName}
-                                                                    onSelect={() => {
-                                                                        form.setValue('icon', iconName)
-                                                                    }}
-                                                                >
-                                                                <Icon className="mr-2 h-4 w-4" />
-                                                                    {iconName}
-                                                                </CommandItem>
-                                                            )})}
-                                                        </CommandGroup>
-                                                        </ScrollArea>
-                                                    </CommandList>
-                                                </Command>
-                                            </PopoverContent>
-                                        </Popover>
+                                         <IconSelector
+                                            value={field.value}
+                                            onChange={field.onChange}
+                                         />
                                         <FormMessage />
                                     </FormItem>
                                 )}
@@ -750,4 +790,5 @@ export default function SettingsPage() {
             </Card>
         </div>
     );
-}
+
+    
