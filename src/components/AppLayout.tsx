@@ -81,9 +81,9 @@ export function AppLayout({ children }: { children: React.ReactNode }) {
   return (
     <SidebarProvider>
       {showLoading && (
-          <div className="fixed inset-0 z-[100] flex items-center justify-center bg-background">
-              Loading...
-          </div>
+        <div className="fixed inset-0 z-[100] flex items-center justify-center bg-background">
+          Loading...
+        </div>
       )}
       <div className={cn(showLoading && "opacity-0")}>
           <Sidebar>
