@@ -61,12 +61,6 @@ export function AppLayout({ children }: { children: React.ReactNode }) {
   const [transactionDialogType, setTransactionDialogType] = useState<'Credit' | 'Debit' | null>(null);
   const [isAddEmployeeDialogOpen, setIsAddEmployeeDialogOpen] = useState(false);
   const isMobile = useIsMobile();
-  const { isLoaded } = useContext(EmployeeContext);
-  const [isMounted, setIsMounted] = useState(false);
-
-  useEffect(() => {
-    setIsMounted(true);
-  }, []);
   
   const bottomNavItems = [
      { href: '/', label: 'Dashboard', icon: Home },
@@ -75,10 +69,6 @@ export function AppLayout({ children }: { children: React.ReactNode }) {
      { href: '/analyze', label: 'Analyze', icon: PieChart },
      { href: '/settings', label: 'Settings', icon: Settings },
   ];
-
-  if (!isMounted || !isLoaded) {
-    return <div className="w-full h-screen flex items-center justify-center">Loading...</div>;
-  }
 
   return (
     <SidebarProvider>

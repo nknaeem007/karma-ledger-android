@@ -151,7 +151,6 @@ interface EmployeeContextType {
     addCategory: (type: 'credit' | 'debit', category: NewCategoryData) => void;
     updateCategory: (type: 'credit' | 'debit', category: TransactionCategory) => void;
     deleteCategory: (type: 'credit' | 'debit', categoryId: string) => void;
-    isLoaded: boolean;
 }
 
 export const EmployeeContext = createContext<EmployeeContextType>({
@@ -166,7 +165,6 @@ export const EmployeeContext = createContext<EmployeeContextType>({
     addCategory: () => {},
     updateCategory: () => {},
     deleteCategory: () => {},
-    isLoaded: false,
 });
 
 const calculateBalances = (employees: Omit<Employee, 'balance'>[], transactions: Transaction[]): Employee[] => {
@@ -439,8 +437,7 @@ export const EmployeeProvider = ({ children }: { children: ReactNode }) => {
         addCategory,
         updateCategory,
         deleteCategory,
-        isLoaded
-    }), [employees, addEmployee, transactions, addTransaction, restoreData, backupData, creditCategories, debitCategories, addCategory, updateCategory, deleteCategory, isLoaded]);
+    }), [employees, addEmployee, transactions, addTransaction, restoreData, backupData, creditCategories, debitCategories, addCategory, updateCategory, deleteCategory]);
 
     return (
         <EmployeeContext.Provider value={value}>
