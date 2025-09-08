@@ -2,7 +2,7 @@
 "use client";
 
 import { useState, useEffect, useContext } from 'react';
-import { useForm } from 'react-hook-form';
+import { useForm, Controller } from 'react-hook-form';
 import { Card, CardHeader, CardTitle, CardDescription, CardContent, CardFooter } from "@/components/ui/card";
 import { Label } from "@/components/ui/label";
 import { RadioGroup, RadioGroupItem } from "@/components/ui/radio-group";
@@ -20,7 +20,7 @@ import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription, Di
 import { Form, FormControl, FormField, FormItem, FormLabel, FormMessage } from "@/components/ui/form";
 import { zodResolver } from '@hookform/resolvers/zod';
 import { z } from 'zod';
-import { ScrollArea } from '@/components/ui/scroll-area';
+import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover';
 import Select, { components } from 'react-select';
 import makeAnimated from 'react-select/animated';
 
@@ -37,8 +37,9 @@ const accentColors = [
 ];
 
 const categoryColors = [
-  '#2563eb', '#8b5cf6', '#db2777', '#f97316',
-  '#22c55e', '#14b8a6', '#0ea5e9', '#f59e0b'
+    '#3b82f6', '#8b5cf6', '#ec4899', '#f97316',
+    '#22c55e', '#14b8a6', '#0ea5e9', '#f59e0b',
+    '#ef4444', '#64748b', '#7c3aed', '#d946ef'
 ];
 
 const slipTemplates = [
@@ -217,10 +218,12 @@ function CategoryDialog({ type, category, onSave, children }: CategoryDialogProp
                                 render={({ field }) => (
                                     <FormItem>
                                         <FormLabel>Icon</FormLabel>
-                                         <IconSelector
-                                            value={field.value}
-                                            onChange={field.onChange}
-                                         />
+                                        <FormControl>
+                                            <IconSelector
+                                                value={field.value}
+                                                onChange={field.onChange}
+                                            />
+                                        </FormControl>
                                         <FormMessage />
                                     </FormItem>
                                 )}
@@ -790,5 +793,4 @@ export default function SettingsPage() {
             </Card>
         </div>
     );
-
-    
+}
