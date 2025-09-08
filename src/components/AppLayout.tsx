@@ -3,7 +3,7 @@
 
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
-import React, { useState } from 'react';
+import React, { useState, useEffect, useContext } from 'react';
 import {
   Home,
   Users,
@@ -40,6 +40,7 @@ import {
 import { cn } from '@/lib/utils';
 import { useIsMobile } from '@/hooks/use-mobile';
 import dynamic from 'next/dynamic';
+import { EmployeeContext } from '@/context/EmployeeContext';
 
 const AddTransactionDialog = dynamic(() => import('./AddTransactionDialog').then(mod => mod.AddTransactionDialog), { ssr: false });
 const AddEmployeeDialog = dynamic(() => import('./AddEmployeeDialog').then(mod => mod.AddEmployeeDialog), { ssr: false });
@@ -60,6 +61,12 @@ export function AppLayout({ children }: { children: React.ReactNode }) {
   const [transactionDialogType, setTransactionDialogType] = useState<'Credit' | 'Debit' | null>(null);
   const [isAddEmployeeDialogOpen, setIsAddEmployeeDialogOpen] = useState(false);
   const isMobile = useIsMobile();
+  const { isLoaded } = useContext(EmployeeContext);
+  const [isMounted, setIsMounted] = useState(false);
+
+  useEffect(() => {
+    setIsMounted(true);
+  }, []);
   
   const bottomNavItems = [
      { href: '/', label: 'Dashboard', icon: Home },
@@ -68,6 +75,10 @@ export function AppLayout({ children }: { children: React.ReactNode }) {
      { href: '/analyze', label: 'Analyze', icon: PieChart },
      { href: '/settings', label: 'Settings', icon: Settings },
   ];
+
+  if (!isMounted || !isLoaded) {
+    return <div className="w-full h-screen flex items-center justify-center">Loading...</div>;
+  }
 
   return (
     <SidebarProvider>

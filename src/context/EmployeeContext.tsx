@@ -152,6 +152,7 @@ interface EmployeeContextType {
     addCategory: (type: 'credit' | 'debit', category: NewCategoryData) => void;
     updateCategory: (type: 'credit' | 'debit', category: TransactionCategory) => void;
     deleteCategory: (type: 'credit' | 'debit', categoryId: string) => void;
+    isLoaded: boolean;
 }
 
 export const EmployeeContext = createContext<EmployeeContextType>({
@@ -166,6 +167,7 @@ export const EmployeeContext = createContext<EmployeeContextType>({
     addCategory: () => {},
     updateCategory: () => {},
     deleteCategory: () => {},
+    isLoaded: false,
 });
 
 const calculateBalances = (employees: Omit<Employee, 'balance'>[], transactions: Transaction[]): Employee[] => {
@@ -188,6 +190,7 @@ export const EmployeeProvider = ({ children }: { children: ReactNode }) => {
     const [creditCategories, setCreditCategories] = useState<TransactionCategory[]>([]);
     const [debitCategories, setDebitCategories] = useState<TransactionCategory[]>([]);
     const [autoBackupSettings, setAutoBackupSettings] = useState<AutoBackupSettings | null>(null);
+    const [isLoaded, setIsLoaded] = useState(false);
 
     const backupData = useCallback(() => {
         const dataToBackup = {
@@ -256,6 +259,8 @@ export const EmployeeProvider = ({ children }: { children: ReactNode }) => {
             setTransactions(initialTransactions);
             setCreditCategories(initialCategories.credit);
             setDebitCategories(initialCategories.debit);
+        } finally {
+            setIsLoaded(true);
         }
 
         loadAutoBackupSettings();
@@ -266,14 +271,14 @@ export const EmployeeProvider = ({ children }: { children: ReactNode }) => {
 
     // Effect for SAVING data to localStorage whenever it changes
     useEffect(() => {
-        // We only save to local storage if employees is not the initial empty array
-        if (employees.length > 0) {
-            const employeesToStore = employees.map(({balance, ...rest}) => rest);
-            localStorage.setItem('employees', JSON.stringify(employeesToStore));
-            localStorage.setItem('transactions', JSON.stringify(transactions));
-            localStorage.setItem('transactionCategories', JSON.stringify({ credit: creditCategories, debit: debitCategories }));
-        }
-    }, [employees, transactions, creditCategories, debitCategories]);
+        if (!isLoaded) return;
+        
+        const employeesToStore = employees.map(({balance, ...rest}) => rest);
+        localStorage.setItem('employees', JSON.stringify(employeesToStore));
+        localStorage.setItem('transactions', JSON.stringify(transactions));
+        localStorage.setItem('transactionCategories', JSON.stringify({ credit: creditCategories, debit: debitCategories }));
+        
+    }, [employees, transactions, creditCategories, debitCategories, isLoaded]);
 
     // Auto backup logic
     useEffect(() => {
@@ -434,8 +439,9 @@ export const EmployeeProvider = ({ children }: { children: ReactNode }) => {
         debitCategories,
         addCategory,
         updateCategory,
-        deleteCategory
-    }), [employees, addEmployee, transactions, addTransaction, restoreData, backupData, creditCategories, debitCategories, addCategory, updateCategory, deleteCategory]);
+        deleteCategory,
+        isLoaded
+    }), [employees, addEmployee, transactions, addTransaction, restoreData, backupData, creditCategories, debitCategories, addCategory, updateCategory, deleteCategory, isLoaded]);
 
     return (
         <EmployeeContext.Provider value={value}>
