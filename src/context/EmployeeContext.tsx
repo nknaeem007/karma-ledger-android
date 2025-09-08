@@ -6,14 +6,13 @@ import type { AutoBackupSettings } from '@/app/settings/page';
 import { icons } from 'lucide-react';
 import { parseISO } from 'date-fns';
 
-const initialEmployees = [
+const initialEmployeesRaw = [
   {
     id: '1',
     name: 'Ramesh Kumar',
     mobileNumber: '9876543210',
     company: 'BuildCo',
     group: 'Team A',
-    balance: -500.00,
     lastPayment: '2023-10-25',
     avatar: 'https://picsum.photos/100/100?random=1',
     initials: 'RK'
@@ -24,7 +23,6 @@ const initialEmployees = [
     mobileNumber: '9876543211',
     company: 'InfraWorks',
     group: 'Team B',
-    balance: 1250.00,
     lastPayment: '2023-10-24',
     avatar: 'https://picsum.photos/100/100?random=2',
     initials: 'SS'
@@ -35,7 +33,6 @@ const initialEmployees = [
     mobileNumber: '9876543212',
     company: 'BuildCo',
     group: 'Team A',
-    balance: 0.00,
     lastPayment: '2023-10-23',
     avatar: 'https://picsum.photos/100/100?random=3',
     initials: 'PS'
@@ -46,7 +43,6 @@ const initialEmployees = [
     mobileNumber: '9876543213',
     company: 'InfraWorks',
     group: 'Team C',
-    balance: -200.00,
     lastPayment: '2023-10-22',
     avatar: 'https://picsum.photos/100/100?random=4',
     initials: 'AP'
@@ -57,7 +53,6 @@ const initialEmployees = [
     mobileNumber: '9876543214',
     company: 'ConstructX',
     group: 'Team A',
-    balance: 750.00,
     lastPayment: '2023-10-28',
     avatar: 'https://picsum.photos/100/100?random=5',
     initials: 'SD'
@@ -68,7 +63,6 @@ const initialEmployees = [
     mobileNumber: '9876543215',
     company: 'BuildCo',
     group: 'Team B',
-    balance: -150.00,
     lastPayment: '2023-10-27',
     avatar: 'https://picsum.photos/100/100?random=6',
     initials: 'VR'
@@ -80,7 +74,12 @@ const initialTransactions = [
     { id: 't2', employeeId: '1', type: 'Debit' as const, amount: 500, date: '2024-05-22T14:30:00.000Z', note: 'Advance for tools', categoryId: 'advance', categoryName: 'Advance', categoryIcon: 'IndianRupee', categoryColor: '#f97316' },
     { id: 't3', employeeId: '2', type: 'Credit' as const, amount: 2500, date: '2024-05-13T10:00:00.000Z', note: 'Weekly Salary', categoryId: 'salary', categoryName: 'Salary', categoryIcon: 'Wallet', categoryColor: '#22c55e' },
     { id: 't4', employeeId: '4', type: 'Debit' as const, amount: 150, date: '2024-05-15T12:00:00.000Z', note: 'Lunch expense', categoryId: 'expense', categoryName: 'Expense', categoryIcon: 'ShoppingCart', categoryColor: '#db2777' },
+    { id: 't5', employeeId: '2', type: 'Credit' as const, amount: 1250, date: '2023-10-24T10:00:00.000Z', note: 'Old Salary', categoryId: 'salary', categoryName: 'Salary', categoryIcon: 'Wallet', categoryColor: '#22c55e' },
+    { id: 't6', employeeId: '4', type: 'Debit' as const, amount: 200, date: '2023-10-22T12:00:00.000Z', note: 'Old Lunch expense', categoryId: 'expense', categoryName: 'Expense', categoryIcon: 'ShoppingCart', categoryColor: '#db2777' },
+    { id: 't7', employeeId: '5', type: 'Credit' as const, amount: 750, date: '2023-10-28T10:00:00.000Z', note: 'Old Salary', categoryId: 'salary', categoryName: 'Salary', categoryIcon: 'Wallet', categoryColor: '#22c55e' },
+    { id: 't8', employeeId: '6', type: 'Debit' as const, amount: 150, date: '2023-10-27T12:00:00.000Z', note: 'Old Lunch expense', categoryId: 'expense', categoryName: 'Expense', categoryIcon: 'ShoppingCart', categoryColor: '#db2777' },
 ];
+
 
 const initialCategories = {
     credit: [
@@ -169,6 +168,20 @@ export const EmployeeContext = createContext<EmployeeContextType>({
     deleteCategory: () => {},
 });
 
+const calculateBalances = (employees: Omit<Employee, 'balance'>[], transactions: Transaction[]): Employee[] => {
+    const balances = new Map<string, number>();
+    transactions.forEach(t => {
+        const currentBalance = balances.get(t.employeeId) || 0;
+        const change = t.type === 'Credit' ? t.amount : -t.amount;
+        balances.set(t.employeeId, currentBalance + change);
+    });
+
+    return employees.map(emp => ({
+        ...emp,
+        balance: balances.get(emp.id) || 0,
+    }));
+};
+
 export const EmployeeProvider = ({ children }: { children: ReactNode }) => {
     const [employees, setEmployees] = useState<Employee[]>([]);
     const [transactions, setTransactions] = useState<Transaction[]>([]);
@@ -210,27 +223,23 @@ export const EmployeeProvider = ({ children }: { children: ReactNode }) => {
             const storedEmployees = localStorage.getItem('employees');
             const storedTransactions = localStorage.getItem('transactions');
             const storedCategories = localStorage.getItem('transactionCategories');
-
-            if (storedEmployees && storedTransactions) {
-                setEmployees(JSON.parse(storedEmployees));
-                setTransactions(JSON.parse(storedTransactions).map((t: Transaction) => ({...t, date: t.date || new Date().toISOString()})).sort((a: Transaction, b: Transaction) => parseISO(b.date).getTime() - parseISO(a.date).getTime()));
-
-            } else {
-                // For initial load, calculate balances from scratch
-                const balances = new Map<string, number>();
-                initialTransactions.forEach(t => {
-                    const currentBalance = balances.get(t.employeeId) || 0;
-                    const newBalance = t.type === 'Credit' ? currentBalance + t.amount : currentBalance - t.amount;
-                    balances.set(t.employeeId, newBalance);
-                });
-
-                const updatedInitialEmployees = initialEmployees.map(e => ({
-                    ...e,
-                    balance: balances.get(e.id) || 0,
-                }));
-                setEmployees(updatedInitialEmployees);
-                setTransactions(initialTransactions);
+            
+            let loadedTransactions = initialTransactions;
+            let loadedRawEmployees: Omit<Employee, 'balance'>[] = initialEmployeesRaw;
+            
+            if (storedTransactions) {
+                loadedTransactions = JSON.parse(storedTransactions);
             }
+            
+            if (storedEmployees) {
+                // We only load the raw data, balance will be calculated
+                loadedRawEmployees = JSON.parse(storedEmployees).map(({ balance, ...rest }: Employee) => rest);
+            }
+
+            const finalEmployees = calculateBalances(loadedRawEmployees, loadedTransactions);
+
+            setTransactions(loadedTransactions.sort((a,b) => parseISO(b.date).getTime() - parseISO(a.date).getTime()));
+            setEmployees(finalEmployees);
 
             if (storedCategories) {
                 const { credit, debit } = JSON.parse(storedCategories);
@@ -241,10 +250,10 @@ export const EmployeeProvider = ({ children }: { children: ReactNode }) => {
                 setDebitCategories(initialCategories.debit);
             }
 
-
         } catch (error) {
             console.error("Failed to load data from localStorage", error);
-            setEmployees(initialEmployees);
+            const finalInitialEmployees = calculateBalances(initialEmployeesRaw, initialTransactions);
+            setEmployees(finalInitialEmployees);
             setTransactions(initialTransactions);
             setCreditCategories(initialCategories.credit);
             setDebitCategories(initialCategories.debit);
@@ -254,7 +263,6 @@ export const EmployeeProvider = ({ children }: { children: ReactNode }) => {
 
         window.addEventListener('storage', loadAutoBackupSettings);
         return () => window.removeEventListener('storage', loadAutoBackupSettings);
-
     }, [loadAutoBackupSettings]);
 
     // Auto backup logic
@@ -314,7 +322,9 @@ export const EmployeeProvider = ({ children }: { children: ReactNode }) => {
 
     useEffect(() => {
         if(isLoaded) {
-            localStorage.setItem('employees', JSON.stringify(employees));
+            // We only store the "raw" employees without the calculated balance.
+            const employeesToStore = employees.map(({balance, ...rest}) => rest);
+            localStorage.setItem('employees', JSON.stringify(employeesToStore));
             localStorage.setItem('transactions', JSON.stringify(transactions));
             localStorage.setItem('transactionCategories', JSON.stringify({ credit: creditCategories, debit: debitCategories }));
         }
@@ -375,8 +385,9 @@ export const EmployeeProvider = ({ children }: { children: ReactNode }) => {
     }, []);
     
 
-    const restoreData = useCallback((newEmployees: Employee[], newTransactions: Transaction[], categories?: { credit: TransactionCategory[], debit: TransactionCategory[]}) => {
-        setEmployees(newEmployees);
+    const restoreData = useCallback((newEmployees: Omit<Employee, 'balance'>[], newTransactions: Transaction[], categories?: { credit: TransactionCategory[], debit: TransactionCategory[]}) => {
+        const finalEmployees = calculateBalances(newEmployees, newTransactions);
+        setEmployees(finalEmployees);
         setTransactions(newTransactions.sort((a,b) => parseISO(b.date).getTime() - parseISO(a.date).getTime()));
         if (categories) {
             setCreditCategories(categories.credit || []);
@@ -428,7 +439,9 @@ export const EmployeeProvider = ({ children }: { children: ReactNode }) => {
 
     return (
         <EmployeeContext.Provider value={value}>
-            {isLoaded ? children : null}
+            {isLoaded ? children : <div className="w-full h-screen flex items-center justify-center">Loading...</div>}
         </EmployeeContext.Provider>
     );
 };
+
+    
