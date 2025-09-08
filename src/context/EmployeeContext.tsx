@@ -189,10 +189,15 @@ export const EmployeeProvider = ({ children }: { children: ReactNode }) => {
     const [debitCategories, setDebitCategories] = useState<TransactionCategory[]>([]);
     const [isLoaded, setIsLoaded] = useState(false);
     const [autoBackupSettings, setAutoBackupSettings] = useState<AutoBackupSettings | null>(null);
+    const [isMounted, setIsMounted] = useState(false);
+
+    useEffect(() => {
+        setIsMounted(true);
+    }, []);
 
     const backupData = useCallback(() => {
         const dataToBackup = {
-            employees,
+            employees: employees.map(({ balance, ...rest }) => rest),
             transactions,
             categories: { credit: creditCategories, debit: debitCategories },
         };
@@ -233,7 +238,7 @@ export const EmployeeProvider = ({ children }: { children: ReactNode }) => {
             }
             
             if (storedEmployees) {
-                loadedRawEmployees = JSON.parse(storedEmployees).map(({ balance, ...rest }: Employee) => rest);
+                loadedRawEmployees = JSON.parse(storedEmployees);
             }
 
             const finalEmployees = calculateBalances(loadedRawEmployees, loadedTransactions);
@@ -336,14 +341,14 @@ export const EmployeeProvider = ({ children }: { children: ReactNode }) => {
         const { avatarFile, ...restData } = newEmployeeData;
         
         const createEmployee = (avatarUrl: string) => {
-            const newEmployee: Employee = {
+            const newEmployeeRaw: Omit<Employee, 'balance'> = {
                 ...restData,
                 id: 'e' + (Math.random().toString(36).substr(2, 9)),
-                balance: 0,
                 lastPayment: new Date().toISOString().split('T')[0],
                 avatar: avatarUrl,
                 initials: newEmployeeData.name.split(' ').map(n => n[0]).join('').toUpperCase(),
             };
+            const newEmployee: Employee = { ...newEmployeeRaw, balance: 0 };
             setEmployees(prevEmployees => [...prevEmployees, newEmployee]);
         };
 
@@ -371,7 +376,7 @@ export const EmployeeProvider = ({ children }: { children: ReactNode }) => {
         setTransactions(prev => [...newTransactions, ...prev].sort((a,b) => parseISO(b.date).getTime() - parseISO(a.date).getTime()));
         
         const balanceChanges = new Map<string, number>();
-        transactionsToAdd.forEach(t => {
+        newTransactions.forEach(t => {
             const change = t.type === 'Credit' ? t.amount : -t.amount;
             balanceChanges.set(t.employeeId, (balanceChanges.get(t.employeeId) || 0) + change);
         });
@@ -387,8 +392,8 @@ export const EmployeeProvider = ({ children }: { children: ReactNode }) => {
     }, []);
     
 
-    const restoreData = useCallback((newEmployees: Omit<Employee, 'balance'>[], newTransactions: Transaction[], categories?: { credit: TransactionCategory[], debit: TransactionCategory[]}) => {
-        const finalEmployees = calculateBalances(newEmployees, newTransactions);
+    const restoreData = useCallback((newEmployeesRaw: Omit<Employee, 'balance'>[], newTransactions: Transaction[], categories?: { credit: TransactionCategory[], debit: TransactionCategory[]}) => {
+        const finalEmployees = calculateBalances(newEmployeesRaw, newTransactions);
         setEmployees(finalEmployees);
         setTransactions(newTransactions.sort((a,b) => parseISO(b.date).getTime() - parseISO(a.date).getTime()));
         if (categories) {
@@ -439,10 +444,13 @@ export const EmployeeProvider = ({ children }: { children: ReactNode }) => {
         deleteCategory
     }), [employees, addEmployee, transactions, addTransaction, restoreData, backupData, creditCategories, debitCategories, addCategory, updateCategory, deleteCategory]);
 
+    if (!isMounted || !isLoaded) {
+        return <div className="w-full h-screen flex items-center justify-center">Loading...</div>;
+    }
+
     return (
         <EmployeeContext.Provider value={value}>
-            {isLoaded ? children : <div className="w-full h-screen flex items-center justify-center">Loading...</div>}
+            {children}
         </EmployeeContext.Provider>
     );
 };
-
