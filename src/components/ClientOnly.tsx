@@ -15,7 +15,7 @@ export function ClientOnly({ children }: ClientOnlyProps) {
   }, []);
 
   if (!hasMounted) {
-    return <div className="w-full h-screen flex items-center justify-center">Loading...</div>;
+    return null;
   }
 
   return <>{children}</>;
