@@ -4,7 +4,6 @@
 import React, { createContext, useState, ReactNode, useEffect, useCallback, useMemo } from 'react';
 import type { AutoBackupSettings } from '@/app/settings/page';
 import { icons } from 'lucide-react';
-import { parseISO } from 'date-fns';
 
 const initialEmployeesRaw = [
   {
@@ -240,7 +239,7 @@ export const EmployeeProvider = ({ children }: { children: ReactNode }) => {
 
             const finalEmployees = calculateBalances(loadedRawEmployees, loadedTransactions);
 
-            setTransactions(loadedTransactions.sort((a,b) => parseISO(b.date).getTime() - parseISO(a.date).getTime()));
+            setTransactions(loadedTransactions);
             setEmployees(finalEmployees);
 
             if (storedCategories) {
@@ -304,19 +303,19 @@ export const EmployeeProvider = ({ children }: { children: ReactNode }) => {
             
             switch (autoBackupSettings.frequency) {
                 case 'daily':
-                    if (lastBackupDate < backupTimeToday) {
+                    if (now.getDate() !== lastBackupDate.getDate()) {
                         shouldBackup = true;
                     }
                     break;
                 case 'weekly':
                     const sevenDaysAgo = new Date(now.getTime() - 7 * 24 * 60 * 60 * 1000);
-                    if (lastBackupDate < sevenDaysAgo && now >= backupTimeToday) {
+                    if (lastBackupDate < sevenDaysAgo) {
                         shouldBackup = true;
                     }
                     break;
                 case 'monthly':
                      const oneMonthAgo = new Date(now.getFullYear(), now.getMonth() - 1, now.getDate(), hours, minutes);
-                     if (lastBackupDate < oneMonthAgo && now >= backupTimeToday) {
+                     if (lastBackupDate < oneMonthAgo) {
                         shouldBackup = true;
                     }
                     break;
@@ -371,7 +370,7 @@ export const EmployeeProvider = ({ children }: { children: ReactNode }) => {
             date: t.date || new Date().toISOString(),
         }));
 
-        setTransactions(prev => [...newTransactions, ...prev].sort((a,b) => parseISO(b.date).getTime() - parseISO(a.date).getTime()));
+        setTransactions(prev => [...newTransactions, ...prev]);
         
         const balanceChanges = new Map<string, number>();
         newTransactions.forEach(t => {
@@ -393,7 +392,7 @@ export const EmployeeProvider = ({ children }: { children: ReactNode }) => {
     const restoreData = useCallback((newEmployeesRaw: Omit<Employee, 'balance'>[], newTransactions: Transaction[], categories?: { credit: TransactionCategory[], debit: TransactionCategory[]}) => {
         const finalEmployees = calculateBalances(newEmployeesRaw, newTransactions);
         setEmployees(finalEmployees);
-        setTransactions(newTransactions.sort((a,b) => parseISO(b.date).getTime() - parseISO(a.date).getTime()));
+        setTransactions(newTransactions);
         if (categories) {
             setCreditCategories(categories.credit || []);
             setDebitCategories(categories.debit || []);
