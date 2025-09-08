@@ -85,7 +85,7 @@ export function AppLayout({ children }: { children: React.ReactNode }) {
           Loading...
         </div>
       )}
-      <div className={cn(showLoading && "opacity-0")}>
+      <div className={cn("transition-opacity duration-300", showLoading && "opacity-0")}>
           <Sidebar>
             <SidebarHeader>
               <div className="flex items-center gap-2">
