@@ -89,7 +89,7 @@ function EditTransactionPageComponent() {
     }, [transaction, reset]);
     
     const watchedType = watch('type');
-    const watchedSplits = watch('splits');
+    const watchedSplits = watch('splits') || [];
     const categoryOptions = watchedType === 'Credit' ? creditCategories : debitCategories;
     const employeeOptions = employees.map(e => ({ value: e.id, label: e.name }));
 
