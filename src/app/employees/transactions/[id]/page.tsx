@@ -1,7 +1,7 @@
 
 "use client";
 
-import { useState, useContext, useEffect, memo } from 'react';
+import { useState, useContext, useEffect, memo, useCallback } from 'react';
 import { useForm, Controller, useFieldArray } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { z } from 'zod';
@@ -104,7 +104,42 @@ function SplitTransactionPageComponent() {
 
     const totalSplitAmount = watchedSplits.reduce((sum, split) => sum + (Number(split.amount) || 0), 0);
     const masterAmount = watch('amount');
-    const amountMismatch = masterAmount !== totalSplitAmount;
+    const amountMismatch = masterAmount.toFixed(2) !== totalSplitAmount.toFixed(2);
+    
+    const distributeAmountEqually = useCallback(() => {
+        const totalAmount = getValues('amount');
+        const splits = getValues('splits');
+        if (splits.length === 0) return;
+        
+        const amountPerPerson = totalAmount / splits.length;
+        
+        splits.forEach((_, index) => {
+            setValue(`splits.${index}.amount`, amountPerPerson);
+        });
+
+    }, [getValues, setValue]);
+
+    const addEmployeeSplits = (employeeIds: string[]) => {
+        const existingEmployeeIds = fields.map(f => f.employeeId);
+        const newEmployeeIds = employeeIds.filter(id => !existingEmployeeIds.includes(id));
+        
+        newEmployeeIds.forEach(id => {
+            append({ employeeId: id, amount: 0 });
+        });
+        
+        // This is a workaround to ensure the state updates before we distribute the amount
+        setTimeout(distributeAmountEqually, 0);
+    }
+    
+     useEffect(() => {
+        const subscription = watch((value, { name, type }) => {
+            if (name === 'amount' && type === 'change') {
+                distributeAmountEqually();
+            }
+        });
+        return () => subscription.unsubscribe();
+    }, [watch, distributeAmountEqually]);
+
 
     async function onSubmit(values: EditTransactionFormValues) {
         if (amountMismatch) {
@@ -150,15 +185,6 @@ function SplitTransactionPageComponent() {
         
         setIsLoading(false);
         router.back();
-    }
-    
-    const addEmployeeSplits = (employeeIds: string[]) => {
-        const existingEmployeeIds = fields.map(f => f.employeeId);
-        const newEmployeeIds = employeeIds.filter(id => !existingEmployeeIds.includes(id));
-        
-        newEmployeeIds.forEach(id => {
-            append({ employeeId: id, amount: 0 });
-        });
     }
 
 
@@ -225,7 +251,7 @@ function SplitTransactionPageComponent() {
                                <div className="relative">
                                  <IndianRupee className="absolute left-2.5 top-2.5 h-4 w-4 text-muted-foreground" />
                                  <FormControl>
-                                    <Input type="number" placeholder="0.00" className="pl-8" {...field} />
+                                    <Input type="number" placeholder="0.00" className="pl-8" {...field} step="0.01"/>
                                 </FormControl>
                                </div>
                               <FormMessage />
@@ -374,7 +400,7 @@ function SplitTransactionPageComponent() {
                                 />
                             </div>
                             <div className="w-32">
-                                <Controller
+                                <FormField
                                     control={control}
                                     name={`splits.${index}.amount`}
                                     render={({ field: controllerField }) => (
@@ -383,8 +409,8 @@ function SplitTransactionPageComponent() {
                                             <Input 
                                                 type="number" 
                                                 className="pl-8 text-right" 
+                                                step="0.01"
                                                 {...controllerField}
-                                                onChange={(e) => controllerField.onChange(parseFloat(e.target.value) || 0)}
                                             />
                                         </div>
                                     )}
@@ -398,12 +424,12 @@ function SplitTransactionPageComponent() {
                     <Separator/>
                     <div className="flex justify-between items-center text-sm font-medium p-2">
                         <span>Total Split Amount:</span>
-                        <span className={cn("font-mono", amountMismatch && "text-destructive")}>₹{totalSplitAmount.toLocaleString('en-IN')}</span>
+                        <span className={cn("font-mono", amountMismatch && "text-destructive")}>₹{totalSplitAmount.toLocaleString('en-IN', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}</span>
                     </div>
                     {amountMismatch && (
                          <div className="flex items-center gap-2 text-xs text-destructive p-2 bg-destructive/10 rounded-lg">
                             <AlertTriangle className="h-4 w-4"/>
-                            <span>Total of splits (₹{totalSplitAmount}) does not match master amount (₹{masterAmount}).</span>
+                            <span>Total of splits (₹{totalSplitAmount.toFixed(2)}) does not match master amount (₹{masterAmount.toFixed(2)}).</span>
                         </div>
                     )}
                 </CardContent>
