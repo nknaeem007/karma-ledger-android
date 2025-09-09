@@ -214,18 +214,17 @@ export default function GalleryPage() {
             files: [file],
         });
     } catch (error) {
-        if (error instanceof Error && error.name === 'AbortError') {
-            // This happens when the user cancels the share dialog.
+        if (error instanceof Error && (error.name === 'AbortError' || error.name === 'NotAllowedError')) {
             toast({
                 title: 'Share Canceled',
-                description: 'The share action was canceled.',
+                description: 'The share action was canceled or permission was denied.',
             });
         } else {
              console.error('Error sharing:', error);
             toast({
                 variant: 'destructive',
                 title: 'Sharing Failed',
-                description: 'Could not share the payment slip. This may be due to browser limitations or permissions.',
+                description: 'Could not share the payment slip. This may be due to browser limitations or other issues.',
             });
         }
     }
