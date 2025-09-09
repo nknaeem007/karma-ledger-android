@@ -141,13 +141,18 @@ export type TransactionCategory = {
 }
 export type NewCategoryData = Omit<TransactionCategory, 'id'>;
 
+export type TransactionSplit = {
+    employeeId: string;
+    amount: number;
+}
+
 
 interface EmployeeContextType {
     employees: Employee[];
     addEmployee: (employeeData: NewEmployeeData) => void;
     transactions: Transaction[];
     addTransaction: (transactionData: NewTransactionData | NewTransactionData[]) => void;
-    updateTransaction: (updatedTransaction: Transaction) => void;
+    updateAndSplitTransaction: (originalTransactionId: string, masterData: Omit<NewTransactionData, 'employeeId' | 'amount'>, splits: TransactionSplit[]) => void;
     restoreData: (employees: Employee[], transactions: Transaction[], categories?: { credit: TransactionCategory[], debit: TransactionCategory[]}) => void;
     backupData: () => void;
     creditCategories: TransactionCategory[];
@@ -162,7 +167,7 @@ export const EmployeeContext = createContext<EmployeeContextType>({
     addEmployee: () => {},
     transactions: [],
     addTransaction: () => {},
-    updateTransaction: () => {},
+    updateAndSplitTransaction: () => {},
     restoreData: () => {},
     backupData: () => {},
     creditCategories: [],
@@ -375,8 +380,23 @@ export const EmployeeProvider = ({ children }: { children: ReactNode }) => {
         setTransactions(prev => [...newTransactions, ...prev]);
     }, []);
 
-    const updateTransaction = useCallback((updatedTransaction: Transaction) => {
-        setTransactions(prev => prev.map(t => t.id === updatedTransaction.id ? updatedTransaction : t));
+    const updateAndSplitTransaction = useCallback((originalTransactionId: string, masterData: Omit<NewTransactionData, 'employeeId' | 'amount'>, splits: TransactionSplit[]) => {
+        const newTransactionsForSplits: NewTransactionData[] = splits.map(split => ({
+            ...masterData,
+            employeeId: split.employeeId,
+            amount: split.amount,
+        }));
+
+        const newFullTransactions = newTransactionsForSplits.map(t => ({
+            ...t,
+            id: `t${Math.random().toString(36).substr(2, 9)}`,
+            date: t.date || new Date().toISOString(),
+        }));
+
+        setTransactions(prev => {
+            const filtered = prev.filter(t => t.id !== originalTransactionId);
+            return [...newFullTransactions, ...filtered];
+        });
     }, []);
     
 
@@ -422,7 +442,7 @@ export const EmployeeProvider = ({ children }: { children: ReactNode }) => {
         addEmployee, 
         transactions, 
         addTransaction,
-        updateTransaction,
+        updateAndSplitTransaction,
         restoreData, 
         backupData,
         creditCategories,
@@ -430,7 +450,7 @@ export const EmployeeProvider = ({ children }: { children: ReactNode }) => {
         addCategory,
         updateCategory,
         deleteCategory,
-    }), [employees, addEmployee, transactions, addTransaction, updateTransaction, restoreData, backupData, creditCategories, debitCategories, addCategory, updateCategory, deleteCategory]);
+    }), [employees, addEmployee, transactions, addTransaction, updateAndSplitTransaction, restoreData, backupData, creditCategories, debitCategories, addCategory, updateCategory, deleteCategory]);
 
     return (
         <EmployeeContext.Provider value={value}>
