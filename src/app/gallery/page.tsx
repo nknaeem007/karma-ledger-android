@@ -14,7 +14,7 @@ import {
 } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
-import { Search, FileDown, Eye, Trash2, CheckCircle2, AlertCircle, XCircle, Hourglass, MoreVertical, Edit, Signature } from 'lucide-react';
+import { Search, FileDown, Eye, Trash2, CheckCircle2, AlertCircle, XCircle, Hourglass, MoreVertical, Edit, Signature, Share2 } from 'lucide-react';
 import {
   Dialog,
   DialogContent,
@@ -189,6 +189,40 @@ export default function GalleryPage() {
     };
   };
 
+  const handleShare = async (slip: StoredSlip) => {
+    if (!navigator.share) {
+        toast({
+            variant: 'destructive',
+            title: 'Sharing Not Supported',
+            description: 'Your browser does not support the Web Share API.',
+        });
+        return;
+    }
+    
+    try {
+        const response = await fetch(slip.imageData);
+        const blob = await response.blob();
+        const generationDate = slip.data.generationDate ? new Date(slip.data.generationDate) : new Date(slip.timestamp);
+        const formattedDate = format(generationDate, 'dd,MMM,yy');
+        const fileName = `payment-slip-${slip.data.employee.name.replace(/ /g, '-')}-${formattedDate}.jpg`;
+        
+        const file = new File([blob], fileName, { type: 'image/jpeg' });
+
+        await navigator.share({
+            title: 'Payment Slip',
+            text: `Payment slip for ${slip.data.employee.name} for ${slip.data.payPeriod}`,
+            files: [file],
+        });
+    } catch (error) {
+        console.error('Error sharing:', error);
+        toast({
+            variant: 'destructive',
+            title: 'Sharing Failed',
+            description: 'Could not share the payment slip.',
+        });
+    }
+  };
+
   const handleSelectSlip = (id: string, checked: boolean) => {
     setSelectedSlips(prev =>
       checked ? [...prev, id] : prev.filter(selectedId => selectedId !== id)
@@ -329,6 +363,10 @@ export default function GalleryPage() {
                                 <DropdownMenuItem onSelect={() => handleDownloadPdf(slip)}>
                                     <FileDown className="mr-2 h-4 w-4" />
                                     <span>Download PDF</span>
+                                </DropdownMenuItem>
+                                <DropdownMenuItem onSelect={() => handleShare(slip)}>
+                                    <Share2 className="mr-2 h-4 w-4" />
+                                    <span>Share</span>
                                 </DropdownMenuItem>
                                 <DropdownMenuSeparator/>
                                 {Object.keys(statusConfig).map(status => {
