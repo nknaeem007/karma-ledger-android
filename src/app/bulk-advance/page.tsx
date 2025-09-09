@@ -17,6 +17,7 @@ import { Loader2, IndianRupee, Edit, Check, Scale, User, Users, Search } from 'l
 import { EmployeeContext, NewTransactionData } from '@/context/EmployeeContext';
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
 import { SignaturePad } from '@/components/SignaturePad';
+import { cn } from '@/lib/utils';
 
 type AdvanceEntry = {
     employeeId: string;
@@ -135,8 +136,16 @@ function BulkAdvancePageComponent() {
                     </div>
                 </CardHeader>
                 <CardContent className="space-y-2">
-                     {filteredEmployees.map((employee) => (
-                        <div key={employee.id} className="flex items-center gap-2 p-2 border rounded-lg">
+                     {filteredEmployees.map((employee) => {
+                        const hasAdvance = entries[employee.id]?.amount > 0;
+                        return(
+                        <div 
+                            key={employee.id} 
+                            className={cn(
+                                "flex items-center gap-2 p-2 border rounded-lg transition-colors",
+                                hasAdvance ? "bg-green-100 dark:bg-green-900/30 border-green-500/50" : "bg-card"
+                            )}
+                        >
                            <Avatar className="h-8 w-8 border">
                                 <AvatarImage src={employee.avatar} alt={employee.name} data-ai-hint="person portrait" />
                                 <AvatarFallback>{employee.initials}</AvatarFallback>
@@ -163,13 +172,13 @@ function BulkAdvancePageComponent() {
                                 size="sm" 
                                 className="h-9"
                                 onClick={() => setSigningEmployee(employee)}
-                                disabled={!entries[employee.id]?.amount || entries[employee.id]?.amount <= 0}
+                                disabled={!hasAdvance}
                             >
                                 {entries[employee.id]?.signatureData ? <Check className="mr-2 h-4 w-4 text-green-500"/> : <Edit className="mr-2 h-4 w-4"/>}
                                 Sign
                             </Button>
                         </div>
-                    ))}
+                     )})}
                      {filteredEmployees.length === 0 && (
                         <div className="text-center py-8 text-muted-foreground">
                             <p>No employees found.</p>
