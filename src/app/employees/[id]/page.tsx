@@ -6,7 +6,7 @@ import { useParams, useRouter } from 'next/navigation';
 import { EmployeeContext, Transaction } from '@/context/EmployeeContext';
 import { Card, CardHeader, CardTitle, CardDescription, CardContent } from "@/components/ui/card";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
-import { IndianRupee, ArrowUpRight, ArrowDownLeft, icons, Edit, Trash2, GitMerge, Signature, Lock } from 'lucide-react';
+import { IndianRupee, ArrowUpRight, ArrowDownLeft, icons, Edit, Trash2, GitMerge, Signature, Lock, Eye } from 'lucide-react';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { AddTransactionDialog } from '@/components/AddTransactionDialog';
@@ -16,6 +16,8 @@ import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigge
 import { MoreVertical } from 'lucide-react';
 import Link from 'next/link';
 import { AdminPinDialog } from '@/components/AdminPinDialog';
+import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle, DialogTrigger } from '@/components/ui/dialog';
+import Image from 'next/image';
 
 const ProtectedDropdownMenuItem: React.FC<DropdownMenuItemProps & { isProtected: boolean, onProtectedClick: () => void }> = ({ isProtected, onProtectedClick, children, ...props }) => {
     if (isProtected) {
@@ -34,11 +36,13 @@ const EmployeeTransactionList = memo(function EmployeeTransactionList({
     onEdit,
     onDelete,
     onSplit,
+    onViewSignature,
  }: { 
     transactions: Transaction[],
     onEdit: (transaction: Transaction) => void;
     onDelete: (transaction: Transaction) => void;
     onSplit: (transaction: Transaction) => void;
+    onViewSignature: (transaction: Transaction) => void;
 }) {
     if (transactions.length === 0) {
         return <div className="text-center py-8 text-muted-foreground">No transactions yet.</div>;
@@ -75,6 +79,15 @@ const EmployeeTransactionList = memo(function EmployeeTransactionList({
                                 </Button>
                             </DropdownMenuTrigger>
                             <DropdownMenuContent>
+                                {transaction.signatureData && (
+                                    <>
+                                        <DropdownMenuItem onSelect={() => onViewSignature(transaction)}>
+                                            <Eye className="mr-2 h-4 w-4"/>
+                                            <span>View Signature</span>
+                                        </DropdownMenuItem>
+                                        <DropdownMenuSeparator />
+                                    </>
+                                )}
                                 {!isBulkAdvance && (
                                     <>
                                         <DropdownMenuItem onSelect={() => onEdit(transaction)}>
@@ -115,6 +128,7 @@ export default function EmployeeDetailPage() {
     const [addDialogType, setAddDialogType] = useState<'Credit' | 'Debit' | null>(null);
     const [editingTransaction, setEditingTransaction] = useState<Transaction | null>(null);
     const [transactionToDelete, setTransactionToDelete] = useState<Transaction | null>(null);
+    const [viewingSignature, setViewingSignature] = useState<Transaction | null>(null);
 
 
     const employee = useMemo(() => employees.find(e => e.id === id), [employees, id]);
@@ -132,6 +146,7 @@ export default function EmployeeDetailPage() {
         setAddDialogType(null);
         setEditingTransaction(null);
         setTransactionToDelete(null);
+        setViewingSignature(null);
     }
 
     const handleDeleteRequest = (transaction: Transaction) => {
@@ -199,6 +214,7 @@ export default function EmployeeDetailPage() {
                         onEdit={(transaction) => setEditingTransaction(transaction)}
                         onDelete={handleDeleteRequest}
                         onSplit={handleSplitRequest}
+                        onViewSignature={(transaction) => setViewingSignature(transaction)}
                     />
                 </CardContent>
             </Card>
@@ -226,6 +242,28 @@ export default function EmployeeDetailPage() {
                     onOpenChange={(isOpen) => !isOpen && closeDialogs()}
                     onConfirm={handlePinConfirmedDelete}
                 />
+            )}
+
+            {viewingSignature && (
+                <Dialog open={!!viewingSignature} onOpenChange={(isOpen) => !isOpen && closeDialogs()}>
+                    <DialogContent>
+                        <DialogHeader>
+                            <DialogTitle>Signature for {employee.name}</DialogTitle>
+                            <DialogDescription>
+                                Signature captured on {format(new Date(viewingSignature.date), 'dd MMM, yyyy, hh:mm a')}
+                            </DialogDescription>
+                        </DialogHeader>
+                        <div className="flex justify-center items-center p-4 bg-white rounded-lg">
+                            <Image
+                                src={viewingSignature.signatureData!}
+                                alt={`Signature for ${employee.name}`}
+                                width={400}
+                                height={200}
+                                className="h-auto rounded-lg"
+                            />
+                        </div>
+                    </DialogContent>
+                </Dialog>
             )}
         </div>
     )

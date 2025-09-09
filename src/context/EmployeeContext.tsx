@@ -133,7 +133,7 @@ export type Transaction = {
 };
 
 export type NewTransactionData = Omit<Transaction, 'id'>;
-export type UpdateTransactionData = Partial<NewTransactionData> & { id: string };
+export type UpdateTransactionData = Partial<Omit<Transaction, 'id'>> & { id: string };
 
 
 export type TransactionCategory = {
@@ -389,7 +389,7 @@ export const EmployeeProvider = ({ children }: { children: ReactNode }) => {
 
     const updateTransaction = useCallback((transactionData: UpdateTransactionData) => {
         setTransactions(prev => prev.map(t =>
-            t.id === transactionData.id ? { ...t, ...transactionData } : t
+            t.id === transactionData.id ? { ...t, ...transactionData } as Transaction : t
         ));
     }, []);
 
