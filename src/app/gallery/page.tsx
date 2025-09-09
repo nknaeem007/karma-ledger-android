@@ -475,7 +475,7 @@ export default function GalleryPage() {
 
                     </CardContent>
                     <CardFooter className="p-2 bg-muted/50 flex-col items-start">
-                        <div className="flex justify-between w-full">
+                        <div className="flex items-center justify-between w-full">
                            <p className="font-semibold truncate text-sm">{getDisplayName(slip.data.employee.name)}</p>
                            <p className="text-xs text-muted-foreground whitespace-nowrap">
                                {format(new Date(slip.timestamp), 'dd MMM, yy')}
