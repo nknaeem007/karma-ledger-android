@@ -154,8 +154,7 @@ function BulkAdvancePageComponent() {
                             key={employee.id} 
                             className={cn(
                                 "flex items-center gap-2 p-2 border rounded-lg transition-colors",
-                                hasAdvance && !isSubmitted ? "bg-green-100 dark:bg-green-900/30 border-green-500/50" : "bg-card",
-                                isSubmitted && "bg-muted"
+                                isSubmitted ? "bg-red-100 dark:bg-red-900/30 border-red-500/50" : "bg-green-100 dark:bg-green-900/30 border-green-500/50"
                             )}
                         >
                            <Avatar className="h-8 w-8 border">
