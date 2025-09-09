@@ -37,8 +37,8 @@ function EmployeesPageComponent() {
     <div className="flex flex-col gap-4">
       <div className="flex justify-between items-center">
         <div>
-          <h1 className="text-2xl font-bold font-headline">Employees</h1>
-          <p className="text-sm text-muted-foreground">Manage your workforce with ease.</p>
+          <h1 className="text-xl font-bold font-headline">Employees</h1>
+          <p className="text-xs text-muted-foreground">Manage your workforce with ease.</p>
         </div>
         <AddEmployeeDialog />
       </div>
@@ -62,35 +62,28 @@ function EmployeesPageComponent() {
           <Table>
             <TableHeader>
               <TableRow>
-                <TableHead className="px-3 py-2">Employee</TableHead>
-                <TableHead className="px-3 py-2">Details</TableHead>
-                <TableHead className="text-right px-3 py-2">Balance</TableHead>
+                <TableHead className="px-2 py-1">Employee</TableHead>
+                <TableHead className="text-right px-2 py-1">Balance</TableHead>
               </TableRow>
             </TableHeader>
             <TableBody>
               {filteredEmployees.map(employee => (
                 <TableRow key={employee.id}>
-                  <TableCell className="p-2">
-                    <Link href={`/employees/${employee.id}`} className="flex items-center gap-3 hover:underline">
-                      <Avatar className="h-8 w-8 border">
+                  <TableCell className="p-1">
+                    <Link href={`/employees/${employee.id}`} className="flex items-center gap-2 hover:underline">
+                      <Avatar className="h-6 w-6 border">
                         <AvatarImage src={employee.avatar} alt={employee.name} data-ai-hint="person portrait" />
                         <AvatarFallback>{employee.initials}</AvatarFallback>
                       </Avatar>
                       <div>
-                        <p className="font-medium text-sm">{employee.name}</p>
-                        <p className="text-xs text-muted-foreground hidden md:block">{employee.company}</p>
+                        <p className="font-medium text-xs">{employee.name}</p>
+                        <p className="text-[10px] text-muted-foreground">{employee.company} - {employee.group}</p>
                       </div>
                     </Link>
                   </TableCell>
-                  <TableCell className="p-2">
+                  <TableCell className="text-right p-1">
                     <Link href={`/employees/${employee.id}`} className="block">
-                      <p className="text-sm font-medium">{employee.group}</p>
-                      <p className="text-xs text-muted-foreground">Group</p>
-                    </Link>
-                  </TableCell>
-                  <TableCell className="text-right p-2">
-                    <Link href={`/employees/${employee.id}`} className="block">
-                      <p className={`font-mono text-base font-semibold ${employee.balance >= 0 ? 'text-green-500' : 'text-red-500'}`}>
+                      <p className={`font-mono text-sm font-semibold ${employee.balance >= 0 ? 'text-green-500' : 'text-red-500'}`}>
                         ₹{Math.abs(employee.balance).toLocaleString('en-IN', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
                       </p>
                     </Link>
