@@ -88,7 +88,7 @@ export default function GalleryPage() {
 
   React.useEffect(() => {
     loadSlips();
-    if (navigator.share) {
+    if (typeof navigator !== 'undefined' && navigator.share) {
       setIsShareSupported(true);
     }
   }, []);
@@ -474,19 +474,19 @@ export default function GalleryPage() {
                         </div>
 
                     </CardContent>
-                    <CardFooter className="p-3 bg-muted/50">
-                      <div className="flex-1">
-                        <p className="font-semibold truncate text-sm">{getDisplayName(slip.data.employee.name)}</p>
-                        <p className="text-xs text-muted-foreground">
-                          {format(new Date(slip.timestamp), 'dd MMM, yyyy, hh:mm a')}
-                        </p>
-                      </div>
-                       {slip.signed && (
-                        <Badge variant="secondary" className="px-2 py-1">
-                           <Signature className="h-3 w-3 mr-1" />
-                           Signed
-                        </Badge>
-                       )}
+                    <CardFooter className="p-2 bg-muted/50 flex-col items-start">
+                        <div className="flex justify-between w-full">
+                           <p className="font-semibold truncate text-sm">{getDisplayName(slip.data.employee.name)}</p>
+                           <p className="text-xs text-muted-foreground whitespace-nowrap">
+                               {format(new Date(slip.timestamp), 'dd MMM, yy')}
+                           </p>
+                        </div>
+                         {slip.signed && (
+                          <Badge variant="secondary" className="px-2 py-0.5 mt-1">
+                             <Signature className="h-3 w-3 mr-1" />
+                             Signed
+                          </Badge>
+                         )}
                     </CardFooter>
                   </Card>
                 );
