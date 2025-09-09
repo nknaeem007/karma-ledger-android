@@ -14,7 +14,7 @@ import {
 } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
-import { Search, FileDown, Eye, Trash2, CheckCircle2, AlertCircle, XCircle, Hourglass, MoreVertical, Edit } from 'lucide-react';
+import { Search, FileDown, Eye, Trash2, CheckCircle2, AlertCircle, XCircle, Hourglass, MoreVertical, Edit, Signature } from 'lucide-react';
 import {
   Dialog,
   DialogContent,
@@ -48,6 +48,8 @@ import { useToast } from '@/hooks/use-toast';
 import { cn } from '@/lib/utils';
 import { format } from 'date-fns';
 import { SignatureDialog } from '@/components/SignatureDialog';
+import { Badge } from '@/components/ui/badge';
+
 
 export type SlipStatus = 'Paid' | 'Pending' | 'Hold' | 'Partially Paid';
 
@@ -110,10 +112,10 @@ export default function GalleryPage() {
     const slipToUpdate = slips.find(s => s.id === slipId);
     if (!slipToUpdate) return;
     
-    if (newStatus === 'Paid' || newStatus === 'Partially Paid') {
+    if ((newStatus === 'Paid' || newStatus === 'Partially Paid') && !slipToUpdate.signed) {
         setSignatureRequest({ slip: slipToUpdate, newStatus });
     } else {
-        const updatedSlips = slips.map(s => s.id === slipId ? { ...s, status: newStatus, signed: false, signatureData: undefined, signatureTimestamp: undefined } : s); // Reset signature if moved to non-paid status
+        const updatedSlips = slips.map(s => s.id === slipId ? { ...s, status: newStatus, signed: s.signed, signatureData: s.signatureData, signatureTimestamp: s.signatureTimestamp } : s);
         updateSlipsInStorage(updatedSlips);
          toast({
             title: 'Status Updated',
@@ -398,12 +400,18 @@ export default function GalleryPage() {
 
                     </CardContent>
                     <CardFooter className="p-3 bg-muted/50">
-                      <div>
+                      <div className="flex-1">
                         <p className="font-semibold truncate text-sm">{getDisplayName(slip.data.employee.name)}</p>
                         <p className="text-xs text-muted-foreground">
                           {format(new Date(slip.timestamp), 'dd MMM, yyyy, hh:mm a')}
                         </p>
                       </div>
+                       {slip.signed && (
+                        <Badge variant="secondary" className="px-2 py-1">
+                           <Signature className="h-3 w-3 mr-1" />
+                           Signed
+                        </Badge>
+                       )}
                     </CardFooter>
                   </Card>
                 );
