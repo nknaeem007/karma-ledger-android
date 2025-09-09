@@ -25,7 +25,7 @@ import {
 } from '@/components/ui/form';
 import { Textarea } from '@/components/ui/textarea';
 import { useToast } from '@/hooks/use-toast';
-import { Loader2, IndianRupee, Calendar as CalendarIcon, Clock, Save, ArrowLeft, Trash2, PlusCircle, AlertTriangle, GitMerge } from 'lucide-react';
+import { Loader2, IndianRupee, Calendar as CalendarIcon, Clock, Save, ArrowLeft, Trash2, PlusCircle, AlertTriangle, GitMerge, Tag, icons } from 'lucide-react';
 import { EmployeeContext, Transaction, TransactionSplit } from '@/context/EmployeeContext';
 import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover';
 import { cn } from '@/lib/utils';
@@ -272,10 +272,23 @@ function SplitTransactionPageComponent() {
                                 </SelectTrigger>
                                 </FormControl>
                                 <SelectContent>
-                                {categoryOptions.map(cat => (
-                                    <SelectItem key={cat.id} value={cat.id}>{cat.name}</SelectItem>
-                                ))}
-                                 <SelectItem value="uncategorized">Uncategorized</SelectItem>
+                                  {categoryOptions.map(cat => {
+                                      const Icon = icons[cat.icon] || Tag;
+                                      return (
+                                          <SelectItem key={cat.id} value={cat.id}>
+                                              <div className="flex items-center gap-2">
+                                                  <Icon className="h-4 w-4" style={{color: cat.color}}/>
+                                                  <span>{cat.name}</span>
+                                              </div>
+                                          </SelectItem>
+                                      )
+                                  })}
+                                  <SelectItem value="uncategorized">
+                                    <div className="flex items-center gap-2">
+                                        <Tag className="h-4 w-4"/>
+                                        <span>Uncategorized</span>
+                                    </div>
+                                  </SelectItem>
                                 </SelectContent>
                             </Select>
                             <FormMessage />
