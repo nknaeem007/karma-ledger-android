@@ -23,12 +23,13 @@ type AdvanceEntry = {
     employeeId: string;
     amount: number;
     signatureData?: string;
+    isSubmitting?: boolean;
+    isSubmitted?: boolean;
 }
 
 function BulkAdvancePageComponent() {
     const { toast } = useToast();
     const { employees, addTransaction, debitCategories } = useContext(EmployeeContext);
-    const [isLoading, setIsLoading] = useState(false);
     const [entries, setEntries] = useState<Record<string, AdvanceEntry>>({});
     const [signingEmployee, setSigningEmployee] = useState<(typeof employees[0]) | null>(null);
     const [searchTerm, setSearchTerm] = useState('');
@@ -45,39 +46,27 @@ function BulkAdvancePageComponent() {
     };
 
     const handleSignatureConfirm = (signatureData: string) => {
-        if (signingEmployee) {
-             setEntries(prev => ({
-                ...prev,
-                [signingEmployee.id]: {
-                    ...prev[signingEmployee.id],
-                    employeeId: signingEmployee.id,
-                    signatureData: signatureData,
-                }
-            }));
-            setSigningEmployee(null);
-        }
-    };
-    
-    const hasAnyEntry = Object.values(entries).some(e => e.amount > 0);
+        if (!signingEmployee) return;
+        
+        const employeeId = signingEmployee.id;
+        const entry = entries[employeeId];
 
-    async function onSubmit() {
-        const advancesToProcess = Object.values(entries).filter(e => e.amount > 0);
-
-        if (advancesToProcess.length === 0) {
+        if (!entry || !entry.amount) {
             toast({
                 variant: 'destructive',
-                title: 'No Advances Entered',
-                description: 'Please enter an amount for at least one employee.',
+                title: 'No Amount Entered',
+                description: 'Please enter an amount before capturing a signature.',
             });
+            setSigningEmployee(null);
             return;
         }
-
-        setIsLoading(true);
-
+        
+        setEntries(prev => ({ ...prev, [employeeId]: { ...prev[employeeId], isSubmitting: true } }));
+        
         const advanceCategory = debitCategories.find(c => c.name.toLowerCase().includes('advance'));
 
-        const newTransactions: NewTransactionData[] = advancesToProcess.map(entry => ({
-            employeeId: entry.employeeId,
+        const newTransaction: NewTransactionData = {
+            employeeId: employeeId,
             type: 'Debit',
             amount: entry.amount,
             note: 'Bulk Advance',
@@ -86,19 +75,37 @@ function BulkAdvancePageComponent() {
             categoryName: advanceCategory?.name || 'Salary Advance',
             categoryIcon: advanceCategory?.icon || 'Coins',
             categoryColor: advanceCategory?.color,
-            signatureData: entry.signatureData,
-        }));
+            signatureData: signatureData,
+        };
 
-        addTransaction(newTransactions);
+        try {
+            addTransaction(newTransaction);
 
-        toast({
-            title: 'Bulk Advances Processed',
-            description: `${newTransactions.length} advance transactions have been recorded.`,
-        });
+            setEntries(prev => ({
+                ...prev,
+                [employeeId]: {
+                    ...prev[employeeId],
+                    amount: 0,
+                    isSubmitting: false,
+                    isSubmitted: true,
+                }
+            }));
+            
+            toast({
+                title: 'Advance Recorded',
+                description: `Advance for ${signingEmployee.name} has been successfully recorded.`,
+            });
+        } catch (error) {
+            toast({
+                variant: 'destructive',
+                title: 'Submission Failed',
+                description: 'Could not record the advance. Please try again.',
+            });
+             setEntries(prev => ({ ...prev, [employeeId]: { ...prev[employeeId], isSubmitting: false } }));
+        }
 
-        setEntries({});
-        setIsLoading(false);
-    }
+        setSigningEmployee(null);
+    };
     
     const getEmployee = (id: string) => employees.find(e => e.id === id);
 
@@ -122,7 +129,7 @@ function BulkAdvancePageComponent() {
                     <div className="flex justify-between items-center">
                         <div>
                             <CardTitle>Employee List</CardTitle>
-                            <CardDescription>Enter the advance amount for each employee and capture their signature.</CardDescription>
+                            <CardDescription>Enter advance amount and capture signature to record the entry.</CardDescription>
                         </div>
                         <div className="relative max-w-xs">
                           <Search className="absolute left-2.5 top-2.5 h-4 w-4 text-muted-foreground" />
@@ -137,13 +144,18 @@ function BulkAdvancePageComponent() {
                 </CardHeader>
                 <CardContent className="space-y-2">
                      {filteredEmployees.map((employee) => {
-                        const hasAdvance = entries[employee.id]?.amount > 0;
+                        const entry = entries[employee.id];
+                        const hasAdvance = entry?.amount > 0;
+                        const isSubmitting = entry?.isSubmitting;
+                        const isSubmitted = entry?.isSubmitted;
+
                         return(
                         <div 
                             key={employee.id} 
                             className={cn(
                                 "flex items-center gap-2 p-2 border rounded-lg transition-colors",
-                                hasAdvance ? "bg-green-100 dark:bg-green-900/30 border-green-500/50" : "bg-card"
+                                hasAdvance && !isSubmitted ? "bg-green-100 dark:bg-green-900/30 border-green-500/50" : "bg-card",
+                                isSubmitted && "bg-muted"
                             )}
                         >
                            <Avatar className="h-8 w-8 border">
@@ -164,18 +176,22 @@ function BulkAdvancePageComponent() {
                                         step="0.01"
                                         value={entries[employee.id]?.amount || ''}
                                         onChange={(e) => handleAmountChange(employee.id, parseFloat(e.target.value) || 0)}
+                                        disabled={isSubmitting || isSubmitted}
                                     />
                                 </div>
                             </div>
                             <Button 
-                                variant={entries[employee.id]?.signatureData ? "secondary" : "outline"} 
+                                variant={isSubmitted ? "secondary" : "outline"} 
                                 size="sm" 
-                                className="h-9"
+                                className="h-9 w-[80px]"
                                 onClick={() => setSigningEmployee(employee)}
-                                disabled={!hasAdvance}
+                                disabled={!hasAdvance || isSubmitting || isSubmitted}
                             >
-                                {entries[employee.id]?.signatureData ? <Check className="mr-2 h-4 w-4 text-green-500"/> : <Edit className="mr-2 h-4 w-4"/>}
-                                Sign
+                                {isSubmitting ? <Loader2 className="h-4 w-4 animate-spin"/> :
+                                 isSubmitted ? <Check className="mr-2 h-4 w-4 text-green-500"/> :
+                                 <Edit className="mr-2 h-4 w-4"/>
+                                }
+                                {isSubmitted ? 'Done' : 'Sign'}
                             </Button>
                         </div>
                      )})}
@@ -186,16 +202,6 @@ function BulkAdvancePageComponent() {
                         </div>
                     )}
                 </CardContent>
-                <CardFooter>
-                    <Button onClick={onSubmit} disabled={isLoading || !hasAnyEntry} className="w-full">
-                        {isLoading ? (
-                            <Loader2 className="mr-2 h-4 w-4 animate-spin" />
-                        ) : (
-                            <Users className="mr-2 h-4 w-4" />
-                        )}
-                        Submit All Advances
-                    </Button>
-                </CardFooter>
             </Card>
 
         </div>
@@ -214,3 +220,5 @@ function BulkAdvancePageComponent() {
 }
 
 export default memo(BulkAdvancePageComponent);
+
+    
