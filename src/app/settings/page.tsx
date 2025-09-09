@@ -6,7 +6,7 @@ import { useForm, Controller } from 'react-hook-form';
 import { Card, CardHeader, CardTitle, CardDescription, CardContent, CardFooter } from "@/components/ui/card";
 import { Label } from "@/components/ui/label";
 import { RadioGroup, RadioGroupItem } from "@/components/ui/radio-group";
-import { Check, Palette, Upload, Download, Clock, Save, FileText, Building, Mail, Phone, MapPin, Printer, Smartphone, PlusCircle, Trash2, Edit, Tag, icons, Icon as LucideIcon, Pipette, Search, Font } from 'lucide-react';
+import { Check, Palette, Upload, Download, Clock, Save, FileText, Building, Mail, Phone, MapPin, Printer, Smartphone, PlusCircle, Trash2, Edit, Tag, icons, Icon as LucideIcon, Pipette, Search, CaseSensitive } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import { Button } from '@/components/ui/button';
 import { useToast } from '@/hooks/use-toast';
@@ -170,7 +170,7 @@ function CategoryDialog({ type, category, onSave, children }: CategoryDialogProp
             <DialogTrigger asChild>{children}</DialogTrigger>
             <DialogContent>
                 <DialogHeader>
-                    <DialogTitle>{category ? 'Edit' : 'Add'} {type === 'credit' ? 'Credit' : 'Debit'} Category</DialogTitle>
+                    <DialogTitle>{category ? 'Edit' : 'Add'} {type === 'credit' ? 'Debit' : 'Debit'} Category</DialogTitle>
                     <DialogDescription>Define a category for your transactions.</DialogDescription>
                 </DialogHeader>
                 <Form {...form}>
@@ -618,7 +618,7 @@ export default function SettingsPage() {
                         <p className="text-sm text-muted-foreground">Adjust the global font size for the application.</p>
                          <div className="p-4 border rounded-lg">
                             <div className="flex items-center gap-4">
-                                <Font className="h-4 w-4 text-muted-foreground" />
+                                <CaseSensitive className="h-4 w-4 text-muted-foreground" />
                                 <Slider
                                     value={[fontSize]}
                                     onValueChange={handleFontSizeChange}
@@ -626,7 +626,7 @@ export default function SettingsPage() {
                                     min={12}
                                     step={1}
                                 />
-                                <Font className="h-6 w-6 text-muted-foreground" />
+                                <CaseSensitive className="h-6 w-6 text-muted-foreground" />
                             </div>
                             <div className="text-center text-sm text-muted-foreground mt-2">
                                 Base size: {fontSize}px
