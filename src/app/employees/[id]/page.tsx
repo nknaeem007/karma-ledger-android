@@ -75,23 +75,26 @@ const EmployeeTransactionList = memo(function EmployeeTransactionList({
                                 </Button>
                             </DropdownMenuTrigger>
                             <DropdownMenuContent>
-                                <DropdownMenuItem onSelect={() => onEdit(transaction)} disabled={isBulkAdvance}>
-                                    {isBulkAdvance && <Lock className="mr-2 h-4 w-4"/>}
-                                    <Edit className="mr-2 h-4 w-4"/>
-                                    <span>Edit</span>
-                                </DropdownMenuItem>
-                                <DropdownMenuItem onSelect={() => onSplit(transaction)} disabled={isBulkAdvance}>
-                                    {isBulkAdvance && <Lock className="mr-2 h-4 w-4"/>}
-                                    <GitMerge className="mr-2 h-4 w-4"/>
-                                    <span>Split</span>
-                                </DropdownMenuItem>
-                                <DropdownMenuSeparator />
+                                {!isBulkAdvance && (
+                                    <>
+                                        <DropdownMenuItem onSelect={() => onEdit(transaction)}>
+                                            <Edit className="mr-2 h-4 w-4"/>
+                                            <span>Edit</span>
+                                        </DropdownMenuItem>
+                                        <DropdownMenuItem onSelect={() => onSplit(transaction)}>
+                                            <GitMerge className="mr-2 h-4 w-4"/>
+                                            <span>Split</span>
+                                        </DropdownMenuItem>
+                                        <DropdownMenuSeparator />
+                                    </>
+                                )}
                                 <ProtectedDropdownMenuItem
                                     isProtected={isBulkAdvance}
                                     onProtectedClick={() => onDelete(transaction)}
                                     className="text-destructive" 
                                     onSelect={() => !isBulkAdvance && onDelete(transaction)}
                                 >
+                                    {isBulkAdvance && <Lock className="mr-2 h-4 w-4" />}
                                     <Trash2 className="mr-2 h-4 w-4"/>
                                     <span>Delete</span>
                                 </ProtectedDropdownMenuItem>
