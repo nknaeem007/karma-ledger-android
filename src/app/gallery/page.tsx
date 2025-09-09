@@ -83,10 +83,14 @@ export default function GalleryPage() {
   const [signatureRequest, setSignatureRequest] = React.useState<{slip: StoredSlip, newStatus: SlipStatus} | null>(null);
   const [isPinDialogOpen, setIsPinDialogOpen] = React.useState(false);
   const [statusChangeRequest, setStatusChangeRequest] = React.useState<{slipId: string, newStatus: SlipStatus} | null>(null);
+  const [isShareSupported, setIsShareSupported] = React.useState(false);
 
 
   React.useEffect(() => {
     loadSlips();
+    if (navigator.share) {
+      setIsShareSupported(true);
+    }
   }, []);
 
   const loadSlips = () => {
@@ -190,7 +194,7 @@ export default function GalleryPage() {
   };
 
   const handleShare = async (slip: StoredSlip) => {
-    if (!navigator.share) {
+    if (!isShareSupported) {
         toast({
             variant: 'destructive',
             title: 'Sharing Not Supported',
@@ -371,10 +375,12 @@ export default function GalleryPage() {
                                     <FileDown className="mr-2 h-4 w-4" />
                                     <span>Download PDF</span>
                                 </DropdownMenuItem>
-                                <DropdownMenuItem onSelect={() => handleShare(slip)}>
-                                    <Share2 className="mr-2 h-4 w-4" />
-                                    <span>Share</span>
-                                </DropdownMenuItem>
+                                {isShareSupported && (
+                                  <DropdownMenuItem onSelect={() => handleShare(slip)}>
+                                      <Share2 className="mr-2 h-4 w-4" />
+                                      <span>Share</span>
+                                  </DropdownMenuItem>
+                                )}
                                 <DropdownMenuSeparator/>
                                 {Object.keys(statusConfig).map(status => {
                                     const Icon = statusConfig[status as SlipStatus].icon;
