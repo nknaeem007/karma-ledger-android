@@ -334,7 +334,7 @@ export default function GalleryPage() {
 
                 return (
                   <Card key={slip.id} className={cn(
-                      "overflow-hidden group relative transition-all",
+                      "overflow-hidden group relative transition-all flex flex-col",
                       selectedSlips.includes(slip.id) && "ring-2 ring-primary ring-offset-2"
                   )}>
                     <div className="absolute top-1 left-1 z-10">
@@ -426,13 +426,13 @@ export default function GalleryPage() {
                             </DropdownMenuContent>
                         </DropdownMenu>
 
-                    <CardContent className="p-0 relative">
+                    <CardContent className="p-0 relative flex-grow">
                       <Image
                         src={slip.imageData}
                         alt={`Payment slip for ${slip.data.employee.name}`}
                         width={400}
                         height={565}
-                        className="object-cover w-full h-auto"
+                        className="object-cover w-full h-full"
                         data-ai-hint="payment slip"
                       />
                        <div className="absolute inset-0 bg-black/60 flex items-start justify-center pt-4 opacity-0 group-hover:opacity-100 transition-opacity">
