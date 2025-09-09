@@ -371,29 +371,29 @@ function PaymentSlipPageComponent() {
 
   return (
     <>
-      <div className="flex flex-col gap-6 print:hidden">
-        <div className="flex justify-between items-center">
+      <div className="flex flex-col gap-4 print:hidden">
+        <div className="flex justify-between items-start">
             <div>
-              <h1 className="text-3xl font-bold font-headline">Generate Payment Slip</h1>
-              <p className="text-muted-foreground">Create and calculate employee payment slips.</p>
+              <h1 className="text-2xl font-bold font-headline">Generate Payment Slip</h1>
+              <p className="text-sm text-muted-foreground">Create and calculate employee payment slips.</p>
             </div>
              <Link href="/gallery" passHref>
-                <Button variant="outline">
+                <Button variant="outline" size="sm">
                     <GalleryVertical className="mr-2 h-4 w-4" />
-                    View Gallery
+                    Gallery
                 </Button>
             </Link>
         </div>
 
         <form onSubmit={handleSubmit(onSubmit)}>
-          <Card className="w-full max-w-2xl mx-auto">
-            <CardHeader>
-              <CardTitle>New Payment Slip</CardTitle>
-              <CardDescription>Fill in the details to create a payment slip.</CardDescription>
+          <Card className="w-full">
+            <CardHeader className="p-4">
+              <CardTitle className="text-lg">New Payment Slip</CardTitle>
+              <CardDescription className="text-sm">Fill in the details to create a payment slip.</CardDescription>
             </CardHeader>
-            <CardContent className="space-y-6">
+            <CardContent className="p-4 space-y-4">
               <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-                <div className="space-y-2">
+                <div className="space-y-1.5">
                   <Label htmlFor="employeeId">Employee</Label>
                     <Controller
                         control={control}
@@ -408,7 +408,7 @@ function PaymentSlipPageComponent() {
                     />
                   {errors.employeeId && <p className="text-sm font-medium text-destructive">{errors.employeeId.message}</p>}
                 </div>
-                <div className="space-y-2">
+                <div className="space-y-1.5">
                   <Label htmlFor="payPeriod">Pay Period</Label>
                   <Input id="payPeriod" type="month" {...register('payPeriod')} />
                 </div>
@@ -417,14 +417,14 @@ function PaymentSlipPageComponent() {
               <Separator />
 
               <div className="space-y-4">
-                <div className="space-y-2">
-                  <h3 className="font-medium">Earnings</h3>
+                <div className="space-y-1.5">
+                  <h3 className="font-medium text-sm">Earnings</h3>
                   <div className="grid grid-cols-2 gap-4">
-                    <div className="space-y-2">
+                    <div className="space-y-1.5">
                       <Label htmlFor="hoursWorked">Hours Worked</Label>
                       <Input id="hoursWorked" type="number" step="0.01" {...register('hoursWorked')} placeholder="e.g. 40" />
                     </div>
-                    <div className="space-y-2">
+                    <div className="space-y-1.5">
                       <Label htmlFor="hourlyRate">Hourly Rate</Label>
                       <div className="relative flex items-center">
                           <IndianRupee className="absolute left-2.5 h-4 w-4 text-muted-foreground" />
@@ -438,7 +438,7 @@ function PaymentSlipPageComponent() {
 
                 <div className="space-y-2">
                   <div className="flex justify-between items-center">
-                    <h3 className="font-medium">Deductions</h3>
+                    <h3 className="font-medium text-sm">Deductions</h3>
                     <Button
                       type="button"
                       variant="outline"
@@ -446,7 +446,7 @@ function PaymentSlipPageComponent() {
                       onClick={() => append({ name: '', amount: 0, categoryId: '' })}
                     >
                       <PlusCircle className="mr-2 h-4 w-4" />
-                      Add Deduction
+                      Add 
                     </Button>
                   </div>
                   {fields.length > 0 && (
@@ -454,15 +454,15 @@ function PaymentSlipPageComponent() {
                       <Table>
                         <TableHeader>
                           <TableRow>
-                            <TableHead>Description</TableHead>
-                            <TableHead className="text-right">Amount</TableHead>
-                            <TableHead></TableHead>
+                            <TableHead className="p-2">Description</TableHead>
+                            <TableHead className="text-right p-2">Amount</TableHead>
+                            <TableHead className="p-1"></TableHead>
                           </TableRow>
                         </TableHeader>
                         <TableBody>
                           {fields.map((field, index) => (
                             <TableRow key={field.id}>
-                              <TableCell>
+                              <TableCell className="p-2">
                                 <Controller
                                   control={control}
                                   name={`deductions.${index}.categoryId`}
@@ -479,8 +479,8 @@ function PaymentSlipPageComponent() {
                                       }}
                                       defaultValue={controllerField.value}
                                     >
-                                      <SelectTrigger>
-                                        <SelectValue placeholder="Select a deduction..." />
+                                      <SelectTrigger className="h-9">
+                                        <SelectValue placeholder="Select..." />
                                       </SelectTrigger>
                                       <SelectContent>
                                         {debitCategories.map((cat) => (
@@ -499,13 +499,13 @@ function PaymentSlipPageComponent() {
                                       <Input
                                         {...field}
                                         placeholder="Deduction Name"
-                                        className="mt-2"
+                                        className="mt-2 h-9"
                                       />
                                     )}
                                   />
                                 )}
                               </TableCell>
-                              <TableCell>
+                              <TableCell className="p-2">
                                 <div className="relative flex items-center justify-end">
                                   <IndianRupee className="absolute left-2.5 h-4 w-4 text-muted-foreground" />
                                   <Controller
@@ -517,15 +517,15 @@ function PaymentSlipPageComponent() {
                                         step="0.01"
                                         {...field}
                                         placeholder="Amount"
-                                        className="pl-8 text-right min-w-[100px] font-mono"
+                                        className="pl-8 text-right min-w-[100px] font-mono h-9"
                                         onChange={(e) => field.onChange(parseFloat(e.target.value) || 0)}
                                       />
                                     )}
                                   />
                                 </div>
                               </TableCell>
-                              <TableCell>
-                                <Button type="button" variant="ghost" size="icon" onClick={() => remove(index)}>
+                              <TableCell className="p-1">
+                                <Button type="button" variant="ghost" size="icon" className="h-8 w-8" onClick={() => remove(index)}>
                                   <Trash2 className="h-4 w-4 text-destructive" />
                                 </Button>
                               </TableCell>
@@ -536,33 +536,33 @@ function PaymentSlipPageComponent() {
                     </div>
                   )}
                   {fields.length === 0 && (
-                      <div className="text-center py-4 text-muted-foreground bg-muted/50 rounded-lg">No deductions added.</div>
+                      <div className="text-center py-4 text-muted-foreground bg-muted/50 rounded-lg text-sm">No deductions added.</div>
                   )}
                 </div>
               </div>
 
               <Separator/>
               
-              <div className="flex justify-end pt-4">
+              <div className="flex justify-end pt-2">
                   <div className="w-full max-w-sm space-y-2">
-                      <div className="flex justify-between items-center text-lg">
+                      <div className="flex justify-between items-center text-sm">
                           <span className="font-medium">Total Earnings:</span>
                           <span className="font-mono">₹{calculatedTotals.earnings.toLocaleString('en-IN', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}</span>
                       </div>
-                      <div className="flex justify-between items-center text-lg">
+                      <div className="flex justify-between items-center text-sm">
                           <span className="font-medium">Total Deductions:</span>
                           <span className="font-mono text-red-500">- ₹{calculatedTotals.deductions.toLocaleString('en-IN', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}</span>
                       </div>
                       <Separator/>
-                      <div className="flex justify-between items-center bg-primary/10 p-4 rounded-lg">
-                          <h3 className="text-xl font-bold text-primary">Net Pay</h3>
-                          <p className="text-2xl font-bold text-primary font-mono">₹{calculatedTotals.net.toLocaleString('en-in', { minimumfractiondigits: 2, maximumfractiondigits: 2 })}</p>
+                      <div className="flex justify-between items-center bg-primary/10 p-3 rounded-lg">
+                          <h3 className="text-lg font-bold text-primary">Net Pay</h3>
+                          <p className="text-xl font-bold text-primary font-mono">₹{calculatedTotals.net.toLocaleString('en-in', { minimumfractiondigits: 2, maximumfractiondigits: 2 })}</p>
                       </div>
                   </div>
               </div>
             </CardContent>
-            <CardFooter>
-              <Button type="submit" className="w-full" size="lg" disabled={isGenerating}>
+            <CardFooter className="p-4">
+              <Button type="submit" className="w-full" disabled={isGenerating}>
                 {isGenerating ? (
                   <Loader2 className="mr-2 h-4 w-4 animate-spin" />
                 ) : (
