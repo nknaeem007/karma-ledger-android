@@ -49,6 +49,7 @@ import { cn } from '@/lib/utils';
 import { format } from 'date-fns';
 import { SignatureDialog } from '@/components/SignatureDialog';
 import { Badge } from '@/components/ui/badge';
+import { AdminPinDialog } from '@/components/AdminPinDialog';
 
 
 export type SlipStatus = 'Paid' | 'Pending' | 'Hold' | 'Partially Paid';
@@ -80,6 +81,9 @@ export default function GalleryPage() {
   const { toast } = useToast();
 
   const [signatureRequest, setSignatureRequest] = React.useState<{slip: StoredSlip, newStatus: SlipStatus} | null>(null);
+  const [isPinDialogOpen, setIsPinDialogOpen] = React.useState(false);
+  const [statusChangeRequest, setStatusChangeRequest] = React.useState<{slipId: string, newStatus: SlipStatus} | null>(null);
+
 
   React.useEffect(() => {
     loadSlips();
@@ -107,22 +111,42 @@ export default function GalleryPage() {
       );
       setFilteredSlips(results);
   }
+  
+  const proceedWithStatusChange = (slipId: string, newStatus: SlipStatus) => {
+    const slipToUpdate = slips.find(s => s.id === slipId);
+    if (!slipToUpdate) return;
+
+    if ((newStatus === 'Paid' || newStatus === 'Partially Paid') && !slipToUpdate.signed) {
+        setSignatureRequest({ slip: slipToUpdate, newStatus });
+    } else {
+        const updatedSlips = slips.map(s => s.id === slipId ? { ...s, status: newStatus } : s);
+        updateSlipsInStorage(updatedSlips);
+        toast({
+            title: 'Status Updated',
+            description: `Slip status changed to ${newStatus}.`,
+        });
+    }
+  };
 
   const handleChangeStatus = (slipId: string, newStatus: SlipStatus) => {
     const slipToUpdate = slips.find(s => s.id === slipId);
     if (!slipToUpdate) return;
     
-    if ((newStatus === 'Paid' || newStatus === 'Partially Paid') && !slipToUpdate.signed) {
-        setSignatureRequest({ slip: slipToUpdate, newStatus });
+    if (slipToUpdate.status === 'Paid' || slipToUpdate.status === 'Partially Paid') {
+        setStatusChangeRequest({ slipId, newStatus });
+        setIsPinDialogOpen(true);
     } else {
-        const updatedSlips = slips.map(s => s.id === slipId ? { ...s, status: newStatus, signed: s.signed, signatureData: s.signatureData, signatureTimestamp: s.signatureTimestamp } : s);
-        updateSlipsInStorage(updatedSlips);
-         toast({
-            title: 'Status Updated',
-            description: `Slip status changed to ${newStatus}.`,
-        });
+        proceedWithStatusChange(slipId, newStatus);
     }
   }
+
+  const handlePinConfirmed = () => {
+    if (statusChangeRequest) {
+        proceedWithStatusChange(statusChangeRequest.slipId, statusChangeRequest.newStatus);
+        setStatusChangeRequest(null);
+    }
+  };
+
 
   const handleSignatureComplete = (slipId: string, newStatus: SlipStatus, signedImageData: string, signatureOnlyData: string) => {
     const updatedSlips = slips.map(s => 
@@ -434,6 +458,14 @@ export default function GalleryPage() {
             slip={signatureRequest.slip}
             newStatus={signatureRequest.newStatus}
             onConfirm={handleSignatureComplete}
+        />
+    )}
+
+    {isPinDialogOpen && (
+        <AdminPinDialog
+            open={isPinDialogOpen}
+            onOpenChange={setIsPinDialogOpen}
+            onConfirm={handlePinConfirmed}
         />
     )}
     </>
