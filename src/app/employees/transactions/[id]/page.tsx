@@ -65,6 +65,15 @@ function EditTransactionPageComponent() {
     
     const form = useForm<EditTransactionFormValues>({
         resolver: zodResolver(formSchema),
+        defaultValues: {
+            type: 'Debit',
+            amount: 0,
+            note: '',
+            date: new Date(),
+            time: format(new Date(), "HH:mm"),
+            categoryId: "uncategorized",
+            splits: [],
+        }
     });
 
     const { register, control, handleSubmit, watch, formState: { errors }, reset, getValues, setValue } = form;
@@ -417,3 +426,5 @@ function EditTransactionPageComponent() {
 }
 
 export default memo(EditTransactionPageComponent);
+
+    
