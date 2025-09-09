@@ -6,7 +6,7 @@ import { useForm, Controller } from 'react-hook-form';
 import { Card, CardHeader, CardTitle, CardDescription, CardContent, CardFooter } from "@/components/ui/card";
 import { Label } from "@/components/ui/label";
 import { RadioGroup, RadioGroupItem } from "@/components/ui/radio-group";
-import { Check, Palette, Upload, Download, Clock, Save, FileText, Building, Mail, Phone, MapPin, Printer, Smartphone, PlusCircle, Trash2, Edit, Tag, icons, Icon as LucideIcon, Pipette, Search, CaseSensitive } from 'lucide-react';
+import { Check, Palette, Upload, Download, Clock, Save, FileText, Building, Mail, Phone, MapPin, Printer, Smartphone, PlusCircle, Trash2, Edit, Tag, icons, Icon as LucideIcon, Pipette, Search, CaseSensitive, LockKeyhole } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import { Button } from '@/components/ui/button';
 import { useToast } from '@/hooks/use-toast';
@@ -258,6 +258,8 @@ export default function SettingsPage() {
     const [printFormat, setPrintFormat] = useState<PrintFormat>('a4');
     const [appIcon, setAppIcon] = useState(DEFAULT_ICON);
     const [fontSize, setFontSize] = useState(16);
+    const [adminPin, setAdminPin] = useState('');
+
 
     const [companyDetails, setCompanyDetails] = useState<CompanyDetails>({
         name: '',
@@ -291,6 +293,8 @@ export default function SettingsPage() {
         if (savedFontSize) {
             setFontSize(parseInt(savedFontSize, 10));
         }
+        const savedPin = localStorage.getItem('adminPin');
+        if (savedPin) setAdminPin(savedPin);
     }, []);
     
     useEffect(() => {
@@ -335,6 +339,16 @@ export default function SettingsPage() {
         localStorage.setItem('companyDetails', JSON.stringify(companyDetails));
         toast({ title: 'Company Details Saved', description: 'Your company information has been updated.' });
     };
+    
+    const handleSavePin = () => {
+        if (adminPin.length === 4 && /^\d{4}$/.test(adminPin)) {
+            localStorage.setItem('adminPin', adminPin);
+            toast({ title: 'Admin PIN Saved', description: 'Your new PIN has been set.' });
+        } else {
+            toast({ variant: 'destructive', title: 'Invalid PIN', description: 'PIN must be exactly 4 digits.' });
+        }
+    };
+
 
     const handleBackup = () => {
         backupData();
@@ -478,6 +492,37 @@ export default function SettingsPage() {
                              </div>
                         </div>
                     ))}
+                </CardContent>
+            </Card>
+
+             <Card>
+                <CardHeader>
+                    <CardTitle>Security</CardTitle>
+                    <CardDescription>Manage security settings for the application.</CardDescription>
+                </CardHeader>
+                <CardContent className="space-y-4">
+                     <div className="space-y-2">
+                        <Label htmlFor="admin-pin">Admin PIN</Label>
+                        <p className="text-sm text-muted-foreground">Set a 4-digit PIN to protect sensitive actions like deleting bulk advances.</p>
+                        <div className="flex items-center gap-2 max-w-sm">
+                            <div className="relative flex-1">
+                                <LockKeyhole className="absolute left-2.5 top-2.5 h-4 w-4 text-muted-foreground" />
+                                <Input 
+                                    id="admin-pin"
+                                    type="password"
+                                    maxLength={4}
+                                    value={adminPin}
+                                    onChange={(e) => setAdminPin(e.target.value.replace(/\D/g, ''))}
+                                    placeholder="Enter 4-digit PIN"
+                                    className="pl-8"
+                                />
+                            </div>
+                            <Button onClick={handleSavePin}>
+                                <Save className="mr-2 h-4 w-4" />
+                                Save PIN
+                            </Button>
+                        </div>
+                    </div>
                 </CardContent>
             </Card>
 

@@ -156,6 +156,7 @@ interface EmployeeContextType {
     transactions: Transaction[];
     addTransaction: (transactionData: NewTransactionData | NewTransactionData[]) => void;
     updateTransaction: (transactionData: UpdateTransactionData) => void;
+    deleteTransaction: (transactionId: string) => void;
     updateAndSplitTransaction: (originalTransactionId: string, masterData: Omit<NewTransactionData, 'employeeId' | 'amount'>, splits: TransactionSplit[]) => void;
     restoreData: (employees: Employee[], transactions: Transaction[], categories?: { credit: TransactionCategory[], debit: TransactionCategory[]}) => void;
     backupData: () => void;
@@ -172,6 +173,7 @@ export const EmployeeContext = createContext<EmployeeContextType>({
     transactions: [],
     addTransaction: () => {},
     updateTransaction: () => {},
+    deleteTransaction: () => {},
     updateAndSplitTransaction: () => {},
     restoreData: () => {},
     backupData: () => {},
@@ -391,6 +393,9 @@ export const EmployeeProvider = ({ children }: { children: ReactNode }) => {
         ));
     }, []);
 
+    const deleteTransaction = useCallback((transactionId: string) => {
+        setTransactions(prev => prev.filter(t => t.id !== transactionId));
+    }, []);
 
     const updateAndSplitTransaction = useCallback((originalTransactionId: string, masterData: Omit<NewTransactionData, 'employeeId' | 'amount'>, splits: TransactionSplit[]) => {
         const newTransactionsForSplits: NewTransactionData[] = splits.map(split => ({
@@ -455,6 +460,7 @@ export const EmployeeProvider = ({ children }: { children: ReactNode }) => {
         transactions, 
         addTransaction,
         updateTransaction,
+        deleteTransaction,
         updateAndSplitTransaction,
         restoreData, 
         backupData,
@@ -463,7 +469,7 @@ export const EmployeeProvider = ({ children }: { children: ReactNode }) => {
         addCategory,
         updateCategory,
         deleteCategory,
-    }), [employees, addEmployee, transactions, addTransaction, updateTransaction, updateAndSplitTransaction, restoreData, backupData, creditCategories, debitCategories, addCategory, updateCategory, deleteCategory]);
+    }), [employees, addEmployee, transactions, addTransaction, updateTransaction, deleteTransaction, updateAndSplitTransaction, restoreData, backupData, creditCategories, debitCategories, addCategory, updateCategory, deleteCategory]);
 
     return (
         <EmployeeContext.Provider value={value}>

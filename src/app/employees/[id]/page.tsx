@@ -6,22 +6,39 @@ import { useParams, useRouter } from 'next/navigation';
 import { EmployeeContext, Transaction } from '@/context/EmployeeContext';
 import { Card, CardHeader, CardTitle, CardDescription, CardContent } from "@/components/ui/card";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
-import { IndianRupee, ArrowUpRight, ArrowDownLeft, icons, Edit, Trash2, GitMerge, Signature } from 'lucide-react';
+import { IndianRupee, ArrowUpRight, ArrowDownLeft, icons, Edit, Trash2, GitMerge, Signature, Lock } from 'lucide-react';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { AddTransactionDialog } from '@/components/AddTransactionDialog';
 import { EditTransactionDialog } from '@/components/EditTransactionDialog';
 import { format } from 'date-fns';
-import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger, DropdownMenuSeparator } from '@/components/ui/dropdown-menu';
+import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger, DropdownMenuSeparator, DropdownMenuItemProps } from '@/components/ui/dropdown-menu';
 import { MoreVertical } from 'lucide-react';
 import Link from 'next/link';
+import { AdminPinDialog } from '@/components/AdminPinDialog';
+
+const ProtectedDropdownMenuItem: React.FC<DropdownMenuItemProps & { isProtected: boolean, onProtectedClick: () => void }> = ({ isProtected, onProtectedClick, children, ...props }) => {
+    if (isProtected) {
+        return (
+            <DropdownMenuItem {...props} onSelect={(e) => { e.preventDefault(); onProtectedClick(); }}>
+                {children}
+            </DropdownMenuItem>
+        );
+    }
+    return <DropdownMenuItem {...props}>{children}</DropdownMenuItem>;
+}
+
 
 const EmployeeTransactionList = memo(function EmployeeTransactionList({ 
     transactions,
-    onEdit
+    onEdit,
+    onDelete,
+    onSplit,
  }: { 
     transactions: Transaction[],
     onEdit: (transaction: Transaction) => void;
+    onDelete: (transaction: Transaction) => void;
+    onSplit: (transaction: Transaction) => void;
 }) {
     if (transactions.length === 0) {
         return <div className="text-center py-8 text-muted-foreground">No transactions yet.</div>;
@@ -31,6 +48,8 @@ const EmployeeTransactionList = memo(function EmployeeTransactionList({
         <div className="space-y-0.5">
             {transactions.map((transaction) => {
                  const CategoryIcon = transaction.categoryIcon ? icons[transaction.categoryIcon] : (transaction.type === 'Credit' ? ArrowUpRight : ArrowDownLeft);
+                 const isBulkAdvance = transaction.note === 'Bulk Advance';
+
                  return(
                      <div key={transaction.id} className="flex items-center p-1 -mx-1 rounded-lg border-b border-border/50 last:border-b-0 group">
                         <div className="flex items-center justify-center w-7 h-7 rounded-full" style={{ backgroundColor: transaction.categoryColor ? `${transaction.categoryColor}20` : (transaction.type === 'Credit' ? 'hsl(var(--chart-2) / 0.2)' : 'hsl(var(--chart-5) / 0.2)') }}>
@@ -56,21 +75,26 @@ const EmployeeTransactionList = memo(function EmployeeTransactionList({
                                 </Button>
                             </DropdownMenuTrigger>
                             <DropdownMenuContent>
-                                <DropdownMenuItem onSelect={() => onEdit(transaction)}>
+                                <DropdownMenuItem onSelect={() => onEdit(transaction)} disabled={isBulkAdvance}>
+                                    {isBulkAdvance && <Lock className="mr-2 h-4 w-4"/>}
                                     <Edit className="mr-2 h-4 w-4"/>
                                     <span>Edit</span>
                                 </DropdownMenuItem>
-                                <Link href={`/employees/transactions/${transaction.id}`}>
-                                    <DropdownMenuItem onSelect={(e) => e.preventDefault()}>
-                                        <GitMerge className="mr-2 h-4 w-4"/>
-                                        <span>Split</span>
-                                    </DropdownMenuItem>
-                                </Link>
+                                <DropdownMenuItem onSelect={() => onSplit(transaction)} disabled={isBulkAdvance}>
+                                    {isBulkAdvance && <Lock className="mr-2 h-4 w-4"/>}
+                                    <GitMerge className="mr-2 h-4 w-4"/>
+                                    <span>Split</span>
+                                </DropdownMenuItem>
                                 <DropdownMenuSeparator />
-                                <DropdownMenuItem className="text-destructive" onSelect={() => alert('Delete not implemented')}>
+                                <ProtectedDropdownMenuItem
+                                    isProtected={isBulkAdvance}
+                                    onProtectedClick={() => onDelete(transaction)}
+                                    className="text-destructive" 
+                                    onSelect={() => !isBulkAdvance && onDelete(transaction)}
+                                >
                                     <Trash2 className="mr-2 h-4 w-4"/>
                                     <span>Delete</span>
-                                </DropdownMenuItem>
+                                </ProtectedDropdownMenuItem>
                             </DropdownMenuContent>
                         </DropdownMenu>
                     </div>
@@ -83,9 +107,12 @@ const EmployeeTransactionList = memo(function EmployeeTransactionList({
 
 export default function EmployeeDetailPage() {
     const { id } = useParams();
-    const { employees, transactions } = useContext(EmployeeContext);
+    const router = useRouter();
+    const { employees, transactions, deleteTransaction } = useContext(EmployeeContext);
     const [addDialogType, setAddDialogType] = useState<'Credit' | 'Debit' | null>(null);
     const [editingTransaction, setEditingTransaction] = useState<Transaction | null>(null);
+    const [transactionToDelete, setTransactionToDelete] = useState<Transaction | null>(null);
+
 
     const employee = useMemo(() => employees.find(e => e.id === id), [employees, id]);
 
@@ -101,6 +128,22 @@ export default function EmployeeDetailPage() {
     const closeDialogs = () => {
         setAddDialogType(null);
         setEditingTransaction(null);
+        setTransactionToDelete(null);
+    }
+
+    const handleDeleteRequest = (transaction: Transaction) => {
+        setTransactionToDelete(transaction);
+    };
+
+    const handlePinConfirmedDelete = () => {
+        if (transactionToDelete) {
+            deleteTransaction(transactionToDelete.id);
+        }
+        closeDialogs();
+    }
+    
+    const handleSplitRequest = (transaction: Transaction) => {
+        router.push(`/employees/transactions/${transaction.id}`);
     }
 
     if (!employee) {
@@ -151,6 +194,8 @@ export default function EmployeeDetailPage() {
                      <EmployeeTransactionList 
                         transactions={employeeTransactions} 
                         onEdit={(transaction) => setEditingTransaction(transaction)}
+                        onDelete={handleDeleteRequest}
+                        onSplit={handleSplitRequest}
                     />
                 </CardContent>
             </Card>
@@ -170,6 +215,14 @@ export default function EmployeeDetailPage() {
                 open={!!editingTransaction}
                 onOpenChange={(isOpen) => !isOpen && closeDialogs()}
               />
+            )}
+            
+            {transactionToDelete && (
+                <AdminPinDialog
+                    open={!!transactionToDelete}
+                    onOpenChange={(isOpen) => !isOpen && closeDialogs()}
+                    onConfirm={handlePinConfirmedDelete}
+                />
             )}
         </div>
     )
