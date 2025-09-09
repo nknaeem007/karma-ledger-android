@@ -6,7 +6,7 @@ import { useForm, Controller } from 'react-hook-form';
 import { Card, CardHeader, CardTitle, CardDescription, CardContent, CardFooter } from "@/components/ui/card";
 import { Label } from "@/components/ui/label";
 import { RadioGroup, RadioGroupItem } from "@/components/ui/radio-group";
-import { Check, Palette, Upload, Download, Clock, Save, FileText, Building, Mail, Phone, MapPin, Printer, Smartphone, PlusCircle, Trash2, Edit, Tag, icons, Icon as LucideIcon, Pipette, Search } from 'lucide-react';
+import { Check, Palette, Upload, Download, Clock, Save, FileText, Building, Mail, Phone, MapPin, Printer, Smartphone, PlusCircle, Trash2, Edit, Tag, icons, Icon as LucideIcon, Pipette, Search, Font } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import { Button } from '@/components/ui/button';
 import { useToast } from '@/hooks/use-toast';
@@ -22,6 +22,7 @@ import { zodResolver } from '@hookform/resolvers/zod';
 import { z } from 'zod';
 import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover';
 import { ScrollArea } from '@/components/ui/scroll-area';
+import { Slider } from '@/components/ui/slider';
 
 
 const accentColors = [
@@ -101,7 +102,7 @@ const IconPicker: React.FC<{ value: string; onChange: (value: string) => void }>
                 </Button>
             </PopoverTrigger>
             <PopoverContent className="w-[300px] p-2">
-                <div className="flex items-center border-b px-3 mb-2">
+                 <div className="flex items-center border-b px-3 mb-2">
                     <Search className="mr-2 h-4 w-4 shrink-0 opacity-50" />
                     <Input
                         value={search}
@@ -256,6 +257,7 @@ export default function SettingsPage() {
     const [slipTemplate, setSlipTemplate] = useState('template1');
     const [printFormat, setPrintFormat] = useState<PrintFormat>('a4');
     const [appIcon, setAppIcon] = useState(DEFAULT_ICON);
+    const [fontSize, setFontSize] = useState(16);
 
     const [companyDetails, setCompanyDetails] = useState<CompanyDetails>({
         name: '',
@@ -285,6 +287,10 @@ export default function SettingsPage() {
         const savedIcon = localStorage.getItem('pwa-icon-192');
         if (savedIcon) setAppIcon(savedIcon);
         else setAppIcon(DEFAULT_ICON);
+        const savedFontSize = localStorage.getItem('fontSize');
+        if (savedFontSize) {
+            setFontSize(parseInt(savedFontSize, 10));
+        }
     }, []);
     
     useEffect(() => {
@@ -299,6 +305,13 @@ export default function SettingsPage() {
         setAccentColor(newColor);
         localStorage.setItem('accentColor', newColor);
          toast({ title: 'Accent Color Updated', description: `The primary color has been changed.` });
+    };
+
+    const handleFontSizeChange = (value: number[]) => {
+        const newSize = value[0];
+        setFontSize(newSize);
+        document.documentElement.style.fontSize = `${newSize}px`;
+        localStorage.setItem('fontSize', String(newSize));
     };
 
     const handleTemplateChange = (templateId: string) => {
@@ -597,6 +610,27 @@ export default function SettingsPage() {
                                     <span className="sr-only">{color.name}</span>
                                 </Button>
                             ))}
+                        </div>
+                    </div>
+
+                     <div className="space-y-2">
+                        <Label>Font Size</Label>
+                        <p className="text-sm text-muted-foreground">Adjust the global font size for the application.</p>
+                         <div className="p-4 border rounded-lg">
+                            <div className="flex items-center gap-4">
+                                <Font className="h-4 w-4 text-muted-foreground" />
+                                <Slider
+                                    value={[fontSize]}
+                                    onValueChange={handleFontSizeChange}
+                                    max={20}
+                                    min={12}
+                                    step={1}
+                                />
+                                <Font className="h-6 w-6 text-muted-foreground" />
+                            </div>
+                            <div className="text-center text-sm text-muted-foreground mt-2">
+                                Base size: {fontSize}px
+                            </div>
                         </div>
                     </div>
                 </CardContent>
