@@ -147,6 +147,7 @@ interface EmployeeContextType {
     addEmployee: (employeeData: NewEmployeeData) => void;
     transactions: Transaction[];
     addTransaction: (transactionData: NewTransactionData | NewTransactionData[]) => void;
+    updateTransaction: (updatedTransaction: Transaction) => void;
     restoreData: (employees: Employee[], transactions: Transaction[], categories?: { credit: TransactionCategory[], debit: TransactionCategory[]}) => void;
     backupData: () => void;
     creditCategories: TransactionCategory[];
@@ -161,6 +162,7 @@ export const EmployeeContext = createContext<EmployeeContextType>({
     addEmployee: () => {},
     transactions: [],
     addTransaction: () => {},
+    updateTransaction: () => {},
     restoreData: () => {},
     backupData: () => {},
     creditCategories: [],
@@ -186,6 +188,7 @@ const calculateBalances = (employees: Omit<Employee, 'balance'>[], transactions:
 
 export const EmployeeProvider = ({ children }: { children: ReactNode }) => {
     const [employees, setEmployees] = useState<Employee[]>([]);
+    const [rawEmployees, setRawEmployees] = useState<Omit<Employee, 'balance'>[]>([]);
     const [transactions, setTransactions] = useState<Transaction[]>([]);
     const [creditCategories, setCreditCategories] = useState<TransactionCategory[]>([]);
     const [debitCategories, setDebitCategories] = useState<TransactionCategory[]>([]);
@@ -193,7 +196,7 @@ export const EmployeeProvider = ({ children }: { children: ReactNode }) => {
 
     const backupData = useCallback(() => {
         const dataToBackup = {
-            employees: employees.map(({ balance, ...rest }) => rest),
+            employees: rawEmployees,
             transactions,
             categories: { credit: creditCategories, debit: debitCategories },
         };
@@ -208,7 +211,7 @@ export const EmployeeProvider = ({ children }: { children: ReactNode }) => {
         link.click();
         document.body.removeChild(link);
         URL.revokeObjectURL(url);
-    }, [employees, transactions, creditCategories, debitCategories]);
+    }, [rawEmployees, transactions, creditCategories, debitCategories]);
 
     const loadAutoBackupSettings = useCallback(() => {
          const savedSettings = localStorage.getItem('autoBackupSettings');
@@ -236,11 +239,8 @@ export const EmployeeProvider = ({ children }: { children: ReactNode }) => {
             if (storedEmployees) {
                 loadedRawEmployees = JSON.parse(storedEmployees);
             }
-
-            const finalEmployees = calculateBalances(loadedRawEmployees, loadedTransactions);
-
+            setRawEmployees(loadedRawEmployees);
             setTransactions(loadedTransactions);
-            setEmployees(finalEmployees);
 
             if (storedCategories) {
                 const { credit, debit } = JSON.parse(storedCategories);
@@ -253,8 +253,7 @@ export const EmployeeProvider = ({ children }: { children: ReactNode }) => {
 
         } catch (error) {
             console.error("Failed to load data from localStorage", error);
-            const finalInitialEmployees = calculateBalances(initialEmployeesRaw, initialTransactions);
-            setEmployees(finalInitialEmployees);
+            setRawEmployees(initialEmployeesRaw);
             setTransactions(initialTransactions);
             setCreditCategories(initialCategories.credit);
             setDebitCategories(initialCategories.debit);
@@ -266,17 +265,22 @@ export const EmployeeProvider = ({ children }: { children: ReactNode }) => {
         return () => window.removeEventListener('storage', loadAutoBackupSettings);
     }, [loadAutoBackupSettings]);
 
+    // Recalculate balances whenever rawEmployees or transactions change
+    useEffect(() => {
+        const finalEmployees = calculateBalances(rawEmployees, transactions);
+        setEmployees(finalEmployees);
+    }, [rawEmployees, transactions]);
+
     // Effect for SAVING data to localStorage whenever it changes
     useEffect(() => {
         // We don't save on the initial empty render.
-        if (employees.length === 0 && transactions.length === 0) return;
+        if (rawEmployees.length === 0 && transactions.length === 0) return;
         
-        const employeesToStore = employees.map(({balance, ...rest}) => rest);
-        localStorage.setItem('employees', JSON.stringify(employeesToStore));
+        localStorage.setItem('employees', JSON.stringify(rawEmployees));
         localStorage.setItem('transactions', JSON.stringify(transactions));
         localStorage.setItem('transactionCategories', JSON.stringify({ credit: creditCategories, debit: debitCategories }));
         
-    }, [employees, transactions, creditCategories, debitCategories]);
+    }, [rawEmployees, transactions, creditCategories, debitCategories]);
 
     // Auto backup logic
     useEffect(() => {
@@ -344,8 +348,7 @@ export const EmployeeProvider = ({ children }: { children: ReactNode }) => {
                 avatar: avatarUrl,
                 initials: newEmployeeData.name.split(' ').map(n => n[0]).join('').toUpperCase(),
             };
-            const newEmployee: Employee = { ...newEmployeeRaw, balance: 0 };
-            setEmployees(prevEmployees => [...prevEmployees, newEmployee]);
+            setRawEmployees(prev => [...prev, newEmployeeRaw]);
         };
 
         if (avatarFile) {
@@ -370,27 +373,15 @@ export const EmployeeProvider = ({ children }: { children: ReactNode }) => {
         }));
 
         setTransactions(prev => [...newTransactions, ...prev]);
-        
-        const balanceChanges = new Map<string, number>();
-        newTransactions.forEach(t => {
-            const change = t.type === 'Credit' ? t.amount : -t.amount;
-            balanceChanges.set(t.employeeId, (balanceChanges.get(t.employeeId) || 0) + change);
-        });
+    }, []);
 
-        setEmployees(prev => 
-            prev.map(emp => {
-                if (balanceChanges.has(emp.id)) {
-                    return {...emp, balance: emp.balance + (balanceChanges.get(emp.id) || 0)};
-                }
-                return emp;
-            })
-        );
+    const updateTransaction = useCallback((updatedTransaction: Transaction) => {
+        setTransactions(prev => prev.map(t => t.id === updatedTransaction.id ? updatedTransaction : t));
     }, []);
     
 
     const restoreData = useCallback((newEmployeesRaw: Omit<Employee, 'balance'>[], newTransactions: Transaction[], categories?: { credit: TransactionCategory[], debit: TransactionCategory[]}) => {
-        const finalEmployees = calculateBalances(newEmployeesRaw, newTransactions);
-        setEmployees(finalEmployees);
+        setRawEmployees(newEmployeesRaw);
         setTransactions(newTransactions);
         if (categories) {
             setCreditCategories(categories.credit || []);
@@ -430,7 +421,8 @@ export const EmployeeProvider = ({ children }: { children: ReactNode }) => {
         employees, 
         addEmployee, 
         transactions, 
-        addTransaction, 
+        addTransaction,
+        updateTransaction,
         restoreData, 
         backupData,
         creditCategories,
@@ -438,7 +430,7 @@ export const EmployeeProvider = ({ children }: { children: ReactNode }) => {
         addCategory,
         updateCategory,
         deleteCategory,
-    }), [employees, addEmployee, transactions, addTransaction, restoreData, backupData, creditCategories, debitCategories, addCategory, updateCategory, deleteCategory]);
+    }), [employees, addEmployee, transactions, addTransaction, updateTransaction, restoreData, backupData, creditCategories, debitCategories, addCategory, updateCategory, deleteCategory]);
 
     return (
         <EmployeeContext.Provider value={value}>
@@ -446,5 +438,3 @@ export const EmployeeProvider = ({ children }: { children: ReactNode }) => {
         </EmployeeContext.Provider>
     );
 };
-
-    

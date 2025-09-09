@@ -6,15 +6,22 @@ import { useParams } from 'next/navigation';
 import { EmployeeContext, Transaction } from '@/context/EmployeeContext';
 import { Card, CardHeader, CardTitle, CardDescription, CardContent } from "@/components/ui/card";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
-import { IndianRupee, ArrowUpRight, ArrowDownLeft, icons, Edit } from 'lucide-react';
+import { IndianRupee, ArrowUpRight, ArrowDownLeft, icons, Edit, Trash2 } from 'lucide-react';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { AddTransactionDialog } from '@/components/AddTransactionDialog';
+import { EditTransactionDialog } from '@/components/EditTransactionDialog';
 import { format } from 'date-fns';
-import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from '@/components/ui/dropdown-menu';
+import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger, DropdownMenuSeparator } from '@/components/ui/dropdown-menu';
 import { MoreVertical } from 'lucide-react';
 
-const EmployeeTransactionList = memo(function EmployeeTransactionList({ transactions }: { transactions: Transaction[] }) {
+const EmployeeTransactionList = memo(function EmployeeTransactionList({ 
+    transactions,
+    onEdit,
+ }: { 
+    transactions: Transaction[],
+    onEdit: (transaction: Transaction) => void,
+}) {
     if (transactions.length === 0) {
         return <div className="text-center py-8 text-muted-foreground">No transactions yet.</div>;
     }
@@ -35,11 +42,29 @@ const EmployeeTransactionList = memo(function EmployeeTransactionList({ transact
                             {format(new Date(transaction.date), 'dd/MM, h:mma')}
                           </div>
                         </div>
-                        <div className="text-right font-mono text-xs">
+                        <div className="text-right font-mono text-xs pr-2">
                            <span className={transaction.type === 'Credit' ? 'text-green-500' : 'text-red-500'}>
                                 {transaction.type === 'Credit' ? '+' : '-'}₹{transaction.amount.toLocaleString('en-IN')}
                            </span>
                         </div>
+                        <DropdownMenu>
+                            <DropdownMenuTrigger asChild>
+                                <Button variant="ghost" size="icon" className="h-6 w-6 opacity-50 group-hover:opacity-100">
+                                    <MoreVertical className="h-4 w-4"/>
+                                </Button>
+                            </DropdownMenuTrigger>
+                            <DropdownMenuContent>
+                                <DropdownMenuItem onSelect={() => onEdit(transaction)}>
+                                    <Edit className="mr-2 h-4 w-4"/>
+                                    <span>Edit</span>
+                                </DropdownMenuItem>
+                                <DropdownMenuSeparator />
+                                <DropdownMenuItem className="text-destructive" onSelect={() => alert('Delete not implemented')}>
+                                    <Trash2 className="mr-2 h-4 w-4"/>
+                                    <span>Delete</span>
+                                </DropdownMenuItem>
+                            </DropdownMenuContent>
+                        </DropdownMenu>
                     </div>
                 )
             })}
@@ -52,6 +77,7 @@ export default function EmployeeDetailPage() {
     const { id } = useParams();
     const { employees, transactions } = useContext(EmployeeContext);
     const [dialogType, setDialogType] = useState<'Credit' | 'Debit' | null>(null);
+    const [editingTransaction, setEditingTransaction] = useState<Transaction | null>(null);
 
     const employee = useMemo(() => employees.find(e => e.id === id), [employees, id]);
 
@@ -64,8 +90,9 @@ export default function EmployeeDetailPage() {
         setDialogType(type);
     }
     
-    const closeDialog = () => {
+    const closeDialogs = () => {
         setDialogType(null);
+        setEditingTransaction(null);
     }
 
     if (!employee) {
@@ -113,7 +140,10 @@ export default function EmployeeDetailPage() {
                     <CardTitle className="text-sm font-semibold">Transaction History</CardTitle>
                 </CardHeader>
                 <CardContent className="px-2 pb-2">
-                     <EmployeeTransactionList transactions={employeeTransactions} />
+                     <EmployeeTransactionList 
+                        transactions={employeeTransactions} 
+                        onEdit={setEditingTransaction}
+                    />
                 </CardContent>
             </Card>
 
@@ -121,9 +151,17 @@ export default function EmployeeDetailPage() {
               <AddTransactionDialog
                 type={dialogType}
                 open={!!dialogType}
-                onOpenChange={(isOpen) => !isOpen && closeDialog()}
+                onOpenChange={(isOpen) => !isOpen && closeDialogs()}
                 employeeId={id as string}
               />
+            )}
+
+            {editingTransaction && (
+                <EditTransactionDialog
+                    transaction={editingTransaction}
+                    open={!!editingTransaction}
+                    onOpenChange={(isOpen) => !isOpen && closeDialogs()}
+                />
             )}
         </div>
     )
