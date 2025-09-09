@@ -13,7 +13,7 @@ import {
 } from '@/components/ui/card';
 import { Input } from '@/components/ui/input';
 import { useToast } from '@/hooks/use-toast';
-import { Loader2, IndianRupee, Edit, Check, Scale, User, Users } from 'lucide-react';
+import { Loader2, IndianRupee, Edit, Check, Scale, User, Users, Search } from 'lucide-react';
 import { EmployeeContext, NewTransactionData } from '@/context/EmployeeContext';
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
 import { SignaturePad } from '@/components/SignaturePad';
@@ -30,6 +30,7 @@ function BulkAdvancePageComponent() {
     const [isLoading, setIsLoading] = useState(false);
     const [entries, setEntries] = useState<Record<string, AdvanceEntry>>({});
     const [signingEmployee, setSigningEmployee] = useState<(typeof employees[0]) | null>(null);
+    const [searchTerm, setSearchTerm] = useState('');
 
     const handleAmountChange = (employeeId: string, amount: number) => {
         setEntries(prev => ({
@@ -100,6 +101,10 @@ function BulkAdvancePageComponent() {
     
     const getEmployee = (id: string) => employees.find(e => e.id === id);
 
+    const filteredEmployees = employees.filter(employee =>
+        employee.name.toLowerCase().includes(searchTerm.toLowerCase())
+    );
+
 
     return (
     <>
@@ -113,11 +118,24 @@ function BulkAdvancePageComponent() {
 
             <Card>
                 <CardHeader>
-                    <CardTitle>Employee List</CardTitle>
-                    <CardDescription>Enter the advance amount for each employee and capture their signature.</CardDescription>
+                    <div className="flex justify-between items-center">
+                        <div>
+                            <CardTitle>Employee List</CardTitle>
+                            <CardDescription>Enter the advance amount for each employee and capture their signature.</CardDescription>
+                        </div>
+                        <div className="relative max-w-xs">
+                          <Search className="absolute left-2.5 top-2.5 h-4 w-4 text-muted-foreground" />
+                          <Input
+                            placeholder="Search employees..."
+                            className="pl-8 h-9"
+                            value={searchTerm}
+                            onChange={(e) => setSearchTerm(e.target.value)}
+                          />
+                        </div>
+                    </div>
                 </CardHeader>
                 <CardContent className="space-y-2">
-                     {employees.map((employee) => (
+                     {filteredEmployees.map((employee) => (
                         <div key={employee.id} className="flex items-center gap-2 p-2 border rounded-lg">
                            <Avatar className="h-8 w-8 border">
                                 <AvatarImage src={employee.avatar} alt={employee.name} data-ai-hint="person portrait" />
@@ -152,6 +170,12 @@ function BulkAdvancePageComponent() {
                             </Button>
                         </div>
                     ))}
+                     {filteredEmployees.length === 0 && (
+                        <div className="text-center py-8 text-muted-foreground">
+                            <p>No employees found.</p>
+                            {employees.length > 0 && <p className="text-xs">Try adjusting your search term.</p>}
+                        </div>
+                    )}
                 </CardContent>
                 <CardFooter>
                     <Button onClick={onSubmit} disabled={isLoading || !hasAnyEntry} className="w-full">
