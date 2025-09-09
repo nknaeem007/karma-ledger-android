@@ -85,7 +85,6 @@ function BulkAdvancePageComponent() {
                 ...prev,
                 [employeeId]: {
                     ...prev[employeeId],
-                    amount: 0,
                     isSubmitting: false,
                     isSubmitted: true,
                 }
