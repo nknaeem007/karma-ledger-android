@@ -53,6 +53,7 @@ const menuItems = [
   { href: '/send-sms', label: 'Send SMS', icon: MessageSquareText },
   { href: '/payment-slip', label: 'Generate Slip', icon: Scale },
   { href: '/gallery', label: 'Gallery', icon: GalleryVertical },
+  { href: '/bulk-advance', label: 'Bulk Advance', icon: Users },
   { href: '/settings', label: 'Settings', icon: Settings },
 ];
 
@@ -162,6 +163,12 @@ export function AppLayout({ children }: { children: React.ReactNode }) {
                         <span>Add Debit</span>
                     </DropdownMenuItem>
                     <DropdownMenuSeparator />
+                     <Link href="/bulk-advance">
+                        <DropdownMenuItem>
+                            <Users className="mr-2 h-4 w-4" />
+                            <span>Bulk Advance</span>
+                        </DropdownMenuItem>
+                    </Link>
                     <DropdownMenuItem onSelect={() => setIsAddEmployeeDialogOpen(true)}>
                         <UserPlus className="mr-2 h-4 w-4" />
                         <span>Add Employee</span>

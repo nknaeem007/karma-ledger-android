@@ -12,21 +12,17 @@ import {
 } from '@/components/ui/dialog';
 import { Button } from '@/components/ui/button';
 import { useToast } from '@/hooks/use-toast';
-import type { StoredSlip, SlipStatus } from '@/app/gallery/page';
-import Image from 'next/image';
 import { Eraser, Save } from 'lucide-react';
-import { ScrollArea } from './ui/scroll-area';
-import { cn } from '@/lib/utils';
 
-interface SignatureDialogProps {
+interface SignaturePadProps {
   isOpen: boolean;
   onClose: () => void;
-  slip: StoredSlip;
-  newStatus: SlipStatus;
-  onConfirm: (slipId: string, newStatus: SlipStatus, signedImageData: string, signatureOnlyData: string) => void;
+  onConfirm: (signatureData: string) => void;
+  title: string;
+  description: string;
 }
 
-export function SignatureDialog({ isOpen, onClose, slip, newStatus, onConfirm }: SignatureDialogProps) {
+export function SignaturePad({ isOpen, onClose, onConfirm, title, description }: SignaturePadProps) {
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const [isDrawing, setIsDrawing] = useState(false);
   const { toast } = useToast();
@@ -126,86 +122,43 @@ export function SignatureDialog({ isOpen, onClose, slip, newStatus, onConfirm }:
         toast({
             variant: 'destructive',
             title: 'Signature Required',
-            description: 'Please provide a signature before confirming payment.',
+            description: 'Please provide a signature.',
         });
         return;
     }
 
-    // Create signature-only image
-    const signatureOnlyData = signatureCanvas.toDataURL('image/png');
-
-    const slipImage = new window.Image();
-    slipImage.src = slip.imageData;
-    slipImage.onload = () => {
-        const finalCanvas = document.createElement('canvas');
-        finalCanvas.width = slipImage.width;
-        finalCanvas.height = slipImage.height;
-        const ctx = finalCanvas.getContext('2d');
-        if (!ctx) return;
-
-        // Draw original slip image
-        ctx.drawImage(slipImage, 0, 0);
-
-        // Draw "Received By" text
-        ctx.font = 'bold 32px sans-serif';
-        ctx.fillStyle = 'rgba(0, 0, 0, 0.7)';
-        const textX = finalCanvas.width - 350;
-        const textY = finalCanvas.height - 150;
-        ctx.fillText('Received By:', textX, textY);
-
-        // Draw signature image onto the final canvas
-        // This positions the signature below the "Received By" text
-        ctx.drawImage(signatureCanvas, textX, textY + 10, 300, 150);
-
-        const signedImageData = finalCanvas.toDataURL('image/jpeg', 0.9);
-        onConfirm(slip.id, newStatus, signedImageData, signatureOnlyData);
-    };
+    const signatureData = signatureCanvas.toDataURL('image/png');
+    onConfirm(signatureData);
   };
 
   return (
     <Dialog open={isOpen} onOpenChange={onClose}>
-      <DialogContent className="max-w-md md:max-w-xl">
+      <DialogContent className="max-w-md">
         <DialogHeader>
-          <DialogTitle>Signature Required</DialogTitle>
+          <DialogTitle>{title}</DialogTitle>
           <DialogDescription>
-            Have the employee sign to confirm receipt of payment marked as "{newStatus}".
+            {description}
           </DialogDescription>
         </DialogHeader>
         
-        <div className="grid gap-4 my-4 grid-cols-1 md:grid-cols-[1fr_2fr]">
-            <div className="flex flex-col gap-2">
-                <p className="text-sm font-medium text-center">Payment Slip Preview</p>
-                <ScrollArea className="rounded-lg border max-h-[25vh] md:max-h-[40vh]">
-                    <Image
-                        src={slip.imageData}
-                        alt={`Payment slip for ${slip.data.employee.name}`}
-                        width={63}
-                        height={89}
-                        className="w-full h-auto object-contain p-2"
-                    />
-                </ScrollArea>
-            </div>
-
-            <div className="flex flex-col gap-2 justify-center items-center">
-                 <p className="font-medium text-center">Employee Signature:</p>
-                <canvas
-                    ref={canvasRef}
-                    width="400"
-                    height="200"
-                    className="border-2 border-dashed rounded-lg cursor-crosshair bg-gray-50 touch-none w-full max-w-sm"
-                    onMouseDown={startDrawing}
-                    onMouseMove={draw}
-                    onMouseUp={stopDrawing}
-                    onMouseLeave={stopDrawing}
-                    onTouchStart={startDrawing}
-                    onTouchMove={draw}
-                    onTouchEnd={stopDrawing}
-                ></canvas>
-                <Button variant="outline" size="sm" onClick={clearSignature}>
-                    <Eraser className="mr-2 h-4 w-4"/>
-                    Clear Signature
-                </Button>
-            </div>
+        <div className="flex flex-col gap-2 justify-center items-center py-4">
+            <canvas
+                ref={canvasRef}
+                width="400"
+                height="200"
+                className="border-2 border-dashed rounded-lg cursor-crosshair bg-gray-50 touch-none w-full max-w-sm"
+                onMouseDown={startDrawing}
+                onMouseMove={draw}
+                onMouseUp={stopDrawing}
+                onMouseLeave={stopDrawing}
+                onTouchStart={startDrawing}
+                onTouchMove={draw}
+                onTouchEnd={stopDrawing}
+            ></canvas>
+            <Button variant="outline" size="sm" onClick={clearSignature}>
+                <Eraser className="mr-2 h-4 w-4"/>
+                Clear Signature
+            </Button>
         </div>
 
         <DialogFooter>
@@ -214,12 +167,10 @@ export function SignatureDialog({ isOpen, onClose, slip, newStatus, onConfirm }:
           </Button>
           <Button onClick={handleConfirm}>
             <Save className="mr-2 h-4 w-4"/>
-            Save Signature & Update
+            Confirm Signature
           </Button>
         </DialogFooter>
       </DialogContent>
     </Dialog>
   );
 }
-
-    
