@@ -25,7 +25,7 @@ import {
 } from '@/components/ui/form';
 import { Textarea } from '@/components/ui/textarea';
 import { useToast } from '@/hooks/use-toast';
-import { Loader2, IndianRupee, Calendar as CalendarIcon, Clock, Save, ArrowLeft, Trash2, PlusCircle, AlertTriangle } from 'lucide-react';
+import { Loader2, IndianRupee, Calendar as CalendarIcon, Clock, Save, ArrowLeft, Trash2, PlusCircle, AlertTriangle, GitMerge } from 'lucide-react';
 import { EmployeeContext, Transaction, TransactionSplit } from '@/context/EmployeeContext';
 import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover';
 import { cn } from '@/lib/utils';
@@ -54,7 +54,7 @@ const formSchema = z.object({
 type EditTransactionFormValues = z.infer<typeof formSchema>;
 
 
-function EditTransactionPageComponent() {
+function SplitTransactionPageComponent() {
     const { id: transactionId } = useParams();
     const router = useRouter();
     const { toast } = useToast();
@@ -144,7 +144,7 @@ function EditTransactionPageComponent() {
         updateAndSplitTransaction(transactionId as string, masterData, splitsData);
         
         toast({
-            title: `Transaction Updated`,
+            title: `Transaction Split`,
             description: `The transaction has been successfully updated and split.`,
         });
         
@@ -181,8 +181,8 @@ function EditTransactionPageComponent() {
                 <ArrowLeft/>
             </Button>
             <div>
-                <h1 className="text-xl font-bold font-headline">Edit Transaction</h1>
-                <p className="text-xs text-muted-foreground">Modify, re-assign, or split this transaction.</p>
+                <h1 className="text-xl font-bold font-headline">Split Transaction</h1>
+                <p className="text-xs text-muted-foreground">Modify, re-assign, and split this transaction.</p>
             </div>
         </div>
 
@@ -412,9 +412,9 @@ function EditTransactionPageComponent() {
                         {isLoading ? (
                             <Loader2 className="mr-2 h-4 w-4 animate-spin" />
                         ) : (
-                            <Save className="mr-2 h-4 w-4" />
+                            <GitMerge className="mr-2 h-4 w-4" />
                         )}
-                        Save Changes
+                        Confirm Split
                     </Button>
                 </CardFooter>
             </Card>
@@ -425,6 +425,6 @@ function EditTransactionPageComponent() {
   );
 }
 
-export default memo(EditTransactionPageComponent);
+export default memo(SplitTransactionPageComponent);
 
     

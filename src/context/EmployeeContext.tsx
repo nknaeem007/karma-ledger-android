@@ -132,6 +132,8 @@ export type Transaction = {
 };
 
 export type NewTransactionData = Omit<Transaction, 'id'>;
+export type UpdateTransactionData = Partial<NewTransactionData> & { id: string };
+
 
 export type TransactionCategory = {
     id: string;
@@ -152,6 +154,7 @@ interface EmployeeContextType {
     addEmployee: (employeeData: NewEmployeeData) => void;
     transactions: Transaction[];
     addTransaction: (transactionData: NewTransactionData | NewTransactionData[]) => void;
+    updateTransaction: (transactionData: UpdateTransactionData) => void;
     updateAndSplitTransaction: (originalTransactionId: string, masterData: Omit<NewTransactionData, 'employeeId' | 'amount'>, splits: TransactionSplit[]) => void;
     restoreData: (employees: Employee[], transactions: Transaction[], categories?: { credit: TransactionCategory[], debit: TransactionCategory[]}) => void;
     backupData: () => void;
@@ -167,6 +170,7 @@ export const EmployeeContext = createContext<EmployeeContextType>({
     addEmployee: () => {},
     transactions: [],
     addTransaction: () => {},
+    updateTransaction: () => {},
     updateAndSplitTransaction: () => {},
     restoreData: () => {},
     backupData: () => {},
@@ -380,6 +384,13 @@ export const EmployeeProvider = ({ children }: { children: ReactNode }) => {
         setTransactions(prev => [...newTransactions, ...prev]);
     }, []);
 
+    const updateTransaction = useCallback((transactionData: UpdateTransactionData) => {
+        setTransactions(prev => prev.map(t =>
+            t.id === transactionData.id ? { ...t, ...transactionData } : t
+        ));
+    }, []);
+
+
     const updateAndSplitTransaction = useCallback((originalTransactionId: string, masterData: Omit<NewTransactionData, 'employeeId' | 'amount'>, splits: TransactionSplit[]) => {
         const newTransactionsForSplits: NewTransactionData[] = splits.map(split => ({
             ...masterData,
@@ -442,6 +453,7 @@ export const EmployeeProvider = ({ children }: { children: ReactNode }) => {
         addEmployee, 
         transactions, 
         addTransaction,
+        updateTransaction,
         updateAndSplitTransaction,
         restoreData, 
         backupData,
@@ -450,7 +462,7 @@ export const EmployeeProvider = ({ children }: { children: ReactNode }) => {
         addCategory,
         updateCategory,
         deleteCategory,
-    }), [employees, addEmployee, transactions, addTransaction, updateAndSplitTransaction, restoreData, backupData, creditCategories, debitCategories, addCategory, updateCategory, deleteCategory]);
+    }), [employees, addEmployee, transactions, addTransaction, updateTransaction, updateAndSplitTransaction, restoreData, backupData, creditCategories, debitCategories, addCategory, updateCategory, deleteCategory]);
 
     return (
         <EmployeeContext.Provider value={value}>

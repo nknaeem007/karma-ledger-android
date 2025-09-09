@@ -6,10 +6,11 @@ import { useParams, useRouter } from 'next/navigation';
 import { EmployeeContext, Transaction } from '@/context/EmployeeContext';
 import { Card, CardHeader, CardTitle, CardDescription, CardContent } from "@/components/ui/card";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
-import { IndianRupee, ArrowUpRight, ArrowDownLeft, icons, Edit, Trash2 } from 'lucide-react';
+import { IndianRupee, ArrowUpRight, ArrowDownLeft, icons, Edit, Trash2, GitMerge } from 'lucide-react';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { AddTransactionDialog } from '@/components/AddTransactionDialog';
+import { EditTransactionDialog } from '@/components/EditTransactionDialog';
 import { format } from 'date-fns';
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger, DropdownMenuSeparator } from '@/components/ui/dropdown-menu';
 import { MoreVertical } from 'lucide-react';
@@ -17,8 +18,10 @@ import Link from 'next/link';
 
 const EmployeeTransactionList = memo(function EmployeeTransactionList({ 
     transactions,
+    onEdit
  }: { 
     transactions: Transaction[],
+    onEdit: (transaction: Transaction) => void;
 }) {
     if (transactions.length === 0) {
         return <div className="text-center py-8 text-muted-foreground">No transactions yet.</div>;
@@ -52,10 +55,14 @@ const EmployeeTransactionList = memo(function EmployeeTransactionList({
                                 </Button>
                             </DropdownMenuTrigger>
                             <DropdownMenuContent>
+                                <DropdownMenuItem onSelect={() => onEdit(transaction)}>
+                                    <Edit className="mr-2 h-4 w-4"/>
+                                    <span>Edit</span>
+                                </DropdownMenuItem>
                                 <Link href={`/employees/transactions/${transaction.id}`}>
                                     <DropdownMenuItem onSelect={(e) => e.preventDefault()}>
-                                        <Edit className="mr-2 h-4 w-4"/>
-                                        <span>Edit / Split</span>
+                                        <GitMerge className="mr-2 h-4 w-4"/>
+                                        <span>Split</span>
                                     </DropdownMenuItem>
                                 </Link>
                                 <DropdownMenuSeparator />
@@ -76,7 +83,8 @@ const EmployeeTransactionList = memo(function EmployeeTransactionList({
 export default function EmployeeDetailPage() {
     const { id } = useParams();
     const { employees, transactions } = useContext(EmployeeContext);
-    const [dialogType, setDialogType] = useState<'Credit' | 'Debit' | null>(null);
+    const [addDialogType, setAddDialogType] = useState<'Credit' | 'Debit' | null>(null);
+    const [editingTransaction, setEditingTransaction] = useState<Transaction | null>(null);
 
     const employee = useMemo(() => employees.find(e => e.id === id), [employees, id]);
 
@@ -86,11 +94,12 @@ export default function EmployeeDetailPage() {
     }, [id, transactions]);
 
     const openAddDialog = (type: 'Credit' | 'Debit') => {
-        setDialogType(type);
+        setAddDialogType(type);
     }
     
     const closeDialogs = () => {
-        setDialogType(null);
+        setAddDialogType(null);
+        setEditingTransaction(null);
     }
 
     if (!employee) {
@@ -140,16 +149,25 @@ export default function EmployeeDetailPage() {
                 <CardContent className="px-2 pb-2">
                      <EmployeeTransactionList 
                         transactions={employeeTransactions} 
+                        onEdit={(transaction) => setEditingTransaction(transaction)}
                     />
                 </CardContent>
             </Card>
 
-            {dialogType && (
+            {addDialogType && (
               <AddTransactionDialog
-                type={dialogType}
-                open={!!dialogType}
+                type={addDialogType}
+                open={!!addDialogType}
                 onOpenChange={(isOpen) => !isOpen && closeDialogs()}
                 employeeId={id as string}
+              />
+            )}
+            
+            {editingTransaction && (
+              <EditTransactionDialog
+                transaction={editingTransaction}
+                open={!!editingTransaction}
+                onOpenChange={(isOpen) => !isOpen && closeDialogs()}
               />
             )}
         </div>
