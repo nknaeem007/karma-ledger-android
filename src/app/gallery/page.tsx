@@ -327,7 +327,7 @@ export default function GalleryPage() {
           )}
 
           {filteredSlips.length > 0 ? (
-            <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-6 xl:grid-cols-8 gap-2 p-4">
+            <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 xl:grid-cols-6 gap-4 p-4">
               {filteredSlips.map((slip) => {
                 const StatusIcon = statusConfig[slip.status].icon;
                 const statusColor = statusConfig[slip.status].color;
@@ -475,12 +475,10 @@ export default function GalleryPage() {
 
                     </CardContent>
                     <CardFooter className="p-2 bg-muted/50 flex-col items-start">
-                        <div className="flex justify-between items-center w-full">
-                           <p className="font-semibold truncate text-sm">{getDisplayName(slip.data.employee.name)}</p>
-                           <p className="text-xs text-muted-foreground whitespace-nowrap">
-                               {format(new Date(slip.timestamp), 'dd MMM, yy')}
-                           </p>
-                        </div>
+                        <p className="font-semibold truncate text-sm">{slip.data.employee.name}</p>
+                        <p className="text-xs text-muted-foreground whitespace-nowrap">
+                            {format(new Date(slip.timestamp), 'dd MMM, yy')}
+                        </p>
                          {slip.signed && (
                           <Badge variant="secondary" className="px-2 py-0.5 mt-1">
                              <Signature className="h-3 w-3 mr-1" />
@@ -522,5 +520,3 @@ export default function GalleryPage() {
     </>
   );
 }
-
-    
