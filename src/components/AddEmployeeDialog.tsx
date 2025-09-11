@@ -55,115 +55,99 @@ type AddEmployeeDialogProps = {
   trigger?: React.ReactNode;
 };
 
-const FormContent = ({ form, isLoading, onSubmit }: { form: any, isLoading: boolean, onSubmit: (values: any) => void }) => (
-    <Form {...form}>
-        <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-4">
-            <ScrollArea className="h-[65vh] pr-6">
-                <div className="space-y-4">
-                    <FormField
-                    control={form.control}
-                    name="name"
-                    render={({ field }) => (
-                        <FormItem>
-                        <FormLabel>Full Name</FormLabel>
-                        <FormControl>
-                            <Input placeholder="e.g. Ramesh Kumar" {...field} />
-                        </FormControl>
-                        <FormMessage />
-                        </FormItem>
-                    )}
+const FormFields = ({ form }: { form: any }) => (
+    <div className="space-y-4">
+        <FormField
+        control={form.control}
+        name="name"
+        render={({ field }) => (
+            <FormItem>
+            <FormLabel>Full Name</FormLabel>
+            <FormControl>
+                <Input placeholder="e.g. Ramesh Kumar" {...field} />
+            </FormControl>
+            <FormMessage />
+            </FormItem>
+        )}
+        />
+        <FormField
+        control={form.control}
+        name="mobileNumber"
+        render={({ field }) => (
+            <FormItem>
+            <FormLabel>Mobile Number (Optional)</FormLabel>
+            <FormControl>
+                <Input placeholder="e.g. 9876543210" {...field} />
+            </FormControl>
+            <FormMessage />
+            </FormItem>
+        )}
+        />
+        <FormField
+        control={form.control}
+        name="avatarFile"
+        render={({ field }) => (
+            <FormItem>
+            <FormLabel>Profile Photo (Optional)</FormLabel>
+                <div className="relative">
+                <Paperclip className="absolute left-2.5 top-2.5 h-4 w-4 text-muted-foreground" />
+                <FormControl>
+                    <Input 
+                        type="file" 
+                        className="pl-8 file:text-foreground" 
+                        accept="image/*"
+                        onChange={(e) => field.onChange(e.target.files?.[0])} 
                     />
-                    <FormField
-                    control={form.control}
-                    name="mobileNumber"
-                    render={({ field }) => (
-                        <FormItem>
-                        <FormLabel>Mobile Number (Optional)</FormLabel>
-                        <FormControl>
-                            <Input placeholder="e.g. 9876543210" {...field} />
-                        </FormControl>
-                        <FormMessage />
-                        </FormItem>
-                    )}
-                    />
-                    <FormField
-                    control={form.control}
-                    name="avatarFile"
-                    render={({ field }) => (
-                        <FormItem>
-                        <FormLabel>Profile Photo (Optional)</FormLabel>
-                            <div className="relative">
-                            <Paperclip className="absolute left-2.5 top-2.5 h-4 w-4 text-muted-foreground" />
-                            <FormControl>
-                                <Input 
-                                    type="file" 
-                                    className="pl-8 file:text-foreground" 
-                                    accept="image/*"
-                                    onChange={(e) => field.onChange(e.target.files?.[0])} 
-                                />
-                            </FormControl>
-                        </div>
-                        <FormMessage />
-                        </FormItem>
-                    )}
-                    />
-                    <FormField
-                    control={form.control}
-                    name="company"
-                    render={({ field }) => (
-                        <FormItem>
-                        <FormLabel>Company (Optional)</FormLabel>
-                        <FormControl>
-                            <Input placeholder="e.g. BuildCo" {...field} />
-                        </FormControl>
-                        <FormMessage />
-                        </FormItem>
-                    )}
-                    />
-                    <FormField
-                    control={form.control}
-                    name="group"
-                    render={({ field }) => (
-                        <FormItem>
-                        <FormLabel>Group / Team (Optional)</FormLabel>
-                        <FormControl>
-                            <Input placeholder="e.g. Team A" {...field} />
-                        </FormControl>
-                        <FormMessage />
-                        </FormItem>
-                    )}
-                    />
-                    <FormField
-                    control={form.control}
-                    name="notes"
-                    render={({ field }) => (
-                        <FormItem>
-                        <FormLabel>Notes (Optional)</FormLabel>
-                        <FormControl>
-                            <Textarea
-                            placeholder="Any additional notes about the employee."
-                            className="resize-none"
-                            {...field}
-                            />
-                        </FormControl>
-                        <FormMessage />
-                        </FormItem>
-                    )}
-                    />
-                </div>
-            </ScrollArea>
-             <div className="pt-4">
-                <Button type="submit" disabled={isLoading} className="w-full">
-                    {isLoading ? (
-                    <Loader2 className="mr-2 h-4 w-4 animate-spin" />
-                    ) : (
-                    <Users className="mr-2 h-4 w-4" />
-                    )}
-                    Save Employee
-                </Button>
+                </FormControl>
             </div>
-        </form>
-    </Form>
+            <FormMessage />
+            </FormItem>
+        )}
+        />
+        <FormField
+        control={form.control}
+        name="company"
+        render={({ field }) => (
+            <FormItem>
+            <FormLabel>Company (Optional)</FormLabel>
+            <FormControl>
+                <Input placeholder="e.g. BuildCo" {...field} />
+            </FormControl>
+            <FormMessage />
+            </FormItem>
+        )}
+        />
+        <FormField
+        control={form.control}
+        name="group"
+        render={({ field }) => (
+            <FormItem>
+            <FormLabel>Group / Team (Optional)</FormLabel>
+            <FormControl>
+                <Input placeholder="e.g. Team A" {...field} />
+            </FormControl>
+            <FormMessage />
+            </FormItem>
+        )}
+        />
+        <FormField
+        control={form.control}
+        name="notes"
+        render={({ field }) => (
+            <FormItem>
+            <FormLabel>Notes (Optional)</FormLabel>
+            <FormControl>
+                <Textarea
+                placeholder="Any additional notes about the employee."
+                className="resize-none"
+                {...field}
+                />
+            </FormControl>
+            <FormMessage />
+            </FormItem>
+        )}
+        />
+    </div>
 );
 
 
@@ -220,16 +204,30 @@ function AddEmployeeDialogComponent({ open: openProp, onOpenChange, trigger: tri
            <SheetTrigger asChild>
                 {triggerProp ? <div className="w-full">{trigger}</div> : trigger}
             </SheetTrigger>
-           <SheetContent side="bottom">
+           <SheetContent side="bottom" className="flex flex-col">
                 <SheetHeader className="text-left">
                     <SheetTitle>Add New Employee</SheetTitle>
                     <SheetDescription>
                         Enter the details of the new employee below. Only name is required.
                     </SheetDescription>
                 </SheetHeader>
-                <div className="py-4">
-                    <FormContent form={form} isLoading={isLoading} onSubmit={onSubmit} />
-                </div>
+                <Form {...form}>
+                    <form onSubmit={form.handleSubmit(onSubmit)} className="flex flex-col flex-1 overflow-hidden">
+                        <ScrollArea className="flex-1 pr-6 -mr-6">
+                            <FormFields form={form} />
+                        </ScrollArea>
+                        <SheetFooter className="pt-4">
+                            <Button type="submit" disabled={isLoading} className="w-full">
+                                {isLoading ? (
+                                <Loader2 className="mr-2 h-4 w-4 animate-spin" />
+                                ) : (
+                                <Users className="mr-2 h-4 w-4" />
+                                )}
+                                Save Employee
+                            </Button>
+                        </SheetFooter>
+                    </form>
+                </Form>
             </SheetContent>
         </Sheet>
      )
@@ -240,16 +238,28 @@ function AddEmployeeDialogComponent({ open: openProp, onOpenChange, trigger: tri
       <DialogTrigger asChild>
         {triggerProp ? <div>{trigger}</div> : trigger}
       </DialogTrigger>
-      <DialogContent className="max-w-sm p-0">
-        <DialogHeader className="p-6 pb-0">
+      <DialogContent className="max-w-sm">
+        <DialogHeader>
           <DialogTitle className="text-lg">Add New Employee</DialogTitle>
-          <DialogDescription className="text-xs">
+          <DialogDescription>
             Enter the details of the new employee below. Only name is required.
           </DialogDescription>
         </DialogHeader>
-        <div className="px-6">
-            <FormContent form={form} isLoading={isLoading} onSubmit={onSubmit} />
-        </div>
+        <Form {...form}>
+            <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-4">
+                <FormFields form={form} />
+                <DialogFooter>
+                    <Button type="submit" disabled={isLoading} className="w-full">
+                        {isLoading ? (
+                        <Loader2 className="mr-2 h-4 w-4 animate-spin" />
+                        ) : (
+                        <Users className="mr-2 h-4 w-4" />
+                        )}
+                        Save Employee
+                    </Button>
+                </DialogFooter>
+            </form>
+        </Form>
       </DialogContent>
     </Dialog>
   );
