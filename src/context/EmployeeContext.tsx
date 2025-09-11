@@ -159,6 +159,7 @@ interface EmployeeContextType {
     updateTransaction: (transactionData: UpdateTransactionData) => void;
     deleteTransaction: (transactionId: string) => void;
     clearEmployeeDebit: (employeeId: string) => void;
+    clearMultipleEmployeeDebits: (employeeIds: string[]) => void;
     updateAndSplitTransaction: (originalTransactionId: string, masterData: Omit<NewTransactionData, 'employeeId' | 'amount'>, splits: TransactionSplit[]) => void;
     restoreData: (employees: Employee[], transactions: Transaction[], categories?: { credit: TransactionCategory[], debit: TransactionCategory[]}) => void;
     backupData: () => void;
@@ -177,6 +178,7 @@ export const EmployeeContext = createContext<EmployeeContextType>({
     updateTransaction: () => {},
     deleteTransaction: () => {},
     clearEmployeeDebit: () => {},
+    clearMultipleEmployeeDebits: () => {},
     updateAndSplitTransaction: () => {},
     restoreData: () => {},
     backupData: () => {},
@@ -453,6 +455,42 @@ export const EmployeeProvider = ({ children }: { children: ReactNode }) => {
 
     }, [employees, creditCategories, addTransaction, toast]);
     
+    const clearMultipleEmployeeDebits = useCallback((employeeIds: string[]) => {
+        const settlementCategory = creditCategories.find(c => c.name.toLowerCase().includes('settlement'));
+        const transactionsToCreate: NewTransactionData[] = [];
+        let clearedCount = 0;
+
+        employeeIds.forEach(id => {
+            const employee = employees.find(e => e.id === id);
+            if(employee && employee.balance < 0) {
+                transactionsToCreate.push({
+                    employeeId: id,
+                    type: 'Credit',
+                    amount: Math.abs(employee.balance),
+                    date: new Date().toISOString(),
+                    note: 'Bulk Debit Cleared',
+                    categoryId: settlementCategory?.id,
+                    categoryName: settlementCategory?.name || 'Settlement',
+                    categoryIcon: settlementCategory?.icon || 'ShieldCheck',
+                    categoryColor: settlementCategory?.color || '#22c55e',
+                });
+                clearedCount++;
+            }
+        });
+
+        if (transactionsToCreate.length > 0) {
+            addTransaction(transactionsToCreate);
+            toast({
+                title: 'Debits Cleared',
+                description: `Successfully cleared debit balances for ${clearedCount} employee(s).`,
+            });
+        } else {
+             toast({
+                title: 'No Debits to Clear',
+                description: 'None of the selected employees had a debit balance.',
+            });
+        }
+    }, [employees, creditCategories, addTransaction, toast]);
 
     const restoreData = useCallback((newEmployeesRaw: Omit<Employee, 'balance'>[], newTransactions: Transaction[], categories?: { credit: TransactionCategory[], debit: TransactionCategory[]}) => {
         setRawEmployees(newEmployeesRaw);
@@ -499,6 +537,7 @@ export const EmployeeProvider = ({ children }: { children: ReactNode }) => {
         updateTransaction,
         deleteTransaction,
         clearEmployeeDebit,
+        clearMultipleEmployeeDebits,
         updateAndSplitTransaction,
         restoreData, 
         backupData,
@@ -507,7 +546,7 @@ export const EmployeeProvider = ({ children }: { children: ReactNode }) => {
         addCategory,
         updateCategory,
         deleteCategory,
-    }), [employees, addEmployee, transactions, addTransaction, updateTransaction, deleteTransaction, clearEmployeeDebit, updateAndSplitTransaction, restoreData, backupData, creditCategories, debitCategories, addCategory, updateCategory, deleteCategory]);
+    }), [employees, addEmployee, transactions, addTransaction, updateTransaction, deleteTransaction, clearEmployeeDebit, clearMultipleEmployeeDebits, updateAndSplitTransaction, restoreData, backupData, creditCategories, debitCategories, addCategory, updateCategory, deleteCategory]);
 
     return (
         <EmployeeContext.Provider value={value}>

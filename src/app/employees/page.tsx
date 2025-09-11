@@ -1,9 +1,9 @@
 
 "use client";
 
-import { memo, useContext, useState } from 'react';
+import { memo, useContext, useState, useMemo } from 'react';
 import { unstable_noStore as noStore } from 'next/cache';
-import { Search, Plus } from 'lucide-react';
+import { Search, Plus, ShieldX } from 'lucide-react';
 import {
   Card,
   CardContent,
@@ -23,15 +23,59 @@ import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
 import Link from 'next/link';
 import { AddEmployeeDialog } from '@/components/AddEmployeeDialog';
 import { EmployeeContext } from '@/context/EmployeeContext';
+import { Checkbox } from '@/components/ui/checkbox';
+import { Button } from '@/components/ui/button';
+import {
+  AlertDialog,
+  AlertDialogAction,
+  AlertDialogCancel,
+  AlertDialogContent,
+  AlertDialogDescription,
+  AlertDialogFooter,
+  AlertDialogHeader,
+  AlertDialogTitle,
+  AlertDialogTrigger,
+} from "@/components/ui/alert-dialog";
 
 function EmployeesPageComponent() {
   noStore();
-  const { employees } = useContext(EmployeeContext);
+  const { employees, clearMultipleEmployeeDebits } = useContext(EmployeeContext);
   const [searchTerm, setSearchTerm] = useState('');
+  const [selectedEmployeeIds, setSelectedEmployeeIds] = useState<string[]>([]);
 
   const filteredEmployees = employees.filter(employee =>
     employee.name.toLowerCase().includes(searchTerm.toLowerCase())
   );
+
+  const selectedWithDebit = useMemo(() => {
+    return selectedEmployeeIds.filter(id => {
+      const emp = employees.find(e => e.id === id);
+      return emp && emp.balance < 0;
+    }).length;
+  }, [selectedEmployeeIds, employees]);
+
+  const handleSelectAll = (checked: boolean) => {
+    if (checked) {
+      setSelectedEmployeeIds(filteredEmployees.map(e => e.id));
+    } else {
+      setSelectedEmployeeIds([]);
+    }
+  };
+
+  const handleSelectEmployee = (id: string, checked: boolean) => {
+    if (checked) {
+      setSelectedEmployeeIds(prev => [...prev, id]);
+    } else {
+      setSelectedEmployeeIds(prev => prev.filter(empId => empId !== id));
+    }
+  };
+
+  const isAllFilteredSelected = filteredEmployees.length > 0 && selectedEmployeeIds.length === filteredEmployees.length;
+
+  const handleClearDebits = () => {
+    clearMultipleEmployeeDebits(selectedEmployeeIds);
+    setSelectedEmployeeIds([]);
+  }
 
   return (
     <div className="flex flex-col gap-4">
@@ -46,7 +90,29 @@ function EmployeesPageComponent() {
       <Card>
         <CardHeader className="p-4">
           <div className="flex justify-between items-center">
-            <CardTitle className="text-lg">All Employees</CardTitle>
+             <div className="flex items-center gap-4">
+               <CardTitle className="text-lg">All Employees</CardTitle>
+                <AlertDialog>
+                  <AlertDialogTrigger asChild>
+                    <Button variant="outline" size="sm" disabled={selectedWithDebit === 0} className="border-amber-500/50 text-amber-600 hover:bg-amber-50 hover:text-amber-700">
+                      <ShieldX className="h-4 w-4 mr-2" />
+                      Clear Debits ({selectedWithDebit})
+                    </Button>
+                  </AlertDialogTrigger>
+                  <AlertDialogContent>
+                    <AlertDialogHeader>
+                      <AlertDialogTitle>Are you absolutely sure?</AlertDialogTitle>
+                      <AlertDialogDescription>
+                        This will settle the outstanding debit for {selectedWithDebit} selected employee(s) by creating a credit transaction for each. This action cannot be undone.
+                      </AlertDialogDescription>
+                    </AlertDialogHeader>
+                    <AlertDialogFooter>
+                      <AlertDialogCancel>Cancel</AlertDialogCancel>
+                      <AlertDialogAction onClick={handleClearDebits}>Proceed</AlertDialogAction>
+                    </AlertDialogFooter>
+                  </AlertDialogContent>
+                </AlertDialog>
+            </div>
             <div className="relative max-w-xs">
               <Search className="absolute left-2.5 top-2.5 h-4 w-4 text-muted-foreground" />
               <Input
@@ -62,13 +128,27 @@ function EmployeesPageComponent() {
           <Table>
             <TableHeader>
               <TableRow>
+                <TableHead className="py-1 w-10 text-center">
+                   <Checkbox
+                    checked={isAllFilteredSelected}
+                    onCheckedChange={handleSelectAll}
+                    aria-label="Select all"
+                  />
+                </TableHead>
                 <TableHead className="px-2 py-1">Employee</TableHead>
                 <TableHead className="text-right px-2 py-1">Balance</TableHead>
               </TableRow>
             </TableHeader>
             <TableBody>
               {filteredEmployees.map(employee => (
-                <TableRow key={employee.id}>
+                <TableRow key={employee.id} data-state={selectedEmployeeIds.includes(employee.id) && "selected"}>
+                  <TableCell className="p-1 text-center">
+                     <Checkbox
+                        checked={selectedEmployeeIds.includes(employee.id)}
+                        onCheckedChange={(checked) => handleSelectEmployee(employee.id, !!checked)}
+                        aria-label={`Select ${employee.name}`}
+                      />
+                  </TableCell>
                   <TableCell className="p-1">
                     <Link href={`/employees/${employee.id}`} className="flex items-center gap-2 hover:underline">
                       <Avatar className="h-6 w-6 border">
