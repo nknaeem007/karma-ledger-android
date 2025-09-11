@@ -56,7 +56,7 @@ type AddEmployeeDialogProps = {
 };
 
 const FormFields = ({ form }: { form: any }) => (
-    <div className="space-y-4">
+    <div className="space-y-4 px-1">
         <FormField
         control={form.control}
         name="name"
@@ -204,8 +204,8 @@ function AddEmployeeDialogComponent({ open: openProp, onOpenChange, trigger: tri
            <SheetTrigger asChild>
                 {triggerProp ? <div className="w-full">{trigger}</div> : trigger}
             </SheetTrigger>
-           <SheetContent side="bottom" className="flex flex-col">
-                <SheetHeader className="text-left">
+           <SheetContent side="bottom" className="flex h-[90svh] flex-col">
+                <SheetHeader className="text-left p-4">
                     <SheetTitle>Add New Employee</SheetTitle>
                     <SheetDescription>
                         Enter the details of the new employee below. Only name is required.
@@ -216,7 +216,7 @@ function AddEmployeeDialogComponent({ open: openProp, onOpenChange, trigger: tri
                         <ScrollArea className="flex-1 pr-6 -mr-6">
                             <FormFields form={form} />
                         </ScrollArea>
-                        <SheetFooter className="pt-4">
+                        <SheetFooter className="p-4 bg-background border-t">
                             <Button type="submit" disabled={isLoading} className="w-full">
                                 {isLoading ? (
                                 <Loader2 className="mr-2 h-4 w-4 animate-spin" />
