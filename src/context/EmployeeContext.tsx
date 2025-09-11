@@ -4,6 +4,7 @@
 import React, { createContext, useState, ReactNode, useEffect, useCallback, useMemo } from 'react';
 import type { AutoBackupSettings } from '@/app/settings/page';
 import { icons } from 'lucide-react';
+import { useToast } from '@/hooks/use-toast';
 
 const initialEmployeesRaw = [
   {
@@ -157,6 +158,7 @@ interface EmployeeContextType {
     addTransaction: (transactionData: NewTransactionData | NewTransactionData[]) => void;
     updateTransaction: (transactionData: UpdateTransactionData) => void;
     deleteTransaction: (transactionId: string) => void;
+    clearEmployeeDebit: (employeeId: string) => void;
     updateAndSplitTransaction: (originalTransactionId: string, masterData: Omit<NewTransactionData, 'employeeId' | 'amount'>, splits: TransactionSplit[]) => void;
     restoreData: (employees: Employee[], transactions: Transaction[], categories?: { credit: TransactionCategory[], debit: TransactionCategory[]}) => void;
     backupData: () => void;
@@ -174,6 +176,7 @@ export const EmployeeContext = createContext<EmployeeContextType>({
     addTransaction: () => {},
     updateTransaction: () => {},
     deleteTransaction: () => {},
+    clearEmployeeDebit: () => {},
     updateAndSplitTransaction: () => {},
     restoreData: () => {},
     backupData: () => {},
@@ -205,6 +208,7 @@ export const EmployeeProvider = ({ children }: { children: ReactNode }) => {
     const [creditCategories, setCreditCategories] = useState<TransactionCategory[]>([]);
     const [debitCategories, setDebitCategories] = useState<TransactionCategory[]>([]);
     const [autoBackupSettings, setAutoBackupSettings] = useState<AutoBackupSettings | null>(null);
+    const { toast } = useToast();
 
     const backupData = useCallback(() => {
         const dataToBackup = {
@@ -415,6 +419,39 @@ export const EmployeeProvider = ({ children }: { children: ReactNode }) => {
             return [...newFullTransactions, ...filtered];
         });
     }, []);
+
+    const clearEmployeeDebit = useCallback((employeeId: string) => {
+        const employee = employees.find(e => e.id === employeeId);
+        if (!employee || employee.balance >= 0) {
+            toast({
+                variant: 'destructive',
+                title: 'No Debit to Clear',
+                description: `${employee?.name} does not have an outstanding debit balance.`,
+            });
+            return;
+        };
+
+        const settlementCategory = creditCategories.find(c => c.name.toLowerCase().includes('settlement'));
+
+        const settlementTransaction: NewTransactionData = {
+            employeeId: employeeId,
+            type: 'Credit',
+            amount: Math.abs(employee.balance),
+            date: new Date().toISOString(),
+            note: 'Debit Cleared',
+            categoryId: settlementCategory?.id,
+            categoryName: settlementCategory?.name || 'Settlement',
+            categoryIcon: settlementCategory?.icon || 'ShieldCheck',
+            categoryColor: settlementCategory?.color || '#22c55e',
+        };
+
+        addTransaction(settlementTransaction);
+        toast({
+            title: 'Debit Cleared',
+            description: `The debit balance for ${employee.name} has been settled.`,
+        });
+
+    }, [employees, creditCategories, addTransaction, toast]);
     
 
     const restoreData = useCallback((newEmployeesRaw: Omit<Employee, 'balance'>[], newTransactions: Transaction[], categories?: { credit: TransactionCategory[], debit: TransactionCategory[]}) => {
@@ -461,6 +498,7 @@ export const EmployeeProvider = ({ children }: { children: ReactNode }) => {
         addTransaction,
         updateTransaction,
         deleteTransaction,
+        clearEmployeeDebit,
         updateAndSplitTransaction,
         restoreData, 
         backupData,
@@ -469,7 +507,7 @@ export const EmployeeProvider = ({ children }: { children: ReactNode }) => {
         addCategory,
         updateCategory,
         deleteCategory,
-    }), [employees, addEmployee, transactions, addTransaction, updateTransaction, deleteTransaction, updateAndSplitTransaction, restoreData, backupData, creditCategories, debitCategories, addCategory, updateCategory, deleteCategory]);
+    }), [employees, addEmployee, transactions, addTransaction, updateTransaction, deleteTransaction, clearEmployeeDebit, updateAndSplitTransaction, restoreData, backupData, creditCategories, debitCategories, addCategory, updateCategory, deleteCategory]);
 
     return (
         <EmployeeContext.Provider value={value}>

@@ -1,4 +1,5 @@
 
+
 "use client";
 
 import { useState, useContext, useMemo, memo } from 'react';
@@ -6,7 +7,7 @@ import { useParams, useRouter } from 'next/navigation';
 import { EmployeeContext, Transaction } from '@/context/EmployeeContext';
 import { Card, CardHeader, CardTitle, CardDescription, CardContent } from "@/components/ui/card";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
-import { IndianRupee, ArrowUpRight, ArrowDownLeft, icons, Edit, Trash2, GitMerge, Signature, Lock, Eye } from 'lucide-react';
+import { IndianRupee, ArrowUpRight, ArrowDownLeft, icons, Edit, Trash2, GitMerge, Signature, Lock, Eye, ShieldX } from 'lucide-react';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { AddTransactionDialog } from '@/components/AddTransactionDialog';
@@ -17,6 +18,7 @@ import { MoreVertical } from 'lucide-react';
 import Link from 'next/link';
 import { AdminPinDialog } from '@/components/AdminPinDialog';
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle, DialogTrigger } from '@/components/ui/dialog';
+import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle, AlertDialogTrigger } from "@/components/ui/alert-dialog";
 import Image from 'next/image';
 
 const ProtectedDropdownMenuItem: React.FC<DropdownMenuItemProps & { isProtected: boolean, onProtectedClick: () => void }> = ({ isProtected, onProtectedClick, children, ...props }) => {
@@ -124,7 +126,7 @@ const EmployeeTransactionList = memo(function EmployeeTransactionList({
 export default function EmployeeDetailPage() {
     const { id } = useParams();
     const router = useRouter();
-    const { employees, transactions, deleteTransaction } = useContext(EmployeeContext);
+    const { employees, transactions, deleteTransaction, clearEmployeeDebit } = useContext(EmployeeContext);
     const [addDialogType, setAddDialogType] = useState<'Credit' | 'Debit' | null>(null);
     const [editingTransaction, setEditingTransaction] = useState<Transaction | null>(null);
     const [transactionToDelete, setTransactionToDelete] = useState<Transaction | null>(null);
@@ -199,6 +201,28 @@ export default function EmployeeDetailPage() {
                          <div className="flex flex-col gap-1">
                             <Button onClick={() => openAddDialog('Credit')} size="sm" className="h-6 px-2 text-xs">Credit</Button>
                             <Button onClick={() => openAddDialog('Debit')} variant="destructive" size="sm" className="h-6 px-2 text-xs">Debit</Button>
+                            {employee.balance < 0 && (
+                                <AlertDialog>
+                                    <AlertDialogTrigger asChild>
+                                        <Button variant="outline" size="sm" className="h-6 px-2 text-xs border-amber-500/50 text-amber-600 hover:bg-amber-50 hover:text-amber-700">
+                                            <ShieldX className="h-3 w-3 mr-1" />
+                                            Clear Debit
+                                        </Button>
+                                    </AlertDialogTrigger>
+                                    <AlertDialogContent>
+                                        <AlertDialogHeader>
+                                            <AlertDialogTitle>Clear Debit Balance?</AlertDialogTitle>
+                                            <AlertDialogDescription>
+                                                This will create a credit transaction of <strong className="font-mono">₹{Math.abs(employee.balance).toLocaleString('en-IN')}</strong> for {employee.name} to settle their outstanding debit. This action cannot be undone.
+                                            </AlertDialogDescription>
+                                        </AlertDialogHeader>
+                                        <AlertDialogFooter>
+                                            <AlertDialogCancel>Cancel</AlertDialogCancel>
+                                            <AlertDialogAction onClick={() => clearEmployeeDebit(employee.id)}>Proceed</AlertDialogAction>
+                                        </AlertDialogFooter>
+                                    </AlertDialogContent>
+                                </AlertDialog>
+                            )}
                         </div>
                     </div>
                 </CardHeader>
