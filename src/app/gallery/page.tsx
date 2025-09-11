@@ -328,7 +328,7 @@ export default function GalleryPage() {
           )}
 
           {filteredSlips.length > 0 ? (
-            <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 gap-4 p-4">
+            <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-4 gap-4 p-4">
               {filteredSlips.map((slip) => {
                 const StatusIcon = statusConfig[slip.status].icon;
                 const statusColor = statusConfig[slip.status].color;
@@ -421,7 +421,7 @@ export default function GalleryPage() {
                                                       />
                                                     {slip.remark && (
                                                       <div className="w-full p-3 bg-gray-100 rounded-md">
-                                                        <p className="text-sm font-medium">Remark:</p>
+                                                        <p className="text-sm font-medium text-gray-800">Remark:</p>
                                                         <p className="text-sm text-gray-700 whitespace-pre-wrap">{slip.remark}</p>
                                                       </div>
                                                     )}
@@ -481,19 +481,17 @@ export default function GalleryPage() {
                         </div>
 
                     </CardContent>
-                    <CardFooter className="p-2 bg-muted/50 flex-col items-start">
-                        <div className="flex items-center justify-between w-full">
-                           <p className="font-semibold truncate text-sm">{slip.data.employee.name}</p>
-                           <p className="text-xs text-muted-foreground whitespace-nowrap">
-                               {format(new Date(slip.timestamp), 'dd MMM, yy')}
-                           </p>
-                        </div>
-                         {slip.signed && (
-                          <Badge variant="secondary" className="px-2 py-0.5 mt-1">
-                             <Signature className="h-3 w-3 mr-1" />
-                             Signed
-                          </Badge>
-                         )}
+                    <CardFooter className="p-2 bg-muted/50 flex flex-col items-start">
+                        <p className="font-semibold truncate text-sm">{slip.data.employee.name}</p>
+                        <p className="text-xs text-muted-foreground">
+                            {format(new Date(slip.timestamp), 'dd MMM, yy')}
+                        </p>
+                        {slip.signed && (
+                        <Badge variant="secondary" className="px-2 py-0.5 mt-1">
+                            <Signature className="h-3 w-3 mr-1" />
+                            Signed
+                        </Badge>
+                        )}
                     </CardFooter>
                   </Card>
                 );
