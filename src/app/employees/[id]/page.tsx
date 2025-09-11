@@ -253,7 +253,7 @@ export default function EmployeeDetailPage() {
                                 Signature captured on {format(new Date(viewingSignature.date), 'dd MMM, yyyy, hh:mm a')}
                             </DialogDescription>
                         </DialogHeader>
-                        <div className="flex justify-center items-center p-4 bg-white rounded-lg">
+                        <div className="flex flex-col gap-4 justify-center items-center p-4 bg-white rounded-lg">
                             <Image
                                 src={viewingSignature.signatureData!}
                                 alt={`Signature for ${employee.name}`}
@@ -261,6 +261,12 @@ export default function EmployeeDetailPage() {
                                 height={200}
                                 className="h-auto rounded-lg"
                             />
+                             {viewingSignature.note && (
+                              <div className="w-full p-3 bg-gray-100 rounded-md">
+                                <p className="text-sm font-medium text-gray-800">Remark:</p>
+                                <p className="text-sm text-gray-700 whitespace-pre-wrap">{viewingSignature.note}</p>
+                              </div>
+                            )}
                         </div>
                     </DialogContent>
                 </Dialog>
