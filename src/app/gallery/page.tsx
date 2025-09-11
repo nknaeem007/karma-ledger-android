@@ -328,7 +328,7 @@ export default function GalleryPage() {
           )}
 
           {filteredSlips.length > 0 ? (
-            <div className="grid grid-cols-2 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5 gap-4 p-4">
+            <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 gap-4 p-4">
               {filteredSlips.map((slip) => {
                 const StatusIcon = statusConfig[slip.status].icon;
                 const statusColor = statusConfig[slip.status].color;
@@ -411,7 +411,7 @@ export default function GalleryPage() {
                                                     </DialogDescription>
                                                   )}
                                                 </DialogHeader>
-                                                <div className="flex justify-center items-center p-4 bg-white rounded-lg">
+                                                <div className="flex flex-col gap-4 justify-center items-center p-4 bg-white rounded-lg">
                                                     <Image
                                                         src={slip.signatureData}
                                                         alt={`Signature for ${slip.data.employee.name}`}
@@ -419,6 +419,12 @@ export default function GalleryPage() {
                                                         height={200}
                                                         className="h-auto rounded-lg"
                                                       />
+                                                    {slip.remark && (
+                                                      <div className="w-full p-3 bg-gray-100 rounded-md">
+                                                        <p className="text-sm font-medium">Remark:</p>
+                                                        <p className="text-sm text-gray-700 whitespace-pre-wrap">{slip.remark}</p>
+                                                      </div>
+                                                    )}
                                                 </div>
                                               </DialogContent>
                                         </Dialog>
