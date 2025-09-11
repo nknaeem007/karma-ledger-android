@@ -63,6 +63,7 @@ export type StoredSlip = {
   signed?: boolean;
   signatureData?: string; // Will store the signature-only image
   signatureTimestamp?: string;
+  remark?: string;
 };
 
 const statusConfig: { [key in SlipStatus]: { icon: React.ElementType, color: string, label: string } } = {
@@ -152,10 +153,10 @@ export default function GalleryPage() {
   };
 
 
-  const handleSignatureComplete = (slipId: string, newStatus: SlipStatus, signedImageData: string, signatureOnlyData: string) => {
+  const handleSignatureComplete = (slipId: string, newStatus: SlipStatus, signedImageData: string, signatureOnlyData: string, remark: string) => {
     const updatedSlips = slips.map(s => 
         s.id === slipId 
-        ? { ...s, status: newStatus, imageData: signedImageData, signed: true, signatureData: signatureOnlyData, signatureTimestamp: new Date().toISOString() } 
+        ? { ...s, status: newStatus, imageData: signedImageData, signed: true, signatureData: signatureOnlyData, signatureTimestamp: new Date().toISOString(), remark } 
         : s
     );
     updateSlipsInStorage(updatedSlips);
@@ -327,7 +328,7 @@ export default function GalleryPage() {
           )}
 
           {filteredSlips.length > 0 ? (
-            <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 xl:grid-cols-6 gap-4 p-4">
+            <div className="grid grid-cols-2 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5 gap-4 p-4">
               {filteredSlips.map((slip) => {
                 const StatusIcon = statusConfig[slip.status].icon;
                 const statusColor = statusConfig[slip.status].color;
@@ -475,10 +476,12 @@ export default function GalleryPage() {
 
                     </CardContent>
                     <CardFooter className="p-2 bg-muted/50 flex-col items-start">
-                        <p className="font-semibold truncate text-sm">{slip.data.employee.name}</p>
-                        <p className="text-xs text-muted-foreground whitespace-nowrap">
-                            {format(new Date(slip.timestamp), 'dd MMM, yy')}
-                        </p>
+                        <div className="flex items-center justify-between w-full">
+                           <p className="font-semibold truncate text-sm">{slip.data.employee.name}</p>
+                           <p className="text-xs text-muted-foreground whitespace-nowrap">
+                               {format(new Date(slip.timestamp), 'dd MMM, yy')}
+                           </p>
+                        </div>
                          {slip.signed && (
                           <Badge variant="secondary" className="px-2 py-0.5 mt-1">
                              <Signature className="h-3 w-3 mr-1" />

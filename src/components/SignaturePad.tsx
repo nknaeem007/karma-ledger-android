@@ -13,11 +13,13 @@ import {
 import { Button } from '@/components/ui/button';
 import { useToast } from '@/hooks/use-toast';
 import { Eraser, Save } from 'lucide-react';
+import { Textarea } from './ui/textarea';
+import { Label } from './ui/label';
 
 interface SignaturePadProps {
   isOpen: boolean;
   onClose: () => void;
-  onConfirm: (signatureData: string) => void;
+  onConfirm: (signatureData: string, remark: string) => void;
   title: string;
   description: string;
 }
@@ -25,6 +27,7 @@ interface SignaturePadProps {
 export function SignaturePad({ isOpen, onClose, onConfirm, title, description }: SignaturePadProps) {
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const [isDrawing, setIsDrawing] = useState(false);
+  const [remark, setRemark] = useState('');
   const { toast } = useToast();
 
   const getCoords = (e: React.MouseEvent | React.TouchEvent): { x: number; y: number } => {
@@ -128,7 +131,7 @@ export function SignaturePad({ isOpen, onClose, onConfirm, title, description }:
     }
 
     const signatureData = signatureCanvas.toDataURL('image/png');
-    onConfirm(signatureData);
+    onConfirm(signatureData, remark);
   };
 
   return (
@@ -141,7 +144,7 @@ export function SignaturePad({ isOpen, onClose, onConfirm, title, description }:
           </DialogDescription>
         </DialogHeader>
         
-        <div className="flex flex-col gap-2 justify-center items-center py-4">
+        <div className="flex flex-col gap-4 justify-center items-center py-4">
             <canvas
                 ref={canvasRef}
                 width="400"
@@ -159,6 +162,16 @@ export function SignaturePad({ isOpen, onClose, onConfirm, title, description }:
                 <Eraser className="mr-2 h-4 w-4"/>
                 Clear Signature
             </Button>
+
+            <div className="w-full max-w-sm space-y-2">
+                <Label htmlFor="remark">Remark (Optional)</Label>
+                <Textarea 
+                    id="remark"
+                    placeholder="Add a note for this transaction..."
+                    value={remark}
+                    onChange={(e) => setRemark(e.target.value)}
+                />
+            </div>
         </div>
 
         <DialogFooter>

@@ -45,7 +45,7 @@ function BulkAdvancePageComponent() {
         }));
     };
 
-    const handleSignatureConfirm = (signatureData: string) => {
+    const handleSignatureConfirm = (signatureData: string, remark: string) => {
         if (!signingEmployee) return;
         
         const employeeId = signingEmployee.id;
@@ -69,7 +69,7 @@ function BulkAdvancePageComponent() {
             employeeId: employeeId,
             type: 'Debit',
             amount: entry.amount,
-            note: 'Bulk Advance',
+            note: remark || 'Bulk Advance',
             date: new Date().toISOString(),
             categoryId: advanceCategory?.id,
             categoryName: advanceCategory?.name || 'Salary Advance',

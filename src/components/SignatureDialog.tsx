@@ -10,7 +10,7 @@ import html2canvas from 'html2canvas';
 interface SignatureDialogProps {
   isOpen: boolean;
   onClose: () => void;
-  onConfirm: (slipId: string, newStatus: SlipStatus, signedSlipImage: string, signatureImage: string) => void;
+  onConfirm: (slipId: string, newStatus: SlipStatus, signedSlipImage: string, signatureImage: string, remark: string) => void;
   slip: StoredSlip;
   newStatus: SlipStatus;
 }
@@ -18,7 +18,7 @@ interface SignatureDialogProps {
 export function SignatureDialog({ isOpen, onClose, onConfirm, slip, newStatus }: SignatureDialogProps) {
   const slipRef = React.useRef<HTMLDivElement>(null);
   
-  const handleConfirmSignature = async (signatureData: string) => {
+  const handleConfirmSignature = async (signatureData: string, remark: string) => {
     if (!slipRef.current) return;
 
      try {
@@ -53,7 +53,7 @@ export function SignatureDialog({ isOpen, onClose, onConfirm, slip, newStatus }:
             
             const finalImageData = finalCanvas.toDataURL('image/jpeg', 0.9);
             
-            onConfirm(slip.id, newStatus, finalImageData, signatureData);
+            onConfirm(slip.id, newStatus, finalImageData, signatureData, remark);
             onClose();
         };
         signatureImage.src = signatureData;
