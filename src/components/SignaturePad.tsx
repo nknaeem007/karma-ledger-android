@@ -30,7 +30,6 @@ export function SignaturePad({ isOpen, onClose, onConfirm, title, description }:
   const [remark, setRemark] = useState('');
   const { toast } = useToast();
   const [stylusMode, setStylusMode] = useState(false);
-  const lastPos = useRef<{ x: number, y: number } | null>(null);
 
   useEffect(() => {
     const handleStorageChange = () => {
@@ -48,47 +47,65 @@ export function SignaturePad({ isOpen, onClose, onConfirm, title, description }:
 
   }, [isOpen]);
 
-  const getCoords = (e: PointerEvent): { x: number; y: number; pressure: number } => {
+  const getCoords = (e: PointerEvent): { x: number; y: number; pressure: number; tiltX: number; tiltY: number } => {
     const canvas = canvasRef.current;
-    if (!canvas) return { x: 0, y: 0, pressure: 0.5 };
+    if (!canvas) return { x: 0, y: 0, pressure: 0.5, tiltX: 0, tiltY: 0 };
     const rect = canvas.getBoundingClientRect();
     return { 
         x: e.clientX - rect.left, 
         y: e.clientY - rect.top,
-        pressure: e.pointerType === 'pen' ? e.pressure : 0.5
+        pressure: e.pointerType === 'pen' ? e.pressure : 0.5,
+        tiltX: e.tiltX,
+        tiltY: e.tiltY,
     };
   };
 
   const startDrawing = (e: PointerEvent) => {
+    // Only allow pen if stylus mode is on, otherwise allow mouse/touch
+    if (stylusMode && e.pointerType !== 'pen') {
+      // This helps with palm rejection, as touch events will be ignored
+      return;
+    }
     if (e.pointerType === 'mouse' && e.buttons !== 1) return;
+    
     e.preventDefault();
     const canvas = canvasRef.current;
     const ctx = canvas?.getContext('2d');
     if (!ctx || !canvas) return;
     
-    const { x, y, pressure } = getCoords(e);
+    const { x, y } = getCoords(e);
     ctx.beginPath();
     ctx.moveTo(x, y);
-
-    lastPos.current = { x, y };
 
     setIsDrawing(true);
   };
 
-  const draw = (e: PointerEvent) => {
+  const draw = (events: PointerEvent[]) => {
     if (!isDrawing) return;
-    e.preventDefault();
     const canvas = canvasRef.current;
     const ctx = canvas?.getContext('2d');
     if (!ctx || !canvas) return;
 
-    const { x, y, pressure } = getCoords(e);
-    
-    // Vary line width based on pressure if stylus mode is on
-    const baseWidth = 2.5;
-    ctx.lineWidth = stylusMode ? baseWidth * (pressure * 2) : baseWidth;
+    for (const e of events) {
+      if (stylusMode && e.pointerType !== 'pen') continue;
+      
+      const { x, y, pressure, tiltX } = getCoords(e);
+      
+      // Vary line width based on pressure and tilt if stylus mode is on
+      const baseWidth = 2.5;
+      let dynamicWidth = baseWidth;
 
-    ctx.lineTo(x, y);
+      if (stylusMode) {
+        // Use pressure for thickness
+        dynamicWidth = baseWidth * Math.max(0.2, pressure * 2);
+        // Use tilt to simulate a calligraphy pen effect (thinner when more tilted)
+        const tiltFactor = 1 - Math.abs(tiltX) / 90; // tiltX is from -90 to 90
+        dynamicWidth *= (0.5 + tiltFactor * 0.5); // scale width by tilt
+      }
+      
+      ctx.lineWidth = dynamicWidth;
+      ctx.lineTo(x, y);
+    }
     ctx.stroke();
   };
 
@@ -114,8 +131,14 @@ export function SignaturePad({ isOpen, onClose, onConfirm, title, description }:
     ctx.lineCap = 'round';
     ctx.lineJoin = 'round';
 
+    const handlePointerMove = (e: PointerEvent) => {
+        // @ts-ignore - getCoalescedEvents is a valid method for high-frequency pointer data
+        const events = e.getCoalescedEvents ? e.getCoalescedEvents() : [e];
+        draw(events);
+    }
+
     canvas.addEventListener('pointerdown', startDrawing);
-    canvas.addEventListener('pointermove', draw);
+    canvas.addEventListener('pointermove', handlePointerMove);
     canvas.addEventListener('pointerup', stopDrawing);
     canvas.addEventListener('pointerleave', stopDrawing);
     canvas.addEventListener('pointercancel', stopDrawing);
@@ -123,12 +146,13 @@ export function SignaturePad({ isOpen, onClose, onConfirm, title, description }:
 
     return () => {
       canvas.removeEventListener('pointerdown', startDrawing);
-      canvas.removeEventListener('pointermove', draw);
+      canvas.removeEventListener('pointermove', handlePointerMove);
       canvas.removeEventListener('pointerup', stopDrawing);
       canvas.removeEventListener('pointerleave', stopDrawing);
       canvas.removeEventListener('pointercancel', stopDrawing);
     };
 
+  // Re-attach event listeners if stylusMode changes to update behavior
   }, [isOpen, isDrawing, stylusMode]);
 
   const clearSignature = () => {
