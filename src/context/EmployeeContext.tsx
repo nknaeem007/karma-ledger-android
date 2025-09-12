@@ -163,6 +163,7 @@ interface EmployeeContextType {
     updateAndSplitTransaction: (originalTransactionId: string, masterData: Omit<NewTransactionData, 'employeeId' | 'amount'>, splits: TransactionSplit[]) => void;
     restoreData: (employees: Employee[], transactions: Transaction[], categories?: { credit: TransactionCategory[], debit: TransactionCategory[]}) => void;
     backupData: () => void;
+    resetAllData: () => void;
     creditCategories: TransactionCategory[];
     debitCategories: TransactionCategory[];
     addCategory: (type: 'credit' | 'debit', category: NewCategoryData) => void;
@@ -182,6 +183,7 @@ export const EmployeeContext = createContext<EmployeeContextType>({
     updateAndSplitTransaction: () => {},
     restoreData: () => {},
     backupData: () => {},
+    resetAllData: () => {},
     creditCategories: [],
     debitCategories: [],
     addCategory: () => {},
@@ -501,6 +503,19 @@ export const EmployeeProvider = ({ children }: { children: ReactNode }) => {
         }
     }, []);
 
+    const resetAllData = useCallback(() => {
+        setRawEmployees([]);
+        setTransactions([]);
+        setCreditCategories(initialCategories.credit);
+        setDebitCategories(initialCategories.debit);
+        localStorage.removeItem('employees');
+        localStorage.removeItem('transactions');
+        localStorage.removeItem('transactionCategories');
+        localStorage.removeItem('paymentSlips');
+        localStorage.removeItem('lastAutoBackup');
+        // We keep theme/accent color settings
+    }, []);
+
     const addCategory = useCallback((type: 'credit' | 'debit', category: NewCategoryData) => {
         const newCategory: TransactionCategory = {
             ...category,
@@ -541,12 +556,13 @@ export const EmployeeProvider = ({ children }: { children: ReactNode }) => {
         updateAndSplitTransaction,
         restoreData, 
         backupData,
+        resetAllData,
         creditCategories,
         debitCategories,
         addCategory,
         updateCategory,
         deleteCategory,
-    }), [employees, addEmployee, transactions, addTransaction, updateTransaction, deleteTransaction, clearEmployeeDebit, clearMultipleEmployeeDebits, updateAndSplitTransaction, restoreData, backupData, creditCategories, debitCategories, addCategory, updateCategory, deleteCategory]);
+    }), [employees, addEmployee, transactions, addTransaction, updateTransaction, deleteTransaction, clearEmployeeDebit, clearMultipleEmployeeDebits, updateAndSplitTransaction, restoreData, backupData, resetAllData, creditCategories, debitCategories, addCategory, updateCategory, deleteCategory]);
 
     return (
         <EmployeeContext.Provider value={value}>

@@ -6,7 +6,7 @@ import { useForm, Controller } from 'react-hook-form';
 import { Card, CardHeader, CardTitle, CardDescription, CardContent, CardFooter } from "@/components/ui/card";
 import { Label } from "@/components/ui/label";
 import { RadioGroup, RadioGroupItem } from "@/components/ui/radio-group";
-import { Check, Palette, Upload, Download, Clock, Save, FileText, Building, Mail, Phone, MapPin, Printer, Smartphone, PlusCircle, Trash2, Edit, Tag, icons, Icon as LucideIcon, Pipette, Search, CaseSensitive, LockKeyhole } from 'lucide-react';
+import { Check, Palette, Upload, Download, Clock, Save, FileText, Building, Mail, Phone, MapPin, Printer, Smartphone, PlusCircle, Trash2, Edit, Tag, icons, Icon as LucideIcon, Pipette, Search, CaseSensitive, LockKeyhole, AlertTriangle } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import { Button } from '@/components/ui/button';
 import { useToast } from '@/hooks/use-toast';
@@ -23,6 +23,8 @@ import { z } from 'zod';
 import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover';
 import { ScrollArea } from '@/components/ui/scroll-area';
 import { Slider } from '@/components/ui/slider';
+import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle, AlertDialogTrigger } from "@/components/ui/alert-dialog";
+import { AdminPinDialog } from '@/components/AdminPinDialog';
 
 
 const accentColors = [
@@ -251,7 +253,7 @@ function CategoryDialog({ type, category, onSave, children }: CategoryDialogProp
 
 export default function SettingsPage() {
     const { toast } = useToast();
-    const { restoreData, backupData, creditCategories, debitCategories, addCategory, updateCategory, deleteCategory } = useContext(EmployeeContext);
+    const { restoreData, backupData, creditCategories, debitCategories, addCategory, updateCategory, deleteCategory, resetAllData } = useContext(EmployeeContext);
     const { theme, setTheme } = useTheme();
     const [accentColor, setAccentColor] = useState('195 90% 50%');
     const [slipTemplate, setSlipTemplate] = useState('template1');
@@ -259,6 +261,7 @@ export default function SettingsPage() {
     const [appIcon, setAppIcon] = useState(DEFAULT_ICON);
     const [fontSize, setFontSize] = useState(16);
     const [adminPin, setAdminPin] = useState('');
+    const [isPinDialogOpenForReset, setIsPinDialogOpenForReset] = useState(false);
 
 
     const [companyDetails, setCompanyDetails] = useState<CompanyDetails>({
@@ -437,7 +440,15 @@ export default function SettingsPage() {
             addCategory(type, categoryData);
             toast({ title: 'Category Added', description: `The "${data.name}" category has been created.` });
         }
-    }
+    };
+    
+    const handleResetDataConfirm = () => {
+        resetAllData();
+        toast({
+            title: 'Application Reset',
+            description: 'All data has been cleared.'
+        });
+    };
 
     const filteredTemplates = slipTemplates.filter(t => t.format === printFormat);
 
@@ -836,11 +847,48 @@ export default function SettingsPage() {
                                 </div>
                             </div>
                         </CardContent>
+                        <CardFooter className="border-t p-4 flex-col items-start gap-4">
+                           <div className="space-y-2">
+                                <Label className="flex items-center gap-2 text-destructive">
+                                    <AlertTriangle className="h-4 w-4"/>
+                                    Danger Zone
+                                </Label>
+                                <p className="text-xs text-muted-foreground">
+                                    This action is irreversible and will permanently delete all employees, transactions, and settings.
+                                </p>
+                                <AlertDialog>
+                                    <AlertDialogTrigger asChild>
+                                         <Button variant="destructive" size="sm">
+                                            Reset All Data
+                                        </Button>
+                                    </AlertDialogTrigger>
+                                    <AlertDialogContent>
+                                        <AlertDialogHeader>
+                                            <AlertDialogTitle>Are you absolutely sure?</AlertDialogTitle>
+                                            <AlertDialogDescription>
+                                                This will permanently delete all data, including employees, transactions, and settings. This action cannot be undone.
+                                            </AlertDialogDescription>
+                                        </AlertDialogHeader>
+                                        <AlertDialogFooter>
+                                            <AlertDialogCancel>Cancel</AlertDialogCancel>
+                                            <AlertDialogAction onClick={() => setIsPinDialogOpenForReset(true)}>
+                                                I understand, reset everything
+                                            </AlertDialogAction>
+                                        </AlertDialogFooter>
+                                    </AlertDialogContent>
+                                </AlertDialog>
+                            </div>
+                        </CardFooter>
                     </Card>
                 </div>
             </div>
+             {isPinDialogOpenForReset && (
+                <AdminPinDialog
+                    open={isPinDialogOpenForReset}
+                    onOpenChange={setIsPinDialogOpenForReset}
+                    onConfirm={handleResetDataConfirm}
+                />
+            )}
         </div>
     );
 }
-
-    
