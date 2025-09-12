@@ -29,45 +29,70 @@ export function SignaturePad({ isOpen, onClose, onConfirm, title, description }:
   const [isDrawing, setIsDrawing] = useState(false);
   const [remark, setRemark] = useState('');
   const { toast } = useToast();
+  const [stylusMode, setStylusMode] = useState(false);
+  const lastPos = useRef<{ x: number, y: number } | null>(null);
 
-  const getCoords = (e: React.MouseEvent | React.TouchEvent): { x: number; y: number } => {
+  useEffect(() => {
+    const handleStorageChange = () => {
+        const savedStylusMode = localStorage.getItem('stylusMode') === 'true';
+        setStylusMode(savedStylusMode);
+    };
+
+    if (isOpen) {
+        handleStorageChange();
+    }
+    window.addEventListener('storage', handleStorageChange);
+    return () => {
+        window.removeEventListener('storage', handleStorageChange);
+    };
+
+  }, [isOpen]);
+
+  const getCoords = (e: PointerEvent): { x: number; y: number; pressure: number } => {
     const canvas = canvasRef.current;
-    if (!canvas) return { x: 0, y: 0 };
+    if (!canvas) return { x: 0, y: 0, pressure: 0.5 };
     const rect = canvas.getBoundingClientRect();
-    if (e.nativeEvent instanceof MouseEvent) {
-      return { x: e.nativeEvent.clientX - rect.left, y: e.nativeEvent.clientY - rect.top };
-    }
-    if (e.nativeEvent instanceof TouchEvent) {
-      return { x: e.nativeEvent.touches[0].clientX - rect.left, y: e.nativeEvent.touches[0].clientY - rect.top };
-    }
-    return { x: 0, y: 0 };
+    return { 
+        x: e.clientX - rect.left, 
+        y: e.clientY - rect.top,
+        pressure: e.pointerType === 'pen' ? e.pressure : 0.5
+    };
   };
 
-  const startDrawing = (e: React.MouseEvent | React.TouchEvent) => {
+  const startDrawing = (e: PointerEvent) => {
+    if (e.pointerType === 'mouse' && e.buttons !== 1) return;
     e.preventDefault();
     const canvas = canvasRef.current;
     const ctx = canvas?.getContext('2d');
     if (!ctx || !canvas) return;
-
-    const { x, y } = getCoords(e);
+    
+    const { x, y, pressure } = getCoords(e);
     ctx.beginPath();
     ctx.moveTo(x, y);
+
+    lastPos.current = { x, y };
+
     setIsDrawing(true);
   };
 
-  const draw = (e: React.MouseEvent | React.TouchEvent) => {
-    e.preventDefault();
+  const draw = (e: PointerEvent) => {
     if (!isDrawing) return;
+    e.preventDefault();
     const canvas = canvasRef.current;
     const ctx = canvas?.getContext('2d');
     if (!ctx || !canvas) return;
 
-    const { x, y } = getCoords(e);
+    const { x, y, pressure } = getCoords(e);
+    
+    // Vary line width based on pressure if stylus mode is on
+    const baseWidth = 2.5;
+    ctx.lineWidth = stylusMode ? baseWidth * (pressure * 2) : baseWidth;
+
     ctx.lineTo(x, y);
     ctx.stroke();
   };
 
-  const stopDrawing = (e: React.MouseEvent | React.TouchEvent) => {
+  const stopDrawing = (e: PointerEvent) => {
     e.preventDefault();
     const canvas = canvasRef.current;
     const ctx = canvas?.getContext('2d');
@@ -89,21 +114,22 @@ export function SignaturePad({ isOpen, onClose, onConfirm, title, description }:
     ctx.lineCap = 'round';
     ctx.lineJoin = 'round';
 
-    const preventScroll = (e: TouchEvent) => {
-      e.preventDefault();
-    };
+    canvas.addEventListener('pointerdown', startDrawing);
+    canvas.addEventListener('pointermove', draw);
+    canvas.addEventListener('pointerup', stopDrawing);
+    canvas.addEventListener('pointerleave', stopDrawing);
+    canvas.addEventListener('pointercancel', stopDrawing);
 
-    canvas.addEventListener('touchstart', preventScroll, { passive: false });
-    canvas.addEventListener('touchmove', preventScroll, { passive: false });
-    canvas.addEventListener('touchend', preventScroll, { passive: false });
 
     return () => {
-      canvas.removeEventListener('touchstart', preventScroll);
-      canvas.removeEventListener('touchmove', preventScroll);
-      canvas.removeEventListener('touchend', preventScroll);
+      canvas.removeEventListener('pointerdown', startDrawing);
+      canvas.removeEventListener('pointermove', draw);
+      canvas.removeEventListener('pointerup', stopDrawing);
+      canvas.removeEventListener('pointerleave', stopDrawing);
+      canvas.removeEventListener('pointercancel', stopDrawing);
     };
 
-  }, [isOpen]);
+  }, [isOpen, isDrawing, stylusMode]);
 
   const clearSignature = () => {
     const canvas = canvasRef.current;
@@ -150,13 +176,6 @@ export function SignaturePad({ isOpen, onClose, onConfirm, title, description }:
                 width="400"
                 height="200"
                 className="border-2 border-dashed rounded-lg cursor-crosshair bg-gray-50 touch-none w-full max-w-sm"
-                onMouseDown={startDrawing}
-                onMouseMove={draw}
-                onMouseUp={stopDrawing}
-                onMouseLeave={stopDrawing}
-                onTouchStart={startDrawing}
-                onTouchMove={draw}
-                onTouchEnd={stopDrawing}
             ></canvas>
             <Button variant="outline" size="sm" onClick={clearSignature}>
                 <Eraser className="mr-2 h-4 w-4"/>

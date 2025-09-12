@@ -1,4 +1,5 @@
 
+
 "use client";
 
 import { useState, useEffect, useContext } from 'react';
@@ -6,7 +7,7 @@ import { useForm, Controller } from 'react-hook-form';
 import { Card, CardHeader, CardTitle, CardDescription, CardContent, CardFooter } from "@/components/ui/card";
 import { Label } from "@/components/ui/label";
 import { RadioGroup, RadioGroupItem } from "@/components/ui/radio-group";
-import { Check, Palette, Upload, Download, Clock, Save, FileText, Building, Mail, Phone, MapPin, Printer, Smartphone, PlusCircle, Trash2, Edit, Tag, icons, Icon as LucideIcon, Pipette, Search, CaseSensitive, LockKeyhole, AlertTriangle } from 'lucide-react';
+import { Check, Palette, Upload, Download, Clock, Save, FileText, Building, Mail, Phone, MapPin, Printer, Smartphone, PlusCircle, Trash2, Edit, Tag, icons, Icon as LucideIcon, Pipette, Search, CaseSensitive, LockKeyhole, AlertTriangle, PenTool } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import { Button } from '@/components/ui/button';
 import { useToast } from '@/hooks/use-toast';
@@ -249,6 +250,7 @@ export default function SettingsPage() {
     const [fontSize, setFontSize] = useState(16);
     const [adminPin, setAdminPin] = useState('');
     const [isPinDialogOpenForReset, setIsPinDialogOpenForReset] = useState(false);
+    const [stylusMode, setStylusMode] = useState(false);
 
 
     const [companyDetails, setCompanyDetails] = useState<CompanyDetails>({
@@ -285,6 +287,8 @@ export default function SettingsPage() {
         }
         const savedPin = localStorage.getItem('adminPin');
         if (savedPin) setAdminPin(savedPin);
+        const savedStylusMode = localStorage.getItem('stylusMode') === 'true';
+        setStylusMode(savedStylusMode);
     }, []);
     
     useEffect(() => {
@@ -306,6 +310,13 @@ export default function SettingsPage() {
         setFontSize(newSize);
         document.documentElement.style.fontSize = `${newSize}px`;
         localStorage.setItem('fontSize', String(newSize));
+    };
+
+    const handleStylusModeChange = (checked: boolean) => {
+        setStylusMode(checked);
+        localStorage.setItem('stylusMode', String(checked));
+        toast({ title: 'Stylus Mode Updated', description: `Stylus pressure sensitivity has been ${checked ? 'enabled' : 'disabled'}.` });
+        window.dispatchEvent(new Event('storage'));
     };
 
     const handleTemplateChange = (templateId: string) => {
@@ -342,7 +353,6 @@ export default function SettingsPage() {
 
     const handleBackup = () => {
         backupData();
-        toast({ title: 'Backup Successful', description: 'Your data has been downloaded as a ZIP file.' });
     };
 
     const handleRestore = async (event: React.ChangeEvent<HTMLInputElement>) => {
@@ -417,8 +427,8 @@ export default function SettingsPage() {
     const handleResetDataConfirm = async () => {
         await resetAllData();
         toast({
-            title: 'Automatic Backup Complete & Data Reset',
-            description: 'A backup has been saved, and all data has been cleared.'
+            title: 'Data Reset',
+            description: 'A backup has been automatically downloaded, and all application data has been cleared.'
         });
     };
 
@@ -562,6 +572,21 @@ export default function SettingsPage() {
                                             <input type="file" accept="image/png" className="sr-only" onChange={handleIconUpload} />
                                         </Label>
                                         </Button>
+                                    </div>
+                                </div>
+                            </div>
+                            <div className="space-y-2">
+                                <Label>Input Devices</Label>
+                                 <div className="space-y-4 p-4 border rounded-lg">
+                                    <div className="flex items-center justify-between">
+                                        <div className="flex items-center gap-3">
+                                            <PenTool className="h-5 w-5 text-muted-foreground"/>
+                                            <div>
+                                                <p className="font-medium">Stylus Pen Mode</p>
+                                                <p className="text-xs text-muted-foreground">Enables pressure sensitivity for signatures.</p>
+                                            </div>
+                                        </div>
+                                        <Switch id="stylus-mode" checked={stylusMode} onCheckedChange={handleStylusModeChange} />
                                     </div>
                                 </div>
                             </div>
@@ -826,7 +851,7 @@ export default function SettingsPage() {
                                     Danger Zone
                                 </Label>
                                 <p className="text-xs text-muted-foreground">
-                                    This action is irreversible and will permanently delete all employees, transactions, and settings.
+                                    This action is irreversible. A backup will be automatically downloaded before deleting data.
                                 </p>
                                 <AlertDialog>
                                     <AlertDialogTrigger asChild>
@@ -864,5 +889,3 @@ export default function SettingsPage() {
         </div>
     );
 }
-
-    
