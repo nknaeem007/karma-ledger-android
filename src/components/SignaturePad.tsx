@@ -61,12 +61,9 @@ export function SignaturePad({ isOpen, onClose, onConfirm, title, description }:
   };
 
   const startDrawing = (e: PointerEvent) => {
-    // When stylus mode is on, we only want to listen to the 'pen' pointer type.
-    // This helps with palm rejection, as 'touch' events will be ignored.
     if (stylusMode && e.pointerType !== 'pen') {
       return;
     }
-    // For mouse, only draw on left-click.
     if (e.pointerType === 'mouse' && e.buttons !== 1) return;
     
     e.preventDefault();
@@ -88,24 +85,19 @@ export function SignaturePad({ isOpen, onClose, onConfirm, title, description }:
     if (!ctx || !canvas) return;
 
     for (const e of events) {
-       // Ignore non-pen events if in stylus mode
-      if (stylusMode && e.pointerType !== 'pen') continue;
+      if (stylusMode && e.pointerType !== 'pen') {
+          continue;
+      }
       
       const { x, y, pressure, tiltX } = getCoords(e);
       
-      // Vary line width based on pressure and tilt if stylus mode is on
       const baseWidth = 2.5;
       let dynamicWidth = baseWidth;
 
       if (stylusMode) {
-        // Use pressure for thickness
         dynamicWidth = baseWidth * Math.max(0.2, pressure * 2);
-        // Use tilt to simulate a calligraphy pen effect (thinner when more tilted)
-        const tiltFactor = 1 - Math.abs(tiltX) / 90; // tiltX is from -90 to 90
-        dynamicWidth *= (0.5 + tiltFactor * 0.5); // scale width by tilt
-      } else {
-        // When not in stylus mode, use a fixed width for finger/mouse
-        dynamicWidth = baseWidth;
+        const tiltFactor = 1 - Math.abs(tiltX) / 90;
+        dynamicWidth *= (0.5 + tiltFactor * 0.5);
       }
       
       ctx.lineWidth = dynamicWidth;
@@ -115,6 +107,7 @@ export function SignaturePad({ isOpen, onClose, onConfirm, title, description }:
   };
 
   const stopDrawing = (e: PointerEvent) => {
+    if (!isDrawing) return;
     e.preventDefault();
     const canvas = canvasRef.current;
     const ctx = canvas?.getContext('2d');
@@ -137,16 +130,19 @@ export function SignaturePad({ isOpen, onClose, onConfirm, title, description }:
     ctx.lineJoin = 'round';
 
     const handlePointerMove = (e: PointerEvent) => {
-        // @ts-ignore - getCoalescedEvents is a valid method for high-frequency pointer data
         const events = e.getCoalescedEvents ? e.getCoalescedEvents() : [e];
         draw(events);
     }
+
+    const preventDefault = (e: Event) => e.preventDefault();
 
     canvas.addEventListener('pointerdown', startDrawing);
     canvas.addEventListener('pointermove', handlePointerMove);
     canvas.addEventListener('pointerup', stopDrawing);
     canvas.addEventListener('pointerleave', stopDrawing);
     canvas.addEventListener('pointercancel', stopDrawing);
+    // Prevents page scrolling on touch devices
+    canvas.addEventListener('touchmove', preventDefault, { passive: false });
 
 
     return () => {
@@ -155,9 +151,9 @@ export function SignaturePad({ isOpen, onClose, onConfirm, title, description }:
       canvas.removeEventListener('pointerup', stopDrawing);
       canvas.removeEventListener('pointerleave', stopDrawing);
       canvas.removeEventListener('pointercancel', stopDrawing);
+      canvas.removeEventListener('touchmove', preventDefault);
     };
 
-  // Re-attach event listeners if stylusMode changes to update behavior
   }, [isOpen, isDrawing, stylusMode]);
 
   const clearSignature = () => {
