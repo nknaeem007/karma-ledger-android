@@ -5,6 +5,8 @@ import React, { createContext, useState, ReactNode, useEffect, useCallback, useM
 import type { AutoBackupSettings } from '@/app/settings/page';
 import { icons } from 'lucide-react';
 import { useToast } from '@/hooks/use-toast';
+import JSZip from 'jszip';
+import { StoredSlip } from '@/app/gallery/page';
 
 const initialEmployeesRaw = [
   {
@@ -161,7 +163,7 @@ interface EmployeeContextType {
     clearEmployeeDebit: (employeeId: string) => void;
     clearMultipleEmployeeDebits: (employeeIds: string[]) => void;
     updateAndSplitTransaction: (originalTransactionId: string, masterData: Omit<NewTransactionData, 'employeeId' | 'amount'>, splits: TransactionSplit[]) => void;
-    restoreData: (employees: Employee[], transactions: Transaction[], categories?: { credit: TransactionCategory[], debit: TransactionCategory[]}) => void;
+    restoreData: (file: File) => void;
     backupData: () => void;
     resetAllData: () => void;
     creditCategories: TransactionCategory[];
@@ -205,6 +207,19 @@ const calculateBalances = (employees: Omit<Employee, 'balance'>[], transactions:
     }));
 };
 
+// Helper function to convert data URI to Blob
+function dataURItoBlob(dataURI: string) {
+    const byteString = atob(dataURI.split(',')[1]);
+    const mimeString = dataURI.split(',')[0].split(':')[1].split(';')[0];
+    const ab = new ArrayBuffer(byteString.length);
+    const ia = new Uint8Array(ab);
+    for (let i = 0; i < byteString.length; i++) {
+        ia[i] = byteString.charCodeAt(i);
+    }
+    return new Blob([ab], { type: mimeString });
+}
+
+
 export const EmployeeProvider = ({ children }: { children: ReactNode }) => {
     const [employees, setEmployees] = useState<Employee[]>([]);
     const [rawEmployees, setRawEmployees] = useState<Omit<Employee, 'balance'>[]>([]);
@@ -214,24 +229,100 @@ export const EmployeeProvider = ({ children }: { children: ReactNode }) => {
     const [autoBackupSettings, setAutoBackupSettings] = useState<AutoBackupSettings | null>(null);
     const { toast } = useToast();
 
-    const backupData = useCallback(() => {
+    const backupData = useCallback(async () => {
+        const zip = new JSZip();
+
         const dataToBackup = {
             employees: rawEmployees,
             transactions,
             categories: { credit: creditCategories, debit: debitCategories },
         };
-        const dataStr = JSON.stringify(dataToBackup, null, 2);
-        const blob = new Blob([dataStr], { type: 'application/json' });
-        const url = URL.createObjectURL(blob);
+        zip.file("data.json", JSON.stringify(dataToBackup, null, 2));
+        
+        const slipsJSON = localStorage.getItem('paymentSlips');
+        if (slipsJSON) {
+            const slips: StoredSlip[] = JSON.parse(slipsJSON);
+            const slipMetadata = slips.map(({ imageData, ...meta }) => meta);
+            zip.file("slips.json", JSON.stringify(slipMetadata, null, 2));
+
+            const slipsFolder = zip.folder("slips");
+            if (slipsFolder) {
+                slips.forEach(slip => {
+                    const blob = dataURItoBlob(slip.imageData);
+                    slipsFolder.file(`${slip.id}.jpg`, blob);
+                });
+            }
+        }
+
+        const zipBlob = await zip.generateAsync({ type: "blob" });
+        const url = URL.createObjectURL(zipBlob);
         const link = document.createElement('a');
         link.href = url;
         const date = new Date().toISOString().split('T')[0];
-        link.download = `karma-ledger-backup-${date}.json`;
+        link.download = `karma-ledger-backup-${date}.zip`;
         document.body.appendChild(link);
         link.click();
         document.body.removeChild(link);
         URL.revokeObjectURL(url);
+
     }, [rawEmployees, transactions, creditCategories, debitCategories]);
+
+    const restoreData = useCallback(async (file: File) => {
+        const zip = new JSZip();
+        try {
+            const contents = await zip.loadAsync(file);
+            
+            const dataFile = contents.file("data.json");
+            if (!dataFile) throw new Error("Backup is missing data.json");
+
+            const dataText = await dataFile.async("string");
+            const data = JSON.parse(dataText);
+
+            if (!data.employees || !data.transactions) {
+                 throw new Error('Invalid backup file format.');
+            }
+
+            setRawEmployees(data.employees);
+            setTransactions(data.transactions);
+            if (data.categories) {
+                setCreditCategories(data.categories.credit || []);
+                setDebitCategories(data.categories.debit || []);
+            } else {
+                 setCreditCategories(initialCategories.credit);
+                setDebitCategories(initialCategories.debit);
+            }
+
+            const slipsFile = contents.file("slips.json");
+            if (slipsFile) {
+                const slipsText = await slipsFile.async("string");
+                const slipMetadata: Omit<StoredSlip, 'imageData'>[] = JSON.parse(slipsText);
+                const slipsFolder = contents.folder("slips");
+                
+                if (slipsFolder) {
+                    const restoredSlips: StoredSlip[] = [];
+                    for (const meta of slipMetadata) {
+                        const imgFile = slipsFolder.file(`${meta.id}.jpg`);
+                        if (imgFile) {
+                            const imgBlob = await imgFile.async("blob");
+                            const reader = new FileReader();
+                            const imageData = await new Promise<string>((resolve) => {
+                                reader.onload = () => resolve(reader.result as string);
+                                reader.readAsDataURL(imgBlob);
+                            });
+                            restoredSlips.push({ ...meta, imageData });
+                        }
+                    }
+                    localStorage.setItem('paymentSlips', JSON.stringify(restoredSlips));
+                }
+            }
+
+            toast({ title: 'Restore Successful', description: 'Your data has been restored.' });
+        } catch (error) {
+            console.error('Restore error:', error);
+            toast({ variant: 'destructive', title: 'Restore Failed', description: (error as Error).message || 'Could not restore data from ZIP.' });
+        }
+    }, [toast]);
+
 
     const loadAutoBackupSettings = useCallback(() => {
          const savedSettings = localStorage.getItem('autoBackupSettings');
@@ -493,15 +584,6 @@ export const EmployeeProvider = ({ children }: { children: ReactNode }) => {
             });
         }
     }, [employees, creditCategories, addTransaction, toast]);
-
-    const restoreData = useCallback((newEmployeesRaw: Omit<Employee, 'balance'>[], newTransactions: Transaction[], categories?: { credit: TransactionCategory[], debit: TransactionCategory[]}) => {
-        setRawEmployees(newEmployeesRaw);
-        setTransactions(newTransactions);
-        if (categories) {
-            setCreditCategories(categories.credit || []);
-            setDebitCategories(categories.debit || []);
-        }
-    }, []);
 
     const resetAllData = useCallback(() => {
         setRawEmployees([]);

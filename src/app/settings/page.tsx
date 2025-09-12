@@ -355,33 +355,13 @@ export default function SettingsPage() {
 
     const handleBackup = () => {
         backupData();
-        toast({ title: 'Backup Successful', description: 'Your data has been downloaded.' });
+        toast({ title: 'Backup Successful', description: 'Your data has been downloaded as a ZIP file.' });
     };
 
     const handleRestore = (event: React.ChangeEvent<HTMLInputElement>) => {
         const file = event.target.files?.[0];
         if (!file) return;
-
-        const reader = new FileReader();
-        reader.onload = (e) => {
-            try {
-                const text = e.target?.result;
-                if (typeof text !== 'string') throw new Error('Failed to read file');
-                const data = JSON.parse(text);
-
-                if (data.employees && data.transactions) {
-                    restoreData(data.employees, data.transactions, data.categories);
-                    toast({ title: 'Restore Successful', description: 'Your data has been restored.' });
-                } else {
-                    throw new Error('Invalid backup file format.');
-                }
-            } catch (error) {
-                console.error('Restore error:', error);
-                toast({ variant: 'destructive', title: 'Restore Failed', description: (error as Error).message || 'Could not restore data.' });
-            }
-        };
-        reader.onerror = () => { toast({ variant: 'destructive', title: 'Restore Failed', description: 'Could not read the selected file.' }) };
-        reader.readAsText(file);
+        restoreData(file);
         event.target.value = '';
     };
 
@@ -789,7 +769,7 @@ export default function SettingsPage() {
                                     <Label>
                                         <Upload className="mr-2 h-4 w-4" />
                                         Restore
-                                        <input type="file" accept=".json" className="sr-only" onChange={handleRestore} />
+                                        <input type="file" accept=".zip" className="sr-only" onChange={handleRestore} />
                                     </Label>
                                     </Button>
                                 </div>
