@@ -3,7 +3,6 @@
 
 import React, { createContext, useState, ReactNode, useEffect, useCallback, useMemo } from 'react';
 import JSZip from 'jszip';
-import { useToast } from '@/hooks/use-toast';
 import type { Employee, NewEmployeeData, Transaction, NewTransactionData, UpdateTransactionData, TransactionCategory, NewCategoryData, TransactionSplit, AutoBackupSettings, StoredSlip } from '@/lib/types';
 import { icons } from 'lucide-react';
 
@@ -104,8 +103,8 @@ interface EmployeeContextType {
     addTransaction: (transactionData: NewTransactionData | NewTransactionData[]) => void;
     updateTransaction: (transactionData: UpdateTransactionData) => void;
     deleteTransaction: (transactionId: string) => void;
-    clearEmployeeDebit: (employeeId: string) => void;
-    clearMultipleEmployeeDebits: (employeeIds: string[]) => void;
+    clearEmployeeDebit: (employeeId: string) => boolean;
+    clearMultipleEmployeeDebits: (employeeIds: string[]) => number;
     updateAndSplitTransaction: (originalTransactionId: string, masterData: Omit<NewTransactionData, 'employeeId' | 'amount'>, splits: TransactionSplit[]) => void;
     restoreData: (file: File) => Promise<boolean>;
     backupData: () => Promise<void>;
@@ -124,8 +123,8 @@ export const EmployeeContext = createContext<EmployeeContextType>({
     addTransaction: () => {},
     updateTransaction: () => {},
     deleteTransaction: () => {},
-    clearEmployeeDebit: () => {},
-    clearMultipleEmployeeDebits: () => {},
+    clearEmployeeDebit: () => false,
+    clearMultipleEmployeeDebits: () => 0,
     updateAndSplitTransaction: () => {},
     restoreData: async () => false,
     backupData: async () => {},
@@ -392,7 +391,6 @@ export const EmployeeProvider = ({ children }: { children: ReactNode }) => {
     }, [autoBackupSettings, backupData]);
 
     const addEmployee = useCallback((newEmployeeData: NewEmployeeData) => {
-        const { toast } = useToast();
         const { avatarFile, ...restData } = newEmployeeData;
         
         const createEmployee = (avatarUrl: string) => {
@@ -404,10 +402,6 @@ export const EmployeeProvider = ({ children }: { children: ReactNode }) => {
                 initials: newEmployeeData.name.split(' ').map(n => n[0]).join('').toUpperCase(),
             };
             setRawEmployees(prev => [...prev, newEmployeeRaw]);
-            toast({
-                title: 'Employee Added',
-                description: `${newEmployeeData.name} has been successfully added.`,
-            });
         };
 
         if (avatarFile) {
@@ -423,7 +417,6 @@ export const EmployeeProvider = ({ children }: { children: ReactNode }) => {
     }, [rawEmployees.length]);
 
     const addTransaction = useCallback((transactionData: NewTransactionData | NewTransactionData[]) => {
-        const { toast } = useToast();
         const transactionsToAdd = Array.isArray(transactionData) ? transactionData : [transactionData];
 
         const newTransactions = transactionsToAdd.map(t => ({
@@ -433,10 +426,6 @@ export const EmployeeProvider = ({ children }: { children: ReactNode }) => {
         }));
 
         setTransactions(prev => [...newTransactions, ...prev]);
-        toast({
-            title: `Transaction Added`,
-            description: `${newTransactions.length} transaction(s) have been recorded.`,
-        });
     }, []);
 
     const updateTransaction = useCallback((transactionData: UpdateTransactionData) => {
@@ -468,16 +457,10 @@ export const EmployeeProvider = ({ children }: { children: ReactNode }) => {
         });
     }, []);
 
-    const clearEmployeeDebit = useCallback((employeeId: string) => {
-        const { toast } = useToast();
+    const clearEmployeeDebit = useCallback((employeeId: string): boolean => {
         const employee = employees.find(e => e.id === employeeId);
         if (!employee || employee.balance >= 0) {
-            toast({
-                variant: 'destructive',
-                title: 'No Debit to Clear',
-                description: `${employee?.name} does not have an outstanding debit balance.`,
-            });
-            return;
+            return false;
         };
 
         const settlementCategory = creditCategories.find(c => c.name.toLowerCase().includes('settlement'));
@@ -495,15 +478,10 @@ export const EmployeeProvider = ({ children }: { children: ReactNode }) => {
         };
 
         addTransaction(settlementTransaction);
-        toast({
-            title: 'Debit Cleared',
-            description: `The debit balance for ${employee.name} has been settled.`,
-        });
-
+        return true;
     }, [employees, creditCategories, addTransaction]);
     
-    const clearMultipleEmployeeDebits = useCallback((employeeIds: string[]) => {
-        const { toast } = useToast();
+    const clearMultipleEmployeeDebits = useCallback((employeeIds: string[]): number => {
         const settlementCategory = creditCategories.find(c => c.name.toLowerCase().includes('settlement'));
         const transactionsToCreate: NewTransactionData[] = [];
         let clearedCount = 0;
@@ -528,16 +506,8 @@ export const EmployeeProvider = ({ children }: { children: ReactNode }) => {
 
         if (transactionsToCreate.length > 0) {
             addTransaction(transactionsToCreate);
-            toast({
-                title: 'Debits Cleared',
-                description: `Successfully cleared debit balances for ${clearedCount} employee(s).`,
-            });
-        } else {
-             toast({
-                title: 'No Debits to Clear',
-                description: 'None of the selected employees had a debit balance.',
-            });
         }
+        return clearedCount;
     }, [employees, creditCategories, addTransaction]);
 
     const resetAllData = useCallback(() => {

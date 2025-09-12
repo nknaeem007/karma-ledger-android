@@ -20,6 +20,7 @@ import { AdminPinDialog } from '@/components/AdminPinDialog';
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle, DialogTrigger } from '@/components/ui/dialog';
 import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle, AlertDialogTrigger } from "@/components/ui/alert-dialog";
 import Image from 'next/image';
+import { useToast } from '@/hooks/use-toast';
 
 const ProtectedDropdownMenuItem: React.FC<DropdownMenuItemProps & { isProtected: boolean, onProtectedClick: () => void }> = ({ isProtected, onProtectedClick, children, ...props }) => {
     if (isProtected) {
@@ -127,6 +128,7 @@ export default function EmployeeDetailPage() {
     const { id } = useParams();
     const router = useRouter();
     const { employees, transactions, deleteTransaction, clearEmployeeDebit } = useContext(EmployeeContext);
+    const { toast } = useToast();
     const [addDialogType, setAddDialogType] = useState<'Credit' | 'Debit' | null>(null);
     const [editingTransaction, setEditingTransaction] = useState<Transaction | null>(null);
     const [transactionToDelete, setTransactionToDelete] = useState<Transaction | null>(null);
@@ -160,6 +162,24 @@ export default function EmployeeDetailPage() {
             deleteTransaction(transactionToDelete.id);
         }
         closeDialogs();
+    }
+
+    const handleClearDebit = () => {
+        if (employee) {
+            const success = clearEmployeeDebit(employee.id);
+            if (success) {
+                toast({
+                    title: 'Debit Cleared',
+                    description: `The debit balance for ${employee.name} has been settled.`,
+                });
+            } else {
+                 toast({
+                    variant: 'destructive',
+                    title: 'No Debit to Clear',
+                    description: `${employee?.name} does not have an outstanding debit balance.`,
+                });
+            }
+        }
     }
     
     const handleSplitRequest = (transaction: Transaction) => {
@@ -218,7 +238,7 @@ export default function EmployeeDetailPage() {
                                         </AlertDialogHeader>
                                         <AlertDialogFooter>
                                             <AlertDialogCancel>Cancel</AlertDialogCancel>
-                                            <AlertDialogAction onClick={() => clearEmployeeDebit(employee.id)}>Proceed</AlertDialogAction>
+                                            <AlertDialogAction onClick={handleClearDebit}>Proceed</AlertDialogAction>
                                         </AlertDialogFooter>
                                     </AlertDialogContent>
                                 </AlertDialog>

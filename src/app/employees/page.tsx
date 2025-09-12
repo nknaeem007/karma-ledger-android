@@ -36,10 +36,12 @@ import {
   AlertDialogTitle,
   AlertDialogTrigger,
 } from "@/components/ui/alert-dialog";
+import { useToast } from '@/hooks/use-toast';
 
 function EmployeesPageComponent() {
   noStore();
   const { employees, clearMultipleEmployeeDebits } = useContext(EmployeeContext);
+  const { toast } = useToast();
   const [searchTerm, setSearchTerm] = useState('');
   const [selectedEmployeeIds, setSelectedEmployeeIds] = useState<string[]>([]);
 
@@ -73,7 +75,18 @@ function EmployeesPageComponent() {
   const isAllFilteredSelected = filteredEmployees.length > 0 && selectedEmployeeIds.length === filteredEmployees.length;
 
   const handleClearDebits = () => {
-    clearMultipleEmployeeDebits(selectedEmployeeIds);
+    const clearedCount = clearMultipleEmployeeDebits(selectedEmployeeIds);
+    if (clearedCount > 0) {
+      toast({
+          title: 'Debits Cleared',
+          description: `Successfully cleared debit balances for ${clearedCount} employee(s).`,
+      });
+    } else {
+       toast({
+          title: 'No Debits to Clear',
+          description: 'None of the selected employees had a debit balance.',
+      });
+    }
     setSelectedEmployeeIds([]);
   }
 

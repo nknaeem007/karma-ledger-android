@@ -247,7 +247,9 @@ function AddEmployeeDialogComponent({ open: openProp, onOpenChange, trigger: tri
         </DialogHeader>
         <Form {...form}>
             <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-4">
-                <FormFields form={form} />
+                 <div className="py-4">
+                    <FormFields form={form} />
+                 </div>
                 <DialogFooter>
                     <Button type="submit" disabled={isLoading} className="w-full">
                         {isLoading ? (
