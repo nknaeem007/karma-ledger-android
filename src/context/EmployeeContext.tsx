@@ -585,7 +585,13 @@ export const EmployeeProvider = ({ children }: { children: ReactNode }) => {
         }
     }, [employees, creditCategories, addTransaction, toast]);
 
-    const resetAllData = useCallback(() => {
+    const resetAllData = useCallback(async () => {
+        await backupData();
+        toast({
+            title: 'Automatic Backup Complete',
+            description: 'A backup has been saved before resetting.'
+        });
+
         setRawEmployees([]);
         setTransactions([]);
         setCreditCategories(initialCategories.credit);
@@ -596,7 +602,7 @@ export const EmployeeProvider = ({ children }: { children: ReactNode }) => {
         localStorage.removeItem('paymentSlips');
         localStorage.removeItem('lastAutoBackup');
         // We keep theme/accent color settings
-    }, []);
+    }, [backupData, toast]);
 
     const addCategory = useCallback((type: 'credit' | 'debit', category: NewCategoryData) => {
         const newCategory: TransactionCategory = {
@@ -652,5 +658,3 @@ export const EmployeeProvider = ({ children }: { children: ReactNode }) => {
         </EmployeeContext.Provider>
     );
 };
-
-    
