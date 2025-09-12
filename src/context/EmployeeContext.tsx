@@ -6,7 +6,7 @@ import type { AutoBackupSettings } from '@/app/settings/page';
 import { icons } from 'lucide-react';
 import { useToast } from '@/hooks/use-toast';
 import JSZip from 'jszip';
-import { StoredSlip } from '@/app/gallery/page';
+import type { StoredSlip } from '@/app/gallery/page';
 
 const initialEmployeesRaw = [
   {
@@ -652,3 +652,5 @@ export const EmployeeProvider = ({ children }: { children: ReactNode }) => {
         </EmployeeContext.Provider>
     );
 };
+
+    
