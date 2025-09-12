@@ -415,15 +415,10 @@ export default function SettingsPage() {
     };
     
     const handleResetDataConfirm = async () => {
-        await backupData();
+        await resetAllData();
         toast({
-            title: 'Automatic Backup Complete',
-            description: 'A backup has been saved before resetting.'
-        });
-        resetAllData();
-        toast({
-            title: 'Application Reset',
-            description: 'All data has been cleared.'
+            title: 'Automatic Backup Complete & Data Reset',
+            description: 'A backup has been saved, and all data has been cleared.'
         });
     };
 
@@ -869,3 +864,5 @@ export default function SettingsPage() {
         </div>
     );
 }
+
+    

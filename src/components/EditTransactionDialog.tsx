@@ -294,3 +294,5 @@ function EditTransactionDialogComponent({ transaction, open, onOpenChange }: Edi
 }
 
 export const EditTransactionDialog = memo(EditTransactionDialogComponent);
+
+    

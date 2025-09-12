@@ -31,7 +31,6 @@ import {
   DropdownMenuSeparator,
 } from "@/components/ui/dropdown-menu";
 import Image from 'next/image';
-import type { PaymentSlipData } from '@/components/PaymentSlipTemplate';
 import { Checkbox } from '@/components/ui/checkbox';
 import {
   AlertDialog,
@@ -514,3 +513,5 @@ export default function GalleryPage() {
     </>
   );
 }
+
+    

@@ -13,7 +13,7 @@ import { Button } from '@/components/ui/button';
 import { AddTransactionDialog } from '@/components/AddTransactionDialog';
 import { EditTransactionDialog } from '@/components/EditTransactionDialog';
 import { format } from 'date-fns';
-import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger, DropdownMenuSeparator, DropdownMenuItemProps } from '@/components/ui/dropdown-menu';
+import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger, DropdownMenuSeparator } from '@/components/ui/dropdown-menu';
 import { MoreVertical } from 'lucide-react';
 import Link from 'next/link';
 import { AdminPinDialog } from '@/components/AdminPinDialog';
@@ -21,6 +21,7 @@ import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle, Di
 import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle, AlertDialogTrigger } from "@/components/ui/alert-dialog";
 import Image from 'next/image';
 import { useToast } from '@/hooks/use-toast';
+import type { DropdownMenuItemProps } from '@radix-ui/react-dropdown-menu';
 
 const ProtectedDropdownMenuItem: React.FC<DropdownMenuItemProps & { isProtected: boolean, onProtectedClick: () => void }> = ({ isProtected, onProtectedClick, children, ...props }) => {
     if (isProtected) {
@@ -160,6 +161,10 @@ export default function EmployeeDetailPage() {
     const handlePinConfirmedDelete = () => {
         if (transactionToDelete) {
             deleteTransaction(transactionToDelete.id);
+            toast({
+                title: 'Transaction Deleted',
+                description: `The transaction has been successfully deleted.`,
+            });
         }
         closeDialogs();
     }
@@ -318,3 +323,5 @@ export default function EmployeeDetailPage() {
         </div>
     )
 }
+
+    

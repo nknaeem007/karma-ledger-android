@@ -2,9 +2,7 @@
 "use client";
 
 import React, { createContext, useState, ReactNode, useEffect, useCallback, useMemo } from 'react';
-import JSZip from 'jszip';
 import type { Employee, NewEmployeeData, Transaction, NewTransactionData, UpdateTransactionData, TransactionCategory, NewCategoryData, TransactionSplit, AutoBackupSettings, StoredSlip } from '@/lib/types';
-import { icons } from 'lucide-react';
 
 const initialEmployeesRaw = [
   {
@@ -108,7 +106,7 @@ interface EmployeeContextType {
     updateAndSplitTransaction: (originalTransactionId: string, masterData: Omit<NewTransactionData, 'employeeId' | 'amount'>, splits: TransactionSplit[]) => void;
     restoreData: (file: File) => Promise<boolean>;
     backupData: () => Promise<void>;
-    resetAllData: () => void;
+    resetAllData: () => Promise<void>;
     creditCategories: TransactionCategory[];
     debitCategories: TransactionCategory[];
     addCategory: (type: 'credit' | 'debit', category: NewCategoryData) => void;
@@ -128,7 +126,7 @@ export const EmployeeContext = createContext<EmployeeContextType>({
     updateAndSplitTransaction: () => {},
     restoreData: async () => false,
     backupData: async () => {},
-    resetAllData: () => {},
+    resetAllData: async () => {},
     creditCategories: [],
     debitCategories: [],
     addCategory: () => {},
@@ -172,6 +170,7 @@ export const EmployeeProvider = ({ children }: { children: ReactNode }) => {
     const [autoBackupSettings, setAutoBackupSettings] = useState<AutoBackupSettings | null>(null);
 
     const backupData = useCallback(async () => {
+        const JSZip = (await import('jszip')).default;
         const zip = new JSZip();
 
         const dataToBackup = {
@@ -210,6 +209,7 @@ export const EmployeeProvider = ({ children }: { children: ReactNode }) => {
     }, [rawEmployees, transactions, creditCategories, debitCategories]);
 
     const restoreData = useCallback(async (file: File): Promise<boolean> => {
+        const JSZip = (await import('jszip')).default;
         const zip = new JSZip();
         try {
             const contents = await zip.loadAsync(file);
@@ -256,6 +256,8 @@ export const EmployeeProvider = ({ children }: { children: ReactNode }) => {
                     }
                     localStorage.setItem('paymentSlips', JSON.stringify(restoredSlips));
                 }
+            } else {
+                localStorage.removeItem('paymentSlips');
             }
 
             return true;
@@ -510,7 +512,8 @@ export const EmployeeProvider = ({ children }: { children: ReactNode }) => {
         return clearedCount;
     }, [employees, creditCategories, addTransaction]);
 
-    const resetAllData = useCallback(() => {
+    const resetAllData = useCallback(async () => {
+        await backupData();
         setRawEmployees([]);
         setTransactions([]);
         setCreditCategories(initialCategories.credit);
@@ -521,7 +524,7 @@ export const EmployeeProvider = ({ children }: { children: ReactNode }) => {
         localStorage.removeItem('paymentSlips');
         localStorage.removeItem('lastAutoBackup');
         // We keep theme/accent color settings
-    }, []);
+    }, [backupData]);
 
     const addCategory = useCallback((type: 'credit' | 'debit', category: NewCategoryData) => {
         const newCategory: TransactionCategory = {
@@ -577,3 +580,5 @@ export const EmployeeProvider = ({ children }: { children: ReactNode }) => {
         </EmployeeContext.Provider>
     );
 };
+
+    
