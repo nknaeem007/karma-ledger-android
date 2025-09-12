@@ -33,8 +33,10 @@ import { format, parseISO } from 'date-fns';
 import { Calendar } from '@/components/ui/calendar';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { useParams, useRouter } from 'next/navigation';
-import { MultiSelect } from '@/components/ui/multi-select';
 import { Separator } from '@/components/ui/separator';
+import dynamic from 'next/dynamic';
+
+const MultiSelect = dynamic(() => import('@/components/ui/multi-select').then(mod => mod.MultiSelect), { ssr: false });
 
 const splitSchema = z.object({
     employeeId: z.string().min(1, "Employee is required"),

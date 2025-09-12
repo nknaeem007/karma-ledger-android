@@ -38,7 +38,7 @@ import { useToast } from '@/hooks/use-toast';
 import { Loader2, Plus, Users, Paperclip } from 'lucide-react';
 import { EmployeeContext } from '@/context/EmployeeContext';
 import { useIsMobile } from '@/hooks/use-mobile';
-import { ScrollArea } from './ui/scroll-area';
+import { ScrollArea } from '../ui/scroll-area';
 
 const formSchema = z.object({
   name: z.string().min(2, { message: 'Name must be at least 2 characters.' }),
@@ -181,15 +181,22 @@ function AddEmployeeDialogComponent({ open: openProp, onOpenChange, trigger: tri
   async function onSubmit(values: z.infer<typeof formSchema>) {
     setIsLoading(true);
     
-    addEmployee(values);
-    
-    setIsLoading(false);
-    setOpen(false);
-
-    toast({
-      title: 'Employee Added',
-      description: `${values.name} has been successfully added.`,
-    });
+    try {
+        addEmployee(values);
+        toast({
+          title: 'Employee Added',
+          description: `${values.name} has been successfully added.`,
+        });
+        setOpen(false);
+    } catch (error) {
+        toast({
+            variant: 'destructive',
+            title: 'Failed to add employee',
+            description: 'An unexpected error occurred.',
+        });
+    } finally {
+        setIsLoading(false);
+    }
   }
 
   const trigger = triggerProp ?? (
@@ -214,7 +221,9 @@ function AddEmployeeDialogComponent({ open: openProp, onOpenChange, trigger: tri
                 <Form {...form}>
                     <form onSubmit={form.handleSubmit(onSubmit)} className="flex flex-col flex-1 overflow-hidden">
                         <ScrollArea className="flex-1 px-4">
-                            <FormFields form={form} />
+                            <div className="pb-4">
+                                <FormFields form={form} />
+                            </div>
                         </ScrollArea>
                         <SheetFooter className="p-4 bg-background border-t">
                             <Button type="submit" disabled={isLoading} className="w-full">
@@ -268,5 +277,3 @@ function AddEmployeeDialogComponent({ open: openProp, onOpenChange, trigger: tri
 }
 
 export const AddEmployeeDialog = memo(AddEmployeeDialogComponent);
-
-    

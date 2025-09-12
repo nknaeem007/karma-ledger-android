@@ -10,8 +10,6 @@ import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { IndianRupee, ArrowUpRight, ArrowDownLeft, icons, Edit, Trash2, GitMerge, Signature, Lock, Eye, ShieldX } from 'lucide-react';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
-import { AddTransactionDialog } from '@/components/AddTransactionDialog';
-import { EditTransactionDialog } from '@/components/EditTransactionDialog';
 import { format } from 'date-fns';
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger, DropdownMenuSeparator } from '@/components/ui/dropdown-menu';
 import { MoreVertical } from 'lucide-react';
@@ -22,6 +20,11 @@ import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, 
 import Image from 'next/image';
 import { useToast } from '@/hooks/use-toast';
 import type { DropdownMenuItemProps } from '@radix-ui/react-dropdown-menu';
+import dynamic from 'next/dynamic';
+
+const AddTransactionDialog = dynamic(() => import('@/components/client/AddTransactionDialog').then(mod => mod.AddTransactionDialog), { ssr: false });
+const EditTransactionDialog = dynamic(() => import('@/components/EditTransactionDialog'), { ssr: false });
+
 
 const ProtectedDropdownMenuItem: React.FC<DropdownMenuItemProps & { isProtected: boolean, onProtectedClick: () => void }> = ({ isProtected, onProtectedClick, children, ...props }) => {
     if (isProtected) {

@@ -21,7 +21,6 @@ import {
 import { Input } from '@/components/ui/input';
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
 import Link from 'next/link';
-import { AddEmployeeDialog } from '@/components/AddEmployeeDialog';
 import { EmployeeContext } from '@/context/EmployeeContext';
 import { Checkbox } from '@/components/ui/checkbox';
 import { Button } from '@/components/ui/button';
@@ -37,6 +36,9 @@ import {
   AlertDialogTrigger,
 } from "@/components/ui/alert-dialog";
 import { useToast } from '@/hooks/use-toast';
+import dynamic from 'next/dynamic';
+
+const AddEmployeeDialog = dynamic(() => import('@/components/client/AddEmployeeDialog').then(mod => mod.AddEmployeeDialog), { ssr: false });
 
 function EmployeesPageComponent() {
   noStore();
@@ -44,6 +46,7 @@ function EmployeesPageComponent() {
   const { toast } = useToast();
   const [searchTerm, setSearchTerm] = useState('');
   const [selectedEmployeeIds, setSelectedEmployeeIds] = useState<string[]>([]);
+  const [isAddEmployeeDialogOpen, setIsAddEmployeeDialogOpen] = useState(false);
 
   const filteredEmployees = employees.filter(employee =>
     employee.name.toLowerCase().includes(searchTerm.toLowerCase())
@@ -97,7 +100,9 @@ function EmployeesPageComponent() {
           <h1 className="text-xl font-bold font-headline">Employees</h1>
           <p className="text-xs text-muted-foreground">Manage your workforce with ease.</p>
         </div>
-        <AddEmployeeDialog />
+        <Button onClick={() => setIsAddEmployeeDialogOpen(true)}>
+            <Plus className="mr-2 h-4 w-4" /> Add Employee
+        </Button>
       </div>
 
       <Card>
@@ -187,6 +192,13 @@ function EmployeesPageComponent() {
           </Table>
         </CardContent>
       </Card>
+      
+      {isAddEmployeeDialogOpen && (
+          <AddEmployeeDialog 
+              open={isAddEmployeeDialogOpen}
+              onOpenChange={setIsAddEmployeeDialogOpen}
+          />
+        )}
     </div>
   )
 }

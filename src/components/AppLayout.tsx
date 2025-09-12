@@ -42,8 +42,8 @@ import { useIsMobile } from '@/hooks/use-mobile';
 import dynamic from 'next/dynamic';
 import { EmployeeContext } from '@/context/EmployeeContext';
 
-const AddTransactionDialog = dynamic(() => import('./AddTransactionDialog').then(mod => mod.AddTransactionDialog), { ssr: false });
-const AddEmployeeDialog = dynamic(() => import('./AddEmployeeDialog').then(mod => mod.AddEmployeeDialog), { ssr: false });
+const AddTransactionDialog = dynamic(() => import('./client/AddTransactionDialog').then(mod => mod.AddTransactionDialog), { ssr: false });
+const AddEmployeeDialog = dynamic(() => import('./client/AddEmployeeDialog').then(mod => mod.AddEmployeeDialog), { ssr: false });
 
 
 const menuItems = [
@@ -186,10 +186,12 @@ export function AppLayout({ children }: { children: React.ReactNode }) {
           />
         )}
         
-        <AddEmployeeDialog 
-            open={isAddEmployeeDialogOpen}
-            onOpenChange={setIsAddEmployeeDialogOpen}
-        />
+        {isAddEmployeeDialogOpen && (
+          <AddEmployeeDialog 
+              open={isAddEmployeeDialogOpen}
+              onOpenChange={setIsAddEmployeeDialogOpen}
+          />
+        )}
       </SidebarInset>
     </SidebarProvider>
   );

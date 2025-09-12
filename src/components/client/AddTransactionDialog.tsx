@@ -28,12 +28,14 @@ import { Textarea } from '@/components/ui/textarea';
 import { useToast } from '@/hooks/use-toast';
 import { Loader2, Plus, Minus, Paperclip, IndianRupee, Calendar as CalendarIcon, Clock, Tag, icons } from 'lucide-react';
 import { EmployeeContext, NewTransactionData } from '@/context/EmployeeContext';
-import { Popover, PopoverContent, PopoverTrigger } from './ui/popover';
+import { Popover, PopoverContent, PopoverTrigger } from '../ui/popover';
 import { cn } from '@/lib/utils';
 import { format } from 'date-fns';
-import { Calendar } from './ui/calendar';
-import { MultiSelect } from './ui/multi-select';
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from './ui/select';
+import { Calendar } from '../ui/calendar';
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '../ui/select';
+import dynamic from 'next/dynamic';
+
+const MultiSelect = dynamic(() => import('@/components/ui/multi-select').then(mod => mod.MultiSelect), { ssr: false });
 
 
 const formSchema = z.object({
@@ -123,15 +125,22 @@ function AddTransactionDialogComponent({ type, open: openProp, onOpenChange, tri
         categoryColor: selectedCategory?.color,
     }));
     
-    addTransaction(newTransactions);
-    
-    toast({
-        title: `Bulk Transaction Added`,
-        description: `${values.type} of ₹${values.amount} for ${values.employeeIds.length} employees has been recorded.`,
-    });
-    
-    setIsLoading(false);
-    setOpen(false);
+    try {
+        addTransaction(newTransactions);
+        toast({
+            title: `Bulk Transaction Added`,
+            description: `${values.type} of ₹${values.amount} for ${values.employeeIds.length} employees has been recorded.`,
+        });
+        setOpen(false);
+    } catch(error) {
+         toast({
+            variant: 'destructive',
+            title: 'Failed to add transaction',
+            description: 'An unexpected error occurred.',
+        });
+    } finally {
+        setIsLoading(false);
+    }
   }
 
   const isCredit = form.watch('type') === 'Credit';
@@ -363,5 +372,3 @@ function AddTransactionDialogComponent({ type, open: openProp, onOpenChange, tri
 }
 
 export const AddTransactionDialog = memo(AddTransactionDialogComponent);
-
-    
