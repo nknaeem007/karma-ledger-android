@@ -22,7 +22,8 @@ import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Separator } from '@/components/ui/separator';
-import { EmployeeContext, Employee } from '@/context/EmployeeContext';
+import { EmployeeContext } from '@/context/EmployeeContext';
+import type { Employee } from '@/lib/types';
 import { PlusCircle, Trash2, IndianRupee, FileImage, Loader2, GalleryVertical } from 'lucide-react';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
 import { PaymentSlipTemplate, type PaymentSlipData, type CompanyDetails } from '@/components/PaymentSlipTemplate';
@@ -38,7 +39,7 @@ import {
   AlertDialogHeader,
   AlertDialogTitle,
 } from "@/components/ui/alert-dialog";
-import type { StoredSlip } from '@/app/gallery/page';
+import type { StoredSlip } from '@/lib/types';
 import { format, startOfMonth, endOfMonth, parseISO } from 'date-fns';
 import { Select as ShadSelect, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 
@@ -604,7 +605,3 @@ function PaymentSlipPageComponent() {
 }
 
 export default React.memo(PaymentSlipPageComponent);
-
-    
-
-    

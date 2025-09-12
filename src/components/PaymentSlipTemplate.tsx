@@ -1,12 +1,17 @@
 
 import * as React from 'react';
-import type { Employee } from '@/context/EmployeeContext';
 import { format } from 'date-fns';
 import { Wallet } from 'lucide-react';
 import { cn } from '@/lib/utils';
-import type { CompanyDetails } from '@/app/settings/page';
+import type { Employee } from '@/lib/types';
 
-export type { CompanyDetails };
+export type CompanyDetails = {
+    name: string;
+    email: string;
+    mobile1: string;
+    mobile2: string;
+    address: string;
+}
 
 export type PaymentSlipData = {
     company: CompanyDetails | null;
@@ -410,5 +415,3 @@ const CompactTemplate = ({ data }: { data: PaymentSlipData }) => {
         </div>
     );
 };
-
-    

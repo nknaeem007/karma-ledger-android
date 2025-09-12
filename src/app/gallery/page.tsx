@@ -50,21 +50,8 @@ import { format } from 'date-fns';
 import { SignatureDialog } from '@/components/SignatureDialog';
 import { Badge } from '@/components/ui/badge';
 import { AdminPinDialog } from '@/components/AdminPinDialog';
+import type { StoredSlip, SlipStatus } from '@/lib/types';
 
-
-export type SlipStatus = 'Paid' | 'Pending' | 'Hold' | 'Partially Paid';
-
-export type StoredSlip = {
-  id: string;
-  imageData: string; // base64 data URI for the JPG
-  data: PaymentSlipData;
-  timestamp: string;
-  status: SlipStatus;
-  signed?: boolean;
-  signatureData?: string; // Will store the signature-only image
-  signatureTimestamp?: string;
-  remark?: string;
-};
 
 const statusConfig: { [key in SlipStatus]: { icon: React.ElementType, color: string, label: string } } = {
     Paid: { icon: CheckCircle2, color: 'bg-green-500/80', label: 'Paid' },

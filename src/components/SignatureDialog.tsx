@@ -3,9 +3,9 @@
 
 import React, { useState } from 'react';
 import { SignaturePad } from '@/components/SignaturePad';
-import type { StoredSlip, SlipStatus } from '@/app/gallery/page';
 import { PaymentSlipTemplate } from '@/components/PaymentSlipTemplate';
 import html2canvas from 'html2canvas';
+import type { StoredSlip, SlipStatus } from '@/lib/types';
 
 interface SignatureDialogProps {
   isOpen: boolean;

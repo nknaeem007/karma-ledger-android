@@ -2,11 +2,10 @@
 "use client";
 
 import React, { createContext, useState, ReactNode, useEffect, useCallback, useMemo } from 'react';
-import type { AutoBackupSettings } from '@/app/settings/page';
-import { icons } from 'lucide-react';
-import { useToast } from '@/hooks/use-toast';
 import JSZip from 'jszip';
-import type { StoredSlip } from '@/app/gallery/page';
+import { useToast } from '@/hooks/use-toast';
+import type { Employee, NewEmployeeData, Transaction, NewTransactionData, UpdateTransactionData, TransactionCategory, NewCategoryData, TransactionSplit, AutoBackupSettings, StoredSlip } from '@/lib/types';
+import { icons } from 'lucide-react';
 
 const initialEmployeesRaw = [
   {
@@ -98,61 +97,6 @@ const initialCategories = {
     ]
 }
 
-export type Employee = {
-    id: string;
-    name: string;
-    mobileNumber?: string;
-    company?: string;
-    group?: string;
-    notes?: string;
-    balance: number;
-    lastPayment: string;
-    avatar: string;
-    initials: string;
-};
-
-type NewEmployeeData = {
-    name: string;
-    mobileNumber?: string;
-    company?: string;
-    group?: string;
-    notes?: string;
-    avatarFile?: File;
-};
-
-export type Transaction = {
-    id: string;
-    employeeId: string;
-    type: 'Credit' | 'Debit';
-    amount: number;
-    date: string;
-    note: string;
-    attachment?: any;
-    categoryId?: string;
-    categoryName?: string;
-    categoryIcon?: keyof typeof icons;
-    categoryColor?: string;
-    signatureData?: string; // base64 data URI for signature
-};
-
-export type NewTransactionData = Omit<Transaction, 'id'>;
-export type UpdateTransactionData = Partial<Omit<Transaction, 'id'>> & { id: string };
-
-
-export type TransactionCategory = {
-    id: string;
-    name: string;
-    icon: keyof typeof icons;
-    color?: string;
-}
-export type NewCategoryData = Omit<TransactionCategory, 'id'>;
-
-export type TransactionSplit = {
-    employeeId: string;
-    amount: number;
-}
-
-
 interface EmployeeContextType {
     employees: Employee[];
     addEmployee: (employeeData: NewEmployeeData) => void;
@@ -163,8 +107,8 @@ interface EmployeeContextType {
     clearEmployeeDebit: (employeeId: string) => void;
     clearMultipleEmployeeDebits: (employeeIds: string[]) => void;
     updateAndSplitTransaction: (originalTransactionId: string, masterData: Omit<NewTransactionData, 'employeeId' | 'amount'>, splits: TransactionSplit[]) => void;
-    restoreData: (file: File) => void;
-    backupData: () => void;
+    restoreData: (file: File) => Promise<boolean>;
+    backupData: () => Promise<void>;
     resetAllData: () => void;
     creditCategories: TransactionCategory[];
     debitCategories: TransactionCategory[];
@@ -183,8 +127,8 @@ export const EmployeeContext = createContext<EmployeeContextType>({
     clearEmployeeDebit: () => {},
     clearMultipleEmployeeDebits: () => {},
     updateAndSplitTransaction: () => {},
-    restoreData: () => {},
-    backupData: () => {},
+    restoreData: async () => false,
+    backupData: async () => {},
     resetAllData: () => {},
     creditCategories: [],
     debitCategories: [],
@@ -227,7 +171,6 @@ export const EmployeeProvider = ({ children }: { children: ReactNode }) => {
     const [creditCategories, setCreditCategories] = useState<TransactionCategory[]>([]);
     const [debitCategories, setDebitCategories] = useState<TransactionCategory[]>([]);
     const [autoBackupSettings, setAutoBackupSettings] = useState<AutoBackupSettings | null>(null);
-    const { toast } = useToast();
 
     const backupData = useCallback(async () => {
         const zip = new JSZip();
@@ -267,7 +210,7 @@ export const EmployeeProvider = ({ children }: { children: ReactNode }) => {
 
     }, [rawEmployees, transactions, creditCategories, debitCategories]);
 
-    const restoreData = useCallback(async (file: File) => {
+    const restoreData = useCallback(async (file: File): Promise<boolean> => {
         const zip = new JSZip();
         try {
             const contents = await zip.loadAsync(file);
@@ -316,12 +259,12 @@ export const EmployeeProvider = ({ children }: { children: ReactNode }) => {
                 }
             }
 
-            toast({ title: 'Restore Successful', description: 'Your data has been restored.' });
+            return true;
         } catch (error) {
             console.error('Restore error:', error);
-            toast({ variant: 'destructive', title: 'Restore Failed', description: (error as Error).message || 'Could not restore data from ZIP.' });
+            return false;
         }
-    }, [toast]);
+    }, []);
 
 
     const loadAutoBackupSettings = useCallback(() => {
@@ -385,7 +328,7 @@ export const EmployeeProvider = ({ children }: { children: ReactNode }) => {
     // Effect for SAVING data to localStorage whenever it changes
     useEffect(() => {
         // We don't save on the initial empty render.
-        if (rawEmployees.length === 0 && transactions.length === 0) return;
+        if (rawEmployees.length === 0 && transactions.length === 0 && creditCategories.length === 0 && debitCategories.length === 0) return;
         
         localStorage.setItem('employees', JSON.stringify(rawEmployees));
         localStorage.setItem('transactions', JSON.stringify(transactions));
@@ -449,6 +392,7 @@ export const EmployeeProvider = ({ children }: { children: ReactNode }) => {
     }, [autoBackupSettings, backupData]);
 
     const addEmployee = useCallback((newEmployeeData: NewEmployeeData) => {
+        const { toast } = useToast();
         const { avatarFile, ...restData } = newEmployeeData;
         
         const createEmployee = (avatarUrl: string) => {
@@ -460,6 +404,10 @@ export const EmployeeProvider = ({ children }: { children: ReactNode }) => {
                 initials: newEmployeeData.name.split(' ').map(n => n[0]).join('').toUpperCase(),
             };
             setRawEmployees(prev => [...prev, newEmployeeRaw]);
+            toast({
+                title: 'Employee Added',
+                description: `${newEmployeeData.name} has been successfully added.`,
+            });
         };
 
         if (avatarFile) {
@@ -469,12 +417,13 @@ export const EmployeeProvider = ({ children }: { children: ReactNode }) => {
             };
             reader.readAsDataURL(avatarFile);
         } else {
-            const placeholderAvatar = `https://picsum.photos/100/100?random=${employees.length + 1}`;
+            const placeholderAvatar = `https://picsum.photos/100/100?random=${rawEmployees.length + 1}`;
             createEmployee(placeholderAvatar);
         }
-    }, [employees.length]);
+    }, [rawEmployees.length]);
 
     const addTransaction = useCallback((transactionData: NewTransactionData | NewTransactionData[]) => {
+        const { toast } = useToast();
         const transactionsToAdd = Array.isArray(transactionData) ? transactionData : [transactionData];
 
         const newTransactions = transactionsToAdd.map(t => ({
@@ -484,6 +433,10 @@ export const EmployeeProvider = ({ children }: { children: ReactNode }) => {
         }));
 
         setTransactions(prev => [...newTransactions, ...prev]);
+        toast({
+            title: `Transaction Added`,
+            description: `${newTransactions.length} transaction(s) have been recorded.`,
+        });
     }, []);
 
     const updateTransaction = useCallback((transactionData: UpdateTransactionData) => {
@@ -516,6 +469,7 @@ export const EmployeeProvider = ({ children }: { children: ReactNode }) => {
     }, []);
 
     const clearEmployeeDebit = useCallback((employeeId: string) => {
+        const { toast } = useToast();
         const employee = employees.find(e => e.id === employeeId);
         if (!employee || employee.balance >= 0) {
             toast({
@@ -546,9 +500,10 @@ export const EmployeeProvider = ({ children }: { children: ReactNode }) => {
             description: `The debit balance for ${employee.name} has been settled.`,
         });
 
-    }, [employees, creditCategories, addTransaction, toast]);
+    }, [employees, creditCategories, addTransaction]);
     
     const clearMultipleEmployeeDebits = useCallback((employeeIds: string[]) => {
+        const { toast } = useToast();
         const settlementCategory = creditCategories.find(c => c.name.toLowerCase().includes('settlement'));
         const transactionsToCreate: NewTransactionData[] = [];
         let clearedCount = 0;
@@ -583,15 +538,9 @@ export const EmployeeProvider = ({ children }: { children: ReactNode }) => {
                 description: 'None of the selected employees had a debit balance.',
             });
         }
-    }, [employees, creditCategories, addTransaction, toast]);
+    }, [employees, creditCategories, addTransaction]);
 
-    const resetAllData = useCallback(async () => {
-        await backupData();
-        toast({
-            title: 'Automatic Backup Complete',
-            description: 'A backup has been saved before resetting.'
-        });
-
+    const resetAllData = useCallback(() => {
         setRawEmployees([]);
         setTransactions([]);
         setCreditCategories(initialCategories.credit);
@@ -602,7 +551,7 @@ export const EmployeeProvider = ({ children }: { children: ReactNode }) => {
         localStorage.removeItem('paymentSlips');
         localStorage.removeItem('lastAutoBackup');
         // We keep theme/accent color settings
-    }, [backupData, toast]);
+    }, []);
 
     const addCategory = useCallback((type: 'credit' | 'debit', category: NewCategoryData) => {
         const newCategory: TransactionCategory = {

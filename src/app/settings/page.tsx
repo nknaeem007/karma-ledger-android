@@ -10,7 +10,7 @@ import { Check, Palette, Upload, Download, Clock, Save, FileText, Building, Mail
 import { cn } from '@/lib/utils';
 import { Button } from '@/components/ui/button';
 import { useToast } from '@/hooks/use-toast';
-import { EmployeeContext, TransactionCategory, NewCategoryData } from '@/context/EmployeeContext';
+import { EmployeeContext } from '@/context/EmployeeContext';
 import { Switch } from '@/components/ui/switch';
 import { Input } from '@/components/ui/input';
 import { useTheme } from 'next-themes';
@@ -25,6 +25,7 @@ import { ScrollArea } from '@/components/ui/scroll-area';
 import { Slider } from '@/components/ui/slider';
 import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle, AlertDialogTrigger } from "@/components/ui/alert-dialog";
 import { AdminPinDialog } from '@/components/AdminPinDialog';
+import type { AutoBackupSettings, CompanyDetails, TransactionCategory, NewCategoryData } from '@/lib/types';
 
 
 const accentColors = [
@@ -51,20 +52,6 @@ const slipTemplates = [
     { id: 'template4', name: 'Corporate', format: 'a4' as const, preview: 'https://placehold.co/210x297/E3F2FD/1976D2?text=Corporate' },
     { id: 'template5', name: 'Compact', format: 'thermal' as const, preview: 'https://placehold.co/150x210/FFF3E0/FB8C00?text=Compact' },
 ]
-
-export type AutoBackupSettings = {
-    enabled: boolean;
-    frequency: 'daily' | 'weekly' | 'monthly';
-    time: string;
-};
-
-export type CompanyDetails = {
-    name: string;
-    email: string;
-    mobile1: string;
-    mobile2: string;
-    address: string;
-}
 
 type PrintFormat = 'a4' | 'thermal';
 
@@ -358,10 +345,15 @@ export default function SettingsPage() {
         toast({ title: 'Backup Successful', description: 'Your data has been downloaded as a ZIP file.' });
     };
 
-    const handleRestore = (event: React.ChangeEvent<HTMLInputElement>) => {
+    const handleRestore = async (event: React.ChangeEvent<HTMLInputElement>) => {
         const file = event.target.files?.[0];
         if (!file) return;
-        restoreData(file);
+        const success = await restoreData(file);
+        if (success) {
+            toast({ title: 'Restore Successful', description: 'Your data has been restored.' });
+        } else {
+            toast({ variant: 'destructive', title: 'Restore Failed', description: 'Could not restore data from the backup file.' });
+        }
         event.target.value = '';
     };
 
@@ -422,7 +414,12 @@ export default function SettingsPage() {
         }
     };
     
-    const handleResetDataConfirm = () => {
+    const handleResetDataConfirm = async () => {
+        await backupData();
+        toast({
+            title: 'Automatic Backup Complete',
+            description: 'A backup has been saved before resetting.'
+        });
         resetAllData();
         toast({
             title: 'Application Reset',
@@ -846,7 +843,7 @@ export default function SettingsPage() {
                                         <AlertDialogHeader>
                                             <AlertDialogTitle>Are you absolutely sure?</AlertDialogTitle>
                                             <AlertDialogDescription>
-                                                This will permanently delete all data, including employees, transactions, and settings. This action cannot be undone.
+                                                This will permanently delete all data, including employees, transactions, and settings. A backup will be automatically downloaded first. This action cannot be undone.
                                             </AlertDialogDescription>
                                         </AlertDialogHeader>
                                         <AlertDialogFooter>
