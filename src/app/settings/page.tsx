@@ -351,8 +351,9 @@ export default function SettingsPage() {
     };
 
 
-    const handleBackup = () => {
-        backupData();
+    const handleBackup = async () => {
+        await backupData();
+        toast({ title: "Backup Created", description: "Your data has been successfully backed up."});
     };
 
     const handleRestore = async (event: React.ChangeEvent<HTMLInputElement>) => {
@@ -422,6 +423,11 @@ export default function SettingsPage() {
             addCategory(type, categoryData);
             toast({ title: 'Category Added', description: `The "${data.name}" category has been created.` });
         }
+    };
+
+    const handleDeleteCategory = (type: 'credit' | 'debit', categoryId: string) => {
+        deleteCategory(type, categoryId);
+        toast({ title: 'Category Deleted', description: `The category has been removed.` });
     };
     
     const handleResetDataConfirm = async () => {
@@ -627,7 +633,7 @@ export default function SettingsPage() {
                                                                 <Edit className="h-4 w-4" />
                                                             </Button>
                                                          </CategoryDialog>
-                                                        <Button variant="ghost" size="icon" className="h-7 w-7 text-destructive hover:text-destructive" onClick={() => deleteCategory(type, cat.id)}>
+                                                        <Button variant="ghost" size="icon" className="h-7 w-7 text-destructive hover:text-destructive" onClick={() => handleDeleteCategory(type, cat.id)}>
                                                             <Trash2 className="h-4 w-4" />
                                                         </Button>
                                                     </div>
