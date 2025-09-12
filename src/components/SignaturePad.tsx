@@ -61,11 +61,12 @@ export function SignaturePad({ isOpen, onClose, onConfirm, title, description }:
   };
 
   const startDrawing = (e: PointerEvent) => {
-    // Only allow pen if stylus mode is on, otherwise allow mouse/touch
+    // When stylus mode is on, we only want to listen to the 'pen' pointer type.
+    // This helps with palm rejection, as 'touch' events will be ignored.
     if (stylusMode && e.pointerType !== 'pen') {
-      // This helps with palm rejection, as touch events will be ignored
       return;
     }
+    // For mouse, only draw on left-click.
     if (e.pointerType === 'mouse' && e.buttons !== 1) return;
     
     e.preventDefault();
@@ -87,6 +88,7 @@ export function SignaturePad({ isOpen, onClose, onConfirm, title, description }:
     if (!ctx || !canvas) return;
 
     for (const e of events) {
+       // Ignore non-pen events if in stylus mode
       if (stylusMode && e.pointerType !== 'pen') continue;
       
       const { x, y, pressure, tiltX } = getCoords(e);
@@ -101,6 +103,9 @@ export function SignaturePad({ isOpen, onClose, onConfirm, title, description }:
         // Use tilt to simulate a calligraphy pen effect (thinner when more tilted)
         const tiltFactor = 1 - Math.abs(tiltX) / 90; // tiltX is from -90 to 90
         dynamicWidth *= (0.5 + tiltFactor * 0.5); // scale width by tilt
+      } else {
+        // When not in stylus mode, use a fixed width for finger/mouse
+        dynamicWidth = baseWidth;
       }
       
       ctx.lineWidth = dynamicWidth;
