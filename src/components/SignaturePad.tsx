@@ -31,6 +31,7 @@ export function SignaturePad({ isOpen, onClose, onConfirm, title, description }:
   const { toast } = useToast();
   const [stylusMode, setStylusMode] = useState(false);
 
+  // Safely read from localStorage only on the client-side after mount
   useEffect(() => {
     const handleStorageChange = () => {
         if (typeof window !== 'undefined') {
@@ -74,16 +75,19 @@ export function SignaturePad({ isOpen, onClose, onConfirm, title, description }:
   };
 
   const startDrawing = (e: PointerEvent) => {
+    // Correct logic: If stylus mode is on, only allow 'pen'. Otherwise, allow all.
     if (stylusMode && e.pointerType !== 'pen') {
-        return;
+        return; // Ignore finger/mouse in stylus mode
     }
+
+    // This check is for mouse clicks, ensuring it's the primary button.
     if (e.pointerType === 'mouse' && e.buttons !== 1) {
         return;
     }
     
     e.preventDefault();
     const canvas = canvasRef.current;
-    const ctx = canvas?.getContext('2d', {desynchronized: true});
+    const ctx = canvas?.getContext('2d');
     if (!ctx || !canvas) return;
     
     const { x, y } = getCoords(e);
@@ -100,6 +104,7 @@ export function SignaturePad({ isOpen, onClose, onConfirm, title, description }:
     if (!ctx || !canvas) return;
 
     for (const e of events) {
+       // Correct logic: If stylus mode is on, only draw for 'pen'.
        if (stylusMode && e.pointerType !== 'pen') {
           continue;
        }
@@ -145,6 +150,7 @@ export function SignaturePad({ isOpen, onClose, onConfirm, title, description }:
     ctx.lineJoin = 'round';
 
     const handlePointerMove = (e: PointerEvent) => {
+        // use getCoalescedEvents for higher-precision input
         const events = e.getCoalescedEvents ? e.getCoalescedEvents() : [e];
         draw(events);
     }
@@ -169,7 +175,7 @@ export function SignaturePad({ isOpen, onClose, onConfirm, title, description }:
       canvas.removeEventListener('touchmove', preventDefault);
     };
 
-  }, [isOpen, isDrawing, stylusMode]);
+  }, [isOpen, isDrawing, stylusMode]); // stylusMode is a dependency now
 
   const clearSignature = () => {
     const canvas = canvasRef.current;
