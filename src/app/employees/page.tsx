@@ -213,48 +213,49 @@ function EmployeesPageComponent() {
           <Table>
             <TableHeader>
               <TableRow>
-                <TableHead className="py-1 w-10 text-center">
+                <TableHead className="py-2 w-10 text-center">
                    <Checkbox
                     checked={isAllFilteredSelected}
                     onCheckedChange={handleSelectAll}
                     aria-label="Select all"
                   />
                 </TableHead>
-                <TableHead className="px-2 py-1">Employee</TableHead>
-                <TableHead className="text-right px-2 py-1">Balance</TableHead>
+                <TableHead className="px-2 py-2">Employee</TableHead>
+                <TableHead className="text-right px-2 py-2">Balance</TableHead>
                 <TableHead className="w-10"></TableHead>
               </TableRow>
             </TableHeader>
             <TableBody>
               {filteredEmployees.map(employee => (
                 <TableRow key={employee.id} data-state={selectedEmployeeIds.includes(employee.id) && "selected"} className={cn(employee.isIgnored && 'bg-muted/50')}>
-                  <TableCell className="p-1 text-center">
+                  <TableCell className="p-0 text-center w-10">
                      <Checkbox
+                        className="m-2"
                         checked={selectedEmployeeIds.includes(employee.id)}
                         onCheckedChange={(checked) => handleSelectEmployee(employee.id, !!checked)}
                         aria-label={`Select ${employee.name}`}
                       />
                   </TableCell>
-                  <TableCell className="p-1">
+                  <TableCell className="p-1 px-2">
                     <Link href={`/employees/${employee.id}`} className="flex items-center gap-2 hover:underline">
                       <Avatar className="h-6 w-6 border">
                         <AvatarImage src={employee.avatar} alt={employee.name} data-ai-hint="person portrait" />
-                        <AvatarFallback>{employee.initials}</AvatarFallback>
+                        <AvatarFallback className="text-[10px]">{employee.initials}</AvatarFallback>
                       </Avatar>
                       <div>
-                        <p className={cn("font-medium text-xs", employee.isIgnored && "text-muted-foreground line-through")}>{employee.name}</p>
+                        <p className={cn("font-medium text-xs leading-tight", employee.isIgnored && "text-muted-foreground line-through")}>{employee.name}</p>
                         <p className="text-[10px] text-muted-foreground">{employee.company} - {employee.group}</p>
                       </div>
                     </Link>
                   </TableCell>
-                  <TableCell className="text-right p-1">
+                  <TableCell className="text-right p-1 px-2">
                     <Link href={`/employees/${employee.id}`} className="block">
-                      <p className={`font-mono text-sm font-semibold ${employee.balance >= 0 ? 'text-green-500' : 'text-red-500'}`}>
+                      <p className={`font-mono text-xs font-semibold ${employee.balance >= 0 ? 'text-green-500' : 'text-red-500'}`}>
                         ₹{Math.abs(employee.balance).toLocaleString('en-IN', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
                       </p>
                     </Link>
                   </TableCell>
-                  <TableCell className="p-1">
+                  <TableCell className="p-0 text-center w-10">
                     <DropdownMenu>
                       <DropdownMenuTrigger asChild>
                          <Button variant="ghost" size="icon" className="h-8 w-8">
