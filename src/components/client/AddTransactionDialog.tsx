@@ -15,6 +15,15 @@ import {
   DialogTitle,
   DialogTrigger,
 } from '@/components/ui/dialog';
+import {
+  Sheet,
+  SheetContent,
+  SheetHeader,
+  SheetTitle,
+  SheetDescription,
+  SheetFooter,
+  SheetTrigger
+} from '@/components/ui/sheet';
 import { Input } from '@/components/ui/input';
 import {
   Form,
@@ -34,6 +43,8 @@ import { format } from 'date-fns';
 import { Calendar } from '../ui/calendar';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '../ui/select';
 import dynamic from 'next/dynamic';
+import { useIsMobile } from '@/hooks/use-mobile';
+import { ScrollArea } from '../ui/scroll-area';
 
 const MultiSelect = dynamic(() => import('@/components/ui/multi-select').then(mod => mod.MultiSelect), { ssr: false });
 
@@ -58,117 +69,10 @@ type AddTransactionDialogProps = {
   employeeId?: string;
 };
 
-function AddTransactionDialogComponent({ type, open: openProp, onOpenChange, trigger: triggerProp, employeeId }: AddTransactionDialogProps) {
-  const { toast } = useToast();
-  const { employees, addTransaction, creditCategories, debitCategories } = useContext(EmployeeContext);
-  const [internalOpen, setInternalOpen] = useState(false);
-  const [isLoading, setIsLoading] = useState(false);
-
-  const open = openProp ?? internalOpen;
-  const setOpen = onOpenChange ?? setInternalOpen;
-  
-  const employeeOptions = employees.map(e => ({ value: e.id, label: e.name }));
-  
-
-  const form = useForm<z.infer<typeof formSchema>>({
-    resolver: zodResolver(formSchema),
-    defaultValues: {
-      employeeIds: employeeId ? [employeeId] : [],
-      type: type,
-      amount: 0,
-      note: '',
-      date: new Date(),
-      time: format(new Date(), "HH:mm"),
-      categoryId: "uncategorized",
-    },
-  });
-
-  const watchedType = form.watch('type');
-  const categoryOptions = watchedType === 'Credit' ? creditCategories : debitCategories;
-
-
-  useEffect(() => {
-    if (open) {
-      form.reset({
-        employeeIds: employeeId ? [employeeId] : [],
-        type: type,
-        amount: 0,
-        note: '',
-        date: new Date(),
-        time: format(new Date(), "HH:mm"),
-        categoryId: 'uncategorized',
-      });
-    }
-  }, [open, form, employeeId, type]);
-
-  async function onSubmit(values: z.infer<typeof formSchema>) {
-    setIsLoading(true);
-
-    const [hours, minutes] = values.time.split(':').map(Number);
-    const combinedDateTime = new Date(values.date);
-    combinedDateTime.setHours(hours, minutes);
-
-    const currentCategoryOptions = values.type === 'Credit' ? creditCategories : debitCategories;
-    const finalCategoryId = values.categoryId === 'uncategorized' ? undefined : values.categoryId;
-    const selectedCategory = currentCategoryOptions.find(c => c.id === finalCategoryId);
-    
-    const newTransactions: NewTransactionData[] = values.employeeIds.map(employeeId => ({
-        employeeId: employeeId,
-        type: values.type,
-        amount: values.amount,
-        note: values.note,
-        attachment: values.attachment,
-        date: combinedDateTime.toISOString(),
-        categoryId: selectedCategory?.id,
-        categoryName: selectedCategory?.name,
-        categoryIcon: selectedCategory?.icon,
-        categoryColor: selectedCategory?.color,
-    }));
-    
-    try {
-        addTransaction(newTransactions);
-        toast({
-            title: `Bulk Transaction Added`,
-            description: `${values.type} of ₹${values.amount} for ${values.employeeIds.length} employees has been recorded.`,
-        });
-        setOpen(false);
-    } catch(error) {
-         toast({
-            variant: 'destructive',
-            title: 'Failed to add transaction',
-            description: 'An unexpected error occurred.',
-        });
-    } finally {
-        setIsLoading(false);
-    }
-  }
-
-  const isCredit = form.watch('type') === 'Credit';
-
-  const trigger = triggerProp ? (
-     <div onClick={() => setOpen(true)}>{triggerProp}</div>
-  ) : (
-      <DialogTrigger asChild>
-        <Button variant={type === 'Credit' ? 'default' : 'destructive'} onClick={() => setOpen(true)}>
-            {type === 'Credit' ? <Plus className="mr-2 h-4 w-4" /> : <Minus className="mr-2 h-4 w-4" />}
-            Add {type}
-        </Button>
-      </DialogTrigger>
-  );
-
-
-  return (
-    <Dialog open={open} onOpenChange={setOpen}>
-      {trigger}
-      <DialogContent className="sm:max-w-md">
-        <DialogHeader>
-          <DialogTitle>Add Transaction</DialogTitle>
-          <DialogDescription className="text-sm">
-            Record a new transaction for one or more employees.
-          </DialogDescription>
-        </DialogHeader>
-        <Form {...form}>
-          <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-4">
+const FormFields = ({ form, employeeOptions, categoryOptions }: { form: any, employeeOptions: any[], categoryOptions: any[] }) => {
+    const isCredit = form.watch('type') === 'Credit';
+    return (
+        <div className="space-y-4">
             <FormField
               control={form.control}
               name="employeeIds"
@@ -354,6 +258,157 @@ function AddTransactionDialogComponent({ type, open: openProp, onOpenChange, tri
                 </FormItem>
               )}
             />
+        </div>
+    );
+};
+
+function AddTransactionDialogComponent({ type, open: openProp, onOpenChange, trigger: triggerProp, employeeId }: AddTransactionDialogProps) {
+  const { toast } = useToast();
+  const { employees, addTransaction, creditCategories, debitCategories } = useContext(EmployeeContext);
+  const [internalOpen, setInternalOpen] = useState(false);
+  const [isLoading, setIsLoading] = useState(false);
+  const isMobile = useIsMobile();
+
+  const open = openProp ?? internalOpen;
+  const setOpen = onOpenChange ?? setInternalOpen;
+  
+  const employeeOptions = employees.map(e => ({ value: e.id, label: e.name }));
+  
+
+  const form = useForm<z.infer<typeof formSchema>>({
+    resolver: zodResolver(formSchema),
+    defaultValues: {
+      employeeIds: employeeId ? [employeeId] : [],
+      type: type,
+      amount: 0,
+      note: '',
+      date: new Date(),
+      time: format(new Date(), "HH:mm"),
+      categoryId: "uncategorized",
+    },
+  });
+
+  const watchedType = form.watch('type');
+  const categoryOptions = watchedType === 'Credit' ? creditCategories : debitCategories;
+
+
+  useEffect(() => {
+    if (open) {
+      form.reset({
+        employeeIds: employeeId ? [employeeId] : [],
+        type: type,
+        amount: 0,
+        note: '',
+        date: new Date(),
+        time: format(new Date(), "HH:mm"),
+        categoryId: 'uncategorized',
+      });
+    }
+  }, [open, form, employeeId, type]);
+
+  async function onSubmit(values: z.infer<typeof formSchema>) {
+    setIsLoading(true);
+
+    const [hours, minutes] = values.time.split(':').map(Number);
+    const combinedDateTime = new Date(values.date);
+    combinedDateTime.setHours(hours, minutes);
+
+    const currentCategoryOptions = values.type === 'Credit' ? creditCategories : debitCategories;
+    const finalCategoryId = values.categoryId === 'uncategorized' ? undefined : values.categoryId;
+    const selectedCategory = currentCategoryOptions.find(c => c.id === finalCategoryId);
+    
+    const newTransactions: NewTransactionData[] = values.employeeIds.map(employeeId => ({
+        employeeId: employeeId,
+        type: values.type,
+        amount: values.amount,
+        note: values.note,
+        attachment: values.attachment,
+        date: combinedDateTime.toISOString(),
+        categoryId: selectedCategory?.id,
+        categoryName: selectedCategory?.name,
+        categoryIcon: selectedCategory?.icon,
+        categoryColor: selectedCategory?.color,
+    }));
+    
+    try {
+        addTransaction(newTransactions);
+        toast({
+            title: `Bulk Transaction Added`,
+            description: `${values.type} of ₹${values.amount} for ${values.employeeIds.length} employees has been recorded.`,
+        });
+        setOpen(false);
+    } catch(error) {
+         toast({
+            variant: 'destructive',
+            title: 'Failed to add transaction',
+            description: 'An unexpected error occurred.',
+        });
+    } finally {
+        setIsLoading(false);
+    }
+  }
+
+  const isCredit = form.watch('type') === 'Credit';
+
+  const trigger = triggerProp ? (
+     <div onClick={() => setOpen(true)}>{triggerProp}</div>
+  ) : (
+      <Button variant={type === 'Credit' ? 'default' : 'destructive'} onClick={() => setOpen(true)}>
+            {type === 'Credit' ? <Plus className="mr-2 h-4 w-4" /> : <Minus className="mr-2 h-4 w-4" />}
+            Add {type}
+      </Button>
+  );
+
+  if(isMobile) {
+      return (
+        <Sheet open={open} onOpenChange={setOpen}>
+           <SheetTrigger asChild>
+                {triggerProp ? <div className="w-full">{trigger}</div> : trigger}
+            </SheetTrigger>
+           <SheetContent side="bottom" className="flex h-svh flex-col p-0">
+                <SheetHeader className="text-left p-4">
+                    <SheetTitle>Add Transaction</SheetTitle>
+                    <SheetDescription>
+                         Record a new transaction for one or more employees.
+                    </SheetDescription>
+                </SheetHeader>
+                <Form {...form}>
+                    <form onSubmit={form.handleSubmit(onSubmit)} className="flex flex-col flex-1 overflow-hidden">
+                        <ScrollArea className="flex-1 px-4">
+                            <div className="pb-4">
+                                <FormFields form={form} employeeOptions={employeeOptions} categoryOptions={categoryOptions} />
+                            </div>
+                        </ScrollArea>
+                        <SheetFooter className="p-4 bg-background border-t">
+                            <Button type="submit" disabled={isLoading} className="w-full">
+                                {isLoading ? (
+                                <Loader2 className="mr-2 h-4 w-4 animate-spin" />
+                                ) : (
+                                isCredit ? <Plus className="mr-2 h-4 w-4" /> : <Minus className="mr-2 h-4 w-4" />
+                                )}
+                                Confirm Transaction
+                            </Button>
+                        </SheetFooter>
+                    </form>
+                </Form>
+            </SheetContent>
+        </Sheet>
+      )
+  }
+
+  return (
+    <Dialog open={open} onOpenChange={setOpen}>
+      <DialogTrigger asChild>{trigger}</DialogTrigger>
+      <DialogContent className="sm:max-w-md">
+        <DialogHeader>
+          <DialogTitle>Add Transaction</DialogTitle>
+          <DialogDescription className="text-sm">
+            Record a new transaction for one or more employees.
+          </DialogDescription>
+        </DialogHeader>
+        <Form {...form}>
+          <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-4">
+            <FormFields form={form} employeeOptions={employeeOptions} categoryOptions={categoryOptions} />
             <DialogFooter className="pt-4">
               <Button type="submit" disabled={isLoading} className="w-full">
                 {isLoading ? (
