@@ -125,7 +125,14 @@ export default function DashboardPage() {
   return (
     <div className="flex flex-col gap-4">
        <Card>
-          <CardContent className="p-2 flex justify-around items-center">
+          <CardHeader className="p-3 flex-row items-center justify-between">
+            <CardTitle className="text-base">Overview</CardTitle>
+            <Button variant="ghost" size="icon" className="h-8 w-8" onClick={() => setShowReminders(s => !s)}>
+                <History className="h-4 w-4" />
+                <span className="sr-only">View Reminders</span>
+            </Button>
+          </CardHeader>
+          <CardContent className="p-3 pt-0 flex justify-around items-center">
               <div className="flex items-center gap-2">
                   <Users className="h-5 w-5 text-muted-foreground" />
                   <div>
@@ -191,16 +198,6 @@ export default function DashboardPage() {
               <Button variant="outline" size="icon" className="h-8 w-8" onClick={handleNextDay}>
               <ChevronRight className="h-4 w-4" />
               </Button>
-               <Button variant="outline" size="icon" className="h-8 w-8" onClick={() => setShowReminders(s => !s)}>
-                  <History className="h-4 w-4" />
-                  <span className="sr-only">View Reminders</span>
-              </Button>
-              <Link href="/gallery" passHref>
-                  <Button variant="outline" size="icon" className="h-8 w-8">
-                      <GalleryVertical className="h-4 w-4" />
-                      <span className="sr-only">View Gallery</span>
-                  </Button>
-              </Link>
       </div>
 
        {showReminders && (
