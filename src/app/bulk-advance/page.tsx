@@ -68,13 +68,14 @@ function BulkAdvancePageComponent() {
             employeeId: employeeId,
             type: 'Debit',
             amount: entry.amount,
-            note: remark || 'Bulk Advance',
+            note: 'Bulk Advance',
             date: new Date().toISOString(),
             categoryId: advanceCategory?.id,
             categoryName: advanceCategory?.name || 'Salary Advance',
             categoryIcon: advanceCategory?.icon || 'Coins',
             categoryColor: advanceCategory?.color,
             signatureData,
+            remark,
         };
 
         try {
@@ -149,7 +150,7 @@ function BulkAdvancePageComponent() {
                             key={employee.id} 
                             className={cn(
                                 "flex items-center gap-2 p-2 border rounded-lg transition-colors",
-                                isSubmitted ? "bg-green-100 dark:bg-green-900/30 border-green-500/50" : "bg-muted/50"
+                                isSubmitted ? "bg-red-100 dark:bg-red-900/30 border-red-500/50" : "bg-green-100 dark:bg-green-900/20 border-green-500/30"
                             )}
                         >
                            <Avatar className="h-8 w-8 border">
@@ -183,9 +184,14 @@ function BulkAdvancePageComponent() {
                             >
                                 {isSubmitting ? <Loader2 className="h-4 w-4 animate-spin"/> :
                                  isSubmitted ? <Check className="h-4 w-4"/> :
-                                 <Signature className="h-4 w-4"/>
+                                 (
+                                     <>
+                                        <Signature className="h-4 w-4"/>
+                                        <span>Sign</span>
+                                     </>
+                                 )
                                 }
-                                {isSubmitted ? 'Saved' : 'Sign'}
+                                {isSubmitted && 'Saved'}
                             </Button>
                         </div>
                      )})}
