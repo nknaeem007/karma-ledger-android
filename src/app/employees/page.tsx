@@ -41,6 +41,7 @@ import { useToast } from '@/hooks/use-toast';
 import dynamic from 'next/dynamic';
 import { cn } from '@/lib/utils';
 import { AdminPinDialog } from '@/components/AdminPinDialog';
+import { Separator } from '@/components/ui/separator';
 
 const AddEmployeeDialog = dynamic(() => import('@/components/client/AddEmployeeDialog').then(mod => mod.AddEmployeeDialog), { ssr: false });
 
@@ -155,32 +156,44 @@ function EmployeesPageComponent() {
       </div>
 
       <Card>
-        <CardHeader className="p-4">
+        <CardHeader className="p-4 space-y-4">
           <div className="flex justify-between items-center">
              <div className="flex items-center gap-2">
                <CardTitle className="text-lg">All Employees</CardTitle>
-                <AlertDialog>
-                  <AlertDialogTrigger asChild>
-                    <Button variant="outline" size="sm" disabled={selectedWithDebit === 0} className="border-amber-500/50 text-amber-600 hover:bg-amber-50 hover:text-amber-700 h-8">
-                      <ShieldX className="h-4 w-4 mr-2" />
-                      Clear Debits ({selectedWithDebit})
-                    </Button>
-                  </AlertDialogTrigger>
-                  <AlertDialogContent>
-                    <AlertDialogHeader>
-                      <AlertDialogTitle>Are you absolutely sure?</AlertDialogTitle>
-                      <AlertDialogDescription>
-                        This will settle the outstanding debit for {selectedWithDebit} selected employee(s) by creating a credit transaction for each. This action cannot be undone.
-                      </AlertDialogDescription>
-                    </AlertDialogHeader>
-                    <AlertDialogFooter>
-                      <AlertDialogCancel>Cancel</AlertDialogCancel>
-                      <AlertDialogAction onClick={handleClearDebits}>Proceed</AlertDialogAction>
-                    </AlertDialogFooter>
-                  </AlertDialogContent>
-                </AlertDialog>
+                
             </div>
-            <div className="flex items-center gap-2">
+            <AlertDialog>
+              <AlertDialogTrigger asChild>
+                <Button variant="outline" size="sm" disabled={selectedWithDebit === 0} className="border-amber-500/50 text-amber-600 hover:bg-amber-50 hover:text-amber-700 h-8">
+                  <ShieldX className="h-4 w-4 mr-2" />
+                  Clear Debits ({selectedWithDebit})
+                </Button>
+              </AlertDialogTrigger>
+              <AlertDialogContent>
+                <AlertDialogHeader>
+                  <AlertDialogTitle>Are you absolutely sure?</AlertDialogTitle>
+                  <AlertDialogDescription>
+                    This will settle the outstanding debit for {selectedWithDebit} selected employee(s) by creating a credit transaction for each. This action cannot be undone.
+                  </AlertDialogDescription>
+                </AlertDialogHeader>
+                <AlertDialogFooter>
+                  <AlertDialogCancel>Cancel</AlertDialogCancel>
+                  <AlertDialogAction onClick={handleClearDebits}>Proceed</AlertDialogAction>
+                </AlertDialogFooter>
+              </AlertDialogContent>
+            </AlertDialog>
+          </div>
+            <Separator />
+             <div className="flex items-center gap-2">
+                <div className="relative flex-1">
+                <Search className="absolute left-2.5 top-2.5 h-4 w-4 text-muted-foreground" />
+                <Input
+                    placeholder="Search employees..."
+                    className="pl-8 h-9"
+                    value={searchTerm}
+                    onChange={(e) => setSearchTerm(e.target.value)}
+                />
+                </div>
                  <DropdownMenu>
                     <DropdownMenuTrigger asChild>
                        <Button variant="outline" size="sm" className="h-9">
@@ -197,17 +210,7 @@ function EmployeesPageComponent() {
                         </DropdownMenuRadioGroup>
                     </DropdownMenuContent>
                 </DropdownMenu>
-                <div className="relative max-w-xs">
-                <Search className="absolute left-2.5 top-2.5 h-4 w-4 text-muted-foreground" />
-                <Input
-                    placeholder="Search employees..."
-                    className="pl-8 h-9"
-                    value={searchTerm}
-                    onChange={(e) => setSearchTerm(e.target.value)}
-                />
-                </div>
             </div>
-          </div>
         </CardHeader>
         <CardContent className="!p-0">
           <Table>
