@@ -31,13 +31,22 @@ const SignaturePadComponent = forwardRef<SignaturePadHandle, SignaturePadProps>(
     const canvasRef = useRef<HTMLCanvasElement | null>(null);
     const [isDrawing, setIsDrawing] = useState(false);
     const [context, setContext] = useState<CanvasRenderingContext2D | null>(null);
+    const [stylusMode, setStylusMode] = useState(false);
 
     useEffect(() => {
       const canvas = canvasRef.current;
       if (!canvas) return;
+
+      const handleStorageChange = () => {
+          const savedStylusMode = localStorage.getItem('stylusMode') === 'true';
+          setStylusMode(savedStylusMode);
+      };
+
+      handleStorageChange(); // Initial load
+
       const ctx = canvas.getContext('2d');
       if (!ctx) return;
-
+      
       const ratio = Math.max(window.devicePixelRatio || 1, 1);
       const rect = canvas.getBoundingClientRect();
       canvas.width = rect.width * ratio;
@@ -46,6 +55,12 @@ const SignaturePadComponent = forwardRef<SignaturePadHandle, SignaturePadProps>(
       ctx.lineCap = 'round';
       ctx.lineWidth = 2;
       setContext(ctx);
+
+      window.addEventListener('storage', handleStorageChange);
+
+      return () => {
+          window.removeEventListener('storage', handleStorageChange);
+      }
     }, []);
 
     const getCoords = (e: PointerEvent): [number, number] => {
@@ -56,6 +71,11 @@ const SignaturePadComponent = forwardRef<SignaturePadHandle, SignaturePadProps>(
 
     const startDrawing = (e: PointerEvent) => {
       if (e.button !== 0) return; // Only main button
+      
+      if (stylusMode && e.pointerType !== 'pen') {
+          return; // In stylus mode, only allow pen input
+      }
+
       if (context) {
         setIsDrawing(true);
         onSignStart?.();
@@ -67,6 +87,11 @@ const SignaturePadComponent = forwardRef<SignaturePadHandle, SignaturePadProps>(
 
     const draw = (e: PointerEvent) => {
       if (!isDrawing || !context) return;
+      
+       if (stylusMode && e.pointerType !== 'pen') {
+          return;
+      }
+      
       const [x, y] = getCoords(e);
       context.lineTo(x, y);
       context.stroke();

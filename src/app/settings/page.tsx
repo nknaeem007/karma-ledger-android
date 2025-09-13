@@ -7,7 +7,7 @@ import { useForm, Controller } from 'react-hook-form';
 import { Card, CardHeader, CardTitle, CardDescription, CardContent, CardFooter } from "@/components/ui/card";
 import { Label } from "@/components/ui/label";
 import { RadioGroup, RadioGroupItem } from "@/components/ui/radio-group";
-import { Check, Palette, Upload, Download, Clock, Save, FileText, Building, Mail, Phone, MapPin, Printer, Smartphone, PlusCircle, Trash2, Edit, Tag, icons, Icon as LucideIcon, Pipette, Search, CaseSensitive, LockKeyhole, AlertTriangle } from 'lucide-react';
+import { Check, Palette, Upload, Download, Clock, Save, FileText, Building, Mail, Phone, MapPin, Printer, Smartphone, PlusCircle, Trash2, Edit, Tag, icons, Icon as LucideIcon, Pipette, Search, CaseSensitive, LockKeyhole, AlertTriangle, PenTool } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import { Button } from '@/components/ui/button';
 import { useToast } from '@/hooks/use-toast';
@@ -250,6 +250,7 @@ export default function SettingsPage() {
     const [fontSize, setFontSize] = useState(16);
     const [adminPin, setAdminPin] = useState('');
     const [isPinDialogOpenForReset, setIsPinDialogOpenForReset] = useState(false);
+    const [stylusMode, setStylusMode] = useState(false);
 
 
     const [companyDetails, setCompanyDetails] = useState<CompanyDetails>({
@@ -286,6 +287,8 @@ export default function SettingsPage() {
         }
         const savedPin = localStorage.getItem('adminPin');
         if (savedPin) setAdminPin(savedPin);
+        const savedStylusMode = localStorage.getItem('stylusMode') === 'true';
+        setStylusMode(savedStylusMode);
     }, []);
     
     useEffect(() => {
@@ -338,6 +341,13 @@ export default function SettingsPage() {
         } else {
             toast({ variant: 'destructive', title: 'Invalid PIN', description: 'PIN must be exactly 4 digits.' });
         }
+    };
+
+    const handleStylusModeChange = (checked: boolean) => {
+        setStylusMode(checked);
+        localStorage.setItem('stylusMode', String(checked));
+        toast({ title: 'Signature Mode Updated', description: `Stylus Pen Mode is now ${checked ? 'ON' : 'OFF'}.` });
+         window.dispatchEvent(new Event('storage'));
     };
 
 
@@ -570,6 +580,22 @@ export default function SettingsPage() {
                                         </Button>
                                     </div>
                                 </div>
+                            </div>
+                        </CardContent>
+                    </Card>
+
+                    <Card>
+                        <CardHeader>
+                            <CardTitle>Signature Pad</CardTitle>
+                            <CardDescription>Configure the behavior of the signature pad.</CardDescription>
+                        </CardHeader>
+                        <CardContent>
+                             <div className="flex items-center space-x-2">
+                                <Switch id="stylus-mode" checked={stylusMode} onCheckedChange={handleStylusModeChange} />
+                                <Label htmlFor="stylus-mode" className="flex flex-col gap-1">
+                                    <span>Stylus Pen Mode</span>
+                                     <span className="text-xs font-normal text-muted-foreground">For palm rejection, accepts pen input only.</span>
+                                </Label>
                             </div>
                         </CardContent>
                     </Card>
