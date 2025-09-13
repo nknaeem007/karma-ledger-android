@@ -15,6 +15,7 @@ import {
   GalleryVertical,
   History,
   Plus,
+  X,
 } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import {
@@ -55,6 +56,7 @@ export default function DashboardPage() {
   const [pendingInstallments, setPendingInstallments] = React.useState<PendingInstallment[]>([]);
   const [transactionToAdd, setTransactionToAdd] = React.useState<PendingInstallment | null>(null);
   const [showReminders, setShowReminders] = React.useState(false);
+  const [dismissedReminders, setDismissedReminders] = React.useState<string[]>([]);
 
 
   const getEmployeeInfo = (employeeId: string) => {
@@ -64,6 +66,20 @@ export default function DashboardPage() {
   React.useEffect(() => {
     setPendingInstallments(getPendingInstallments());
   }, [transactions, employees, getPendingInstallments]);
+  
+   const visibleReminders = React.useMemo(() => {
+    return pendingInstallments.filter(p => !dismissedReminders.includes(`${p.employee.id}-${p.category.id}`));
+  }, [pendingInstallments, dismissedReminders]);
+
+  const handleDismissReminder = (reminderId: string) => {
+    setDismissedReminders(prev => [...prev, reminderId]);
+  };
+
+  const handleClearAllReminders = () => {
+    const allReminderIds = pendingInstallments.map(p => `${p.employee.id}-${p.category.id}`);
+    setDismissedReminders(allReminderIds);
+  };
+
 
   const filteredTransactions = React.useMemo(() => {
     if (!date?.from) return [];
@@ -186,31 +202,54 @@ export default function DashboardPage() {
               </Link>
       </div>
 
-       {showReminders && pendingInstallments.length > 0 && (
+       {showReminders && (
           <Card>
               <CardHeader className="pb-4">
-                  <CardTitle className="text-base flex items-center gap-2">
-                      <History className="h-4 w-4 text-primary" />
-                      Pending Installments
-                  </CardTitle>
-                  <CardDescription className="text-xs">
-                      Reminders for recurring transactions with counters.
-                  </CardDescription>
+                  <div className="flex justify-between items-start">
+                    <div>
+                        <CardTitle className="text-base flex items-center gap-2">
+                            <History className="h-4 w-4 text-primary" />
+                            Pending Installments
+                        </CardTitle>
+                        <CardDescription className="text-xs">
+                            Reminders for recurring transactions with counters.
+                        </CardDescription>
+                    </div>
+                    {visibleReminders.length > 0 && (
+                        <Button variant="ghost" size="sm" onClick={handleClearAllReminders}>
+                            Clear All
+                        </Button>
+                    )}
+                  </div>
               </CardHeader>
               <CardContent>
-                  <div className="space-y-2">
-                      {pendingInstallments.map((p) => (
-                          <div key={`${p.employee.id}-${p.category.id}`} className="flex items-center justify-between p-2 rounded-lg bg-muted/50">
-                              <div>
-                                  <p className="font-medium text-sm">{p.employee.name}</p>
-                                  <p className="text-xs text-muted-foreground">{p.category.name} #{p.nextCounterValue}</p>
-                              </div>
-                              <Button size="sm" onClick={() => setTransactionToAdd(p)}>
-                                  <Plus className="h-4 w-4 mr-2" /> Add
-                              </Button>
-                          </div>
-                      ))}
-                  </div>
+                  {visibleReminders.length > 0 ? (
+                    <div className="space-y-2">
+                        {visibleReminders.map((p) => {
+                            const reminderId = `${p.employee.id}-${p.category.id}`;
+                            return (
+                                <div key={reminderId} className="flex items-center justify-between p-2 rounded-lg bg-muted/50">
+                                    <div className="flex items-center gap-2">
+                                        <Button variant="ghost" size="icon" className="h-6 w-6 text-muted-foreground" onClick={() => handleDismissReminder(reminderId)}>
+                                            <X className="h-4 w-4" />
+                                        </Button>
+                                        <div>
+                                            <p className="font-medium text-sm">{p.employee.name}</p>
+                                            <p className="text-xs text-muted-foreground">{p.category.name} #{p.nextCounterValue}</p>
+                                        </div>
+                                    </div>
+                                    <Button size="sm" onClick={() => setTransactionToAdd(p)}>
+                                        <Plus className="h-4 w-4 mr-2" /> Add
+                                    </Button>
+                                </div>
+                            )
+                        })}
+                    </div>
+                  ) : (
+                     <div className="text-center py-8 text-muted-foreground">
+                      <p>No pending installments.</p>
+                    </div>
+                  )}
               </CardContent>
           </Card>
       )}
