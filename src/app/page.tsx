@@ -134,9 +134,8 @@ export default function DashboardPage() {
                   </div>
               </div>
               <Separator orientation="vertical" className="h-8"/>
-              <Button variant="ghost" size="icon" className="h-10 w-10 flex-col gap-1" onClick={() => setShowReminders(s => !s)}>
+              <Button variant="ghost" size="icon" className="h-10 w-10" onClick={() => setShowReminders(s => !s)}>
                 <History className="h-5 w-5" />
-                <span className="text-[10px] text-muted-foreground">Reminders</span>
               </Button>
               <Separator orientation="vertical" className="h-8"/>
               <div className="flex items-center gap-2">
