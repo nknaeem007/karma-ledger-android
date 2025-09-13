@@ -3,7 +3,7 @@
 "use client";
 
 import React, { createContext, useState, ReactNode, useEffect, useCallback, useMemo } from 'react';
-import type { Employee, NewEmployeeData, Transaction, NewTransactionData, UpdateTransactionData, TransactionCategory, NewCategoryData, TransactionSplit, AutoBackupSettings, StoredSlip } from '@/lib/types';
+import type { Employee, NewEmployeeData, Transaction, NewTransactionData, UpdateTransactionData, TransactionCategory, NewCategoryData, TransactionSplit, AutoBackupSettings, StoredSlip, PendingInstallment } from '@/lib/types';
 
 const initialEmployeesRaw = [
   {
@@ -108,6 +108,7 @@ interface EmployeeContextType {
     clearEmployeeDebit: (employeeId: string) => boolean;
     clearMultipleEmployeeDebits: (employeeIds: string[]) => number;
     updateAndSplitTransaction: (originalTransactionId: string, masterData: Omit<NewTransactionData, 'employeeId' | 'amount'>, splits: TransactionSplit[]) => void;
+    getPendingInstallments: () => PendingInstallment[];
     restoreData: (file: File) => Promise<boolean>;
     backupData: () => Promise<void>;
     resetAllData: () => Promise<void>;
@@ -130,6 +131,7 @@ export const EmployeeContext = createContext<EmployeeContextType>({
     clearEmployeeDebit: () => false,
     clearMultipleEmployeeDebits: () => 0,
     updateAndSplitTransaction: () => {},
+    getPendingInstallments: () => [],
     restoreData: async () => false,
     backupData: async () => {},
     resetAllData: async () => {},
@@ -450,12 +452,16 @@ export const EmployeeProvider = ({ children }: { children: ReactNode }) => {
                     : debitCategories.find(c => c.id === t.categoryId);
 
                 if (category?.hasCounter) {
-                    const existingCount = prevTransactions
-                        .filter(pt => pt.employeeId === t.employeeId && pt.categoryId === t.categoryId)
-                        .reduce((max, curr) => Math.max(max, curr.counterValue || 0), 0);
-                    
-                    counterValue = existingCount + 1;
-                    finalNote = `${t.note} #${counterValue}`;
+                    // Check if a note is manually provided. If so, we respect it.
+                    // If not, we generate the counter note.
+                    if (!t.note) {
+                        const existingCount = prevTransactions
+                            .filter(pt => pt.employeeId === t.employeeId && pt.categoryId === t.categoryId)
+                            .reduce((max, curr) => Math.max(max, curr.counterValue || 0), 0);
+                        
+                        counterValue = existingCount + 1;
+                        finalNote = `${category.name} #${counterValue}`;
+                    }
                 }
 
                 return {
@@ -552,6 +558,32 @@ export const EmployeeProvider = ({ children }: { children: ReactNode }) => {
         return clearedCount;
     }, [employees, creditCategories, addTransaction]);
 
+    const getPendingInstallments = useCallback(() => {
+        const counterCategories = [...creditCategories, ...debitCategories].filter(c => c.hasCounter);
+        if (counterCategories.length === 0) return [];
+    
+        const pending: PendingInstallment[] = [];
+    
+        for (const employee of rawEmployees) {
+            for (const category of counterCategories) {
+                const lastTransaction = transactions
+                    .filter(t => t.employeeId === employee.id && t.categoryId === category.id)
+                    .sort((a, b) => (b.counterValue || 0) - (a.counterValue || 0))[0];
+    
+                if (lastTransaction) {
+                    const nextCounterValue = (lastTransaction.counterValue || 0) + 1;
+                    pending.push({
+                        employee: employee as Employee,
+                        category: category,
+                        lastCounterValue: lastTransaction.counterValue || 0,
+                        nextCounterValue: nextCounterValue,
+                    });
+                }
+            }
+        }
+        return pending;
+    }, [rawEmployees, transactions, creditCategories, debitCategories]);
+
     const resetAllData = useCallback(async () => {
         await backupData();
         setRawEmployees([]);
@@ -606,6 +638,7 @@ export const EmployeeProvider = ({ children }: { children: ReactNode }) => {
         clearEmployeeDebit,
         clearMultipleEmployeeDebits,
         updateAndSplitTransaction,
+        getPendingInstallments,
         restoreData, 
         backupData,
         resetAllData,
@@ -614,7 +647,7 @@ export const EmployeeProvider = ({ children }: { children: ReactNode }) => {
         addCategory,
         updateCategory,
         deleteCategory,
-    }), [employees, addEmployee, deleteEmployee, toggleIgnoreEmployee, transactions, addTransaction, updateTransaction, deleteTransaction, clearEmployeeDebit, clearMultipleEmployeeDebits, updateAndSplitTransaction, restoreData, backupData, resetAllData, creditCategories, debitCategories, addCategory, updateCategory, deleteCategory]);
+    }), [employees, addEmployee, deleteEmployee, toggleIgnoreEmployee, transactions, addTransaction, updateTransaction, deleteTransaction, clearEmployeeDebit, clearMultipleEmployeeDebits, updateAndSplitTransaction, getPendingInstallments, restoreData, backupData, resetAllData, creditCategories, debitCategories, addCategory, updateCategory, deleteCategory]);
 
     return (
         <EmployeeContext.Provider value={value}>

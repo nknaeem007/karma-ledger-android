@@ -13,6 +13,8 @@ import {
   ChevronLeft,
   ChevronRight,
   GalleryVertical,
+  History,
+  Plus,
 } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import {
@@ -20,6 +22,7 @@ import {
   CardContent,
   CardHeader,
   CardTitle,
+  CardDescription,
 } from '@/components/ui/card';
 import {
   DropdownMenu,
@@ -35,21 +38,31 @@ import { Separator } from '@/components/ui/separator';
 import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover';
 import { cn } from '@/lib/utils';
 import { ScrollArea } from '@/components/ui/scroll-area';
+import type { PendingInstallment } from '@/lib/types';
+import dynamic from 'next/dynamic';
+
+const AddTransactionDialog = dynamic(() => import('@/components/client/AddTransactionDialog').then(mod => mod.AddTransactionDialog), { ssr: false });
 
 
 export default function DashboardPage() {
   noStore();
-  const { transactions, employees } = React.useContext(EmployeeContext);
+  const { transactions, employees, getPendingInstallments } = React.useContext(EmployeeContext);
   const [date, setDate] = React.useState<DateRange | undefined>({
     from: subDays(new Date(), 6),
     to: new Date(),
   });
   const [isCustomPopoverOpen, setIsCustomPopoverOpen] = React.useState(false);
+  const [pendingInstallments, setPendingInstallments] = React.useState<PendingInstallment[]>([]);
+  const [transactionToAdd, setTransactionToAdd] = React.useState<PendingInstallment | null>(null);
 
 
   const getEmployeeInfo = (employeeId: string) => {
     return employees.find(e => e.id === employeeId);
   }
+
+  React.useEffect(() => {
+    setPendingInstallments(getPendingInstallments());
+  }, [transactions, employees, getPendingInstallments]);
 
   const filteredTransactions = React.useMemo(() => {
     if (!date?.from) return [];
@@ -168,6 +181,35 @@ export default function DashboardPage() {
               </Link>
       </div>
 
+       {pendingInstallments.length > 0 && (
+          <Card>
+              <CardHeader className="pb-4">
+                  <CardTitle className="text-base flex items-center gap-2">
+                      <History className="h-4 w-4 text-primary" />
+                      Pending Installments
+                  </CardTitle>
+                  <CardDescription className="text-xs">
+                      Reminders for recurring transactions with counters.
+                  </CardDescription>
+              </CardHeader>
+              <CardContent>
+                  <div className="space-y-2">
+                      {pendingInstallments.map((p) => (
+                          <div key={`${p.employee.id}-${p.category.id}`} className="flex items-center justify-between p-2 rounded-lg bg-muted/50">
+                              <div>
+                                  <p className="font-medium text-sm">{p.employee.name}</p>
+                                  <p className="text-xs text-muted-foreground">{p.category.name} #{p.nextCounterValue}</p>
+                              </div>
+                              <Button size="sm" onClick={() => setTransactionToAdd(p)}>
+                                  <Plus className="h-4 w-4 mr-2" /> Add
+                              </Button>
+                          </div>
+                      ))}
+                  </div>
+              </CardContent>
+          </Card>
+      )}
+
 
       <Card>
         <CardHeader>
@@ -208,6 +250,19 @@ export default function DashboardPage() {
             </div>
         </CardContent>
       </Card>
+      
+      {transactionToAdd && (
+         <AddTransactionDialog
+            type="Debit"
+            open={!!transactionToAdd}
+            onOpenChange={(isOpen) => !isOpen && setTransactionToAdd(null)}
+            employeeId={transactionToAdd.employee.id}
+            prefill={{
+                categoryId: transactionToAdd.category.id,
+                note: `${transactionToAdd.category.name} #${transactionToAdd.nextCounterValue}`
+            }}
+         />
+      )}
     </div>
   );
 }

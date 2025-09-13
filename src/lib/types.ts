@@ -78,3 +78,10 @@ export type StoredSlip = {
   signatureData?: string;
   remark?: string;
 };
+
+export type PendingInstallment = {
+    employee: Employee;
+    category: TransactionCategory;
+    lastCounterValue: number;
+    nextCounterValue: number;
+};

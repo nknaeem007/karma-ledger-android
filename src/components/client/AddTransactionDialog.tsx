@@ -67,6 +67,11 @@ type AddTransactionDialogProps = {
   onOpenChange?: (open: boolean) => void;
   trigger?: React.ReactNode;
   employeeId?: string;
+  prefill?: {
+    categoryId?: string;
+    note?: string;
+    amount?: number;
+  }
 };
 
 const FormFields = ({ form, employeeOptions, categoryOptions }: { form: any, employeeOptions: any[], categoryOptions: any[] }) => {
@@ -139,7 +144,7 @@ const FormFields = ({ form, employeeOptions, categoryOptions }: { form: any, emp
                 render={({ field }) => (
                     <FormItem>
                     <FormLabel>Category</FormLabel>
-                    <Select onValueChange={field.onChange} defaultValue={field.value}>
+                    <Select onValueChange={field.onChange} value={field.value}>
                         <FormControl>
                         <SelectTrigger>
                             <SelectValue placeholder="Select a category..." />
@@ -262,7 +267,7 @@ const FormFields = ({ form, employeeOptions, categoryOptions }: { form: any, emp
     );
 };
 
-function AddTransactionDialogComponent({ type, open: openProp, onOpenChange, trigger: triggerProp, employeeId }: AddTransactionDialogProps) {
+function AddTransactionDialogComponent({ type, open: openProp, onOpenChange, trigger: triggerProp, employeeId, prefill }: AddTransactionDialogProps) {
   const { toast } = useToast();
   const { employees, addTransaction, creditCategories, debitCategories } = useContext(EmployeeContext);
   const [internalOpen, setInternalOpen] = useState(false);
@@ -280,11 +285,11 @@ function AddTransactionDialogComponent({ type, open: openProp, onOpenChange, tri
     defaultValues: {
       employeeIds: employeeId ? [employeeId] : [],
       type: type,
-      amount: 0,
-      note: '',
+      amount: prefill?.amount || 0,
+      note: prefill?.note || '',
       date: new Date(),
       time: format(new Date(), "HH:mm"),
-      categoryId: "uncategorized",
+      categoryId: prefill?.categoryId || "uncategorized",
     },
   });
 
@@ -297,14 +302,14 @@ function AddTransactionDialogComponent({ type, open: openProp, onOpenChange, tri
       form.reset({
         employeeIds: employeeId ? [employeeId] : [],
         type: type,
-        amount: 0,
-        note: '',
+        amount: prefill?.amount || 0,
+        note: prefill?.note || '',
         date: new Date(),
         time: format(new Date(), "HH:mm"),
-        categoryId: 'uncategorized',
+        categoryId: prefill?.categoryId || 'uncategorized',
       });
     }
-  }, [open, form, employeeId, type]);
+  }, [open, form, employeeId, type, prefill]);
 
   async function onSubmit(values: z.infer<typeof formSchema>) {
     setIsLoading(true);
