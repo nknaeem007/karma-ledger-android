@@ -40,6 +40,7 @@ export type Transaction = {
     categoryColor?: string;
     signatureData?: string;
     remark?: string;
+    counterValue?: number;
 };
 
 export type NewTransactionData = Omit<Transaction, 'id'>;
@@ -51,6 +52,7 @@ export type TransactionCategory = {
     name: string;
     icon: keyof typeof icons;
     color?: string;
+    hasCounter?: boolean;
 }
 export type NewCategoryData = Omit<TransactionCategory, 'id'>;
 

@@ -27,6 +27,7 @@ import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, 
 import { AdminPinDialog } from '@/components/AdminPinDialog';
 import type { AutoBackupSettings, CompanyDetails, TransactionCategory, NewCategoryData } from '@/lib/types';
 import { Switch } from '@/components/ui/switch';
+import { Checkbox } from '@/components/ui/checkbox';
 
 
 const accentColors = [
@@ -64,6 +65,7 @@ const categorySchema = z.object({
     name: z.string().min(1, 'Category name is required.'),
     icon: z.string().min(1, 'Icon is required.'),
     color: z.string().optional(),
+    hasCounter: z.boolean(),
 });
 
 type CategoryFormValues = z.infer<typeof categorySchema>;
@@ -137,6 +139,7 @@ function CategoryDialog({ type, category, onSave, children }: CategoryDialogProp
             name: category?.name || '',
             icon: category?.icon || 'Package',
             color: category?.color || '',
+            hasCounter: category?.hasCounter || false,
         },
     });
 
@@ -146,6 +149,7 @@ function CategoryDialog({ type, category, onSave, children }: CategoryDialogProp
                 name: category?.name || '',
                 icon: category?.icon || 'Package',
                 color: category?.color || categoryColors[0],
+                hasCounter: category?.hasCounter || false,
             })
         }
     }, [isOpen, category, form]);
@@ -229,6 +233,28 @@ function CategoryDialog({ type, category, onSave, children }: CategoryDialogProp
                                 )}
                             />
                         </div>
+                        <FormField
+                            control={form.control}
+                            name="hasCounter"
+                            render={({ field }) => (
+                                <FormItem className="flex flex-row items-center space-x-3 space-y-0 rounded-md border p-4">
+                                <FormControl>
+                                    <Checkbox
+                                    checked={field.value}
+                                    onCheckedChange={field.onChange}
+                                    />
+                                </FormControl>
+                                <div className="space-y-1 leading-none">
+                                    <FormLabel>
+                                    Enable Counter
+                                    </FormLabel>
+                                    <DialogDescription>
+                                        Track installments for this category (e.g., for EMIs).
+                                    </DialogDescription>
+                                </div>
+                                </FormItem>
+                            )}
+                            />
                          <DialogFooter>
                             <Button type="submit">Save Category</Button>
                          </DialogFooter>
@@ -414,7 +440,12 @@ export default function SettingsPage() {
 
     const handleSaveCategory = (type: 'credit' | 'debit') => (data: CategoryFormValues & {id?: string}) => {
         const { id, ...newValues } = data;
-        const categoryData: NewCategoryData = { name: newValues.name, icon: newValues.icon as keyof typeof icons, color: newValues.color };
+        const categoryData: NewCategoryData = { 
+            name: newValues.name, 
+            icon: newValues.icon as keyof typeof icons, 
+            color: newValues.color,
+            hasCounter: newValues.hasCounter,
+        };
         
         if (id) { // Update
             updateCategory(type, { ...categoryData, id });

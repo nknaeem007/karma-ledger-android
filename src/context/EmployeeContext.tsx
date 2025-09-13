@@ -82,17 +82,17 @@ const initialTransactions = [
 
 const initialCategories = {
     credit: [
-        { id: 'salary', name: 'Salary', icon: 'Landmark' as const, color: '#22c55e' },
-        { id: 'bonus', name: 'Bonus / Incentive', icon: 'Star' as const, color: '#f59e0b' },
-        { id: 'reimbursement', name: 'Reimbursement', icon: 'Receipt' as const, color: '#14b8a6' },
-        { id: 'settlement', name: 'Settlement', icon: 'ShieldCheck' as const, color: '#3b82f6' },
+        { id: 'salary', name: 'Salary', icon: 'Landmark' as const, color: '#22c55e', hasCounter: false },
+        { id: 'bonus', name: 'Bonus / Incentive', icon: 'Star' as const, color: '#f59e0b', hasCounter: false },
+        { id: 'reimbursement', name: 'Reimbursement', icon: 'Receipt' as const, color: '#14b8a6', hasCounter: false },
+        { id: 'settlement', name: 'Settlement', icon: 'ShieldCheck' as const, color: '#3b82f6', hasCounter: false },
 
     ],
     debit: [
-        { id: 'advance', name: 'Salary Advance', icon: 'Coins' as const, color: '#f97316' },
-        { id: 'food', name: 'Food & Drinks', icon: 'UtensilsCrossed' as const, color: '#db2777' },
-        { id: 'loan', name: 'Loan EMI', icon: 'Banknote' as const, color: '#ef4444' },
-        { id: 'other', name: 'Other Deduction', icon: 'CircleOff' as const, color: '#8b5cf6' },
+        { id: 'advance', name: 'Salary Advance', icon: 'Coins' as const, color: '#f97316', hasCounter: false },
+        { id: 'food', name: 'Food & Drinks', icon: 'UtensilsCrossed' as const, color: '#db2777', hasCounter: false },
+        { id: 'loan', name: 'Loan EMI', icon: 'Banknote' as const, color: '#ef4444', hasCounter: true },
+        { id: 'other', name: 'Other Deduction', icon: 'CircleOff' as const, color: '#8b5cf6', hasCounter: false },
     ]
 }
 
@@ -204,7 +204,6 @@ export const EmployeeProvider = ({ children }: { children: ReactNode }) => {
         const zipBlob = await zip.generateAsync({ type: "blob" });
         const url = URL.createObjectURL(zipBlob);
         const link = document.createElement('a');
-        link.href = url;
         const date = new Date().toISOString().split('T')[0];
         link.download = `karma-ledger-backup-${date}.zip`;
         document.body.appendChild(link);
@@ -441,14 +440,35 @@ export const EmployeeProvider = ({ children }: { children: ReactNode }) => {
     const addTransaction = useCallback((transactionData: NewTransactionData | NewTransactionData[]) => {
         const transactionsToAdd = Array.isArray(transactionData) ? transactionData : [transactionData];
 
-        const newTransactions = transactionsToAdd.map(t => ({
-            ...t,
-            id: `t${Math.random().toString(36).substr(2, 9)}`,
-            date: t.date || new Date().toISOString(),
-        }));
+        setTransactions(prevTransactions => {
+            const newTransactions = transactionsToAdd.map(t => {
+                let finalNote = t.note;
+                let counterValue: number | undefined = undefined;
 
-        setTransactions(prev => [...newTransactions, ...prev]);
-    }, []);
+                const category = t.type === 'Credit'
+                    ? creditCategories.find(c => c.id === t.categoryId)
+                    : debitCategories.find(c => c.id === t.categoryId);
+
+                if (category?.hasCounter) {
+                    const existingCount = prevTransactions
+                        .filter(pt => pt.employeeId === t.employeeId && pt.categoryId === t.categoryId)
+                        .reduce((max, curr) => Math.max(max, curr.counterValue || 0), 0);
+                    
+                    counterValue = existingCount + 1;
+                    finalNote = `${t.note} #${counterValue}`;
+                }
+
+                return {
+                    ...t,
+                    id: `t${Math.random().toString(36).substr(2, 9)}`,
+                    date: t.date || new Date().toISOString(),
+                    note: finalNote,
+                    counterValue,
+                };
+            });
+             return [...newTransactions, ...prevTransactions];
+        });
+    }, [creditCategories, debitCategories]);
 
     const updateTransaction = useCallback((transactionData: UpdateTransactionData) => {
         setTransactions(prev => prev.map(t =>
