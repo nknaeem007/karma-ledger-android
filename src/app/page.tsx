@@ -125,10 +125,7 @@ export default function DashboardPage() {
   return (
     <div className="flex flex-col gap-4">
        <Card>
-          <CardHeader className="p-3">
-            <CardTitle className="text-base">Overview</CardTitle>
-          </CardHeader>
-          <CardContent className="p-3 pt-0 flex justify-around items-center">
+          <CardContent className="p-3 flex justify-around items-center">
               <div className="flex items-center gap-2">
                   <Users className="h-5 w-5 text-muted-foreground" />
                   <div>
