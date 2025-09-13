@@ -1,9 +1,10 @@
 
+
 "use client";
 
 import { memo, useContext, useState, useMemo } from 'react';
 import { unstable_noStore as noStore } from 'next/cache';
-import { Search, Plus, ShieldX } from 'lucide-react';
+import { Search, Plus, ShieldX, EyeOff, Trash2, Filter, MoreVertical, RotateCw } from 'lucide-react';
 import {
   Card,
   CardContent,
@@ -35,22 +36,41 @@ import {
   AlertDialogTitle,
   AlertDialogTrigger,
 } from "@/components/ui/alert-dialog";
+import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger, DropdownMenuSeparator, DropdownMenuRadioGroup, DropdownMenuRadioItem, DropdownMenuLabel } from '@/components/ui/dropdown-menu';
 import { useToast } from '@/hooks/use-toast';
 import dynamic from 'next/dynamic';
+import { cn } from '@/lib/utils';
+import { AdminPinDialog } from '@/components/AdminPinDialog';
 
 const AddEmployeeDialog = dynamic(() => import('@/components/client/AddEmployeeDialog').then(mod => mod.AddEmployeeDialog), { ssr: false });
 
+type FilterType = 'active' | 'ignored' | 'all';
+
+
 function EmployeesPageComponent() {
   noStore();
-  const { employees, clearMultipleEmployeeDebits } = useContext(EmployeeContext);
+  const { employees, clearMultipleEmployeeDebits, deleteEmployee, toggleIgnoreEmployee } = useContext(EmployeeContext);
   const { toast } = useToast();
   const [searchTerm, setSearchTerm] = useState('');
   const [selectedEmployeeIds, setSelectedEmployeeIds] = useState<string[]>([]);
   const [isAddEmployeeDialogOpen, setIsAddEmployeeDialogOpen] = useState(false);
+  const [filter, setFilter] = useState<FilterType>('active');
+  const [employeeToDelete, setEmployeeToDelete] = useState<string | null>(null);
+  const [isPinDialogOpen, setIsPinDialogOpen] = useState(false);
 
-  const filteredEmployees = employees.filter(employee =>
-    employee.name.toLowerCase().includes(searchTerm.toLowerCase())
-  );
+
+  const filteredEmployees = useMemo(() => {
+    return employees
+      .filter(employee => {
+        if (filter === 'active') return !employee.isIgnored;
+        if (filter === 'ignored') return employee.isIgnored;
+        return true;
+      })
+      .filter(employee =>
+        employee.name.toLowerCase().includes(searchTerm.toLowerCase())
+      );
+  }, [employees, filter, searchTerm]);
+
 
   const selectedWithDebit = useMemo(() => {
     return selectedEmployeeIds.filter(id => {
@@ -93,7 +113,36 @@ function EmployeesPageComponent() {
     setSelectedEmployeeIds([]);
   }
 
+  const handleDeleteRequest = (employeeId: string) => {
+    setEmployeeToDelete(employeeId);
+    setIsPinDialogOpen(true);
+  }
+
+  const handlePinConfirmedDelete = () => {
+    if(employeeToDelete) {
+        const employee = employees.find(e => e.id === employeeToDelete);
+        deleteEmployee(employeeToDelete);
+        toast({
+            title: 'Employee Deleted',
+            description: `${employee?.name || 'The employee'} has been permanently deleted.`,
+        });
+        setEmployeeToDelete(null);
+    }
+  };
+
+   const handleToggleIgnore = (employeeId: string) => {
+        const employee = employees.find(e => e.id === employeeId);
+        if (!employee) return;
+        
+        toggleIgnoreEmployee(employeeId);
+        toast({
+            title: `Profile ${employee.isIgnored ? 'Restored' : 'Ignored'}`,
+            description: `${employee.name}'s profile is now ${employee.isIgnored ? 'visible' : 'hidden'}.`,
+        });
+    };
+
   return (
+    <>
     <div className="flex flex-col gap-4">
       <div className="flex justify-between items-center">
         <div>
@@ -108,11 +157,11 @@ function EmployeesPageComponent() {
       <Card>
         <CardHeader className="p-4">
           <div className="flex justify-between items-center">
-             <div className="flex items-center gap-4">
+             <div className="flex items-center gap-2">
                <CardTitle className="text-lg">All Employees</CardTitle>
                 <AlertDialog>
                   <AlertDialogTrigger asChild>
-                    <Button variant="outline" size="sm" disabled={selectedWithDebit === 0} className="border-amber-500/50 text-amber-600 hover:bg-amber-50 hover:text-amber-700">
+                    <Button variant="outline" size="sm" disabled={selectedWithDebit === 0} className="border-amber-500/50 text-amber-600 hover:bg-amber-50 hover:text-amber-700 h-8">
                       <ShieldX className="h-4 w-4 mr-2" />
                       Clear Debits ({selectedWithDebit})
                     </Button>
@@ -131,14 +180,32 @@ function EmployeesPageComponent() {
                   </AlertDialogContent>
                 </AlertDialog>
             </div>
-            <div className="relative max-w-xs">
-              <Search className="absolute left-2.5 top-2.5 h-4 w-4 text-muted-foreground" />
-              <Input
-                placeholder="Search employees..."
-                className="pl-8 h-9"
-                value={searchTerm}
-                onChange={(e) => setSearchTerm(e.target.value)}
-              />
+            <div className="flex items-center gap-2">
+                 <DropdownMenu>
+                    <DropdownMenuTrigger asChild>
+                       <Button variant="outline" size="sm" className="h-9">
+                            <Filter className="mr-2 h-4 w-4" />
+                            <span>Filter</span>
+                        </Button>
+                    </DropdownMenuTrigger>
+                    <DropdownMenuContent>
+                        <DropdownMenuLabel>Show Employees</DropdownMenuLabel>
+                        <DropdownMenuRadioGroup value={filter} onValueChange={(v) => setFilter(v as FilterType)}>
+                            <DropdownMenuRadioItem value="active">Active</DropdownMenuRadioItem>
+                            <DropdownMenuRadioItem value="ignored">Ignored</DropdownMenuRadioItem>
+                            <DropdownMenuRadioItem value="all">All</DropdownMenuRadioItem>
+                        </DropdownMenuRadioGroup>
+                    </DropdownMenuContent>
+                </DropdownMenu>
+                <div className="relative max-w-xs">
+                <Search className="absolute left-2.5 top-2.5 h-4 w-4 text-muted-foreground" />
+                <Input
+                    placeholder="Search employees..."
+                    className="pl-8 h-9"
+                    value={searchTerm}
+                    onChange={(e) => setSearchTerm(e.target.value)}
+                />
+                </div>
             </div>
           </div>
         </CardHeader>
@@ -155,11 +222,12 @@ function EmployeesPageComponent() {
                 </TableHead>
                 <TableHead className="px-2 py-1">Employee</TableHead>
                 <TableHead className="text-right px-2 py-1">Balance</TableHead>
+                <TableHead className="w-10"></TableHead>
               </TableRow>
             </TableHeader>
             <TableBody>
               {filteredEmployees.map(employee => (
-                <TableRow key={employee.id} data-state={selectedEmployeeIds.includes(employee.id) && "selected"}>
+                <TableRow key={employee.id} data-state={selectedEmployeeIds.includes(employee.id) && "selected"} className={cn(employee.isIgnored && 'bg-muted/50')}>
                   <TableCell className="p-1 text-center">
                      <Checkbox
                         checked={selectedEmployeeIds.includes(employee.id)}
@@ -174,7 +242,7 @@ function EmployeesPageComponent() {
                         <AvatarFallback>{employee.initials}</AvatarFallback>
                       </Avatar>
                       <div>
-                        <p className="font-medium text-xs">{employee.name}</p>
+                        <p className={cn("font-medium text-xs", employee.isIgnored && "text-muted-foreground line-through")}>{employee.name}</p>
                         <p className="text-[10px] text-muted-foreground">{employee.company} - {employee.group}</p>
                       </div>
                     </Link>
@@ -186,10 +254,36 @@ function EmployeesPageComponent() {
                       </p>
                     </Link>
                   </TableCell>
+                  <TableCell className="p-1">
+                    <DropdownMenu>
+                      <DropdownMenuTrigger asChild>
+                         <Button variant="ghost" size="icon" className="h-8 w-8">
+                             <MoreVertical className="h-4 w-4" />
+                         </Button>
+                      </DropdownMenuTrigger>
+                      <DropdownMenuContent>
+                        <DropdownMenuItem onSelect={() => handleToggleIgnore(employee.id)}>
+                          {employee.isIgnored ? <RotateCw className="mr-2 h-4 w-4" /> : <EyeOff className="mr-2 h-4 w-4" />}
+                          <span>{employee.isIgnored ? 'Restore Profile' : 'Ignore Profile'}</span>
+                        </DropdownMenuItem>
+                        <DropdownMenuSeparator />
+                        <DropdownMenuItem className="text-destructive" onSelect={() => handleDeleteRequest(employee.id)}>
+                            <Trash2 className="mr-2 h-4 w-4" />
+                            <span>Delete Permanently</span>
+                        </DropdownMenuItem>
+                      </DropdownMenuContent>
+                    </DropdownMenu>
+                  </TableCell>
                 </TableRow>
               ))}
             </TableBody>
           </Table>
+           {filteredEmployees.length === 0 && (
+            <div className="text-center py-16 text-muted-foreground">
+                <p>No employees found.</p>
+                {employees.length > 0 && <p className="text-xs">Try adjusting your search or filter.</p>}
+            </div>
+          )}
         </CardContent>
       </Card>
       
@@ -200,6 +294,15 @@ function EmployeesPageComponent() {
           />
         )}
     </div>
+
+    {isPinDialogOpen && (
+        <AdminPinDialog
+            open={isPinDialogOpen}
+            onOpenChange={setIsPinDialogOpen}
+            onConfirm={handlePinConfirmedDelete}
+        />
+    )}
+    </>
   )
 }
 

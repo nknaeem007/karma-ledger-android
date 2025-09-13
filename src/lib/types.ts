@@ -1,4 +1,5 @@
 
+
 import type { icons } from 'lucide-react';
 import type { PaymentSlipData } from '@/components/PaymentSlipTemplate';
 
@@ -13,6 +14,7 @@ export type Employee = {
     lastPayment: string;
     avatar: string;
     initials: string;
+    isIgnored?: boolean;
 };
 
 export type NewEmployeeData = {

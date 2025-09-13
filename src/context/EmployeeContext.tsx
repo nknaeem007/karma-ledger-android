@@ -1,4 +1,5 @@
 
+
 "use client";
 
 import React, { createContext, useState, ReactNode, useEffect, useCallback, useMemo } from 'react';
@@ -98,6 +99,8 @@ const initialCategories = {
 interface EmployeeContextType {
     employees: Employee[];
     addEmployee: (employeeData: NewEmployeeData) => void;
+    deleteEmployee: (employeeId: string) => void;
+    toggleIgnoreEmployee: (employeeId: string) => void;
     transactions: Transaction[];
     addTransaction: (transactionData: NewTransactionData | NewTransactionData[]) => void;
     updateTransaction: (transactionData: UpdateTransactionData) => void;
@@ -118,6 +121,8 @@ interface EmployeeContextType {
 export const EmployeeContext = createContext<EmployeeContextType>({
     employees: [],
     addEmployee: () => {},
+    deleteEmployee: () => {},
+    toggleIgnoreEmployee: () => {},
     transactions: [],
     addTransaction: () => {},
     updateTransaction: () => {},
@@ -403,6 +408,7 @@ export const EmployeeProvider = ({ children }: { children: ReactNode }) => {
                 lastPayment: new Date().toISOString().split('T')[0],
                 avatar: avatarUrl,
                 initials: newEmployeeData.name.split(' ').map(n => n[0]).join('').toUpperCase(),
+                isIgnored: false,
             };
             setRawEmployees(prev => [...prev, newEmployeeRaw]);
         };
@@ -418,6 +424,19 @@ export const EmployeeProvider = ({ children }: { children: ReactNode }) => {
             createEmployee(placeholderAvatar);
         }
     }, [rawEmployees.length]);
+
+     const deleteEmployee = useCallback((employeeId: string) => {
+        setRawEmployees(prev => prev.filter(emp => emp.id !== employeeId));
+        setTransactions(prev => prev.filter(t => t.employeeId !== employeeId));
+    }, []);
+
+    const toggleIgnoreEmployee = useCallback((employeeId: string) => {
+        setRawEmployees(prev => 
+            prev.map(emp => 
+                emp.id === employeeId ? { ...emp, isIgnored: !emp.isIgnored } : emp
+            )
+        );
+    }, []);
 
     const addTransaction = useCallback((transactionData: NewTransactionData | NewTransactionData[]) => {
         const transactionsToAdd = Array.isArray(transactionData) ? transactionData : [transactionData];
@@ -557,7 +576,9 @@ export const EmployeeProvider = ({ children }: { children: ReactNode }) => {
 
     const value = useMemo(() => ({ 
         employees, 
-        addEmployee, 
+        addEmployee,
+        deleteEmployee,
+        toggleIgnoreEmployee, 
         transactions, 
         addTransaction,
         updateTransaction,
@@ -573,7 +594,7 @@ export const EmployeeProvider = ({ children }: { children: ReactNode }) => {
         addCategory,
         updateCategory,
         deleteCategory,
-    }), [employees, addEmployee, transactions, addTransaction, updateTransaction, deleteTransaction, clearEmployeeDebit, clearMultipleEmployeeDebits, updateAndSplitTransaction, restoreData, backupData, resetAllData, creditCategories, debitCategories, addCategory, updateCategory, deleteCategory]);
+    }), [employees, addEmployee, deleteEmployee, toggleIgnoreEmployee, transactions, addTransaction, updateTransaction, deleteTransaction, clearEmployeeDebit, clearMultipleEmployeeDebits, updateAndSplitTransaction, restoreData, backupData, resetAllData, creditCategories, debitCategories, addCategory, updateCategory, deleteCategory]);
 
     return (
         <EmployeeContext.Provider value={value}>
