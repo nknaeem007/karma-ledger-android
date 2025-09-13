@@ -37,6 +37,7 @@ export type Transaction = {
     categoryIcon?: keyof typeof icons;
     categoryColor?: string;
     signatureData?: string;
+    remark?: string;
 };
 
 export type NewTransactionData = Omit<Transaction, 'id'>;
@@ -71,4 +72,5 @@ export type StoredSlip = {
   timestamp: string;
   status: SlipStatus;
   signatureData?: string;
+  remark?: string;
 };

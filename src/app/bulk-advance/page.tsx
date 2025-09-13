@@ -25,6 +25,7 @@ type AdvanceEntry = {
     isSubmitting?: boolean;
     isSubmitted?: boolean;
     signatureData?: string;
+    remark?: string;
 }
 
 function BulkAdvancePageComponent() {
@@ -46,7 +47,7 @@ function BulkAdvancePageComponent() {
         }));
     };
 
-    const handleSignatureSave = (employeeId: string, signatureData: string) => {
+    const handleSignatureSave = (employeeId: string, signatureData: string, remark?: string) => {
          const entry = entries[employeeId];
         const employee = employees.find(e => e.id === employeeId);
 
@@ -67,7 +68,7 @@ function BulkAdvancePageComponent() {
             employeeId: employeeId,
             type: 'Debit',
             amount: entry.amount,
-            note: 'Bulk Advance',
+            note: remark || 'Bulk Advance',
             date: new Date().toISOString(),
             categoryId: advanceCategory?.id,
             categoryName: advanceCategory?.name || 'Salary Advance',
@@ -123,7 +124,7 @@ function BulkAdvancePageComponent() {
                     <div className="flex justify-between items-center">
                         <div>
                             <CardTitle>Employee List</CardTitle>
-                            <CardDescription>Enter an advance amount and click Save to record the entry.</CardDescription>
+                            <CardDescription>Enter an advance amount and click Sign to record the entry.</CardDescription>
                         </div>
                         <div className="relative max-w-xs">
                           <Search className="absolute left-2.5 top-2.5 h-4 w-4 text-muted-foreground" />
@@ -176,15 +177,15 @@ function BulkAdvancePageComponent() {
                             <Button 
                                 variant={isSubmitted ? "secondary" : "default"} 
                                 size="sm" 
-                                className="h-9 w-[110px]"
+                                className="h-9 w-[80px]"
                                 onClick={() => setSignatureRequest(employee.id)}
                                 disabled={!hasAdvance || isSubmitting || isSubmitted}
                             >
                                 {isSubmitting ? <Loader2 className="h-4 w-4 animate-spin"/> :
-                                 isSubmitted ? <Check className="mr-2 h-4 w-4"/> :
-                                 <Signature className="mr-2 h-4 w-4"/>
+                                 isSubmitted ? <Check className="h-4 w-4"/> :
+                                 <Signature className="h-4 w-4"/>
                                 }
-                                {isSubmitted ? 'Saved' : 'Sign & Save'}
+                                {isSubmitted ? 'Saved' : 'Sign'}
                             </Button>
                         </div>
                      )})}
@@ -202,7 +203,8 @@ function BulkAdvancePageComponent() {
             <SignatureDialog
                 open={!!signatureRequest}
                 onOpenChange={(isOpen) => !isOpen && setSignatureRequest(null)}
-                onSave={(signatureData) => handleSignatureSave(signatureRequest, signatureData)}
+                onSave={handleSignatureSave}
+                employeeId={signatureRequest}
                 title="Confirm Advance"
                 description={`Please ask ${employees.find(e => e.id === signatureRequest)?.name} to sign to confirm the advance of ₹${entries[signatureRequest]?.amount.toLocaleString() || '0'}.`}
             />

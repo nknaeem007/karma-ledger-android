@@ -113,12 +113,12 @@ export default function GalleryPage() {
     });
   };
 
-  const handleSignatureSave = (slipId: string, signatureData: string) => {
+  const handleSignatureSave = (slipId: string, signatureData: string, remark?: string) => {
       const slipToUpdate = slips.find(s => s.id === slipId);
       if (!slipToUpdate) return;
 
       const updatedSlips = slips.map(s =>
-          s.id === slipId ? { ...s, signatureData, status: 'Paid' as SlipStatus } : s
+          s.id === slipId ? { ...s, signatureData, status: 'Paid' as SlipStatus, remark } : s
       );
       updateSlipsInStorage(updatedSlips);
       toast({
@@ -177,6 +177,10 @@ export default function GalleryPage() {
         pdf.setDrawColor(0);
         pdf.line(15, pdf.internal.pageSize.getHeight() - 30, 75, pdf.internal.pageSize.getHeight() - 30);
         pdf.text('Employee Signature', 15, pdf.internal.pageSize.getHeight() - 25);
+        if (slip.remark) {
+          pdf.setFontSize(8);
+          pdf.text(`Remark: ${slip.remark}`, 15, pdf.internal.pageSize.getHeight() - 20);
+        }
       }
       
       const generationDate = slip.data.generationDate ? new Date(slip.data.generationDate) : new Date(slip.timestamp);
@@ -368,6 +372,7 @@ export default function GalleryPage() {
                                                 <div className="p-2 border rounded-lg bg-gray-50">
                                                     <Image src={slip.signatureData} alt="Signature" width={200} height={100} />
                                                 </div>
+                                                {slip.remark && <p className="text-sm text-muted-foreground mt-1">Remark: {slip.remark}</p>}
                                             </div>
                                         )}
                                     </DialogContent>
@@ -428,6 +433,7 @@ export default function GalleryPage() {
                                         <div className="p-2 border rounded-lg bg-gray-50">
                                             <Image src={slip.signatureData} alt="Signature" width={200} height={100} />
                                         </div>
+                                         {slip.remark && <p className="text-sm text-muted-foreground mt-1">Remark: {slip.remark}</p>}
                                     </div>
                                 )}
                           </DialogContent>
@@ -487,7 +493,8 @@ export default function GalleryPage() {
             <SignatureDialog
                 open={!!signatureRequest}
                 onOpenChange={(isOpen) => !isOpen && setSignatureRequest(null)}
-                onSave={(signatureData) => handleSignatureSave(signatureRequest.id, signatureData)}
+                onSave={handleSignatureSave}
+                employeeId={signatureRequest.id}
                 title="Confirm Payment"
                 description={`Please ask ${signatureRequest.data.employee.name} to sign to confirm receipt of payment.`}
             />
