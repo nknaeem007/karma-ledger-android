@@ -117,29 +117,21 @@ export default function DashboardPage() {
   return (
     <div className="flex flex-col gap-4">
        <Card>
-          <CardHeader className="p-3 flex-row items-center justify-between">
-            <div className="flex items-center gap-4">
-               <div className="flex items-center gap-2">
-                  <Users className="h-5 w-5 text-muted-foreground" />
-                  <div>
-                      <p className="text-xs text-muted-foreground">Total Employees</p>
-                      <p className="text-base font-bold">{employees.length}</p>
-                  </div>
-              </div>
-              <Separator orientation="vertical" className="h-10"/>
-               <Button variant="ghost" size="icon" className="h-10 w-10" onClick={() => setShowReminders(s => !s)}>
-                  <History className="h-5 w-5" />
-              </Button>
-               <Separator orientation="vertical" className="h-10"/>
-               <div className="flex items-center gap-2">
-                  <TrendingDown className="h-5 w-5 text-red-500" />
-                  <div>
-                      <p className="text-xs text-muted-foreground">Total Debit</p>
-                      <p className="text-base font-bold text-red-500">₹{totalDebit.toLocaleString('en-IN')}</p>
-                  </div>
-              </div>
+          <CardContent className="p-2 flex justify-around items-center">
+            <div className="flex items-center gap-2">
+              <Users className="h-4 w-4 text-muted-foreground" />
+              <p className="text-sm font-bold">{employees.length}</p>
             </div>
-          </CardHeader>
+            <Separator orientation="vertical" className="h-8"/>
+            <Button variant="ghost" size="icon" className="h-8 w-8" onClick={() => setShowReminders(s => !s)}>
+              <History className="h-4 w-4" />
+            </Button>
+            <Separator orientation="vertical" className="h-8"/>
+            <div className="flex items-center gap-2">
+              <TrendingDown className="h-4 w-4 text-red-500" />
+              <p className="text-sm font-bold text-red-500">₹{totalDebit.toLocaleString('en-IN')}</p>
+            </div>
+          </CardContent>
       </Card>
 
       <div className="flex items-center justify-center gap-2">
