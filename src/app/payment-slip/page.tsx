@@ -53,7 +53,6 @@ const paymentSlipSchema = z.object({
   employeeId: z.string({ required_error: 'Employee is required.'}).min(1, 'Employee is required.'),
   payPeriod: z.string().min(1, 'Pay period is required.'),
   hoursWorked: z.coerce.number().min(0, 'Hours must be positive.'),
-  hoursPerDay: z.coerce.number().positive('Hours per day must be positive.'),
   hourlyRate: z.coerce.number().min(0, 'Rate must be positive.'),
   deductions: z.array(deductionSchema),
 });
@@ -144,7 +143,6 @@ function PaymentSlipPageComponent() {
       payPeriod: `${new Date().getFullYear()}-${String(new Date().getMonth() + 1).padStart(2, '0')}`,
       hoursWorked: 0,
       hourlyRate: 0,
-      hoursPerDay: 8,
       deductions: [],
     },
   });
@@ -257,7 +255,6 @@ function PaymentSlipPageComponent() {
             hours: data.hoursWorked,
             rate: data.hourlyRate,
             total: earnings,
-            hoursPerDay: data.hoursPerDay,
         },
         deductions: data.deductions.map(d => ({ name: d.name, amount: d.amount })),
         totals: {
@@ -423,16 +420,12 @@ function PaymentSlipPageComponent() {
               <div className="space-y-4">
                 <div className="space-y-1.5">
                   <h3 className="font-medium text-sm">Earnings</h3>
-                  <div className="grid grid-cols-2 md:grid-cols-3 gap-4">
+                  <div className="grid grid-cols-2 gap-4">
                     <div className="space-y-1.5">
                       <Label htmlFor="hoursWorked">Total Hours Worked</Label>
                       <Input id="hoursWorked" type="number" step="0.01" {...register('hoursWorked')} placeholder="e.g. 208" />
                     </div>
-                     <div className="space-y-1.5">
-                      <Label htmlFor="hoursPerDay">Hours per Day</Label>
-                      <Input id="hoursPerDay" type="number" step="0.01" {...register('hoursPerDay')} placeholder="e.g. 8" />
-                    </div>
-                    <div className="space-y-1.5 md:col-span-1">
+                    <div className="space-y-1.5">
                       <Label htmlFor="hourlyRate">Hourly Rate</Label>
                       <div className="relative flex items-center">
                           <IndianRupee className="absolute left-2.5 h-4 w-4 text-muted-foreground" />

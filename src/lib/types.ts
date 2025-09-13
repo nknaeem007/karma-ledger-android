@@ -87,5 +87,3 @@ export type PendingInstallment = {
     nextCounterValue: number;
     totalInstallments?: number;
 };
-
-    
