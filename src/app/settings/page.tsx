@@ -26,6 +26,7 @@ import { Slider } from '@/components/ui/slider';
 import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle, AlertDialogTrigger } from "@/components/ui/alert-dialog";
 import { AdminPinDialog } from '@/components/AdminPinDialog';
 import type { AutoBackupSettings, CompanyDetails, TransactionCategory, NewCategoryData } from '@/lib/types';
+import { Switch } from '@/components/ui/switch';
 
 
 const accentColors = [
@@ -230,7 +231,7 @@ function CategoryDialog({ type, category, onSave, children }: CategoryDialogProp
                         </div>
                          <DialogFooter>
                             <Button type="submit">Save Category</Button>
-                        </DialogFooter>
+                         </DialogFooter>
                     </form>
                 </Form>
             </DialogContent>
