@@ -125,12 +125,8 @@ export default function DashboardPage() {
   return (
     <div className="flex flex-col gap-4">
        <Card>
-          <CardHeader className="p-3 flex-row items-center justify-between">
+          <CardHeader className="p-3">
             <CardTitle className="text-base">Overview</CardTitle>
-            <Button variant="ghost" size="icon" className="h-8 w-8" onClick={() => setShowReminders(s => !s)}>
-                <History className="h-4 w-4" />
-                <span className="sr-only">View Reminders</span>
-            </Button>
           </CardHeader>
           <CardContent className="p-3 pt-0 flex justify-around items-center">
               <div className="flex items-center gap-2">
@@ -140,6 +136,11 @@ export default function DashboardPage() {
                       <p className="text-base font-bold">{employees.length}</p>
                   </div>
               </div>
+              <Separator orientation="vertical" className="h-8"/>
+              <Button variant="ghost" size="icon" className="h-10 w-10 flex-col gap-1" onClick={() => setShowReminders(s => !s)}>
+                <History className="h-5 w-5" />
+                <span className="text-[10px] text-muted-foreground">Reminders</span>
+              </Button>
               <Separator orientation="vertical" className="h-8"/>
               <div className="flex items-center gap-2">
                   <TrendingDown className="h-5 w-5 text-red-500" />
@@ -323,5 +324,3 @@ export default function DashboardPage() {
     </div>
   );
 }
-
-    
