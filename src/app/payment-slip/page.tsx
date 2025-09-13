@@ -435,12 +435,12 @@ function PaymentSlipPageComponent() {
                 <div className="space-y-1.5">
                   <h3 className="font-medium text-sm">Earnings</h3>
                   <div className="space-y-4">
-                     <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+                     <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
                         <div className="space-y-1.5">
                           <Label htmlFor="hourlyRate">Hourly Rate</Label>
                           <div className="relative flex items-center">
                               <IndianRupee className="absolute left-2.5 h-4 w-4 text-muted-foreground" />
-                              <Input id="hourlyRate" type="number" step="0.01" value={watchedHourlyRate} onChange={(e) => handleRateChange('hourly', parseFloat(e.target.value))} placeholder="e.g. 62.50" className="pl-8"/>
+                              <Input id="hourlyRate" type="number" step="0.01" value={watchedHourlyRate.toFixed(2)} onChange={(e) => handleRateChange('hourly', parseFloat(e.target.value))} placeholder="e.g. 62.50" className="pl-8"/>
                           </div>
                         </div>
                         <div className="space-y-1.5">
