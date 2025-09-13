@@ -12,7 +12,6 @@ import {
   TrendingDown,
   ChevronLeft,
   ChevronRight,
-  GalleryVertical,
   History,
   Plus,
   X,
@@ -125,7 +124,7 @@ export default function DashboardPage() {
   return (
     <div className="flex flex-col gap-4">
        <Card>
-          <CardContent className="p-3 flex justify-around items-center">
+          <CardContent className="p-2 flex justify-around items-center">
               <div className="flex items-center gap-2">
                   <Users className="h-5 w-5 text-muted-foreground" />
                   <div>
@@ -133,11 +132,11 @@ export default function DashboardPage() {
                       <p className="text-base font-bold">{employees.length}</p>
                   </div>
               </div>
-              <Separator orientation="vertical" className="h-8"/>
+              <Separator orientation="vertical" className="h-10"/>
               <Button variant="ghost" size="icon" className="h-10 w-10" onClick={() => setShowReminders(s => !s)}>
                 <History className="h-5 w-5" />
               </Button>
-              <Separator orientation="vertical" className="h-8"/>
+              <Separator orientation="vertical" className="h-10"/>
               <div className="flex items-center gap-2">
                   <TrendingDown className="h-5 w-5 text-red-500" />
                   <div>
