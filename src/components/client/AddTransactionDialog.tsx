@@ -313,12 +313,12 @@ function AddTransactionDialogComponent({ type, open: openProp, onOpenChange, tri
     defaultValues: {
       employeeIds: employeeId ? [employeeId] : [],
       type: type,
-      amount: prefill?.amount || undefined,
+      amount: prefill?.amount || 0,
       note: prefill?.note || '',
       date: new Date(),
       time: format(new Date(), "HH:mm"),
       categoryId: prefill?.categoryId || "uncategorized",
-      totalInstallments: prefill?.totalInstallments || undefined,
+      totalInstallments: prefill?.totalInstallments || 0,
     },
   });
 
@@ -331,12 +331,12 @@ function AddTransactionDialogComponent({ type, open: openProp, onOpenChange, tri
       form.reset({
         employeeIds: employeeId ? [employeeId] : [],
         type: type,
-        amount: prefill?.amount || undefined,
+        amount: prefill?.amount || 0,
         note: prefill?.note || '',
         date: new Date(),
         time: format(new Date(), "HH:mm"),
         categoryId: prefill?.categoryId || 'uncategorized',
-        totalInstallments: prefill?.totalInstallments || undefined,
+        totalInstallments: prefill?.totalInstallments || 0,
       });
     }
   }, [open, form, employeeId, type, prefill]);
@@ -463,5 +463,3 @@ function AddTransactionDialogComponent({ type, open: openProp, onOpenChange, tri
 }
 
 export const AddTransactionDialog = memo(AddTransactionDialogComponent);
-
-    
