@@ -33,18 +33,22 @@ export function SignaturePad({ isOpen, onClose, onConfirm, title, description }:
 
   useEffect(() => {
     const handleStorageChange = () => {
-        const savedStylusMode = localStorage.getItem('stylusMode') === 'true';
-        setStylusMode(savedStylusMode);
+        if (typeof window !== 'undefined') {
+            const savedStylusMode = localStorage.getItem('stylusMode') === 'true';
+            setStylusMode(savedStylusMode);
+        }
     };
 
     if (isOpen) {
-        handleStorageChange();
+        handleStorageChange(); // Initial check
+        window.addEventListener('storage', handleStorageChange);
     }
-    window.addEventListener('storage', handleStorageChange);
+    
     return () => {
-        window.removeEventListener('storage', handleStorageChange);
+        if (typeof window !== 'undefined') {
+            window.removeEventListener('storage', handleStorageChange);
+        }
     };
-
   }, [isOpen]);
 
   const getCoords = (e: PointerEvent): { x: number; y: number; pressure: number; tiltX: number; tiltY: number } => {
