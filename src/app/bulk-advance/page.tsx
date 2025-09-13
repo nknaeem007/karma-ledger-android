@@ -112,7 +112,7 @@ function BulkAdvancePageComponent() {
 
     return (
     <>
-        <div className="flex flex-col gap-4">
+        <div className="flex flex-col gap-4 max-w-4xl mx-auto">
             <div className="flex items-center gap-2">
                 <div>
                     <h1 className="text-xl font-bold font-headline">Bulk Advance Debit</h1>
@@ -220,3 +220,5 @@ function BulkAdvancePageComponent() {
 }
 
 export default memo(BulkAdvancePageComponent);
+
+    

@@ -235,86 +235,90 @@ export default function EmployeeDetailPage() {
     }
 
     return (
-        <div className="flex flex-col gap-3 pb-24">
-            <Card>
-                <CardHeader className="p-3">
-                     <div className="flex flex-row items-center gap-3">
-                        <Avatar className="h-9 w-9 border">
-                            <AvatarImage src={employee.avatar} alt={employee.name} data-ai-hint="person portrait"/>
-                            <AvatarFallback>{employee.initials}</AvatarFallback>
-                        </Avatar>
-                        <div className="flex-1">
-                            <CardTitle className="text-sm font-semibold leading-none">{employee.name}</CardTitle>
-                            <CardDescription className="text-xs text-muted-foreground">{employee.company} - {employee.group}</CardDescription>
-                            <div className="mt-1 flex items-center gap-1">
-                                <IndianRupee className="h-3 w-3 text-muted-foreground" />
-                                <span className={`text-sm font-bold ${employee.balance >= 0 ? 'text-green-500' : 'text-red-500'}`}>
-                                    {Math.abs(employee.balance).toLocaleString('en-IN', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
-                                </span>
+        <div className="grid grid-cols-1 md:grid-cols-3 gap-4 pb-24">
+            <div className="md:col-span-1 flex flex-col gap-4">
+                <Card>
+                    <CardHeader className="p-3">
+                        <div className="flex flex-row items-center gap-3">
+                            <Avatar className="h-9 w-9 border">
+                                <AvatarImage src={employee.avatar} alt={employee.name} data-ai-hint="person portrait"/>
+                                <AvatarFallback>{employee.initials}</AvatarFallback>
+                            </Avatar>
+                            <div className="flex-1">
+                                <CardTitle className="text-sm font-semibold leading-none">{employee.name}</CardTitle>
+                                <CardDescription className="text-xs text-muted-foreground">{employee.company} - {employee.group}</CardDescription>
+                                <div className="mt-1 flex items-center gap-1">
+                                    <IndianRupee className="h-3 w-3 text-muted-foreground" />
+                                    <span className={`text-sm font-bold ${employee.balance >= 0 ? 'text-green-500' : 'text-red-500'}`}>
+                                        {Math.abs(employee.balance).toLocaleString('en-IN', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
+                                    </span>
+                                </div>
+                            </div>
+                            <div className="flex items-center gap-1">
+                                <Button onClick={() => openAddDialog('Credit')} size="sm" className="h-8 px-2 text-xs">Credit</Button>
+                                <Button onClick={() => openAddDialog('Debit')} variant="destructive" size="sm" className="h-8 px-2 text-xs">Debit</Button>
+                                
+                                <DropdownMenu>
+                                    <DropdownMenuTrigger asChild>
+                                        <Button variant="ghost" size="icon" className="h-8 w-8">
+                                            <MoreVertical className="h-4 w-4" />
+                                        </Button>
+                                    </DropdownMenuTrigger>
+                                    <DropdownMenuContent>
+                                        {employee.balance < 0 && (
+                                            <AlertDialog>
+                                                <AlertDialogTrigger asChild>
+                                                    <DropdownMenuItem onSelect={(e) => e.preventDefault()}>
+                                                        <ShieldX className="mr-2 h-4 w-4" />
+                                                        Clear Debit
+                                                    </DropdownMenuItem>
+                                                </AlertDialogTrigger>
+                                                <AlertDialogContent>
+                                                    <AlertDialogHeader>
+                                                        <AlertDialogTitle>Clear Debit Balance?</AlertDialogTitle>
+                                                        <AlertDialogDescription>
+                                                            This will create a credit transaction of <strong className="font-mono">₹{Math.abs(employee.balance).toLocaleString('en-IN')}</strong> for {employee.name} to settle their outstanding debit. This action cannot be undone.
+                                                        </AlertDialogDescription>
+                                                    </AlertDialogHeader>
+                                                    <AlertDialogFooter>
+                                                        <AlertDialogCancel>Cancel</AlertDialogCancel>
+                                                        <AlertDialogAction onClick={handleClearDebit}>Proceed</AlertDialogAction>
+                                                    </AlertDialogFooter>
+                                                </AlertDialogContent>
+                                            </AlertDialog>
+                                        )}
+                                        <DropdownMenuItem onSelect={handleToggleIgnore}>
+                                        {employee.isIgnored ? <RotateCw className="mr-2 h-4 w-4" /> : <EyeOff className="mr-2 h-4 w-4" />}
+                                        <span>{employee.isIgnored ? 'Restore Profile' : 'Ignore Profile'}</span>
+                                        </DropdownMenuItem>
+                                        <DropdownMenuSeparator />
+                                        <DropdownMenuItem className="text-destructive" onSelect={() => setIsPinDialogOpenForDelete(true)}>
+                                            <Trash2 className="mr-2 h-4 w-4" />
+                                            <span>Delete Permanently</span>
+                                        </DropdownMenuItem>
+                                    </DropdownMenuContent>
+                                </DropdownMenu>
                             </div>
                         </div>
-                        <div className="flex items-center gap-1">
-                            <Button onClick={() => openAddDialog('Credit')} size="sm" className="h-8 px-2 text-xs">Credit</Button>
-                            <Button onClick={() => openAddDialog('Debit')} variant="destructive" size="sm" className="h-8 px-2 text-xs">Debit</Button>
-                            
-                             <DropdownMenu>
-                                <DropdownMenuTrigger asChild>
-                                    <Button variant="ghost" size="icon" className="h-8 w-8">
-                                        <MoreVertical className="h-4 w-4" />
-                                    </Button>
-                                </DropdownMenuTrigger>
-                                <DropdownMenuContent>
-                                    {employee.balance < 0 && (
-                                         <AlertDialog>
-                                            <AlertDialogTrigger asChild>
-                                                 <DropdownMenuItem onSelect={(e) => e.preventDefault()}>
-                                                    <ShieldX className="mr-2 h-4 w-4" />
-                                                    Clear Debit
-                                                 </DropdownMenuItem>
-                                            </AlertDialogTrigger>
-                                            <AlertDialogContent>
-                                                <AlertDialogHeader>
-                                                    <AlertDialogTitle>Clear Debit Balance?</AlertDialogTitle>
-                                                    <AlertDialogDescription>
-                                                        This will create a credit transaction of <strong className="font-mono">₹{Math.abs(employee.balance).toLocaleString('en-IN')}</strong> for {employee.name} to settle their outstanding debit. This action cannot be undone.
-                                                    </AlertDialogDescription>
-                                                </AlertDialogHeader>
-                                                <AlertDialogFooter>
-                                                    <AlertDialogCancel>Cancel</AlertDialogCancel>
-                                                    <AlertDialogAction onClick={handleClearDebit}>Proceed</AlertDialogAction>
-                                                </AlertDialogFooter>
-                                            </AlertDialogContent>
-                                        </AlertDialog>
-                                    )}
-                                    <DropdownMenuItem onSelect={handleToggleIgnore}>
-                                      {employee.isIgnored ? <RotateCw className="mr-2 h-4 w-4" /> : <EyeOff className="mr-2 h-4 w-4" />}
-                                      <span>{employee.isIgnored ? 'Restore Profile' : 'Ignore Profile'}</span>
-                                    </DropdownMenuItem>
-                                    <DropdownMenuSeparator />
-                                    <DropdownMenuItem className="text-destructive" onSelect={() => setIsPinDialogOpenForDelete(true)}>
-                                        <Trash2 className="mr-2 h-4 w-4" />
-                                        <span>Delete Permanently</span>
-                                    </DropdownMenuItem>
-                                </DropdownMenuContent>
-                            </DropdownMenu>
-                        </div>
-                    </div>
-                </CardHeader>
-            </Card>
+                    </CardHeader>
+                </Card>
+            </div>
 
-            <Card>
-                <CardHeader className="p-3">
-                    <CardTitle className="text-sm font-semibold">Transaction History</CardTitle>
-                </CardHeader>
-                <CardContent className="px-2 pb-2">
-                     <EmployeeTransactionList 
-                        transactions={employeeTransactions} 
-                        onEdit={(transaction) => setEditingTransaction(transaction)}
-                        onDelete={handleDeleteRequest}
-                        onSplit={handleSplitRequest}
-                    />
-                </CardContent>
-            </Card>
+            <div className="md:col-span-2">
+                <Card>
+                    <CardHeader className="p-3">
+                        <CardTitle className="text-sm font-semibold">Transaction History</CardTitle>
+                    </CardHeader>
+                    <CardContent className="px-2 pb-2">
+                        <EmployeeTransactionList 
+                            transactions={employeeTransactions} 
+                            onEdit={(transaction) => setEditingTransaction(transaction)}
+                            onDelete={handleDeleteRequest}
+                            onSplit={handleSplitRequest}
+                        />
+                    </CardContent>
+                </Card>
+            </div>
 
             {addDialogType && (
               <AddTransactionDialog
