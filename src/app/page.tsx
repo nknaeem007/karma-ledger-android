@@ -54,6 +54,7 @@ export default function DashboardPage() {
   const [isCustomPopoverOpen, setIsCustomPopoverOpen] = React.useState(false);
   const [pendingInstallments, setPendingInstallments] = React.useState<PendingInstallment[]>([]);
   const [transactionToAdd, setTransactionToAdd] = React.useState<PendingInstallment | null>(null);
+  const [showReminders, setShowReminders] = React.useState(false);
 
 
   const getEmployeeInfo = (employeeId: string) => {
@@ -173,6 +174,10 @@ export default function DashboardPage() {
               <Button variant="outline" size="icon" className="h-8 w-8" onClick={handleNextDay}>
               <ChevronRight className="h-4 w-4" />
               </Button>
+               <Button variant="outline" size="icon" className="h-8 w-8" onClick={() => setShowReminders(s => !s)}>
+                  <History className="h-4 w-4" />
+                  <span className="sr-only">View Reminders</span>
+              </Button>
               <Link href="/gallery" passHref>
                   <Button variant="outline" size="icon" className="h-8 w-8">
                       <GalleryVertical className="h-4 w-4" />
@@ -181,7 +186,7 @@ export default function DashboardPage() {
               </Link>
       </div>
 
-       {pendingInstallments.length > 0 && (
+       {showReminders && pendingInstallments.length > 0 && (
           <Card>
               <CardHeader className="pb-4">
                   <CardTitle className="text-base flex items-center gap-2">
