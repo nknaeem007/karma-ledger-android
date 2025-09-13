@@ -35,7 +35,7 @@ import {
 } from '@/components/ui/form';
 import { Textarea } from '@/components/ui/textarea';
 import { useToast } from '@/hooks/use-toast';
-import { Loader2, Plus, Minus, Paperclip, IndianRupee, Calendar as CalendarIcon, Clock, Tag, icons } from 'lucide-react';
+import { Loader2, Plus, Minus, Paperclip, IndianRupee, Calendar as CalendarIcon, Clock, Tag, icons, Hash } from 'lucide-react';
 import { EmployeeContext, NewTransactionData } from '@/context/EmployeeContext';
 import { Popover, PopoverContent, PopoverTrigger } from '../ui/popover';
 import { cn } from '@/lib/utils';
@@ -45,6 +45,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '.
 import dynamic from 'next/dynamic';
 import { useIsMobile } from '@/hooks/use-mobile';
 import { ScrollArea } from '../ui/scroll-area';
+import { Separator } from '../ui/separator';
 
 const MultiSelect = dynamic(() => import('@/components/ui/multi-select').then(mod => mod.MultiSelect), { ssr: false });
 
@@ -55,9 +56,10 @@ const formSchema = z.object({
   amount: z.coerce.number().positive({ message: 'Amount must be positive.' }),
   date: z.date({ required_error: "Please select a date."}),
   time: z.string().regex(/^([0-1]?[0-9]|2[0-3]):[0-5][0-9]$/, { message: "Invalid time format (HH:MM)"}),
-  note: z.string().min(2, { message: 'Note must be at least 2 characters.' }),
+  note: z.string().optional(),
   attachment: z.any().optional(),
   categoryId: z.string().optional(),
+  totalInstallments: z.coerce.number().optional(),
 });
 
 
@@ -71,11 +73,16 @@ type AddTransactionDialogProps = {
     categoryId?: string;
     note?: string;
     amount?: number;
+    totalInstallments?: number;
   }
 };
 
 const FormFields = ({ form, employeeOptions, categoryOptions }: { form: any, employeeOptions: any[], categoryOptions: any[] }) => {
     const isCredit = form.watch('type') === 'Credit';
+    const watchedCategoryId = form.watch('categoryId');
+    const selectedCategory = [...categoryOptions].find(c => c.id === watchedCategoryId);
+    const showRecurringSection = selectedCategory?.hasCounter;
+
     return (
         <div className="space-y-4">
             <FormField
@@ -174,6 +181,44 @@ const FormFields = ({ form, employeeOptions, categoryOptions }: { form: any, emp
                     </FormItem>
                 )}
             />
+            {showRecurringSection && (
+                <div className="p-3 border rounded-lg space-y-3">
+                     <h3 className="text-sm font-medium">Recurring Transaction</h3>
+                    <FormField
+                      control={form.control}
+                      name="totalInstallments"
+                      render={({ field }) => (
+                        <FormItem>
+                          <FormLabel>Total Installments (Optional)</FormLabel>
+                           <div className="relative">
+                             <Hash className="absolute left-2.5 top-2.5 h-4 w-4 text-muted-foreground" />
+                             <FormControl>
+                                <Input type="number" placeholder="e.g., 12" className="pl-8" {...field} />
+                            </FormControl>
+                           </div>
+                          <FormMessage />
+                        </FormItem>
+                      )}
+                    />
+                </div>
+            )}
+            <FormField
+              control={form.control}
+              name="note"
+              render={({ field }) => (
+                <FormItem>
+                  <FormLabel>Note / Description (Optional)</FormLabel>
+                  <FormControl>
+                    <Textarea
+                      placeholder={`e.g. ${isCredit ? 'Weekly Salary' : 'Advance'}`}
+                      className="resize-none"
+                      {...field}
+                    />
+                  </FormControl>
+                  <FormMessage />
+                </FormItem>
+              )}
+            />
              <div className="grid grid-cols-2 gap-4">
                <FormField
                 control={form.control}
@@ -230,23 +275,6 @@ const FormFields = ({ form, employeeOptions, categoryOptions }: { form: any, emp
                   )}
                 />
             </div>
-            <FormField
-              control={form.control}
-              name="note"
-              render={({ field }) => (
-                <FormItem>
-                  <FormLabel>Note / Description</FormLabel>
-                  <FormControl>
-                    <Textarea
-                      placeholder={`e.g. ${isCredit ? 'Weekly Salary' : 'Advance'}`}
-                      className="resize-none"
-                      {...field}
-                    />
-                  </FormControl>
-                  <FormMessage />
-                </FormItem>
-              )}
-            />
              <FormField
               control={form.control}
               name="attachment"
@@ -285,11 +313,12 @@ function AddTransactionDialogComponent({ type, open: openProp, onOpenChange, tri
     defaultValues: {
       employeeIds: employeeId ? [employeeId] : [],
       type: type,
-      amount: prefill?.amount || 0,
+      amount: prefill?.amount || undefined,
       note: prefill?.note || '',
       date: new Date(),
       time: format(new Date(), "HH:mm"),
       categoryId: prefill?.categoryId || "uncategorized",
+      totalInstallments: prefill?.totalInstallments || undefined,
     },
   });
 
@@ -302,11 +331,12 @@ function AddTransactionDialogComponent({ type, open: openProp, onOpenChange, tri
       form.reset({
         employeeIds: employeeId ? [employeeId] : [],
         type: type,
-        amount: prefill?.amount || 0,
+        amount: prefill?.amount || undefined,
         note: prefill?.note || '',
         date: new Date(),
         time: format(new Date(), "HH:mm"),
         categoryId: prefill?.categoryId || 'uncategorized',
+        totalInstallments: prefill?.totalInstallments || undefined,
       });
     }
   }, [open, form, employeeId, type, prefill]);
@@ -333,6 +363,7 @@ function AddTransactionDialogComponent({ type, open: openProp, onOpenChange, tri
         categoryName: selectedCategory?.name,
         categoryIcon: selectedCategory?.icon,
         categoryColor: selectedCategory?.color,
+        totalInstallments: values.totalInstallments,
     }));
     
     try {
@@ -432,3 +463,5 @@ function AddTransactionDialogComponent({ type, open: openProp, onOpenChange, tri
 }
 
 export const AddTransactionDialog = memo(AddTransactionDialogComponent);
+
+    

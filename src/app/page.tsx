@@ -41,6 +41,7 @@ import { cn } from '@/lib/utils';
 import { ScrollArea } from '@/components/ui/scroll-area';
 import type { PendingInstallment } from '@/lib/types';
 import dynamic from 'next/dynamic';
+import { Progress } from '@/components/ui/progress';
 
 const AddTransactionDialog = dynamic(() => import('@/components/client/AddTransactionDialog').then(mod => mod.AddTransactionDialog), { ssr: false });
 
@@ -204,14 +205,14 @@ export default function DashboardPage() {
 
        {showReminders && (
           <Card>
-              <CardHeader className="pb-4">
+              <CardHeader className="p-3 pb-2">
                   <div className="flex justify-between items-start">
                     <div>
                         <CardTitle className="text-base flex items-center gap-2">
                             <History className="h-4 w-4 text-primary" />
                             Pending Installments
                         </CardTitle>
-                        <CardDescription className="text-xs">
+                        <CardDescription className="text-xs mt-1">
                             Reminders for recurring transactions with counters.
                         </CardDescription>
                     </div>
@@ -222,25 +223,40 @@ export default function DashboardPage() {
                     )}
                   </div>
               </CardHeader>
-              <CardContent>
+              <CardContent className="p-2">
                   {visibleReminders.length > 0 ? (
-                    <div className="space-y-2">
+                    <div className="space-y-1">
                         {visibleReminders.map((p) => {
                             const reminderId = `${p.employee.id}-${p.category.id}`;
+                            const progress = p.totalInstallments ? (p.lastCounterValue / p.totalInstallments) * 100 : 0;
                             return (
-                                <div key={reminderId} className="flex items-center justify-between p-2 rounded-lg bg-muted/50">
-                                    <div className="flex items-center gap-2">
-                                        <Button variant="ghost" size="icon" className="h-6 w-6 text-muted-foreground" onClick={() => handleDismissReminder(reminderId)}>
-                                            <X className="h-4 w-4" />
-                                        </Button>
-                                        <div>
-                                            <p className="font-medium text-sm">{p.employee.name}</p>
-                                            <p className="text-xs text-muted-foreground">{p.category.name} #{p.nextCounterValue}</p>
+                                <div key={reminderId} className="flex items-center justify-between p-2 rounded-lg bg-muted/50 text-sm">
+                                    <div className="flex items-center gap-2 flex-grow">
+                                         <Avatar className="h-6 w-6 border">
+                                            <AvatarImage src={p.employee.avatar} alt={p.employee.name} data-ai-hint="person portrait" />
+                                            <AvatarFallback className="text-[10px]">{p.employee.initials}</AvatarFallback>
+                                        </Avatar>
+                                        <div className="flex-grow">
+                                            <p className="font-medium text-xs leading-tight">{p.employee.name}</p>
+                                            <p className="text-[10px] text-muted-foreground">{p.category.name}</p>
+                                            {p.totalInstallments ? (
+                                                <>
+                                                    <Progress value={progress} className="h-1 mt-1" />
+                                                    <p className="text-[10px] text-muted-foreground text-right">{p.lastCounterValue}/{p.totalInstallments}</p>
+                                                </>
+                                            ) : (
+                                                <p className="text-[10px] text-muted-foreground">Next: #{p.nextCounterValue}</p>
+                                            )}
                                         </div>
                                     </div>
-                                    <Button size="sm" onClick={() => setTransactionToAdd(p)}>
-                                        <Plus className="h-4 w-4 mr-2" /> Add
-                                    </Button>
+                                    <div className="flex items-center gap-1 ml-2">
+                                        <Button size="sm" className="h-7 px-2 text-xs" onClick={() => setTransactionToAdd(p)}>
+                                            <Plus className="h-3 w-3" />
+                                        </Button>
+                                         <Button variant="ghost" size="icon" className="h-7 w-7 text-muted-foreground" onClick={() => handleDismissReminder(reminderId)}>
+                                            <X className="h-4 w-4" />
+                                        </Button>
+                                    </div>
                                 </div>
                             )
                         })}
@@ -303,10 +319,12 @@ export default function DashboardPage() {
             employeeId={transactionToAdd.employee.id}
             prefill={{
                 categoryId: transactionToAdd.category.id,
-                note: `${transactionToAdd.category.name} #${transactionToAdd.nextCounterValue}`
+                totalInstallments: transactionToAdd.totalInstallments,
             }}
          />
       )}
     </div>
   );
 }
+
+    

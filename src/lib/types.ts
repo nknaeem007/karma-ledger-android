@@ -41,6 +41,7 @@ export type Transaction = {
     signatureData?: string;
     remark?: string;
     counterValue?: number;
+    totalInstallments?: number;
 };
 
 export type NewTransactionData = Omit<Transaction, 'id'>;
@@ -84,4 +85,7 @@ export type PendingInstallment = {
     category: TransactionCategory;
     lastCounterValue: number;
     nextCounterValue: number;
+    totalInstallments?: number;
 };
+
+    
