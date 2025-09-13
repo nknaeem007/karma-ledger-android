@@ -42,6 +42,15 @@ export function SignaturePad({ isOpen, onClose, onConfirm, title, description }:
     if (isOpen) {
         handleStorageChange(); // Initial check
         window.addEventListener('storage', handleStorageChange);
+        
+        // When dialog opens, clear the canvas
+        const canvas = canvasRef.current;
+        const ctx = canvas?.getContext('2d');
+        if (ctx && canvas) {
+            ctx.clearRect(0, 0, canvas.width, canvas.height);
+        }
+        setRemark('');
+
     }
     
     return () => {
@@ -66,7 +75,7 @@ export function SignaturePad({ isOpen, onClose, onConfirm, title, description }:
 
   const startDrawing = (e: PointerEvent) => {
     if (stylusMode && e.pointerType !== 'pen') {
-        return; // In stylus mode, only accept pen input
+        return;
     }
     if (e.pointerType === 'mouse' && e.buttons !== 1) {
         return;
@@ -125,7 +134,7 @@ export function SignaturePad({ isOpen, onClose, onConfirm, title, description }:
   
   useEffect(() => {
     const canvas = canvasRef.current;
-    if (!canvas) return;
+    if (!canvas || !isOpen) return;
     const ctx = canvas.getContext('2d');
     if (!ctx) return;
     
