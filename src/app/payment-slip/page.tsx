@@ -432,29 +432,28 @@ function PaymentSlipPageComponent() {
               <Separator />
 
               <div className="space-y-4">
-                <div className="space-y-1.5">
+                <div className="space-y-4">
                   <h3 className="font-medium text-sm">Earnings</h3>
-                  <div className="space-y-4">
                      <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
                         <div className="space-y-1.5">
                           <Label htmlFor="hourlyRate">Hourly Rate</Label>
                           <div className="relative flex items-center">
                               <IndianRupee className="absolute left-2.5 h-4 w-4 text-muted-foreground" />
-                              <Input id="hourlyRate" type="number" step="0.01" value={watchedHourlyRate.toFixed(2)} onChange={(e) => handleRateChange('hourly', parseFloat(e.target.value))} placeholder="e.g. 62.50" className="pl-8"/>
+                              <Input id="hourlyRate" type="number" step="0.01" value={watchedHourlyRate > 0 ? watchedHourlyRate.toFixed(2) : ''} onChange={(e) => handleRateChange('hourly', parseFloat(e.target.value))} placeholder="0.00" className="pl-8"/>
                           </div>
                         </div>
                         <div className="space-y-1.5">
-                          <Label htmlFor="8-hour-rate">8-Hour Day Rate</Label>
+                          <Label htmlFor="8-hour-rate">8-Hour Rate</Label>
                           <div className="relative flex items-center">
                               <IndianRupee className="absolute left-2.5 h-4 w-4 text-muted-foreground" />
-                              <Input id="8-hour-rate" type="number" step="0.01" value={(watchedHourlyRate * 8).toFixed(2)} onChange={(e) => handleRateChange('8-hour', parseFloat(e.target.value))} placeholder="e.g. 500" className="pl-8"/>
+                              <Input id="8-hour-rate" type="number" step="0.01" value={watchedHourlyRate > 0 ? (watchedHourlyRate * 8).toFixed(2) : ''} onChange={(e) => handleRateChange('8-hour', parseFloat(e.target.value))} placeholder="0.00" className="pl-8"/>
                           </div>
                         </div>
                         <div className="space-y-1.5">
-                          <Label htmlFor="12-hour-rate">12-Hour Day Rate</Label>
+                          <Label htmlFor="12-hour-rate">12-Hour Rate</Label>
                           <div className="relative flex items-center">
                               <IndianRupee className="absolute left-2.5 h-4 w-4 text-muted-foreground" />
-                              <Input id="12-hour-rate" type="number" step="0.01" value={(watchedHourlyRate * 12).toFixed(2)} onChange={(e) => handleRateChange('12-hour', parseFloat(e.target.value))} placeholder="e.g. 750" className="pl-8"/>
+                              <Input id="12-hour-rate" type="number" step="0.01" value={watchedHourlyRate > 0 ? (watchedHourlyRate * 12).toFixed(2) : ''} onChange={(e) => handleRateChange('12-hour', parseFloat(e.target.value))} placeholder="0.00" className="pl-8"/>
                           </div>
                         </div>
                      </div>
@@ -462,7 +461,6 @@ function PaymentSlipPageComponent() {
                         <Label htmlFor="hoursWorked">Total Hours Worked for Period</Label>
                         <Input id="hoursWorked" type="number" step="0.01" {...register('hoursWorked')} placeholder="e.g. 208" />
                       </div>
-                  </div>
                 </div>
 
                 <Separator />

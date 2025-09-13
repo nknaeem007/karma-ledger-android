@@ -122,7 +122,11 @@ const CompanyHeader = ({ company, className }: { company: CompanyDetails | null,
 const EarningDetails = ({ earnings }: { earnings: PaymentSlipData['earnings']}) => {
     const rate8hr = earnings.rate * 8;
     const rate12hr = earnings.rate * 12;
-    return `Salary (${earnings.hours} hrs) - (8-hr Day: ${currencyFormatter.format(rate8hr)}, 12-hr Day: ${currencyFormatter.format(rate12hr)})`;
+    const formattedRate = currencyFormatter.format(earnings.rate);
+    const formattedRate8hr = currencyFormatter.format(rate8hr);
+    const formattedRate12hr = currencyFormatter.format(rate12hr);
+    
+    return `Salary (${earnings.hours} hrs @ ${formattedRate}/hr) - (8-hr Day: ${formattedRate8hr}, 12-hr Day: ${formattedRate12hr})`;
 }
 
 
@@ -213,7 +217,7 @@ const ClassicTemplate = ({ data }: { data: PaymentSlipData }) => {
                 <div>
                      <h3 className="font-bold font-serif border-b border-gray-400 mb-2 pb-1">Earnings</h3>
                      <div className="flex justify-between">
-                         <span><EarningDetails earnings={earnings} /></span>
+                         <span className="text-sm"><EarningDetails earnings={earnings} /></span>
                          <span className="font-mono">{currencyFormatter.format(earnings.total)}</span>
                      </div>
                 </div>
@@ -327,7 +331,7 @@ const CorporateTemplate = ({ data }: { data: PaymentSlipData }) => {
                         <table className="w-full text-sm">
                            <tbody>
                                 <tr>
-                                    <td className="p-2"><EarningDetails earnings={earnings} /></td>
+                                    <td className="p-2 text-xs"><EarningDetails earnings={earnings} /></td>
                                     <td className="p-2 text-right font-mono">{currencyFormatter.format(earnings.total)}</td>
                                 </tr>
                            </tbody>
@@ -389,7 +393,7 @@ const CompactTemplate = ({ data }: { data: PaymentSlipData }) => {
             <hr className="border-dashed my-2" />
             <h2 className="font-bold underline mb-1">EARNINGS</h2>
             <div className="flex justify-between">
-                <span><EarningDetails earnings={earnings} /></span>
+                <span className="text-[9px]"><EarningDetails earnings={earnings} /></span>
                 <span>{currencyFormatter.format(totals.earnings)}</span>
             </div>
             <hr className="border-dashed my-2" />
