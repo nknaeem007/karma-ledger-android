@@ -14,14 +14,13 @@ import {
 } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
-import { Search, FileDown, Eye, Trash2, CheckCircle2, AlertCircle, XCircle, Hourglass, MoreVertical, Edit, Signature, Share2 } from 'lucide-react';
+import { Search, FileDown, Eye, Trash2, CheckCircle2, AlertCircle, XCircle, Hourglass, MoreVertical, Share2 } from 'lucide-react';
 import {
   Dialog,
   DialogContent,
   DialogHeader,
   DialogTitle,
   DialogTrigger,
-  DialogDescription,
 } from '@/components/ui/dialog';
 import {
   DropdownMenu,
@@ -46,8 +45,6 @@ import {
 import { useToast } from '@/hooks/use-toast';
 import { cn } from '@/lib/utils';
 import { format } from 'date-fns';
-import { SignatureDialog } from '@/components/SignatureDialog';
-import { Badge } from '@/components/ui/badge';
 import { AdminPinDialog } from '@/components/AdminPinDialog';
 import type { StoredSlip, SlipStatus } from '@/lib/types';
 
@@ -67,7 +64,6 @@ export default function GalleryPage() {
   const [selectedSlips, setSelectedSlips] = React.useState<string[]>([]);
   const { toast } = useToast();
 
-  const [signatureRequest, setSignatureRequest] = React.useState<{slip: StoredSlip, newStatus: SlipStatus} | null>(null);
   const [isPinDialogOpen, setIsPinDialogOpen] = React.useState(false);
   const [statusChangeRequest, setStatusChangeRequest] = React.useState<{slipId: string, newStatus: SlipStatus} | null>(null);
   const [isShareSupported, setIsShareSupported] = React.useState(false);
@@ -107,16 +103,12 @@ export default function GalleryPage() {
     const slipToUpdate = slips.find(s => s.id === slipId);
     if (!slipToUpdate) return;
 
-    if ((newStatus === 'Paid' || newStatus === 'Partially Paid') && !slipToUpdate.signed) {
-        setSignatureRequest({ slip: slipToUpdate, newStatus });
-    } else {
-        const updatedSlips = slips.map(s => s.id === slipId ? { ...s, status: newStatus } : s);
-        updateSlipsInStorage(updatedSlips);
-        toast({
-            title: 'Status Updated',
-            description: `Slip status changed to ${newStatus}.`,
-        });
-    }
+    const updatedSlips = slips.map(s => s.id === slipId ? { ...s, status: newStatus } : s);
+    updateSlipsInStorage(updatedSlips);
+    toast({
+        title: 'Status Updated',
+        description: `Slip status changed to ${newStatus}.`,
+    });
   };
 
   const handleChangeStatus = (slipId: string, newStatus: SlipStatus) => {
@@ -136,21 +128,6 @@ export default function GalleryPage() {
         proceedWithStatusChange(statusChangeRequest.slipId, statusChangeRequest.newStatus);
         setStatusChangeRequest(null);
     }
-  };
-
-
-  const handleSignatureComplete = (slipId: string, newStatus: SlipStatus, signedImageData: string, signatureOnlyData: string, remark: string) => {
-    const updatedSlips = slips.map(s => 
-        s.id === slipId 
-        ? { ...s, status: newStatus, imageData: signedImageData, signed: true, signatureData: signatureOnlyData, signatureTimestamp: new Date().toISOString(), remark } 
-        : s
-    );
-    updateSlipsInStorage(updatedSlips);
-    toast({
-        title: 'Status Updated',
-        description: `Slip for ${signatureRequest?.slip.data.employee.name} marked as ${newStatus} with signature.`,
-    });
-    setSignatureRequest(null);
   };
 
   React.useEffect(() => {
@@ -378,44 +355,6 @@ export default function GalleryPage() {
                                         </DropdownMenuItem>
                                     )
                                 })}
-                                {slip.signed && slip.signatureData && (
-                                    <>
-                                        <DropdownMenuSeparator />
-                                        <Dialog>
-                                          <DialogTrigger asChild>
-                                            <DropdownMenuItem onSelect={(e) => e.preventDefault()}>
-                                                <Edit className="mr-2 h-4 w-4" />
-                                                <span>View Signature</span>
-                                            </DropdownMenuItem>
-                                           </DialogTrigger>
-                                           <DialogContent>
-                                                <DialogHeader>
-                                                  <DialogTitle>Signature for {slip.data.employee.name}</DialogTitle>
-                                                  {slip.signatureTimestamp && (
-                                                    <DialogDescription>
-                                                        Signed on: {format(new Date(slip.signatureTimestamp), 'dd MMM, yyyy, hh:mm a')}
-                                                    </DialogDescription>
-                                                  )}
-                                                </DialogHeader>
-                                                <div className="flex flex-col gap-4 justify-center items-center p-4 bg-white rounded-lg">
-                                                    <Image
-                                                        src={slip.signatureData}
-                                                        alt={`Signature for ${slip.data.employee.name}`}
-                                                        width={400}
-                                                        height={200}
-                                                        className="h-auto rounded-lg"
-                                                      />
-                                                    {slip.remark && (
-                                                      <div className="w-full p-3 bg-gray-100 rounded-md">
-                                                        <p className="text-sm font-medium text-gray-800">Remark:</p>
-                                                        <p className="text-sm text-gray-700 whitespace-pre-wrap">{slip.remark}</p>
-                                                      </div>
-                                                    )}
-                                                </div>
-                                              </DialogContent>
-                                        </Dialog>
-                                    </>
-                                )}
                             </DropdownMenuContent>
                         </DropdownMenu>
 
@@ -472,12 +411,6 @@ export default function GalleryPage() {
                         <p className="text-xs text-muted-foreground">
                             {format(new Date(slip.timestamp), 'dd MMM, yy')}
                         </p>
-                        {slip.signed && (
-                        <Badge variant="secondary" className="px-2 py-0.5 mt-1">
-                            <Signature className="h-3 w-3 mr-1" />
-                            Signed
-                        </Badge>
-                        )}
                     </CardFooter>
                   </Card>
                 );
@@ -493,16 +426,6 @@ export default function GalleryPage() {
       </Card>
     </div>
 
-    {signatureRequest && (
-        <SignatureDialog
-            isOpen={!!signatureRequest}
-            onClose={() => setSignatureRequest(null)}
-            slip={signatureRequest.slip}
-            newStatus={signatureRequest.newStatus}
-            onConfirm={handleSignatureComplete}
-        />
-    )}
-
     {isPinDialogOpen && (
         <AdminPinDialog
             open={isPinDialogOpen}
@@ -513,5 +436,3 @@ export default function GalleryPage() {
     </>
   );
 }
-
-    

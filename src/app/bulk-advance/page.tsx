@@ -13,16 +13,14 @@ import {
 } from '@/components/ui/card';
 import { Input } from '@/components/ui/input';
 import { useToast } from '@/hooks/use-toast';
-import { Loader2, IndianRupee, Edit, Check, Scale, User, Users, Search } from 'lucide-react';
+import { Loader2, IndianRupee, Check, User, Users, Search, Save } from 'lucide-react';
 import { EmployeeContext, NewTransactionData } from '@/context/EmployeeContext';
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
-import { SignaturePad } from '@/components/SignaturePad';
 import { cn } from '@/lib/utils';
 
 type AdvanceEntry = {
     employeeId: string;
     amount: number;
-    signatureData?: string;
     isSubmitting?: boolean;
     isSubmitted?: boolean;
 }
@@ -31,7 +29,6 @@ function BulkAdvancePageComponent() {
     const { toast } = useToast();
     const { employees, addTransaction, debitCategories } = useContext(EmployeeContext);
     const [entries, setEntries] = useState<Record<string, AdvanceEntry>>({});
-    const [signingEmployee, setSigningEmployee] = useState<(typeof employees[0]) | null>(null);
     const [searchTerm, setSearchTerm] = useState('');
 
     const handleAmountChange = (employeeId: string, amount: number) => {
@@ -45,19 +42,16 @@ function BulkAdvancePageComponent() {
         }));
     };
 
-    const handleSignatureConfirm = (signatureData: string, remark: string) => {
-        if (!signingEmployee) return;
-        
-        const employeeId = signingEmployee.id;
+    const handleRecordAdvance = (employeeId: string) => {
         const entry = entries[employeeId];
+        const employee = employees.find(e => e.id === employeeId);
 
-        if (!entry || !entry.amount) {
+        if (!entry || !entry.amount || !employee) {
             toast({
                 variant: 'destructive',
-                title: 'No Amount Entered',
-                description: 'Please enter an amount before capturing a signature.',
+                title: 'Invalid Entry',
+                description: 'Please enter a valid amount.',
             });
-            setSigningEmployee(null);
             return;
         }
         
@@ -69,13 +63,12 @@ function BulkAdvancePageComponent() {
             employeeId: employeeId,
             type: 'Debit',
             amount: entry.amount,
-            note: remark || 'Bulk Advance',
+            note: 'Bulk Advance',
             date: new Date().toISOString(),
             categoryId: advanceCategory?.id,
             categoryName: advanceCategory?.name || 'Salary Advance',
             categoryIcon: advanceCategory?.icon || 'Coins',
             categoryColor: advanceCategory?.color,
-            signatureData: signatureData,
         };
 
         try {
@@ -92,7 +85,7 @@ function BulkAdvancePageComponent() {
             
             toast({
                 title: 'Advance Recorded',
-                description: `Advance for ${signingEmployee.name} has been successfully recorded.`,
+                description: `Advance for ${employee.name} has been successfully recorded.`,
             });
         } catch (error) {
             toast({
@@ -102,12 +95,8 @@ function BulkAdvancePageComponent() {
             });
              setEntries(prev => ({ ...prev, [employeeId]: { ...prev[employeeId], isSubmitting: false } }));
         }
-
-        setSigningEmployee(null);
     };
     
-    const getEmployee = (id: string) => employees.find(e => e.id === id);
-
     const filteredEmployees = employees.filter(employee =>
         employee.name.toLowerCase().includes(searchTerm.toLowerCase())
     );
@@ -128,7 +117,7 @@ function BulkAdvancePageComponent() {
                     <div className="flex justify-between items-center">
                         <div>
                             <CardTitle>Employee List</CardTitle>
-                            <CardDescription>Enter advance amount and capture signature to record the entry.</CardDescription>
+                            <CardDescription>Enter an advance amount and click Save to record the entry.</CardDescription>
                         </div>
                         <div className="relative max-w-xs">
                           <Search className="absolute left-2.5 top-2.5 h-4 w-4 text-muted-foreground" />
@@ -153,7 +142,7 @@ function BulkAdvancePageComponent() {
                             key={employee.id} 
                             className={cn(
                                 "flex items-center gap-2 p-2 border rounded-lg transition-colors",
-                                isSubmitted ? "bg-red-100 dark:bg-red-900/30 border-red-500/50" : "bg-green-100 dark:bg-green-900/30 border-green-500/50"
+                                isSubmitted ? "bg-green-100 dark:bg-green-900/30 border-green-500/50" : "bg-muted/50"
                             )}
                         >
                            <Avatar className="h-8 w-8 border">
@@ -179,17 +168,17 @@ function BulkAdvancePageComponent() {
                                 </div>
                             </div>
                             <Button 
-                                variant={isSubmitted ? "secondary" : "outline"} 
+                                variant={isSubmitted ? "secondary" : "default"} 
                                 size="sm" 
                                 className="h-9 w-[80px]"
-                                onClick={() => setSigningEmployee(employee)}
+                                onClick={() => handleRecordAdvance(employee.id)}
                                 disabled={!hasAdvance || isSubmitting || isSubmitted}
                             >
                                 {isSubmitting ? <Loader2 className="h-4 w-4 animate-spin"/> :
-                                 isSubmitted ? <Check className="mr-2 h-4 w-4 text-green-500"/> :
-                                 <Edit className="mr-2 h-4 w-4"/>
+                                 isSubmitted ? <Check className="mr-2 h-4 w-4"/> :
+                                 <Save className="mr-2 h-4 w-4"/>
                                 }
-                                {isSubmitted ? 'Done' : 'Sign'}
+                                {isSubmitted ? 'Saved' : 'Save'}
                             </Button>
                         </div>
                      )})}
@@ -203,20 +192,8 @@ function BulkAdvancePageComponent() {
             </Card>
 
         </div>
-        
-        {signingEmployee && (
-            <SignaturePad
-                isOpen={!!signingEmployee}
-                onClose={() => setSigningEmployee(null)}
-                onConfirm={handleSignatureConfirm}
-                title="Employee Signature"
-                description={`Please ask ${signingEmployee.name} to sign to confirm receipt of the advance payment.`}
-            />
-        )}
     </>
   );
 }
 
 export default memo(BulkAdvancePageComponent);
-
-    

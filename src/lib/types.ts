@@ -36,7 +36,6 @@ export type Transaction = {
     categoryName?: string;
     categoryIcon?: keyof typeof icons;
     categoryColor?: string;
-    signatureData?: string; // base64 data URI for signature
 };
 
 export type NewTransactionData = Omit<Transaction, 'id'>;
@@ -70,8 +69,4 @@ export type StoredSlip = {
   data: PaymentSlipData;
   timestamp: string;
   status: SlipStatus;
-  signed?: boolean;
-  signatureData?: string; // Will store the signature-only image
-  signatureTimestamp?: string;
-  remark?: string;
 };

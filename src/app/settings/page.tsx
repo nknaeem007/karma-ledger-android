@@ -7,12 +7,11 @@ import { useForm, Controller } from 'react-hook-form';
 import { Card, CardHeader, CardTitle, CardDescription, CardContent, CardFooter } from "@/components/ui/card";
 import { Label } from "@/components/ui/label";
 import { RadioGroup, RadioGroupItem } from "@/components/ui/radio-group";
-import { Check, Palette, Upload, Download, Clock, Save, FileText, Building, Mail, Phone, MapPin, Printer, Smartphone, PlusCircle, Trash2, Edit, Tag, icons, Icon as LucideIcon, Pipette, Search, CaseSensitive, LockKeyhole, AlertTriangle, PenTool } from 'lucide-react';
+import { Check, Palette, Upload, Download, Clock, Save, FileText, Building, Mail, Phone, MapPin, Printer, Smartphone, PlusCircle, Trash2, Edit, Tag, icons, Icon as LucideIcon, Pipette, Search, CaseSensitive, LockKeyhole, AlertTriangle } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import { Button } from '@/components/ui/button';
 import { useToast } from '@/hooks/use-toast';
 import { EmployeeContext } from '@/context/EmployeeContext';
-import { Switch } from '@/components/ui/switch';
 import { Input } from '@/components/ui/input';
 import { useTheme } from 'next-themes';
 import Image from 'next/image';
@@ -250,7 +249,6 @@ export default function SettingsPage() {
     const [fontSize, setFontSize] = useState(16);
     const [adminPin, setAdminPin] = useState('');
     const [isPinDialogOpenForReset, setIsPinDialogOpenForReset] = useState(false);
-    const [stylusMode, setStylusMode] = useState(false);
 
 
     const [companyDetails, setCompanyDetails] = useState<CompanyDetails>({
@@ -287,8 +285,6 @@ export default function SettingsPage() {
         }
         const savedPin = localStorage.getItem('adminPin');
         if (savedPin) setAdminPin(savedPin);
-        const savedStylusMode = localStorage.getItem('stylusMode') === 'true';
-        setStylusMode(savedStylusMode);
     }, []);
     
     useEffect(() => {
@@ -310,13 +306,6 @@ export default function SettingsPage() {
         setFontSize(newSize);
         document.documentElement.style.fontSize = `${newSize}px`;
         localStorage.setItem('fontSize', String(newSize));
-    };
-
-    const handleStylusModeChange = (checked: boolean) => {
-        setStylusMode(checked);
-        localStorage.setItem('stylusMode', String(checked));
-        toast({ title: 'Stylus Mode Updated', description: `Stylus pressure sensitivity has been ${checked ? 'enabled' : 'disabled'}.` });
-        window.dispatchEvent(new Event('storage'));
     };
 
     const handleTemplateChange = (templateId: string) => {
@@ -578,21 +567,6 @@ export default function SettingsPage() {
                                             <input type="file" accept="image/png" className="sr-only" onChange={handleIconUpload} />
                                         </Label>
                                         </Button>
-                                    </div>
-                                </div>
-                            </div>
-                            <div className="space-y-2">
-                                <Label>Input Devices</Label>
-                                 <div className="space-y-4 p-4 border rounded-lg">
-                                    <div className="flex items-center justify-between">
-                                        <div className="flex items-center gap-3">
-                                            <PenTool className="h-5 w-5 text-muted-foreground"/>
-                                            <div>
-                                                <p className="font-medium">Stylus Pen Mode</p>
-                                                <p className="text-xs text-muted-foreground">Enables pressure sensitivity for signatures.</p>
-                                            </div>
-                                        </div>
-                                        <Switch id="stylus-mode" checked={stylusMode} onCheckedChange={handleStylusModeChange} />
                                     </div>
                                 </div>
                             </div>
