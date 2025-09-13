@@ -1,7 +1,7 @@
 
 "use client";
 
-import React, { useRef, useEffect, useState } from 'react';
+import React, { useRef, useEffect, useState, useCallback } from 'react';
 import {
   Dialog,
   DialogContent,
@@ -26,162 +26,140 @@ interface SignaturePadProps {
 
 export function SignaturePad({ isOpen, onClose, onConfirm, title, description }: SignaturePadProps) {
   const canvasRef = useRef<HTMLCanvasElement>(null);
+  const { toast } = useToast();
   const [isDrawing, setIsDrawing] = useState(false);
   const [remark, setRemark] = useState('');
-  const { toast } = useToast();
   const [stylusMode, setStylusMode] = useState(false);
-
-  // Safely read from localStorage only on the client-side after mount
+  
+  // Safely get stylusMode from localStorage only on the client side
   useEffect(() => {
-    const handleStorageChange = () => {
-        if (typeof window !== 'undefined') {
-            const savedStylusMode = localStorage.getItem('stylusMode') === 'true';
-            setStylusMode(savedStylusMode);
-        }
-    };
-
     if (isOpen) {
-        handleStorageChange(); // Initial check
-        window.addEventListener('storage', handleStorageChange);
-        
-        // When dialog opens, clear the canvas
-        const canvas = canvasRef.current;
-        const ctx = canvas?.getContext('2d');
-        if (ctx && canvas) {
-            ctx.clearRect(0, 0, canvas.width, canvas.height);
-        }
-        setRemark('');
+      const savedMode = localStorage.getItem('stylusMode') === 'true';
+      setStylusMode(savedMode);
 
-    }
-    
-    return () => {
-        if (typeof window !== 'undefined') {
-            window.removeEventListener('storage', handleStorageChange);
+      // Clear canvas and remark when dialog opens
+      const canvas = canvasRef.current;
+      if (canvas) {
+        const ctx = canvas.getContext('2d');
+        if (ctx) {
+          ctx.clearRect(0, 0, canvas.width, canvas.height);
         }
-    };
+      }
+      setRemark('');
+    }
   }, [isOpen]);
 
-  const getCoords = (e: PointerEvent): { x: number; y: number; pressure: number; tiltX: number; tiltY: number } => {
+
+  const getCoords = (e: PointerEvent): { x: number; y: number; pressure: number, isPen: boolean } => {
     const canvas = canvasRef.current;
-    if (!canvas) return { x: 0, y: 0, pressure: 0.5, tiltX: 0, tiltY: 0 };
+    if (!canvas) return { x: 0, y: 0, pressure: 0.5, isPen: false };
     const rect = canvas.getBoundingClientRect();
     return { 
         x: e.clientX - rect.left, 
         y: e.clientY - rect.top,
         pressure: e.pointerType === 'pen' ? e.pressure : 0.5,
-        tiltX: e.tiltX,
-        tiltY: e.tiltY,
+        isPen: e.pointerType === 'pen',
     };
   };
 
-  const startDrawing = (e: PointerEvent) => {
-    // Correct logic: If stylus mode is on, only allow 'pen'. Otherwise, allow all.
-    if (stylusMode && e.pointerType !== 'pen') {
-        return; // Ignore finger/mouse in stylus mode
-    }
-
-    // This check is for mouse clicks, ensuring it's the primary button.
-    if (e.pointerType === 'mouse' && e.buttons !== 1) {
-        return;
+  const startDrawing = useCallback((e: PointerEvent) => {
+    e.preventDefault();
+    const { x, y, isPen } = getCoords(e);
+    
+    // Logic: If stylus mode is ON, only allow PEN. If OFF, allow anything.
+    if (stylusMode && !isPen) {
+      return;
     }
     
-    e.preventDefault();
     const canvas = canvasRef.current;
     const ctx = canvas?.getContext('2d');
-    if (!ctx || !canvas) return;
+    if (!ctx) return;
     
-    const { x, y } = getCoords(e);
+    setIsDrawing(true);
     ctx.beginPath();
     ctx.moveTo(x, y);
 
-    setIsDrawing(true);
-  };
+  }, [stylusMode]);
 
-  const draw = (events: PointerEvent[]) => {
-    if (!isDrawing) return;
-    const canvas = canvasRef.current;
-    const ctx = canvas?.getContext('2d');
-    if (!ctx || !canvas) return;
 
-    for (const e of events) {
-       // Correct logic: If stylus mode is on, only draw for 'pen'.
-       if (stylusMode && e.pointerType !== 'pen') {
-          continue;
-       }
-      
-      const { x, y, pressure, tiltX } = getCoords(e);
-      
-      const baseWidth = 2.5;
-      let dynamicWidth = baseWidth;
-
-      if (stylusMode) {
-        dynamicWidth = baseWidth * Math.max(0.2, pressure * 2);
-        const tiltFactor = 1 - Math.abs(tiltX) / 90;
-        dynamicWidth *= (0.5 + tiltFactor * 0.5);
-      }
-      
-      ctx.lineWidth = dynamicWidth;
-      ctx.lineTo(x, y);
-    }
-    ctx.stroke();
-  };
-
-  const stopDrawing = (e: PointerEvent) => {
+  const draw = useCallback((e: PointerEvent) => {
     if (!isDrawing) return;
     e.preventDefault();
+    
+    const { x, y, pressure, isPen } = getCoords(e);
+
+    // Logic: If stylus mode is ON, only allow PEN. If OFF, allow anything.
+    if (stylusMode && !isPen) {
+        return;
+    }
+
     const canvas = canvasRef.current;
     const ctx = canvas?.getContext('2d');
-    if (!ctx || !canvas) return;
+    if (!ctx) return;
 
+    let lineWidth = 2.5;
+    if (stylusMode && isPen) {
+        lineWidth = Math.max(1, pressure * 5);
+    }
+    
+    ctx.lineWidth = lineWidth;
+    ctx.lineTo(x, y);
+    ctx.stroke();
+
+  }, [isDrawing, stylusMode]);
+
+
+  const stopDrawing = useCallback((e: PointerEvent) => {
+    if (!isDrawing) return;
+    e.preventDefault();
+    
+    const canvas = canvasRef.current;
+    const ctx = canvas?.getContext('2d');
+    if (!ctx) return;
+    
     ctx.closePath();
     setIsDrawing(false);
-  };
-  
+
+  }, [isDrawing]);
+
+
   useEffect(() => {
     const canvas = canvasRef.current;
     if (!canvas || !isOpen) return;
+
     const ctx = canvas.getContext('2d');
     if (!ctx) return;
-    
-    // Set drawing style
+
     ctx.strokeStyle = '#000000';
-    ctx.lineWidth = 2.5;
     ctx.lineCap = 'round';
     ctx.lineJoin = 'round';
-
-    const handlePointerMove = (e: PointerEvent) => {
-        // use getCoalescedEvents for higher-precision input
-        const events = e.getCoalescedEvents ? e.getCoalescedEvents() : [e];
-        draw(events);
-    }
-
-    const preventDefault = (e: Event) => e.preventDefault();
-
-    canvas.addEventListener('pointerdown', startDrawing);
-    canvas.addEventListener('pointermove', handlePointerMove);
-    canvas.addEventListener('pointerup', stopDrawing);
-    canvas.addEventListener('pointerleave', stopDrawing);
-    canvas.addEventListener('pointercancel', stopDrawing);
-    // Prevents page scrolling on touch devices
+    
+    // Prevent scrolling on touch devices
+    const preventDefault = (e: TouchEvent) => e.preventDefault();
     canvas.addEventListener('touchmove', preventDefault, { passive: false });
 
+    canvas.addEventListener('pointerdown', startDrawing);
+    canvas.addEventListener('pointermove', draw);
+    canvas.addEventListener('pointerup', stopDrawing);
+    canvas.addEventListener('pointerleave', stopDrawing);
 
     return () => {
+      canvas.removeEventListener('touchmove', preventDefault);
       canvas.removeEventListener('pointerdown', startDrawing);
-      canvas.removeEventListener('pointermove', handlePointerMove);
+      canvas.removeEventListener('pointermove', draw);
       canvas.removeEventListener('pointerup', stopDrawing);
       canvas.removeEventListener('pointerleave', stopDrawing);
-      canvas.removeEventListener('pointercancel', stopDrawing);
-      canvas.removeEventListener('touchmove', preventDefault);
     };
+  }, [isOpen, startDrawing, draw, stopDrawing]);
 
-  }, [isOpen, isDrawing, stylusMode]); // stylusMode is a dependency now
 
   const clearSignature = () => {
     const canvas = canvasRef.current;
-    const ctx = canvas?.getContext('2d');
-    if (ctx && canvas) {
-      ctx.clearRect(0, 0, canvas.width, canvas.height);
+    if (canvas) {
+      const ctx = canvas.getContext('2d');
+      if (ctx) {
+        ctx.clearRect(0, 0, canvas.width, canvas.height);
+      }
     }
   };
   
