@@ -14,7 +14,7 @@ import {
 } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
-import { Search, FileDown, Eye, Trash2, CheckCircle2, AlertCircle, XCircle, Hourglass, MoreVertical, Share2 } from 'lucide-react';
+import { Search, FileDown, Eye, Trash2, CheckCircle2, AlertCircle, XCircle, Hourglass, MoreVertical, Share2, Signature } from 'lucide-react';
 import {
   Dialog,
   DialogContent,
@@ -47,6 +47,7 @@ import { cn } from '@/lib/utils';
 import { format } from 'date-fns';
 import { AdminPinDialog } from '@/components/AdminPinDialog';
 import type { StoredSlip, SlipStatus } from '@/lib/types';
+import { SignatureDialog } from '@/components/SignatureDialog';
 
 
 const statusConfig: { [key in SlipStatus]: { icon: React.ElementType, color: string, label: string } } = {
@@ -67,6 +68,7 @@ export default function GalleryPage() {
   const [isPinDialogOpen, setIsPinDialogOpen] = React.useState(false);
   const [statusChangeRequest, setStatusChangeRequest] = React.useState<{slipId: string, newStatus: SlipStatus} | null>(null);
   const [isShareSupported, setIsShareSupported] = React.useState(false);
+  const [signatureRequest, setSignatureRequest] = React.useState<StoredSlip | null>(null);
 
 
   React.useEffect(() => {
@@ -111,9 +113,29 @@ export default function GalleryPage() {
     });
   };
 
+  const handleSignatureSave = (slipId: string, signatureData: string) => {
+      const slipToUpdate = slips.find(s => s.id === slipId);
+      if (!slipToUpdate) return;
+
+      const updatedSlips = slips.map(s =>
+          s.id === slipId ? { ...s, signatureData, status: 'Paid' as SlipStatus } : s
+      );
+      updateSlipsInStorage(updatedSlips);
+      toast({
+          title: 'Slip Signed & Paid',
+          description: `The payment slip for ${slipToUpdate.data.employee.name} has been marked as paid.`,
+      });
+      setSignatureRequest(null);
+  };
+
   const handleChangeStatus = (slipId: string, newStatus: SlipStatus) => {
     const slipToUpdate = slips.find(s => s.id === slipId);
     if (!slipToUpdate) return;
+    
+    if (newStatus === 'Paid') {
+        setSignatureRequest(slipToUpdate);
+        return;
+    }
     
     if (slipToUpdate.status === 'Paid' || slipToUpdate.status === 'Partially Paid') {
         setStatusChangeRequest({ slipId, newStatus });
@@ -149,6 +171,13 @@ export default function GalleryPage() {
       const pdfWidth = pdf.internal.pageSize.getWidth();
       const pdfHeight = (imgProps.height * pdfWidth) / imgProps.width;
       pdf.addImage(img, 'JPEG', 0, 0, pdfWidth, pdfHeight);
+
+      if (slip.signatureData) {
+        pdf.addImage(slip.signatureData, 'PNG', 15, pdf.internal.pageSize.getHeight() - 60, 60, 30);
+        pdf.setDrawColor(0);
+        pdf.line(15, pdf.internal.pageSize.getHeight() - 30, 75, pdf.internal.pageSize.getHeight() - 30);
+        pdf.text('Employee Signature', 15, pdf.internal.pageSize.getHeight() - 25);
+      }
       
       const generationDate = slip.data.generationDate ? new Date(slip.data.generationDate) : new Date(slip.timestamp);
       const formattedDate = format(generationDate, 'dd,MMM,yy');
@@ -333,6 +362,14 @@ export default function GalleryPage() {
                                             height={1130}
                                             className="w-full h-auto rounded-lg"
                                         />
+                                         {slip.signatureData && (
+                                            <div className="mt-4">
+                                                <h3 className="font-semibold mb-2">Employee Signature:</h3>
+                                                <div className="p-2 border rounded-lg bg-gray-50">
+                                                    <Image src={slip.signatureData} alt="Signature" width={200} height={100} />
+                                                </div>
+                                            </div>
+                                        )}
                                     </DialogContent>
                                 </Dialog>
                                 <DropdownMenuItem onSelect={() => handleDownloadPdf(slip)}>
@@ -385,11 +422,24 @@ export default function GalleryPage() {
                                 height={1130}
                                 className="w-full h-auto rounded-lg"
                               />
+                               {slip.signatureData && (
+                                    <div className="mt-4">
+                                        <h3 className="font-semibold mb-2">Employee Signature:</h3>
+                                        <div className="p-2 border rounded-lg bg-gray-50">
+                                            <Image src={slip.signatureData} alt="Signature" width={200} height={100} />
+                                        </div>
+                                    </div>
+                                )}
                           </DialogContent>
                         </Dialog>
                         <Button variant="secondary" size="icon" className="m-1" onClick={() => handleDownloadPdf(slip)}>
                            <FileDown className="h-5 w-5" />
                         </Button>
+                         {!slip.signatureData && slip.status !== 'Paid' && (
+                             <Button variant="secondary" size="icon" className="m-1" onClick={() => handleChangeStatus(slip.id, 'Paid')}>
+                               <Signature className="h-5 w-5" />
+                            </Button>
+                         )}
                       </div>
 
                        <div className={cn(
@@ -433,6 +483,15 @@ export default function GalleryPage() {
             onConfirm={handlePinConfirmed}
         />
     )}
+     {signatureRequest && (
+            <SignatureDialog
+                open={!!signatureRequest}
+                onOpenChange={(isOpen) => !isOpen && setSignatureRequest(null)}
+                onSave={(signatureData) => handleSignatureSave(signatureRequest.id, signatureData)}
+                title="Confirm Payment"
+                description={`Please ask ${signatureRequest.data.employee.name} to sign to confirm receipt of payment.`}
+            />
+        )}
     </>
   );
 }

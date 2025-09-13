@@ -13,16 +13,18 @@ import {
 } from '@/components/ui/card';
 import { Input } from '@/components/ui/input';
 import { useToast } from '@/hooks/use-toast';
-import { Loader2, IndianRupee, Check, User, Users, Search, Save } from 'lucide-react';
+import { Loader2, IndianRupee, Check, User, Users, Search, Save, Signature } from 'lucide-react';
 import { EmployeeContext, NewTransactionData } from '@/context/EmployeeContext';
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
 import { cn } from '@/lib/utils';
+import { SignatureDialog } from '@/components/SignatureDialog';
 
 type AdvanceEntry = {
     employeeId: string;
     amount: number;
     isSubmitting?: boolean;
     isSubmitted?: boolean;
+    signatureData?: string;
 }
 
 function BulkAdvancePageComponent() {
@@ -30,6 +32,8 @@ function BulkAdvancePageComponent() {
     const { employees, addTransaction, debitCategories } = useContext(EmployeeContext);
     const [entries, setEntries] = useState<Record<string, AdvanceEntry>>({});
     const [searchTerm, setSearchTerm] = useState('');
+    const [signatureRequest, setSignatureRequest] = useState<string | null>(null);
+
 
     const handleAmountChange = (employeeId: string, amount: number) => {
         setEntries(prev => ({
@@ -42,8 +46,8 @@ function BulkAdvancePageComponent() {
         }));
     };
 
-    const handleRecordAdvance = (employeeId: string) => {
-        const entry = entries[employeeId];
+    const handleSignatureSave = (employeeId: string, signatureData: string) => {
+         const entry = entries[employeeId];
         const employee = employees.find(e => e.id === employeeId);
 
         if (!entry || !entry.amount || !employee) {
@@ -69,6 +73,7 @@ function BulkAdvancePageComponent() {
             categoryName: advanceCategory?.name || 'Salary Advance',
             categoryIcon: advanceCategory?.icon || 'Coins',
             categoryColor: advanceCategory?.color,
+            signatureData,
         };
 
         try {
@@ -95,7 +100,8 @@ function BulkAdvancePageComponent() {
             });
              setEntries(prev => ({ ...prev, [employeeId]: { ...prev[employeeId], isSubmitting: false } }));
         }
-    };
+        setSignatureRequest(null);
+    }
     
     const filteredEmployees = employees.filter(employee =>
         employee.name.toLowerCase().includes(searchTerm.toLowerCase())
@@ -170,15 +176,15 @@ function BulkAdvancePageComponent() {
                             <Button 
                                 variant={isSubmitted ? "secondary" : "default"} 
                                 size="sm" 
-                                className="h-9 w-[80px]"
-                                onClick={() => handleRecordAdvance(employee.id)}
+                                className="h-9 w-[110px]"
+                                onClick={() => setSignatureRequest(employee.id)}
                                 disabled={!hasAdvance || isSubmitting || isSubmitted}
                             >
                                 {isSubmitting ? <Loader2 className="h-4 w-4 animate-spin"/> :
                                  isSubmitted ? <Check className="mr-2 h-4 w-4"/> :
-                                 <Save className="mr-2 h-4 w-4"/>
+                                 <Signature className="mr-2 h-4 w-4"/>
                                 }
-                                {isSubmitted ? 'Saved' : 'Save'}
+                                {isSubmitted ? 'Saved' : 'Sign & Save'}
                             </Button>
                         </div>
                      )})}
@@ -192,6 +198,15 @@ function BulkAdvancePageComponent() {
             </Card>
 
         </div>
+        {signatureRequest && (
+            <SignatureDialog
+                open={!!signatureRequest}
+                onOpenChange={(isOpen) => !isOpen && setSignatureRequest(null)}
+                onSave={(signatureData) => handleSignatureSave(signatureRequest, signatureData)}
+                title="Confirm Advance"
+                description={`Please ask ${employees.find(e => e.id === signatureRequest)?.name} to sign to confirm the advance of ₹${entries[signatureRequest]?.amount.toLocaleString() || '0'}.`}
+            />
+        )}
     </>
   );
 }

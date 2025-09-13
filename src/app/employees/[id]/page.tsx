@@ -7,7 +7,7 @@ import { useParams, useRouter } from 'next/navigation';
 import { EmployeeContext, Transaction } from '@/context/EmployeeContext';
 import { Card, CardHeader, CardTitle, CardDescription, CardContent } from "@/components/ui/card";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
-import { IndianRupee, ArrowUpRight, ArrowDownLeft, icons, Edit, Trash2, GitMerge, Lock, ShieldX } from 'lucide-react';
+import { IndianRupee, ArrowUpRight, ArrowDownLeft, icons, Edit, Trash2, GitMerge, Lock, ShieldX, Signature } from 'lucide-react';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { format } from 'date-fns';
@@ -18,6 +18,8 @@ import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, 
 import { useToast } from '@/hooks/use-toast';
 import type { DropdownMenuItemProps } from '@radix-ui/react-dropdown-menu';
 import dynamic from 'next/dynamic';
+import Image from 'next/image';
+import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger } from '@/components/ui/dialog';
 
 const AddTransactionDialog = dynamic(() => import('@/components/client/AddTransactionDialog').then(mod => mod.AddTransactionDialog), { ssr: false });
 const EditTransactionDialog = dynamic(() => import('@/components/EditTransactionDialog'), { ssr: false });
@@ -80,6 +82,24 @@ const EmployeeTransactionList = memo(function EmployeeTransactionList({
                                 </Button>
                             </DropdownMenuTrigger>
                             <DropdownMenuContent>
+                                {transaction.signatureData && (
+                                    <Dialog>
+                                        <DialogTrigger asChild>
+                                            <DropdownMenuItem onSelect={(e) => e.preventDefault()}>
+                                                <Signature className="mr-2 h-4 w-4" />
+                                                <span>View Signature</span>
+                                            </DropdownMenuItem>
+                                        </DialogTrigger>
+                                        <DialogContent>
+                                            <DialogHeader>
+                                                <DialogTitle>Transaction Signature</DialogTitle>
+                                            </DialogHeader>
+                                            <div className="p-4 bg-muted rounded-lg">
+                                                <Image src={transaction.signatureData} alt="Signature" width={400} height={200} className="w-full h-auto" />
+                                            </div>
+                                        </DialogContent>
+                                    </Dialog>
+                                )}
                                 {!isBulkAdvance && (
                                     <>
                                         <DropdownMenuItem onSelect={() => onEdit(transaction)}>
