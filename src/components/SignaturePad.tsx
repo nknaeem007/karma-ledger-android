@@ -66,13 +66,15 @@ export function SignaturePad({ isOpen, onClose, onConfirm, title, description }:
 
   const startDrawing = (e: PointerEvent) => {
     if (stylusMode && e.pointerType !== 'pen') {
-      return;
+        return; // In stylus mode, only accept pen input
     }
-    if (e.pointerType === 'mouse' && e.buttons !== 1) return;
+    if (e.pointerType === 'mouse' && e.buttons !== 1) {
+        return;
+    }
     
     e.preventDefault();
     const canvas = canvasRef.current;
-    const ctx = canvas?.getContext('2d');
+    const ctx = canvas?.getContext('2d', {desynchronized: true});
     if (!ctx || !canvas) return;
     
     const { x, y } = getCoords(e);
@@ -89,9 +91,9 @@ export function SignaturePad({ isOpen, onClose, onConfirm, title, description }:
     if (!ctx || !canvas) return;
 
     for (const e of events) {
-      if (stylusMode && e.pointerType !== 'pen') {
+       if (stylusMode && e.pointerType !== 'pen') {
           continue;
-      }
+       }
       
       const { x, y, pressure, tiltX } = getCoords(e);
       
