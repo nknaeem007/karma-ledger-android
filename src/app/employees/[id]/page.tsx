@@ -7,12 +7,11 @@ import { useParams, useRouter } from 'next/navigation';
 import { EmployeeContext, Transaction } from '@/context/EmployeeContext';
 import { Card, CardHeader, CardTitle, CardDescription, CardContent } from "@/components/ui/card";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
-import { IndianRupee, ArrowUpRight, ArrowDownLeft, icons, Edit, Trash2, GitMerge, Lock, ShieldX, Signature } from 'lucide-react';
+import { IndianRupee, ArrowUpRight, ArrowDownLeft, icons, Edit, Trash2, GitMerge, Lock, ShieldX, Signature, MoreVertical, EyeOff, RotateCw } from 'lucide-react';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { format } from 'date-fns';
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger, DropdownMenuSeparator } from '@/components/ui/dropdown-menu';
-import { MoreVertical } from 'lucide-react';
 import { AdminPinDialog } from '@/components/AdminPinDialog';
 import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle, AlertDialogTrigger } from "@/components/ui/alert-dialog";
 import { useToast } from '@/hooks/use-toast';
@@ -136,11 +135,12 @@ const EmployeeTransactionList = memo(function EmployeeTransactionList({
 export default function EmployeeDetailPage() {
     const { id } = useParams();
     const router = useRouter();
-    const { employees, transactions, deleteTransaction, clearEmployeeDebit } = useContext(EmployeeContext);
+    const { employees, transactions, deleteTransaction, clearEmployeeDebit, toggleIgnoreEmployee, deleteEmployee } = useContext(EmployeeContext);
     const { toast } = useToast();
     const [addDialogType, setAddDialogType] = useState<'Credit' | 'Debit' | null>(null);
     const [editingTransaction, setEditingTransaction] = useState<Transaction | null>(null);
     const [transactionToDelete, setTransactionToDelete] = useState<Transaction | null>(null);
+    const [isPinDialogOpenForDelete, setIsPinDialogOpenForDelete] = useState(false);
 
 
     const employee = useMemo(() => employees.find(e => e.id === id), [employees, id]);
@@ -158,13 +158,14 @@ export default function EmployeeDetailPage() {
         setAddDialogType(null);
         setEditingTransaction(null);
         setTransactionToDelete(null);
+        setIsPinDialogOpenForDelete(false);
     }
 
     const handleDeleteRequest = (transaction: Transaction) => {
         setTransactionToDelete(transaction);
     };
 
-    const handlePinConfirmedDelete = () => {
+    const handlePinConfirmedTransactionDelete = () => {
         if (transactionToDelete) {
             deleteTransaction(transactionToDelete.id);
             toast({
@@ -174,6 +175,29 @@ export default function EmployeeDetailPage() {
         }
         closeDialogs();
     }
+    
+    const handlePinConfirmedEmployeeDelete = () => {
+         if (employee) {
+            deleteEmployee(employee.id);
+            toast({
+                title: 'Employee Deleted',
+                description: `${employee.name} has been permanently deleted.`,
+            });
+            router.push('/employees');
+        }
+        closeDialogs();
+    };
+
+    const handleToggleIgnore = () => {
+        if (!employee) return;
+        
+        toggleIgnoreEmployee(employee.id);
+        toast({
+            title: `Profile ${employee.isIgnored ? 'Restored' : 'Ignored'}`,
+            description: `${employee.name}'s profile is now ${employee.isIgnored ? 'visible' : 'hidden'}.`,
+        });
+    };
+
 
     const handleClearDebit = () => {
         if (employee) {
@@ -229,31 +253,50 @@ export default function EmployeeDetailPage() {
                                 </span>
                             </div>
                         </div>
-                         <div className="flex flex-col gap-1">
-                            <Button onClick={() => openAddDialog('Credit')} size="sm" className="h-6 px-2 text-xs">Credit</Button>
-                            <Button onClick={() => openAddDialog('Debit')} variant="destructive" size="sm" className="h-6 px-2 text-xs">Debit</Button>
-                            {employee.balance < 0 && (
-                                <AlertDialog>
-                                    <AlertDialogTrigger asChild>
-                                        <Button variant="outline" size="sm" className="h-6 px-2 text-xs border-amber-500/50 text-amber-600 hover:bg-amber-50 hover:text-amber-700">
-                                            <ShieldX className="h-3 w-3 mr-1" />
-                                            Clear Debit
-                                        </Button>
-                                    </AlertDialogTrigger>
-                                    <AlertDialogContent>
-                                        <AlertDialogHeader>
-                                            <AlertDialogTitle>Clear Debit Balance?</AlertDialogTitle>
-                                            <AlertDialogDescription>
-                                                This will create a credit transaction of <strong className="font-mono">₹{Math.abs(employee.balance).toLocaleString('en-IN')}</strong> for {employee.name} to settle their outstanding debit. This action cannot be undone.
-                                            </AlertDialogDescription>
-                                        </AlertDialogHeader>
-                                        <AlertDialogFooter>
-                                            <AlertDialogCancel>Cancel</AlertDialogCancel>
-                                            <AlertDialogAction onClick={handleClearDebit}>Proceed</AlertDialogAction>
-                                        </AlertDialogFooter>
-                                    </AlertDialogContent>
-                                </AlertDialog>
-                            )}
+                        <div className="flex items-center gap-1">
+                            <Button onClick={() => openAddDialog('Credit')} size="sm" className="h-8 px-2 text-xs">Credit</Button>
+                            <Button onClick={() => openAddDialog('Debit')} variant="destructive" size="sm" className="h-8 px-2 text-xs">Debit</Button>
+                            
+                             <DropdownMenu>
+                                <DropdownMenuTrigger asChild>
+                                    <Button variant="ghost" size="icon" className="h-8 w-8">
+                                        <MoreVertical className="h-4 w-4" />
+                                    </Button>
+                                </DropdownMenuTrigger>
+                                <DropdownMenuContent>
+                                    {employee.balance < 0 && (
+                                         <AlertDialog>
+                                            <AlertDialogTrigger asChild>
+                                                 <DropdownMenuItem onSelect={(e) => e.preventDefault()}>
+                                                    <ShieldX className="mr-2 h-4 w-4" />
+                                                    Clear Debit
+                                                 </DropdownMenuItem>
+                                            </AlertDialogTrigger>
+                                            <AlertDialogContent>
+                                                <AlertDialogHeader>
+                                                    <AlertDialogTitle>Clear Debit Balance?</AlertDialogTitle>
+                                                    <AlertDialogDescription>
+                                                        This will create a credit transaction of <strong className="font-mono">₹{Math.abs(employee.balance).toLocaleString('en-IN')}</strong> for {employee.name} to settle their outstanding debit. This action cannot be undone.
+                                                    </AlertDialogDescription>
+                                                </AlertDialogHeader>
+                                                <AlertDialogFooter>
+                                                    <AlertDialogCancel>Cancel</AlertDialogCancel>
+                                                    <AlertDialogAction onClick={handleClearDebit}>Proceed</AlertDialogAction>
+                                                </AlertDialogFooter>
+                                            </AlertDialogContent>
+                                        </AlertDialog>
+                                    )}
+                                    <DropdownMenuItem onSelect={handleToggleIgnore}>
+                                      {employee.isIgnored ? <RotateCw className="mr-2 h-4 w-4" /> : <EyeOff className="mr-2 h-4 w-4" />}
+                                      <span>{employee.isIgnored ? 'Restore Profile' : 'Ignore Profile'}</span>
+                                    </DropdownMenuItem>
+                                    <DropdownMenuSeparator />
+                                    <DropdownMenuItem className="text-destructive" onSelect={() => setIsPinDialogOpenForDelete(true)}>
+                                        <Trash2 className="mr-2 h-4 w-4" />
+                                        <span>Delete Permanently</span>
+                                    </DropdownMenuItem>
+                                </DropdownMenuContent>
+                            </DropdownMenu>
                         </div>
                     </div>
                 </CardHeader>
@@ -294,10 +337,22 @@ export default function EmployeeDetailPage() {
                 <AdminPinDialog
                     open={!!transactionToDelete}
                     onOpenChange={(isOpen) => !isOpen && closeDialogs()}
-                    onConfirm={handlePinConfirmedDelete}
+                    onConfirm={handlePinConfirmedTransactionDelete}
+                />
+            )}
+            
+            {isPinDialogOpenForDelete && (
+                <AdminPinDialog
+                    open={isPinDialogOpenForDelete}
+                    onOpenChange={setIsPinDialogOpenForDelete}
+                    onConfirm={handlePinConfirmedEmployeeDelete}
+                    title="Delete Employee?"
+                    description={`This will permanently delete ${employee.name} and all their transaction history. This action cannot be undone.`}
                 />
             )}
 
         </div>
     )
 }
+
+    

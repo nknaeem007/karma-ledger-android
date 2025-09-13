@@ -20,9 +20,17 @@ interface AdminPinDialogProps {
   open: boolean;
   onOpenChange: (open: boolean) => void;
   onConfirm: () => void;
+  title?: string;
+  description?: string;
 }
 
-export function AdminPinDialog({ open, onOpenChange, onConfirm }: AdminPinDialogProps) {
+export function AdminPinDialog({ 
+  open, 
+  onOpenChange, 
+  onConfirm, 
+  title = "Admin Authorization Required", 
+  description = "This is a protected action. Please enter the Admin PIN to proceed."
+}: AdminPinDialogProps) {
   const [pin, setPin] = useState('');
   const [error, setError] = useState('');
   const { toast } = useToast();
@@ -60,10 +68,10 @@ export function AdminPinDialog({ open, onOpenChange, onConfirm }: AdminPinDialog
         <DialogHeader>
           <DialogTitle className="flex items-center gap-2">
             <ShieldAlert className="h-6 w-6 text-destructive" />
-            Admin Authorization Required
+            {title}
           </DialogTitle>
           <DialogDescription>
-            This is a protected action. Please enter the Admin PIN to proceed.
+            {description}
           </DialogDescription>
         </DialogHeader>
         
@@ -98,3 +106,5 @@ export function AdminPinDialog({ open, onOpenChange, onConfirm }: AdminPinDialog
     </Dialog>
   );
 }
+
+    
