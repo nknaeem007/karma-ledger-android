@@ -13,6 +13,13 @@ export type CompanyDetails = {
     address: string;
 }
 
+export type DeductionItem = {
+    name: string;
+    amount: number;
+    counterValue?: number;
+    totalInstallments?: number;
+};
+
 export type PaymentSlipData = {
     company: CompanyDetails | null;
     employee: Employee;
@@ -23,7 +30,7 @@ export type PaymentSlipData = {
         rate: number;
         total: number;
     };
-    deductions: { name: string; amount: number }[];
+    deductions: DeductionItem[];
     totals: {
         earnings: number;
         deductions: number;
@@ -48,6 +55,16 @@ const formatDate = (dateString: string) => {
     const date = new Date(parseInt(year), parseInt(month) - 1);
     return format(date, 'MMMM yyyy');
 }
+
+const DeductionName = ({ deduction }: { deduction: DeductionItem }) => {
+    if (deduction.counterValue) {
+        if (deduction.totalInstallments) {
+            return `${deduction.name} (${deduction.counterValue} of ${deduction.totalInstallments})`;
+        }
+        return `${deduction.name} #${deduction.counterValue}`;
+    }
+    return deduction.name;
+};
 
 export function PaymentSlipTemplate({ data, templateId }: PaymentSlipTemplateProps) {
 
@@ -166,7 +183,7 @@ const ModernTemplate = ({ data }: { data: PaymentSlipData }) => {
                         </tr>
                         {deductions.map((d, i) => (
                             <tr key={i} className="border-b border-gray-100">
-                                <td className="p-3">{d.name}</td>
+                                <td className="p-3"><DeductionName deduction={d} /></td>
                                 <td className="text-right p-3 font-mono"></td>
                                 <td className="text-right p-3 font-mono">-{currencyFormatter.format(d.amount)}</td>
                             </tr>
@@ -225,7 +242,7 @@ const ClassicTemplate = ({ data }: { data: PaymentSlipData }) => {
                     <h3 className="font-bold font-serif border-b border-gray-400 mb-2 pb-1">Deductions</h3>
                     {deductions.map((d, i) => (
                          <div key={i} className="flex justify-between">
-                             <span>{d.name}</span>
+                             <span><DeductionName deduction={d} /></span>
                              <span className="font-mono">{currencyFormatter.format(d.amount)}</span>
                          </div>
                     ))}
@@ -282,7 +299,7 @@ const MinimalTemplate = ({ data }: { data: PaymentSlipData }) => {
                     </div>
                     {deductions.map((d, i) => (
                         <div key={i} className="flex justify-between py-1 pl-4">
-                            <span className="text-gray-500 text-xs">{d.name}</span>
+                            <span className="text-gray-500 text-xs"><DeductionName deduction={d} /></span>
                             <span className="font-medium text-xs">{currencyFormatter.format(d.amount)}</span>
                         </div>
                     ))}
@@ -349,7 +366,7 @@ const CorporateTemplate = ({ data }: { data: PaymentSlipData }) => {
                            <tbody>
                                {deductions.map((d, i) => (
                                     <tr key={i}>
-                                        <td className="p-2">{d.name}</td>
+                                        <td className="p-2"><DeductionName deduction={d} /></td>
                                         <td className="p-2 text-right font-mono">{currencyFormatter.format(d.amount)}</td>
                                     </tr>
                                ))}
@@ -400,7 +417,7 @@ const CompactTemplate = ({ data }: { data: PaymentSlipData }) => {
             <h2 className="font-bold underline mb-1">DEDUCTIONS</h2>
             {deductions.map((d, i) => (
                 <div key={i} className="flex justify-between">
-                    <span>{d.name}</span>
+                    <span><DeductionName deduction={d} /></span>
                     <span>{currencyFormatter.format(d.amount)}</span>
                 </div>
             ))}
@@ -424,5 +441,3 @@ const CompactTemplate = ({ data }: { data: PaymentSlipData }) => {
         </div>
     );
 };
-
-    

@@ -47,6 +47,8 @@ const deductionSchema = z.object({
     name: z.string().min(1, 'Deduction name is required.'),
     amount: z.coerce.number().min(0, 'Amount must be positive.'),
     categoryId: z.string().optional(),
+    counterValue: z.number().optional(),
+    totalInstallments: z.number().optional(),
 });
 
 const paymentSlipSchema = z.object({
@@ -192,7 +194,7 @@ function PaymentSlipPageComponent() {
         parseISO(t.date) <= periodEnd
     );
 
-    const newDeductions: { name: string, amount: number, categoryId?: string }[] = [];
+    const newDeductions: z.infer<typeof deductionSchema>[] = [];
 
     const advances = employeeDebits.filter(t => t.categoryName?.toLowerCase().includes('advance'));
     const otherDebits = employeeDebits.filter(t => !t.categoryName?.toLowerCase().includes('advance'));
@@ -210,7 +212,9 @@ function PaymentSlipPageComponent() {
         newDeductions.push({
             name: debit.categoryName || 'Deduction',
             amount: debit.amount,
-            categoryId: debit.categoryId
+            categoryId: debit.categoryId,
+            counterValue: debit.counterValue,
+            totalInstallments: debit.totalInstallments,
         });
     });
 
@@ -270,7 +274,12 @@ function PaymentSlipPageComponent() {
             rate: data.hourlyRate,
             total: earnings,
         },
-        deductions: data.deductions.map(d => ({ name: d.name, amount: d.amount })),
+        deductions: data.deductions.map(d => ({
+            name: d.name,
+            amount: d.amount,
+            counterValue: d.counterValue,
+            totalInstallments: d.totalInstallments,
+        })),
         totals: {
           earnings,
           deductions: deductionsTotal,
@@ -433,33 +442,37 @@ function PaymentSlipPageComponent() {
 
               <div className="space-y-4">
                   <h3 className="font-medium text-sm">Earnings</h3>
-                  <div className="grid grid-cols-2 sm:grid-cols-2 gap-4">
-                      <div className="space-y-1.5">
-                        <Label htmlFor="hourlyRate">Hourly Rate</Label>
-                        <div className="relative flex items-center">
-                            <IndianRupee className="absolute left-2.5 h-4 w-4 text-muted-foreground" />
-                            <Input id="hourlyRate" type="number" step="0.01" value={watchedHourlyRate > 0 ? watchedHourlyRate : ''} onChange={(e) => handleRateChange('hourly', parseFloat(e.target.value))} placeholder="" className="pl-8"/>
-                        </div>
-                      </div>
-                      <div className="space-y-1.5">
-                        <Label htmlFor="8-hour-rate">8-Hour Rate</Label>
-                        <div className="relative flex items-center">
-                            <IndianRupee className="absolute left-2.5 h-4 w-4 text-muted-foreground" />
-                            <Input id="8-hour-rate" type="number" step="0.01" value={watchedHourlyRate > 0 ? (watchedHourlyRate * 8) : ''} onChange={(e) => handleRateChange('8-hour', parseFloat(e.target.value))} placeholder="" className="pl-8"/>
-                        </div>
-                      </div>
-                      <div className="space-y-1.5">
-                        <Label htmlFor="12-hour-rate">12-Hour Rate</Label>
-                        <div className="relative flex items-center">
-                            <IndianRupee className="absolute left-2.5 h-4 w-4 text-muted-foreground" />
-                            <Input id="12-hour-rate" type="number" step="0.01" value={watchedHourlyRate > 0 ? (watchedHourlyRate * 12) : ''} onChange={(e) => handleRateChange('12-hour', parseFloat(e.target.value))} placeholder="" className="pl-8"/>
-                        </div>
-                      </div>
-                      <div className="space-y-1.5">
-                        <Label htmlFor="hoursWorked">Total Hours</Label>
-                        <Input id="hoursWorked" type="number" step="0.01" {...register('hoursWorked')} placeholder="e.g. 208" />
-                      </div>
-                  </div>
+                   <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                       <div className="grid grid-cols-2 gap-2">
+                            <div className="space-y-1.5">
+                                <Label htmlFor="hourlyRate">Hourly Rate</Label>
+                                <div className="relative flex items-center">
+                                    <IndianRupee className="absolute left-2.5 h-4 w-4 text-muted-foreground" />
+                                    <Input id="hourlyRate" type="number" step="0.01" value={watchedHourlyRate > 0 ? watchedHourlyRate : ''} onChange={(e) => handleRateChange('hourly', parseFloat(e.target.value))} placeholder="" className="pl-8"/>
+                                </div>
+                            </div>
+                             <div className="space-y-1.5">
+                                <Label htmlFor="8-hour-rate">8-Hour Rate</Label>
+                                <div className="relative flex items-center">
+                                    <IndianRupee className="absolute left-2.5 h-4 w-4 text-muted-foreground" />
+                                    <Input id="8-hour-rate" type="number" step="0.01" value={watchedHourlyRate > 0 ? (watchedHourlyRate * 8) : ''} onChange={(e) => handleRateChange('8-hour', parseFloat(e.target.value))} placeholder="" className="pl-8"/>
+                                </div>
+                            </div>
+                       </div>
+                       <div className="grid grid-cols-2 gap-2">
+                           <div className="space-y-1.5">
+                                <Label htmlFor="12-hour-rate">12-Hour Rate</Label>
+                                <div className="relative flex items-center">
+                                    <IndianRupee className="absolute left-2.5 h-4 w-4 text-muted-foreground" />
+                                    <Input id="12-hour-rate" type="number" step="0.01" value={watchedHourlyRate > 0 ? (watchedHourlyRate * 12) : ''} onChange={(e) => handleRateChange('12-hour', parseFloat(e.target.value))} placeholder="" className="pl-8"/>
+                                </div>
+                            </div>
+                           <div className="space-y-1.5">
+                                <Label htmlFor="hoursWorked">Total Hours</Label>
+                                <Input id="hoursWorked" type="number" step="0.01" {...register('hoursWorked')} placeholder="e.g. 208" />
+                           </div>
+                       </div>
+                    </div>
               </div>
 
 
