@@ -157,6 +157,7 @@ function PaymentSlipPageComponent() {
   
   const watchedEmployeeId = watch('employeeId');
   const watchedPayPeriod = watch('payPeriod');
+  const watchedHourlyRate = watch('hourlyRate');
 
   React.useEffect(() => {
     const subscription = watch((values, { name, type }) => {
@@ -193,15 +194,15 @@ function PaymentSlipPageComponent() {
 
     const newDeductions: { name: string, amount: number, categoryId?: string }[] = [];
 
-    const advances = employeeDebits.filter(t => t.categoryName?.toLowerCase() === 'advance');
-    const otherDebits = employeeDebits.filter(t => t.categoryName?.toLowerCase() !== 'advance');
+    const advances = employeeDebits.filter(t => t.categoryName?.toLowerCase().includes('advance'));
+    const otherDebits = employeeDebits.filter(t => !t.categoryName?.toLowerCase().includes('advance'));
 
     if (advances.length > 0) {
         const advanceTotal = advances.reduce((sum, t) => sum + t.amount, 0);
         newDeductions.push({
             name: 'Advance',
             amount: advanceTotal,
-            categoryId: debitCategories.find(c => c.name.toLowerCase() === 'advance')?.id
+            categoryId: debitCategories.find(c => c.name.toLowerCase().includes('advance'))?.id
         });
     }
 
@@ -234,6 +235,19 @@ function PaymentSlipPageComponent() {
         window.removeEventListener('storage', loadSettings);
     }
   }, [loadSettings]);
+
+    const handleRateChange = (source: 'hourly' | '8-hour' | '12-hour', value: number) => {
+        if (isNaN(value) || value < 0) value = 0;
+        let newHourlyRate = 0;
+        if (source === 'hourly') {
+            newHourlyRate = value;
+        } else if (source === '8-hour') {
+            newHourlyRate = value / 8;
+        } else if (source === '12-hour') {
+            newHourlyRate = value / 12;
+        }
+        setValue('hourlyRate', newHourlyRate);
+    };
 
   const onSubmit = (data: PaymentSlipFormValues) => {
     const employee = employees.find(e => e.id === data.employeeId);
@@ -420,18 +434,34 @@ function PaymentSlipPageComponent() {
               <div className="space-y-4">
                 <div className="space-y-1.5">
                   <h3 className="font-medium text-sm">Earnings</h3>
-                  <div className="grid grid-cols-2 gap-4">
-                    <div className="space-y-1.5">
-                      <Label htmlFor="hoursWorked">Total Hours Worked</Label>
-                      <Input id="hoursWorked" type="number" step="0.01" {...register('hoursWorked')} placeholder="e.g. 208" />
-                    </div>
-                    <div className="space-y-1.5">
-                      <Label htmlFor="hourlyRate">Hourly Rate</Label>
-                      <div className="relative flex items-center">
-                          <IndianRupee className="absolute left-2.5 h-4 w-4 text-muted-foreground" />
-                          <Input id="hourlyRate" type="number" step="0.01" {...register('hourlyRate')} placeholder="e.g. 150.50" className="pl-8"/>
+                  <div className="space-y-4">
+                     <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+                        <div className="space-y-1.5">
+                          <Label htmlFor="hourlyRate">Hourly Rate</Label>
+                          <div className="relative flex items-center">
+                              <IndianRupee className="absolute left-2.5 h-4 w-4 text-muted-foreground" />
+                              <Input id="hourlyRate" type="number" step="0.01" value={watchedHourlyRate} onChange={(e) => handleRateChange('hourly', parseFloat(e.target.value))} placeholder="e.g. 62.50" className="pl-8"/>
+                          </div>
+                        </div>
+                        <div className="space-y-1.5">
+                          <Label htmlFor="8-hour-rate">8-Hour Day Rate</Label>
+                          <div className="relative flex items-center">
+                              <IndianRupee className="absolute left-2.5 h-4 w-4 text-muted-foreground" />
+                              <Input id="8-hour-rate" type="number" step="0.01" value={(watchedHourlyRate * 8).toFixed(2)} onChange={(e) => handleRateChange('8-hour', parseFloat(e.target.value))} placeholder="e.g. 500" className="pl-8"/>
+                          </div>
+                        </div>
+                        <div className="space-y-1.5">
+                          <Label htmlFor="12-hour-rate">12-Hour Day Rate</Label>
+                          <div className="relative flex items-center">
+                              <IndianRupee className="absolute left-2.5 h-4 w-4 text-muted-foreground" />
+                              <Input id="12-hour-rate" type="number" step="0.01" value={(watchedHourlyRate * 12).toFixed(2)} onChange={(e) => handleRateChange('12-hour', parseFloat(e.target.value))} placeholder="e.g. 750" className="pl-8"/>
+                          </div>
+                        </div>
+                     </div>
+                      <div className="space-y-1.5">
+                        <Label htmlFor="hoursWorked">Total Hours Worked for Period</Label>
+                        <Input id="hoursWorked" type="number" step="0.01" {...register('hoursWorked')} placeholder="e.g. 208" />
                       </div>
-                    </div>
                   </div>
                 </div>
 
@@ -605,3 +635,5 @@ function PaymentSlipPageComponent() {
 }
 
 export default React.memo(PaymentSlipPageComponent);
+
+    

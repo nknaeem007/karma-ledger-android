@@ -119,6 +119,12 @@ const CompanyHeader = ({ company, className }: { company: CompanyDetails | null,
     )
 }
 
+const EarningDetails = ({ earnings }: { earnings: PaymentSlipData['earnings']}) => {
+    const rate8hr = earnings.rate * 8;
+    const rate12hr = earnings.rate * 12;
+    return `Salary (${earnings.hours} hrs) - (8-hr Day: ${currencyFormatter.format(rate8hr)}, 12-hr Day: ${currencyFormatter.format(rate12hr)})`;
+}
+
 
 // --- TEMPLATES ---
 
@@ -150,7 +156,7 @@ const ModernTemplate = ({ data }: { data: PaymentSlipData }) => {
                     </thead>
                     <tbody>
                         <tr className="border-b border-gray-100">
-                            <td className="p-3">Salary ({earnings.hours} hrs @ {currencyFormatter.format(earnings.rate)}/hr)</td>
+                            <td className="p-3"><EarningDetails earnings={earnings} /></td>
                             <td className="text-right p-3 font-mono">{currencyFormatter.format(earnings.total)}</td>
                             <td className="text-right p-3 font-mono"></td>
                         </tr>
@@ -207,7 +213,7 @@ const ClassicTemplate = ({ data }: { data: PaymentSlipData }) => {
                 <div>
                      <h3 className="font-bold font-serif border-b border-gray-400 mb-2 pb-1">Earnings</h3>
                      <div className="flex justify-between">
-                         <span>Salary ({earnings.hours} hrs)</span>
+                         <span><EarningDetails earnings={earnings} /></span>
                          <span className="font-mono">{currencyFormatter.format(earnings.total)}</span>
                      </div>
                 </div>
@@ -260,7 +266,7 @@ const MinimalTemplate = ({ data }: { data: PaymentSlipData }) => {
                     </div>
                     {earnings.hours > 0 && 
                         <div className="flex justify-between py-1 pl-4">
-                            <span className="text-gray-500 text-xs">Salary ({earnings.hours} hrs)</span>
+                            <span className="text-gray-500 text-xs"><EarningDetails earnings={earnings} /></span>
                             <span className="font-medium text-xs">{currencyFormatter.format(earnings.total)}</span>
                         </div>
                     }
@@ -321,7 +327,7 @@ const CorporateTemplate = ({ data }: { data: PaymentSlipData }) => {
                         <table className="w-full text-sm">
                            <tbody>
                                 <tr>
-                                    <td className="p-2">Salary ({earnings.hours} hrs)</td>
+                                    <td className="p-2"><EarningDetails earnings={earnings} /></td>
                                     <td className="p-2 text-right font-mono">{currencyFormatter.format(earnings.total)}</td>
                                 </tr>
                            </tbody>
@@ -383,7 +389,7 @@ const CompactTemplate = ({ data }: { data: PaymentSlipData }) => {
             <hr className="border-dashed my-2" />
             <h2 className="font-bold underline mb-1">EARNINGS</h2>
             <div className="flex justify-between">
-                <span>Salary ({earnings.hours} hrs)</span>
+                <span><EarningDetails earnings={earnings} /></span>
                 <span>{currencyFormatter.format(totals.earnings)}</span>
             </div>
             <hr className="border-dashed my-2" />
@@ -414,3 +420,5 @@ const CompactTemplate = ({ data }: { data: PaymentSlipData }) => {
         </div>
     );
 };
+
+    
