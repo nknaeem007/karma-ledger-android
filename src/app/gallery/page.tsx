@@ -401,7 +401,7 @@ export default function GalleryPage() {
                                             <DialogHeader>
                                                 <DialogTitle>Payment Signature</DialogTitle>
                                             </DialogHeader>
-                                            <div className="p-4 bg-muted rounded-lg">
+                                            <div className="p-4 bg-muted rounded-lg flex flex-col items-center">
                                                 <Image src={slip.signatureData} alt="Signature" width={400} height={200} className="w-full h-auto" />
                                                 {slip.signatureTimestamp && <p className="text-xs text-muted-foreground mt-2">Signed on: {format(new Date(slip.signatureTimestamp), 'dd/MM/yyyy, hh:mm a')}</p>}
                                                 {slip.remark && <p className="text-sm text-muted-foreground mt-2">Remark: {slip.remark}</p>}
@@ -538,3 +538,5 @@ export default function GalleryPage() {
     </>
   );
 }
+
+    
