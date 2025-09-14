@@ -117,7 +117,7 @@ export default function DashboardPage() {
   return (
     <div className="flex flex-col gap-4">
        <Card>
-          <CardContent className="p-3 flex flex-row items-center justify-between">
+          <CardHeader className="p-3 flex flex-row items-center justify-between">
              <div className="flex items-center gap-2">
                <Users className="h-5 w-5 text-muted-foreground" />
                <p className="text-lg font-bold">{employees.length}</p>
@@ -131,7 +131,7 @@ export default function DashboardPage() {
                <TrendingDown className="h-5 w-5 text-red-500" />
                <p className="text-lg font-bold text-red-500">₹{totalDebit.toLocaleString('en-IN')}</p>
              </div>
-           </CardContent>
+           </CardHeader>
       </Card>
 
       <div className="flex items-center justify-center gap-2">
@@ -297,5 +297,3 @@ export default function DashboardPage() {
     </div>
   );
 }
-
-    
