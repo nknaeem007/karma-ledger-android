@@ -494,14 +494,14 @@ export default function GalleryPage() {
                       </div>
 
                        <div className={cn(
-                          "absolute bottom-0 left-0 right-0 p-4 flex items-center justify-center transform -rotate-12",
+                          "absolute bottom-0 left-0 right-0 p-3 flex items-center justify-center transform -rotate-12",
                           "bg-black/10 backdrop-blur-sm"
                         )}>
                             <div className={cn(
-                                "flex items-center gap-2 text-white font-bold text-lg uppercase tracking-wider p-2 rounded-md",
+                                "flex items-center gap-2 text-white font-bold text-base uppercase tracking-wider p-1.5 rounded-md",
                                 statusColor
                             )}>
-                                <StatusIcon className="h-6 w-6"/>
+                                <StatusIcon className="h-5 w-5"/>
                                 <span>{statusConfig[slip.status].label}</span>
                             </div>
                         </div>
@@ -549,3 +549,5 @@ export default function GalleryPage() {
     </>
   );
 }
+
+    
