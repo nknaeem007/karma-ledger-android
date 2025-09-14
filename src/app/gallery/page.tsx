@@ -40,7 +40,6 @@ import {
   AlertDialogFooter,
   AlertDialogHeader,
   AlertDialogTitle,
-  AlertDialogTrigger,
 } from "@/components/ui/alert-dialog";
 import { useToast } from '@/hooks/use-toast';
 import { cn } from '@/lib/utils';
@@ -403,8 +402,10 @@ export default function GalleryPage() {
                                             </DialogHeader>
                                             <div className="p-4 bg-muted rounded-lg flex flex-col items-center">
                                                 <Image src={slip.signatureData} alt="Signature" width={400} height={200} className="w-full h-auto" />
-                                                {slip.signatureTimestamp && <p className="text-xs text-muted-foreground mt-2">Signed on: {format(new Date(slip.signatureTimestamp), 'dd/MM/yyyy, hh:mm a')}</p>}
-                                                {slip.remark && <p className="text-sm text-muted-foreground mt-2">Remark: {slip.remark}</p>}
+                                                <div className="mt-4 text-center">
+                                                    {slip.signatureTimestamp && <p className="text-xs text-muted-foreground">Signed on: {format(new Date(slip.signatureTimestamp), 'dd/MM/yyyy, hh:mm a')}</p>}
+                                                    {slip.remark && <p className="text-sm text-muted-foreground mt-1">Remark: {slip.remark}</p>}
+                                                </div>
                                             </div>
                                         </DialogContent>
                                     </Dialog>
@@ -538,5 +539,3 @@ export default function GalleryPage() {
     </>
   );
 }
-
-    
