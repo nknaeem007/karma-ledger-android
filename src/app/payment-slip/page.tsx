@@ -357,8 +357,9 @@ function PaymentSlipPageComponent() {
             try {
                 const canvas = await html2canvas(slipRef.current, {
                     scale: 2,
+                    allowTaint: true,
                     useCORS: true,
-                    backgroundColor: null,
+                    backgroundColor: 'white',
                 });
                 const imageDataUrl = canvas.toDataURL('image/jpeg', 0.9);
                 
