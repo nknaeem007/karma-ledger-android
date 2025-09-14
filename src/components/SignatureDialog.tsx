@@ -1,7 +1,7 @@
 
 "use client";
 
-import React, { useState, useRef } from 'react';
+import React, { useState, useRef, useEffect } from 'react';
 import {
   Dialog,
   DialogContent,
@@ -16,6 +16,7 @@ import { RotateCcw, Save } from 'lucide-react';
 import type { SignaturePadHandle } from './SignaturePad';
 import { Textarea } from './ui/textarea';
 import { Label } from './ui/label';
+import { format } from 'date-fns';
 
 interface SignatureDialogProps {
   open: boolean;
@@ -37,6 +38,21 @@ export function SignatureDialog({
   const signaturePadRef = useRef<SignaturePadHandle>(null);
   const [hasSigned, setHasSigned] = useState(false);
   const [remark, setRemark] = useState('');
+  const [currentTime, setCurrentTime] = useState(new Date());
+
+  useEffect(() => {
+    let timer: NodeJS.Timeout;
+    if (open) {
+      setCurrentTime(new Date());
+      // Update time every second for live clock effect
+      timer = setInterval(() => setCurrentTime(new Date()), 1000);
+    }
+    return () => {
+      if (timer) {
+        clearInterval(timer);
+      }
+    };
+  }, [open]);
 
   const handleSave = () => {
     if (signaturePadRef.current) {
@@ -82,6 +98,9 @@ export function SignatureDialog({
             <div className="p-4 bg-muted rounded-lg border">
                 <SignaturePad ref={signaturePadRef} onSignStart={handleSignStart}/>
             </div>
+             <p className="text-center text-xs text-muted-foreground">
+                {format(currentTime, 'dd MMM, yyyy - hh:mm:ss a')}
+            </p>
             <div>
                 <Label htmlFor="remark">Remark (Optional)</Label>
                 <Textarea 
