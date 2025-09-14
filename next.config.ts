@@ -9,7 +9,10 @@ const pwaConfig = withPWA({
   disable: process.env.NODE_ENV === 'development',
   fallbacks: {
     document: '/offline',
-  }
+    image: '/icon-512x512.png',
+    font: '/fallback-font.woff2', // A generic font fallback
+  },
+  cacheOnFrontEndNav: true,
 });
 
 const nextConfig: NextConfig = {
