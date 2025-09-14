@@ -48,6 +48,7 @@ import { format } from 'date-fns';
 import { AdminPinDialog } from '@/components/AdminPinDialog';
 import type { StoredSlip, SlipStatus } from '@/lib/types';
 import { SignatureDialog } from '@/components/SignatureDialog';
+import { ScrollArea } from '@/components/ui/scroll-area';
 
 
 const statusConfig: { [key in SlipStatus]: { icon: React.ElementType, color: string, label: string } } = {
@@ -366,27 +367,31 @@ export default function GalleryPage() {
                                             <span>View Slip</span>
                                         </DropdownMenuItem>
                                     </DialogTrigger>
-                                    <DialogContent className="max-w-3xl">
+                                    <DialogContent className="max-w-3xl h-[90vh] flex flex-col">
                                         <DialogHeader>
                                             <DialogTitle>Payment Slip Preview</DialogTitle>
                                         </DialogHeader>
-                                        <Image
-                                            src={slip.imageData}
-                                            alt={`Payment slip for ${slip.data.employee.name}`}
-                                            width={800}
-                                            height={1130}
-                                            className="w-full h-auto rounded-lg"
-                                        />
-                                         {slip.signatureData && (
-                                            <div className="mt-4">
-                                                <h3 className="font-semibold mb-2">Employee Signature:</h3>
-                                                <div className="p-2 border rounded-lg bg-gray-50">
-                                                    <Image src={slip.signatureData} alt="Signature" width={200} height={100} />
-                                                </div>
-                                                {slip.signatureTimestamp && <p className="text-xs text-muted-foreground mt-1">Signed on: {format(new Date(slip.signatureTimestamp), 'dd/MM/yyyy, hh:mm a')}</p>}
-                                                {slip.remark && <p className="text-sm text-muted-foreground mt-1">Remark: {slip.remark}</p>}
+                                        <ScrollArea className="flex-1">
+                                            <div className="pr-6">
+                                                <Image
+                                                    src={slip.imageData}
+                                                    alt={`Payment slip for ${slip.data.employee.name}`}
+                                                    width={800}
+                                                    height={1130}
+                                                    className="w-full h-auto rounded-lg"
+                                                />
+                                                 {slip.signatureData && (
+                                                    <div className="mt-4">
+                                                        <h3 className="font-semibold mb-2">Employee Signature:</h3>
+                                                        <div className="p-2 border rounded-lg bg-gray-50">
+                                                            <Image src={slip.signatureData} alt="Signature" width={200} height={100} />
+                                                        </div>
+                                                        {slip.signatureTimestamp && <p className="text-xs text-muted-foreground mt-1">Signed on: {format(new Date(slip.signatureTimestamp), 'dd/MM/yyyy, hh:mm a')}</p>}
+                                                        {slip.remark && <p className="text-sm text-muted-foreground mt-1">Remark: {slip.remark}</p>}
+                                                    </div>
+                                                )}
                                             </div>
-                                        )}
+                                        </ScrollArea>
                                     </DialogContent>
                                 </Dialog>
                                 {slip.signatureData && (
@@ -451,27 +456,31 @@ export default function GalleryPage() {
                               <Eye className="h-5 w-5" />
                             </Button>
                           </DialogTrigger>
-                          <DialogContent className="max-w-3xl">
+                          <DialogContent className="max-w-3xl h-[90vh] flex flex-col">
                             <DialogHeader>
                               <DialogTitle>Payment Slip Preview</DialogTitle>
                             </DialogHeader>
-                            <Image
-                                src={slip.imageData}
-                                alt={`Payment slip for ${slip.data.employee.name}`}
-                                width={800}
-                                height={1130}
-                                className="w-full h-auto rounded-lg"
-                              />
-                               {slip.signatureData && (
-                                    <div className="mt-4">
-                                        <h3 className="font-semibold mb-2">Employee Signature:</h3>
-                                        <div className="p-2 border rounded-lg bg-gray-50">
-                                            <Image src={slip.signatureData} alt="Signature" width={200} height={100} />
+                            <ScrollArea className="flex-1">
+                               <div className="pr-6">
+                                <Image
+                                    src={slip.imageData}
+                                    alt={`Payment slip for ${slip.data.employee.name}`}
+                                    width={800}
+                                    height={1130}
+                                    className="w-full h-auto rounded-lg"
+                                  />
+                                   {slip.signatureData && (
+                                        <div className="mt-4">
+                                            <h3 className="font-semibold mb-2">Employee Signature:</h3>
+                                            <div className="p-2 border rounded-lg bg-gray-50">
+                                                <Image src={slip.signatureData} alt="Signature" width={200} height={100} />
+                                            </div>
+                                             {slip.signatureTimestamp && <p className="text-xs text-muted-foreground mt-1">Signed on: {format(new Date(slip.signatureTimestamp), 'dd/MM/yyyy, hh:mm a')}</p>}
+                                             {slip.remark && <p className="text-sm text-muted-foreground mt-1">Remark: {slip.remark}</p>}
                                         </div>
-                                         {slip.signatureTimestamp && <p className="text-xs text-muted-foreground mt-1">Signed on: {format(new Date(slip.signatureTimestamp), 'dd/MM/yyyy, hh:mm a')}</p>}
-                                         {slip.remark && <p className="text-sm text-muted-foreground mt-1">Remark: {slip.remark}</p>}
-                                    </div>
-                                )}
+                                    )}
+                                </div>
+                            </ScrollArea>
                           </DialogContent>
                         </Dialog>
                         <Button variant="secondary" size="icon" className="m-1" onClick={() => handleDownloadPdf(slip)}>
@@ -540,3 +549,5 @@ export default function GalleryPage() {
     </>
   );
 }
+
+    
