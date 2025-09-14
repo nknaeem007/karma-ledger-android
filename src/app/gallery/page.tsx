@@ -40,6 +40,7 @@ import {
   AlertDialogFooter,
   AlertDialogHeader,
   AlertDialogTitle,
+  AlertDialogTrigger,
 } from "@/components/ui/alert-dialog";
 import { useToast } from '@/hooks/use-toast';
 import { cn } from '@/lib/utils';
@@ -144,7 +145,7 @@ export default function GalleryPage() {
         return;
     }
     
-    if (newStatus === 'Paid') {
+    if (newStatus === 'Paid' && (slipToUpdate.status === 'Partially Paid' || !slipToUpdate.signatureData)) {
         setSignatureRequest(slipToUpdate);
         return;
     }
