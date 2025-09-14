@@ -40,7 +40,6 @@ import {
   AlertDialogFooter,
   AlertDialogHeader,
   AlertDialogTitle,
-  AlertDialogTrigger,
 } from "@/components/ui/alert-dialog";
 import { useToast } from '@/hooks/use-toast';
 import { cn } from '@/lib/utils';
@@ -101,7 +100,11 @@ export default function GalleryPage() {
       setFilteredSlips(results);
   }
   
-  const proceedWithStatusChange = (slipId: string, newStatus: SlipStatus) => {
+  const proceedWithStatusChange = () => {
+    if (!statusChangeRequest) return;
+    
+    const { slipId, newStatus } = statusChangeRequest;
+
     const slipToUpdate = slips.find(s => s.id === slipId);
     if (!slipToUpdate) return;
 
@@ -111,14 +114,15 @@ export default function GalleryPage() {
         title: 'Status Updated',
         description: `Slip status changed to ${newStatus}.`,
     });
+    setStatusChangeRequest(null);
   };
 
-  const handleSignatureSave = (slipId: string, signatureData: string, remark?: string) => {
+  const handleSignatureSave = (slipId: string, signatureData: string, remark?: string, timestamp?: string) => {
       const slipToUpdate = slips.find(s => s.id === slipId);
       if (!slipToUpdate) return;
 
       const updatedSlips = slips.map(s =>
-          s.id === slipId ? { ...s, signatureData, status: 'Paid' as SlipStatus, remark } : s
+          s.id === slipId ? { ...s, signatureData, status: 'Paid' as SlipStatus, remark, signatureTimestamp: timestamp } : s
       );
       updateSlipsInStorage(updatedSlips);
       toast({
@@ -132,25 +136,27 @@ export default function GalleryPage() {
     const slipToUpdate = slips.find(s => s.id === slipId);
     if (!slipToUpdate) return;
     
+    const isDowngrade = (slipToUpdate.status === 'Paid' || slipToUpdate.status === 'Partially Paid') && (newStatus === 'Pending' || newStatus === 'Hold');
+
+    if (isDowngrade) {
+        setStatusChangeRequest({ slipId, newStatus });
+        setIsPinDialogOpen(true);
+        return;
+    }
+    
     if (newStatus === 'Paid') {
         setSignatureRequest(slipToUpdate);
         return;
     }
     
-    if (slipToUpdate.status === 'Paid' || slipToUpdate.status === 'Partially Paid') {
-        setStatusChangeRequest({ slipId, newStatus });
-        setIsPinDialogOpen(true);
-    } else {
-        proceedWithStatusChange(slipId, newStatus);
-    }
+    // For other direct changes (e.g., Pending -> Hold)
+    const updatedSlips = slips.map(s => s.id === slipId ? { ...s, status: newStatus } : s);
+    updateSlipsInStorage(updatedSlips);
+    toast({
+        title: 'Status Updated',
+        description: `Slip status changed to ${newStatus}.`,
+    });
   }
-
-  const handlePinConfirmed = () => {
-    if (statusChangeRequest) {
-        proceedWithStatusChange(statusChangeRequest.slipId, statusChangeRequest.newStatus);
-        setStatusChangeRequest(null);
-    }
-  };
 
   React.useEffect(() => {
     const results = slips.filter(slip =>
@@ -177,9 +183,13 @@ export default function GalleryPage() {
         pdf.setDrawColor(0);
         pdf.line(15, pdf.internal.pageSize.getHeight() - 30, 75, pdf.internal.pageSize.getHeight() - 30);
         pdf.text('Employee Signature', 15, pdf.internal.pageSize.getHeight() - 25);
+        if (slip.signatureTimestamp) {
+            pdf.setFontSize(8);
+            pdf.text(format(new Date(slip.signatureTimestamp), 'dd/MM/yyyy, hh:mm a'), 15, pdf.internal.pageSize.getHeight() - 21);
+        }
         if (slip.remark) {
           pdf.setFontSize(8);
-          pdf.text(`Remark: ${slip.remark}`, 15, pdf.internal.pageSize.getHeight() - 20);
+          pdf.text(`Remark: ${slip.remark}`, 15, pdf.internal.pageSize.getHeight() - 17);
         }
       }
       
@@ -372,6 +382,7 @@ export default function GalleryPage() {
                                                 <div className="p-2 border rounded-lg bg-gray-50">
                                                     <Image src={slip.signatureData} alt="Signature" width={200} height={100} />
                                                 </div>
+                                                {slip.signatureTimestamp && <p className="text-xs text-muted-foreground mt-1">Signed on: {format(new Date(slip.signatureTimestamp), 'dd/MM/yyyy, hh:mm a')}</p>}
                                                 {slip.remark && <p className="text-sm text-muted-foreground mt-1">Remark: {slip.remark}</p>}
                                             </div>
                                         )}
@@ -391,6 +402,7 @@ export default function GalleryPage() {
                                             </DialogHeader>
                                             <div className="p-4 bg-muted rounded-lg">
                                                 <Image src={slip.signatureData} alt="Signature" width={400} height={200} className="w-full h-auto" />
+                                                {slip.signatureTimestamp && <p className="text-xs text-muted-foreground mt-2">Signed on: {format(new Date(slip.signatureTimestamp), 'dd/MM/yyyy, hh:mm a')}</p>}
                                                 {slip.remark && <p className="text-sm text-muted-foreground mt-2">Remark: {slip.remark}</p>}
                                             </div>
                                         </DialogContent>
@@ -408,6 +420,7 @@ export default function GalleryPage() {
                                 )}
                                 <DropdownMenuSeparator/>
                                 {Object.keys(statusConfig).map(status => {
+                                    if (slip.status === status) return null;
                                     const Icon = statusConfig[status as SlipStatus].icon;
                                     return (
                                         <DropdownMenuItem key={status} onSelect={() => handleChangeStatus(slip.id, status as SlipStatus)}>
@@ -452,6 +465,7 @@ export default function GalleryPage() {
                                         <div className="p-2 border rounded-lg bg-gray-50">
                                             <Image src={slip.signatureData} alt="Signature" width={200} height={100} />
                                         </div>
+                                         {slip.signatureTimestamp && <p className="text-xs text-muted-foreground mt-1">Signed on: {format(new Date(slip.signatureTimestamp), 'dd/MM/yyyy, hh:mm a')}</p>}
                                          {slip.remark && <p className="text-sm text-muted-foreground mt-1">Remark: {slip.remark}</p>}
                                     </div>
                                 )}
@@ -505,7 +519,9 @@ export default function GalleryPage() {
         <AdminPinDialog
             open={isPinDialogOpen}
             onOpenChange={setIsPinDialogOpen}
-            onConfirm={handlePinConfirmed}
+            onConfirm={proceedWithStatusChange}
+            title="Admin PIN Required"
+            description="Changing a payment status to a lower state requires admin authorization."
         />
     )}
      {signatureRequest && (
@@ -521,5 +537,3 @@ export default function GalleryPage() {
     </>
   );
 }
-
-    

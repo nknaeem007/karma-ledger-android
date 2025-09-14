@@ -78,6 +78,7 @@ export type StoredSlip = {
   status: SlipStatus;
   signatureData?: string;
   remark?: string;
+  signatureTimestamp?: string;
 };
 
 export type PendingInstallment = {

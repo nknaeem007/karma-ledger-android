@@ -20,7 +20,7 @@ import { Label } from './ui/label';
 interface SignatureDialogProps {
   open: boolean;
   onOpenChange: (open: boolean) => void;
-  onSave: (employeeId: string, signatureData: string, remark?: string) => void;
+  onSave: (employeeId: string, signatureData: string, remark?: string, timestamp?: string) => void;
   employeeId: string;
   title?: string;
   description?: string;
@@ -41,7 +41,8 @@ export function SignatureDialog({
   const handleSave = () => {
     if (signaturePadRef.current) {
       const dataUrl = signaturePadRef.current.toDataURL();
-      onSave(employeeId, dataUrl, remark);
+      const timestamp = new Date().toISOString();
+      onSave(employeeId, dataUrl, remark, timestamp);
       // Clear fields after saving
       signaturePadRef.current.clear();
       setHasSigned(false);
