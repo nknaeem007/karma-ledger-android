@@ -40,7 +40,6 @@ import {
   AlertDialogFooter,
   AlertDialogHeader,
   AlertDialogTitle,
-  AlertDialogTrigger,
 } from "@/components/ui/alert-dialog";
 import { useToast } from '@/hooks/use-toast';
 import { cn } from '@/lib/utils';
@@ -377,6 +376,25 @@ export default function GalleryPage() {
                                         )}
                                     </DialogContent>
                                 </Dialog>
+                                {slip.signatureData && (
+                                     <Dialog>
+                                        <DialogTrigger asChild>
+                                            <DropdownMenuItem onSelect={(e) => e.preventDefault()}>
+                                                <Signature className="mr-2 h-4 w-4" />
+                                                <span>Show Signature</span>
+                                            </DropdownMenuItem>
+                                        </DialogTrigger>
+                                        <DialogContent>
+                                            <DialogHeader>
+                                                <DialogTitle>Payment Signature</DialogTitle>
+                                            </DialogHeader>
+                                            <div className="p-4 bg-muted rounded-lg">
+                                                <Image src={slip.signatureData} alt="Signature" width={400} height={200} className="w-full h-auto" />
+                                                {slip.remark && <p className="text-sm text-muted-foreground mt-2">Remark: {slip.remark}</p>}
+                                            </div>
+                                        </DialogContent>
+                                    </Dialog>
+                                )}
                                 <DropdownMenuItem onSelect={() => handleDownloadPdf(slip)}>
                                     <FileDown className="mr-2 h-4 w-4" />
                                     <span>Download PDF</span>
@@ -502,3 +520,5 @@ export default function GalleryPage() {
     </>
   );
 }
+
+    
