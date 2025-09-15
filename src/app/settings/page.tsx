@@ -8,7 +8,7 @@ import { useForm, Controller } from 'react-hook-form';
 import { Card, CardHeader, CardTitle, CardDescription, CardContent, CardFooter } from "@/components/ui/card";
 import { Label } from "@/components/ui/label";
 import { RadioGroup, RadioGroupItem } from "@/components/ui/radio-group";
-import { Check, Palette, Upload, Download, Clock, Save, FileText, Building, Mail, Phone, MapPin, Printer, Smartphone, PlusCircle, Trash2, Edit, Tag, icons, Icon as LucideIcon, Pipette, Search, CaseSensitive, LockKeyhole, AlertTriangle } from 'lucide-react';
+import { Check, Upload, Download, Clock, Save, Building, Mail, Phone, MapPin, PlusCircle, Trash2, Edit, Tag, icons, Search, CaseSensitive, LockKeyhole, AlertTriangle } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import { Button } from '@/components/ui/button';
 import { useToast } from '@/hooks/use-toast';
@@ -470,13 +470,7 @@ export default function SettingsPage() {
             </div>
 
             <Tabs defaultValue="appearance" className="w-full">
-                <TabsList className="h-auto justify-start sm:justify-center overflow-x-auto">
-                    <TabsTrigger value="appearance">Appearance</TabsTrigger>
-                    <TabsTrigger value="company">Company</TabsTrigger>
-                    <TabsTrigger value="categories">Categories</TabsTrigger>
-                    <TabsTrigger value="data">Data</TabsTrigger>
-                </TabsList>
-                <TabsContent value="appearance" className="pt-6">
+                <TabsContent value="appearance" className="mt-0">
                      <Card>
                         <CardHeader>
                             <CardTitle>Appearance</CardTitle>
@@ -612,7 +606,7 @@ export default function SettingsPage() {
                         </CardContent>
                     </Card>
                 </TabsContent>
-                 <TabsContent value="company" className="pt-6">
+                 <TabsContent value="company" className="mt-0">
                     <Card>
                         <CardHeader>
                             <CardTitle>Company Information</CardTitle>
@@ -709,7 +703,7 @@ export default function SettingsPage() {
                         </CardContent>
                     </Card>
                  </TabsContent>
-                 <TabsContent value="categories" className="pt-6">
+                 <TabsContent value="categories" className="mt-0">
                      <Card>
                         <CardHeader>
                             <CardTitle>Transaction Categories</CardTitle>
@@ -757,7 +751,7 @@ export default function SettingsPage() {
                         </CardContent>
                     </Card>
                  </TabsContent>
-                 <TabsContent value="data" className="pt-6">
+                 <TabsContent value="data" className="mt-0">
                      <Card>
                         <CardHeader>
                             <CardTitle>Security & Data</CardTitle>
@@ -889,6 +883,12 @@ export default function SettingsPage() {
                         </CardFooter>
                     </Card>
                  </TabsContent>
+                <TabsList className="h-auto justify-start sm:justify-center overflow-x-auto">
+                    <TabsTrigger value="appearance">Appearance</TabsTrigger>
+                    <TabsTrigger value="company">Company</TabsTrigger>
+                    <TabsTrigger value="categories">Categories</TabsTrigger>
+                    <TabsTrigger value="data">Data</TabsTrigger>
+                </TabsList>
             </Tabs>
              {isPinDialogOpenForReset && (
                 <AdminPinDialog
