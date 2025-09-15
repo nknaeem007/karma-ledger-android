@@ -470,7 +470,7 @@ export default function SettingsPage() {
             </div>
 
             <Tabs defaultValue="appearance" className="w-full">
-                <TabsList className="grid w-full grid-cols-4">
+                <TabsList className="grid w-full grid-cols-2 sm:grid-cols-4">
                     <TabsTrigger value="appearance">Appearance</TabsTrigger>
                     <TabsTrigger value="company">Company</TabsTrigger>
                     <TabsTrigger value="categories">Categories</TabsTrigger>
@@ -488,7 +488,7 @@ export default function SettingsPage() {
                                 <RadioGroup
                                     value={theme}
                                     onValueChange={setTheme}
-                                    className="grid max-w-md grid-cols-3 gap-4 pt-2"
+                                    className="grid grid-cols-2 sm:grid-cols-3 gap-4 pt-2"
                                     >
                                     <Label className="[&:has([data-state=checked])>div]:border-primary">
                                         <RadioGroupItem value="light" className="sr-only" />
@@ -534,7 +534,7 @@ export default function SettingsPage() {
                                         Dark
                                         </span>
                                     </Label>
-                                     <Label className="[&:has([data-state=checked])>div]:border-primary">
+                                     <Label className="[&:has([data-state=checked])>div]:border-primary col-span-2 sm:col-span-1">
                                         <RadioGroupItem value="system" className="sr-only" />
                                         <div className="items-center rounded-md border-2 border-muted bg-popover p-1 hover:bg-accent hover:text-accent-foreground">
                                             <div className="flex h-full items-center justify-center p-6">
