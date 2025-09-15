@@ -152,7 +152,7 @@ function CategoryDialog({ type, category, onSave, children }: CategoryDialogProp
                 hasCounter: category?.hasCounter || false,
             })
         }
-    }, [isOpen, category, form]);
+    }, [isOpen, category, form.reset]);
 
     const onSubmit = (data: CategoryFormValues) => {
         onSave({ ...data, id: category?.id });
