@@ -470,7 +470,7 @@ export default function SettingsPage() {
             </div>
 
             <Tabs defaultValue="appearance" className="w-full">
-                <TabsList className="grid w-full grid-cols-2 sm:grid-cols-4">
+                <TabsList className="h-auto justify-start sm:justify-center overflow-x-auto">
                     <TabsTrigger value="appearance">Appearance</TabsTrigger>
                     <TabsTrigger value="company">Company</TabsTrigger>
                     <TabsTrigger value="categories">Categories</TabsTrigger>
@@ -550,7 +550,7 @@ export default function SettingsPage() {
 
                             <div className="space-y-2">
                                 <Label>Accent Color</Label>
-                                <div className="grid grid-cols-4 md:grid-cols-8 gap-2 pt-2">
+                                <div className="grid grid-cols-4 sm:grid-cols-8 gap-2 pt-2">
                                     {accentColors.map((color) => (
                                         <Button
                                             key={color.name}
