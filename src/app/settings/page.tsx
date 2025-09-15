@@ -7,7 +7,7 @@ import { useForm, Controller } from 'react-hook-form';
 import { Card, CardHeader, CardTitle, CardDescription, CardContent, CardFooter } from "@/components/ui/card";
 import { Label } from "@/components/ui/label";
 import { RadioGroup, RadioGroupItem } from "@/components/ui/radio-group";
-import { Check, Palette, Upload, Download, Clock, Save, FileText, Building, Mail, Phone, MapPin, Printer, Smartphone, PlusCircle, Trash2, Edit, Tag, icons, Icon as LucideIcon, Pipette, Search, CaseSensitive, LockKeyhole, AlertTriangle, PenTool } from 'lucide-react';
+import { Check, Palette, Upload, Download, Clock, Save, FileText, Building, Mail, Phone, MapPin, Printer, Smartphone, PlusCircle, Trash2, Edit, Tag, icons, Icon as LucideIcon, Pipette, Search, CaseSensitive, LockKeyhole, AlertTriangle } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import { Button } from '@/components/ui/button';
 import { useToast } from '@/hooks/use-toast';
@@ -27,7 +27,6 @@ import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, 
 import { AdminPinDialog } from '@/components/AdminPinDialog';
 import type { AutoBackupSettings, CompanyDetails, TransactionCategory, NewCategoryData } from '@/lib/types';
 import { Switch } from '@/components/ui/switch';
-import { Checkbox } from '@/components/ui/checkbox';
 
 
 const accentColors = [
@@ -61,46 +60,29 @@ const DEFAULT_ICON = "/icon-192x192.png";
 
 const iconNames = Object.keys(icons) as (keyof typeof icons)[];
 
-const categorySchema = z.object({
-    name: z.string().min(1, 'Category name is required.'),
-    icon: z.string().min(1, 'Icon is required.'),
-    color: z.string().optional(),
-    hasCounter: z.boolean(),
-});
-
-type CategoryFormValues = z.infer<typeof categorySchema>;
-
 interface CategoryDialogProps {
     type: 'credit' | 'debit';
     category?: TransactionCategory;
-    onSave: (data: NewCategoryData & { id?: string }) => void;
+    onSave: (data: any) => void;
     children: React.ReactNode;
 }
 
 
 const IconPicker: React.FC<{ value: string; onChange: (value: string) => void }> = ({ value, onChange }) => {
     const [search, setSearch] = useState('');
-    const [isOpen, setIsOpen] = useState(false);
-    
-    useEffect(() => {
-        if (!isOpen) {
-            setSearch('');
-        }
-    }, [isOpen]);
-    
     const SelectedIcon = icons[value as keyof typeof icons] || Tag;
     const filteredIcons = iconNames.filter(name => name.toLowerCase().includes(search.toLowerCase()));
 
     return (
-        <Popover open={isOpen} onOpenChange={setIsOpen}>
+        <Popover>
             <PopoverTrigger asChild>
                 <Button variant="outline" className="w-full justify-start gap-2">
                     <SelectedIcon className="h-5 w-5" />
                     <span>{value}</span>
                 </Button>
             </PopoverTrigger>
-            <PopoverContent className="w-[300px] p-2">
-                 <div className="flex items-center border-b px-3 mb-2">
+            <PopoverContent className="w-[300px] p-0">
+                 <div className="flex items-center border-b px-3">
                     <Search className="mr-2 h-4 w-4 shrink-0 opacity-50" />
                     <Input
                         value={search}
@@ -109,7 +91,7 @@ const IconPicker: React.FC<{ value: string; onChange: (value: string) => void }>
                         className="flex h-10 w-full rounded-md border-none bg-transparent py-3 text-sm outline-none placeholder:text-muted-foreground disabled:cursor-not-allowed disabled:opacity-50 focus-visible:ring-0 focus-visible:ring-offset-0"
                     />
                 </div>
-                <ScrollArea className="h-64" style={{ touchAction: 'auto' }}>
+                <ScrollArea className="h-64">
                      <div className="grid grid-cols-5 gap-2 p-2">
                         {filteredIcons.map(iconName => {
                             const Icon = icons[iconName];
@@ -119,10 +101,7 @@ const IconPicker: React.FC<{ value: string; onChange: (value: string) => void }>
                                     variant="outline"
                                     size="icon"
                                     className={cn("h-10 w-10", value === iconName && "ring-2 ring-primary")}
-                                    onClick={() => {
-                                        onChange(iconName);
-                                        setIsOpen(false);
-                                    }}
+                                    onClick={() => onChange(iconName)}
                                 >
                                     <Icon className="h-5 w-5" />
                                 </Button>
@@ -139,26 +118,24 @@ const IconPicker: React.FC<{ value: string; onChange: (value: string) => void }>
 function CategoryDialog({ type, category, onSave, children }: CategoryDialogProps) {
     const [isOpen, setIsOpen] = useState(false);
     
+    const categorySchema = z.object({
+        name: z.string().min(1, 'Category name is required.'),
+        icon: z.string().min(1, 'Icon is required.'),
+        color: z.string().optional(),
+        hasCounter: z.boolean(),
+    });
+    
+    type CategoryFormValues = z.infer<typeof categorySchema>;
+    
     const form = useForm<CategoryFormValues>({
         resolver: zodResolver(categorySchema),
         defaultValues: {
-            name: '',
-            icon: 'Package',
-            color: categoryColors[0],
-            hasCounter: false,
+            name: category?.name || '',
+            icon: category?.icon || 'Package',
+            color: category?.color || categoryColors[0],
+            hasCounter: category?.hasCounter || false,
         },
     });
-
-    useEffect(() => {
-        if(isOpen) {
-            form.reset({
-                name: category?.name || '',
-                icon: category?.icon || 'Package',
-                color: category?.color || categoryColors[0],
-                hasCounter: category?.hasCounter || false,
-            })
-        }
-    }, [isOpen, category, form]);
 
     const onSubmit = (data: CategoryFormValues) => {
         onSave({ ...data, id: category?.id });
@@ -243,21 +220,14 @@ function CategoryDialog({ type, category, onSave, children }: CategoryDialogProp
                             control={form.control}
                             name="hasCounter"
                             render={({ field }) => (
-                                <FormItem className="flex flex-row items-center space-x-3 space-y-0 rounded-md border p-4">
-                                <FormControl>
-                                    <Checkbox
-                                    checked={field.value}
-                                    onCheckedChange={field.onChange}
-                                    />
-                                </FormControl>
-                                <div className="space-y-1 leading-none">
-                                    <FormLabel>
-                                    Enable Counter
-                                    </FormLabel>
-                                    <DialogDescription>
+                                <FormItem>
+                                     <div className="flex items-center space-x-2">
+                                        <Switch id="counter-switch" checked={field.value} onCheckedChange={field.onChange}/>
+                                        <Label htmlFor="counter-switch">Enable Counter</Label>
+                                     </div>
+                                    <FormDescription>
                                         Track installments for this category (e.g., for EMIs).
-                                    </DialogDescription>
-                                </div>
+                                    </FormDescription>
                                 </FormItem>
                             )}
                             />
@@ -282,7 +252,6 @@ export default function SettingsPage() {
     const [fontSize, setFontSize] = useState(16);
     const [adminPin, setAdminPin] = useState('');
     const [isPinDialogOpenForReset, setIsPinDialogOpenForReset] = useState(false);
-    const [stylusMode, setStylusMode] = useState(false);
 
 
     const [companyDetails, setCompanyDetails] = useState<CompanyDetails>({
@@ -319,8 +288,6 @@ export default function SettingsPage() {
         }
         const savedPin = localStorage.getItem('adminPin');
         if (savedPin) setAdminPin(savedPin);
-        const savedStylusMode = localStorage.getItem('stylusMode') === 'true';
-        setStylusMode(savedStylusMode);
     }, []);
     
     useEffect(() => {
@@ -373,13 +340,6 @@ export default function SettingsPage() {
         } else {
             toast({ variant: 'destructive', title: 'Invalid PIN', description: 'PIN must be exactly 4 digits.' });
         }
-    };
-
-    const handleStylusModeChange = (checked: boolean) => {
-        setStylusMode(checked);
-        localStorage.setItem('stylusMode', String(checked));
-        toast({ title: 'Signature Mode Updated', description: `Stylus Pen Mode is now ${checked ? 'ON' : 'OFF'}.` });
-         window.dispatchEvent(new Event('storage'));
     };
 
 
@@ -617,22 +577,6 @@ export default function SettingsPage() {
                                         </Button>
                                     </div>
                                 </div>
-                            </div>
-                        </CardContent>
-                    </Card>
-
-                    <Card>
-                        <CardHeader>
-                            <CardTitle>Signature Pad</CardTitle>
-                            <CardDescription>Configure the behavior of the signature pad.</CardDescription>
-                        </CardHeader>
-                        <CardContent>
-                             <div className="flex items-center space-x-2">
-                                <Switch id="stylus-mode" checked={stylusMode} onCheckedChange={handleStylusModeChange} />
-                                <Label htmlFor="stylus-mode" className="flex flex-col gap-1">
-                                    <span>Stylus Pen Mode</span>
-                                     <span className="text-xs font-normal text-muted-foreground">For palm rejection, accepts pen input only.</span>
-                                </Label>
                             </div>
                         </CardContent>
                     </Card>
