@@ -81,8 +81,14 @@ interface CategoryDialogProps {
 const IconPicker: React.FC<{ value: string; onChange: (value: string) => void }> = ({ value, onChange }) => {
     const [search, setSearch] = useState('');
     const [isOpen, setIsOpen] = useState(false);
-    const SelectedIcon = icons[value as keyof typeof icons] || Tag;
     
+    useEffect(() => {
+        if (!isOpen) {
+            setSearch('');
+        }
+    }, [isOpen]);
+    
+    const SelectedIcon = icons[value as keyof typeof icons] || Tag;
     const filteredIcons = iconNames.filter(name => name.toLowerCase().includes(search.toLowerCase()));
 
     return (
@@ -152,7 +158,7 @@ function CategoryDialog({ type, category, onSave, children }: CategoryDialogProp
                 hasCounter: category?.hasCounter || false,
             })
         }
-    }, [isOpen, category, form.reset]);
+    }, [isOpen, category]);
 
     const onSubmit = (data: CategoryFormValues) => {
         onSave({ ...data, id: category?.id });
@@ -571,7 +577,7 @@ export default function SettingsPage() {
                             </div>
 
                              <div className="space-y-2">
-                                <Label>Accessibility</Label>
+                                <Label>Icon This pop up window make touch scrolable</Label>
                                 <div className="p-2 border rounded-lg">
                                     <div className="flex items-center gap-4">
                                         <CaseSensitive className="h-4 w-4 text-muted-foreground" />
