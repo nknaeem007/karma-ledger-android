@@ -47,11 +47,11 @@ const categoryColors = [
 ];
 
 const slipTemplates = [
-    { id: 'template1', name: 'Modern', format: 'a4' as const, preview: 'https://placehold.co/210x297/DDEFFD/1E88E5?text=Modern' },
-    { id: 'template2', name: 'Classic', format: 'a4' as const, preview: 'https://placehold.co/210x297/F3E5F5/8E24AA?text=Classic' },
-    { id: 'template3', name: 'Minimal', format: 'a4' as const, preview: 'https://placehold.co/210x297/E8F5E9/43A047?text=Minimal' },
-    { id: 'template4', name: 'Corporate', format: 'a4' as const, preview: 'https://placehold.co/210x297/E3F2FD/1976D2?text=Corporate' },
-    { id: 'template5', name: 'Compact', format: 'thermal' as const, preview: 'https://placehold.co/150x210/FFF3E0/FB8C00?text=Compact' },
+    { id: 'template1', name: 'Modern', format: 'a4' as const, preview: 'https://i.ibb.co/k5pT9r5/template-modern.png' },
+    { id: 'template2', name: 'Classic', format: 'a4' as const, preview: 'https://i.ibb.co/SQ7bBjb/template-classic.png' },
+    { id: 'template3', name: 'Minimal', format: 'a4' as const, preview: 'https://i.ibb.co/kQtY8pS/template-minimal.png' },
+    { id: 'template4', name: 'Corporate', format: 'a4' as const, preview: 'https://i.ibb.co/Y0p0y9J/template-corporate.png' },
+    { id: 'template5', name: 'Compact', format: 'thermal' as const, preview: 'https://i.ibb.co/hWg150G/template-compact.png' },
 ]
 
 type PrintFormat = 'a4' | 'thermal';
@@ -60,28 +60,43 @@ const DEFAULT_ICON = "/icon-192x192.png";
 
 const iconNames = Object.keys(icons) as (keyof typeof icons)[];
 
+const categorySchema = z.object({
+    name: z.string().min(1, 'Category name is required.'),
+    icon: z.string().min(1, 'Icon is required.'),
+    color: z.string().optional(),
+    hasCounter: z.boolean(),
+});
+type CategoryFormValues = z.infer<typeof categorySchema>;
+
 interface CategoryDialogProps {
     type: 'credit' | 'debit';
     category?: TransactionCategory;
-    onSave: (data: any) => void;
+    onSave: (data: CategoryFormValues & { id?: string }) => void;
     children: React.ReactNode;
 }
 
 
 const IconPicker: React.FC<{ value: string; onChange: (value: string) => void }> = ({ value, onChange }) => {
     const [search, setSearch] = useState('');
+    const [isOpen, setIsOpen] = useState(false);
     const SelectedIcon = icons[value as keyof typeof icons] || Tag;
     const filteredIcons = iconNames.filter(name => name.toLowerCase().includes(search.toLowerCase()));
 
+    useEffect(() => {
+        if (!isOpen) {
+            setSearch('');
+        }
+    }, [isOpen]);
+
     return (
-        <Popover>
+        <Popover open={isOpen} onOpenChange={setIsOpen}>
             <PopoverTrigger asChild>
                 <Button variant="outline" className="w-full justify-start gap-2">
                     <SelectedIcon className="h-5 w-5" />
                     <span>{value}</span>
                 </Button>
             </PopoverTrigger>
-            <PopoverContent className="w-[300px] p-0">
+            <PopoverContent className="w-[300px] p-0" align="start">
                  <div className="flex items-center border-b px-3">
                     <Search className="mr-2 h-4 w-4 shrink-0 opacity-50" />
                     <Input
@@ -101,7 +116,10 @@ const IconPicker: React.FC<{ value: string; onChange: (value: string) => void }>
                                     variant="outline"
                                     size="icon"
                                     className={cn("h-10 w-10", value === iconName && "ring-2 ring-primary")}
-                                    onClick={() => onChange(iconName)}
+                                    onClick={() => {
+                                        onChange(iconName);
+                                        setIsOpen(false);
+                                    }}
                                 >
                                     <Icon className="h-5 w-5" />
                                 </Button>
@@ -118,24 +136,26 @@ const IconPicker: React.FC<{ value: string; onChange: (value: string) => void }>
 function CategoryDialog({ type, category, onSave, children }: CategoryDialogProps) {
     const [isOpen, setIsOpen] = useState(false);
     
-    const categorySchema = z.object({
-        name: z.string().min(1, 'Category name is required.'),
-        icon: z.string().min(1, 'Icon is required.'),
-        color: z.string().optional(),
-        hasCounter: z.boolean(),
-    });
-    
-    type CategoryFormValues = z.infer<typeof categorySchema>;
-    
     const form = useForm<CategoryFormValues>({
         resolver: zodResolver(categorySchema),
         defaultValues: {
-            name: category?.name || '',
-            icon: category?.icon || 'Package',
-            color: category?.color || categoryColors[0],
-            hasCounter: category?.hasCounter || false,
+            name: '',
+            icon: 'Package',
+            color: categoryColors[0],
+            hasCounter: false,
         },
     });
+
+    useEffect(() => {
+        if (isOpen) {
+            form.reset({
+                name: category?.name || '',
+                icon: category?.icon || 'Package',
+                color: category?.color || categoryColors[0],
+                hasCounter: category?.hasCounter || false,
+            });
+        }
+    }, [isOpen, category, form.reset]);
 
     const onSubmit = (data: CategoryFormValues) => {
         onSave({ ...data, id: category?.id });
@@ -225,7 +245,7 @@ function CategoryDialog({ type, category, onSave, children }: CategoryDialogProp
                                         <Switch id="counter-switch" checked={field.value} onCheckedChange={field.onChange}/>
                                         <Label htmlFor="counter-switch">Enable Counter</Label>
                                      </div>
-                                    <FormDescription>
+                                     <FormDescription className="text-xs">
                                         Track installments for this category (e.g., for EMIs).
                                     </FormDescription>
                                 </FormItem>
@@ -383,21 +403,15 @@ export default function SettingsPage() {
             const dataUrl = e.target?.result as string;
             const img = new window.Image();
             img.onload = () => {
-                const canvas = document.createElement('canvas');
-                canvas.width = 192;
-                canvas.height = 192;
-                const ctx = canvas.getContext('2d');
-                if (!ctx) {
-                    toast({ variant: 'destructive', title: 'Image Error', description: 'Could not process image.' });
-                    return;
+                if (img.width !== 192 || img.height !== 192) {
+                     toast({ variant: 'destructive', title: 'Invalid Dimensions', description: 'Image must be exactly 192x192 pixels.' });
+                     return;
                 }
-                ctx.drawImage(img, 0, 0, 192, 192);
-                const resizedDataUrl = canvas.toDataURL('image/png');
-                
-                localStorage.setItem('pwa-icon-192', resizedDataUrl);
-                setAppIcon(resizedDataUrl);
+
+                localStorage.setItem('pwa-icon-192', dataUrl);
+                setAppIcon(dataUrl);
                 toast({ title: 'App Icon Updated', description: 'Reload the app to see changes.' });
-                window.location.reload();
+                // Consider adding a button to reload instead of forcing it.
             };
             img.src = dataUrl;
         };
@@ -507,7 +521,7 @@ export default function SettingsPage() {
                                         <RadioGroupItem value="system" className="sr-only" />
                                         <div className="items-center rounded-md border-2 border-muted bg-popover p-1 hover:bg-accent hover:text-accent-foreground">
                                             <div className="flex h-full items-center justify-center p-6">
-                                                <Palette className="h-10 w-10 text-muted-foreground"/>
+                                                <Smartphone className="h-10 w-10 text-muted-foreground"/>
                                             </div>
                                         </div>
                                         <span className="block w-full p-2 text-center font-normal">
