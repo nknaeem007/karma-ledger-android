@@ -73,7 +73,7 @@ type CategoryFormValues = z.infer<typeof categorySchema>;
 interface CategoryDialogProps {
     type: 'credit' | 'debit';
     category?: TransactionCategory;
-    onSave: (data: any) => void;
+    onSave: (data: CategoryFormValues & { id?: string }) => void;
     children: React.ReactNode;
 }
 
@@ -571,7 +571,7 @@ export default function SettingsPage() {
                             </div>
 
                              <div className="space-y-2">
-                                <Label>Accessibility</Label>
+                                <Label>Font Size</Label>
                                 <div className="p-2 border rounded-lg">
                                     <div className="flex items-center gap-4">
                                         <CaseSensitive className="h-4 w-4 text-muted-foreground" />
