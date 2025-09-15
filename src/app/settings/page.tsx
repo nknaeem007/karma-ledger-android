@@ -103,7 +103,7 @@ const IconPicker: React.FC<{ value: string; onChange: (value: string) => void }>
                         className="flex h-10 w-full rounded-md border-none bg-transparent py-3 text-sm outline-none placeholder:text-muted-foreground disabled:cursor-not-allowed disabled:opacity-50 focus-visible:ring-0 focus-visible:ring-offset-0"
                     />
                 </div>
-                <ScrollArea className="h-64">
+                <ScrollArea className="h-64" style={{ touchAction: 'auto' }}>
                      <div className="grid grid-cols-5 gap-2 p-2">
                         {filteredIcons.map(iconName => {
                             const Icon = icons[iconName];
@@ -571,7 +571,7 @@ export default function SettingsPage() {
                             </div>
 
                              <div className="space-y-2">
-                                <Label>Font Size</Label>
+                                <Label>Accessibility</Label>
                                 <div className="p-2 border rounded-lg">
                                     <div className="flex items-center gap-4">
                                         <CaseSensitive className="h-4 w-4 text-muted-foreground" />
@@ -902,7 +902,7 @@ export default function SettingsPage() {
                                             <AlertDialogTitle>Are you absolutely sure?</AlertDialogTitle>
                                             <AlertDialogDescription>
                                                 This will permanently delete all data, including employees, transactions, and settings. A backup will be automatically downloaded first. This action cannot be undone.
-                                            </AlertDialogDescription>
+                                            </Description>
                                         </AlertDialogHeader>
                                         <AlertDialogFooter>
                                             <AlertDialogCancel>Cancel</AlertDialogCancel>
