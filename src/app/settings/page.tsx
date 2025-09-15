@@ -142,10 +142,10 @@ function CategoryDialog({ type, category, onSave, children }: CategoryDialogProp
     const form = useForm<CategoryFormValues>({
         resolver: zodResolver(categorySchema),
         defaultValues: {
-            name: category?.name || '',
-            icon: category?.icon || 'Package',
-            color: category?.color || '',
-            hasCounter: category?.hasCounter || false,
+            name: '',
+            icon: 'Package',
+            color: categoryColors[0],
+            hasCounter: false,
         },
     });
 
@@ -158,7 +158,7 @@ function CategoryDialog({ type, category, onSave, children }: CategoryDialogProp
                 hasCounter: category?.hasCounter || false,
             })
         }
-    }, [isOpen, category]);
+    }, [isOpen, category, form]);
 
     const onSubmit = (data: CategoryFormValues) => {
         onSave({ ...data, id: category?.id });
