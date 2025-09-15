@@ -78,57 +78,50 @@ interface CategoryDialogProps {
 
 const IconPicker: React.FC<{ value: string; onChange: (value: string) => void }> = ({ value, onChange }) => {
     const [search, setSearch] = useState('');
-    const [isOpen, setIsOpen] = useState(false);
     const SelectedIcon = icons[value as keyof typeof icons] || Tag;
     const filteredIcons = iconNames.filter(name => name.toLowerCase().includes(search.toLowerCase()));
 
-    useEffect(() => {
-        if (!isOpen) {
-            setSearch('');
-        }
-    }, [isOpen]);
-
     return (
-        <Popover open={isOpen} onOpenChange={setIsOpen}>
-            <PopoverTrigger asChild>
-                <Button variant="outline" className="w-full justify-start gap-2">
+        <div className="space-y-2">
+            <div className="flex items-center gap-2">
+                 <div className="w-10 h-10 border rounded-md flex items-center justify-center shrink-0">
                     <SelectedIcon className="h-5 w-5" />
-                    <span>{value}</span>
-                </Button>
-            </PopoverTrigger>
-            <PopoverContent className="w-[300px] p-0" align="start">
-                 <div className="flex items-center border-b px-3">
-                    <Search className="mr-2 h-4 w-4 shrink-0 opacity-50" />
+                 </div>
+                <div className="relative w-full">
+                    <Search className="absolute left-2.5 top-3 h-4 w-4 text-muted-foreground" />
                     <Input
                         value={search}
                         onChange={(e) => setSearch(e.target.value)}
                         placeholder="Search icons..."
-                        className="flex h-10 w-full rounded-md border-none bg-transparent py-3 text-sm outline-none placeholder:text-muted-foreground disabled:cursor-not-allowed disabled:opacity-50 focus-visible:ring-0 focus-visible:ring-offset-0"
+                        className="pl-8"
                     />
                 </div>
-                <ScrollArea className="h-64">
-                     <div className="grid grid-cols-5 gap-2 p-2">
-                        {filteredIcons.map(iconName => {
-                            const Icon = icons[iconName];
-                            return (
-                                <Button
-                                    key={iconName}
-                                    variant="outline"
-                                    size="icon"
-                                    className={cn("h-10 w-10", value === iconName && "ring-2 ring-primary")}
-                                    onClick={() => {
-                                        onChange(iconName);
-                                        setIsOpen(false);
-                                    }}
-                                >
-                                    <Icon className="h-5 w-5" />
-                                </Button>
-                            );
-                        })}
-                    </div>
-                </ScrollArea>
-            </PopoverContent>
-        </Popover>
+            </div>
+            <ScrollArea className="h-40 border rounded-md">
+                 <div className="grid grid-cols-6 gap-1 p-1">
+                    {filteredIcons.map(iconName => {
+                        const Icon = icons[iconName];
+                        return (
+                            <Button
+                                key={iconName}
+                                variant="outline"
+                                size="icon"
+                                type="button"
+                                className={cn("h-9 w-9", value === iconName && "ring-2 ring-primary")}
+                                onClick={() => {
+                                    onChange(iconName);
+                                }}
+                            >
+                                <Icon className="h-4 w-4" />
+                            </Button>
+                        );
+                    })}
+                </div>
+                {filteredIcons.length === 0 && (
+                    <div className="text-center text-sm text-muted-foreground py-4">No icons found.</div>
+                )}
+            </ScrollArea>
+        </div>
     );
 };
 
@@ -185,57 +178,56 @@ function CategoryDialog({ type, category, onSave, children }: CategoryDialogProp
                                 </FormItem>
                             )}
                         />
-                         <div className="grid grid-cols-2 gap-4">
-                             <FormField
-                                control={form.control}
-                                name="icon"
-                                render={({ field }) => (
-                                    <FormItem>
-                                        <FormLabel>Icon</FormLabel>
-                                        <FormControl>
-                                            <IconPicker value={field.value} onChange={field.onChange} />
-                                        </FormControl>
-                                        <FormMessage />
-                                    </FormItem>
-                                )}
-                            />
-                            <FormField
-                                control={form.control}
-                                name="color"
-                                render={({ field }) => (
-                                    <FormItem>
-                                        <FormLabel>Color</FormLabel>
-                                        <FormControl>
-                                             <Popover>
-                                                <PopoverTrigger asChild>
-                                                    <Button variant="outline" className="w-full justify-start gap-2">
-                                                        <div className="w-4 h-4 rounded-full border" style={{backgroundColor: field.value}}></div>
-                                                        <span>{field.value}</span>
-                                                    </Button>
-                                                </PopoverTrigger>
-                                                <PopoverContent className="w-auto p-2">
-                                                    <div className="grid grid-cols-4 gap-2">
-                                                        {categoryColors.map(color => (
-                                                            <Button
-                                                                key={color}
-                                                                variant="outline"
-                                                                size="icon"
-                                                                className="h-8 w-8"
-                                                                style={{backgroundColor: color}}
-                                                                onClick={() => field.onChange(color)}
-                                                            >
-                                                                {field.value === color && <Check className="h-4 w-4 text-white"/>}
-                                                            </Button>
-                                                        ))}
-                                                    </div>
-                                                </PopoverContent>
-                                            </Popover>
-                                        </FormControl>
-                                        <FormMessage />
-                                    </FormItem>
-                                )}
-                            />
-                        </div>
+                         <FormField
+                            control={form.control}
+                            name="color"
+                            render={({ field }) => (
+                                <FormItem>
+                                    <FormLabel>Color</FormLabel>
+                                    <FormControl>
+                                            <Popover>
+                                            <PopoverTrigger asChild>
+                                                <Button variant="outline" type="button" className="w-full justify-start gap-2">
+                                                    <div className="w-4 h-4 rounded-full border" style={{backgroundColor: field.value}}></div>
+                                                    <span>{field.value}</span>
+                                                </Button>
+                                            </PopoverTrigger>
+                                            <PopoverContent className="w-auto p-2">
+                                                <div className="grid grid-cols-4 gap-2">
+                                                    {categoryColors.map(color => (
+                                                        <Button
+                                                            key={color}
+                                                            variant="outline"
+                                                            size="icon"
+                                                            type="button"
+                                                            className="h-8 w-8"
+                                                            style={{backgroundColor: color}}
+                                                            onClick={() => field.onChange(color)}
+                                                        >
+                                                            {field.value === color && <Check className="h-4 w-4 text-white"/>}
+                                                        </Button>
+                                                    ))}
+                                                </div>
+                                            </PopoverContent>
+                                        </Popover>
+                                    </FormControl>
+                                    <FormMessage />
+                                </FormItem>
+                            )}
+                        />
+                         <FormField
+                            control={form.control}
+                            name="icon"
+                            render={({ field }) => (
+                                <FormItem>
+                                    <FormLabel>Icon</FormLabel>
+                                    <FormControl>
+                                        <IconPicker value={field.value} onChange={field.onChange} />
+                                    </FormControl>
+                                    <FormMessage />
+                                </FormItem>
+                            )}
+                        />
                         <FormField
                             control={form.control}
                             name="hasCounter"
@@ -245,9 +237,9 @@ function CategoryDialog({ type, category, onSave, children }: CategoryDialogProp
                                         <Switch id="counter-switch" checked={field.value} onCheckedChange={field.onChange}/>
                                         <Label htmlFor="counter-switch">Enable Counter</Label>
                                      </div>
-                                     <FormDescription className="text-xs">
+                                     <p className="text-xs text-muted-foreground pt-1">
                                         Track installments for this category (e.g., for EMIs).
-                                    </FormDescription>
+                                    </p>
                                 </FormItem>
                             )}
                             />
