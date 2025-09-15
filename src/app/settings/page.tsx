@@ -577,7 +577,7 @@ export default function SettingsPage() {
                             </div>
 
                              <div className="space-y-2">
-                                <Label>Icon This pop up window make touch scrolable</Label>
+                                <Label>Font Size</Label>
                                 <div className="p-2 border rounded-lg">
                                     <div className="flex items-center gap-4">
                                         <CaseSensitive className="h-4 w-4 text-muted-foreground" />
