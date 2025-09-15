@@ -73,7 +73,7 @@ type CategoryFormValues = z.infer<typeof categorySchema>;
 interface CategoryDialogProps {
     type: 'credit' | 'debit';
     category?: TransactionCategory;
-    onSave: (data: CategoryFormValues & { id?: string }) => void;
+    onSave: (data: NewCategoryData & { id?: string }) => void;
     children: React.ReactNode;
 }
 
@@ -158,7 +158,7 @@ function CategoryDialog({ type, category, onSave, children }: CategoryDialogProp
                 hasCounter: category?.hasCounter || false,
             })
         }
-    }, [isOpen, category, form]);
+    }, [isOpen, category]);
 
     const onSubmit = (data: CategoryFormValues) => {
         onSave({ ...data, id: category?.id });
@@ -444,7 +444,7 @@ export default function SettingsPage() {
         reader.readAsDataURL(file);
     };
 
-    const handleSaveCategory = (type: 'credit' | 'debit') => (data: CategoryFormValues & {id?: string}) => {
+    const handleSaveCategory = (type: 'credit' | 'debit') => (data: NewCategoryData & {id?: string}) => {
         const { id, ...newValues } = data;
         const categoryData: NewCategoryData = { 
             name: newValues.name, 
