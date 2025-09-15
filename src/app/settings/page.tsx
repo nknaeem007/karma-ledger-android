@@ -78,54 +78,69 @@ interface CategoryDialogProps {
 
 
 const IconPicker: React.FC<{ value: string; onChange: (value: string) => void }> = ({ value, onChange }) => {
+    const [isOpen, setIsOpen] = useState(false);
     const [search, setSearch] = useState('');
     const SelectedIcon = icons[value as keyof typeof icons] || Tag;
+
+    useEffect(() => {
+        if (!isOpen) {
+            setSearch('');
+        }
+    }, [isOpen]);
 
     const filteredIcons = React.useMemo(() => 
         iconNames.filter(name => name.toLowerCase().includes(search.toLowerCase()))
     , [search]);
 
     return (
-        <div className="space-y-2">
-            <div className="flex items-center gap-2">
-                 <div className="w-10 h-10 border rounded-md flex items-center justify-center shrink-0">
-                    <SelectedIcon className="h-5 w-5" />
-                 </div>
-                <div className="relative w-full">
-                    <Search className="absolute left-2.5 top-3 h-4 w-4 text-muted-foreground" />
-                    <Input
-                        value={search}
-                        onChange={(e) => setSearch(e.target.value)}
-                        placeholder="Search icons..."
-                        className="pl-8"
-                    />
+        <Popover open={isOpen} onOpenChange={setIsOpen}>
+            <PopoverTrigger asChild>
+                 <Button variant="outline" type="button" className="w-full justify-start gap-2">
+                    <div className="w-6 h-6 border rounded-sm flex items-center justify-center shrink-0">
+                        <SelectedIcon className="h-4 w-4" />
+                    </div>
+                    <span>{value}</span>
+                </Button>
+            </PopoverTrigger>
+            <PopoverContent className="w-[--radix-popover-trigger-width] p-0">
+                <div className="p-2 border-b">
+                    <div className="relative">
+                        <Search className="absolute left-2.5 top-2.5 h-4 w-4 text-muted-foreground" />
+                        <Input
+                            value={search}
+                            onChange={(e) => setSearch(e.target.value)}
+                            placeholder="Search icons..."
+                            className="pl-8 h-9"
+                        />
+                    </div>
                 </div>
-            </div>
-            <ScrollArea className="h-40 border rounded-md">
-                 <div className="grid grid-cols-6 gap-1 p-1">
-                    {filteredIcons.map(iconName => {
-                        const Icon = icons[iconName];
-                        return (
-                            <Button
-                                key={iconName}
-                                variant="outline"
-                                size="icon"
-                                type="button"
-                                className={cn("h-9 w-9", value === iconName && "ring-2 ring-primary")}
-                                onClick={() => {
-                                    onChange(iconName);
-                                }}
-                            >
-                                <Icon className="h-4 w-4" />
-                            </Button>
-                        );
-                    })}
-                </div>
-                {filteredIcons.length === 0 && (
-                    <div className="text-center text-sm text-muted-foreground py-4">No icons found.</div>
-                )}
-            </ScrollArea>
-        </div>
+                <ScrollArea className="h-48">
+                     <div className="grid grid-cols-6 gap-1 p-2">
+                        {filteredIcons.map(iconName => {
+                            const Icon = icons[iconName];
+                            return (
+                                <Button
+                                    key={iconName}
+                                    variant="outline"
+                                    size="icon"
+                                    type="button"
+                                    className={cn("h-9 w-9", value === iconName && "ring-2 ring-primary")}
+                                    onClick={() => {
+                                        onChange(iconName);
+                                        setIsOpen(false);
+                                    }}
+                                >
+                                    <Icon className="h-4 w-4" />
+                                </Button>
+                            );
+                        })}
+                    </div>
+                    {filteredIcons.length === 0 && (
+                        <div className="text-center text-sm text-muted-foreground py-4">No icons found.</div>
+                    )}
+                </ScrollArea>
+            </PopoverContent>
+        </Popover>
     );
 };
 
@@ -152,7 +167,7 @@ function CategoryDialog({ type, category, onSave, children }: CategoryDialogProp
                 hasCounter: category?.hasCounter || false,
             });
         }
-    }, [isOpen, category, form.reset]);
+    }, [isOpen, category, form]);
 
     const onSubmit = (data: CategoryFormValues) => {
         onSave({ ...data, id: category?.id });
@@ -859,7 +874,7 @@ export default function SettingsPage() {
                                             <AlertDialogTitle>Are you absolutely sure?</AlertDialogTitle>
                                             <AlertDialogDescription>
                                                 This will permanently delete all data, including employees, transactions, and settings. A backup will be automatically downloaded first. This action cannot be undone.
-                                            </Description>
+                                            </AlertDialogDescription>
                                         </AlertDialogHeader>
                                         <AlertDialogFooter>
                                             <AlertDialogCancel>Cancel</AlertDialogCancel>
