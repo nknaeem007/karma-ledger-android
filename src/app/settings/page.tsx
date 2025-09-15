@@ -27,6 +27,7 @@ import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, 
 import { AdminPinDialog } from '@/components/AdminPinDialog';
 import type { AutoBackupSettings, CompanyDetails, TransactionCategory, NewCategoryData } from '@/lib/types';
 import { Switch } from '@/components/ui/switch';
+import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 
 
 const accentColors = [
@@ -79,7 +80,10 @@ interface CategoryDialogProps {
 const IconPicker: React.FC<{ value: string; onChange: (value: string) => void }> = ({ value, onChange }) => {
     const [search, setSearch] = useState('');
     const SelectedIcon = icons[value as keyof typeof icons] || Tag;
-    const filteredIcons = iconNames.filter(name => name.toLowerCase().includes(search.toLowerCase()));
+
+    const filteredIcons = React.useMemo(() => 
+        iconNames.filter(name => name.toLowerCase().includes(search.toLowerCase()))
+    , [search]);
 
     return (
         <div className="space-y-2">
@@ -148,7 +152,7 @@ function CategoryDialog({ type, category, onSave, children }: CategoryDialogProp
                 hasCounter: category?.hasCounter || false,
             });
         }
-    }, [isOpen, category, form]);
+    }, [isOpen, category, form.reset]);
 
     const onSubmit = (data: CategoryFormValues) => {
         onSave({ ...data, id: category?.id });
@@ -250,7 +254,7 @@ function CategoryDialog({ type, category, onSave, children }: CategoryDialogProp
                 </Form>
             </DialogContent>
         </Dialog>
-    )
+    );
 }
 
 export default function SettingsPage() {
@@ -403,7 +407,6 @@ export default function SettingsPage() {
                 localStorage.setItem('pwa-icon-192', dataUrl);
                 setAppIcon(dataUrl);
                 toast({ title: 'App Icon Updated', description: 'Reload the app to see changes.' });
-                // Consider adding a button to reload instead of forcing it.
             };
             img.src = dataUrl;
         };
@@ -419,10 +422,10 @@ export default function SettingsPage() {
             hasCounter: newValues.hasCounter,
         };
         
-        if (id) { // Update
+        if (id) { 
             updateCategory(type, { ...categoryData, id });
             toast({ title: 'Category Updated', description: `The "${data.name}" category has been saved.` });
-        } else { // Add
+        } else { 
             addCategory(type, categoryData);
             toast({ title: 'Category Added', description: `The "${data.name}" category has been created.` });
         }
@@ -450,9 +453,15 @@ export default function SettingsPage() {
                 <p className="text-muted-foreground">Manage your account, theme, and application settings.</p>
             </div>
 
-            <div className="grid grid-cols-1 lg:grid-cols-2 gap-8">
-                <div className="space-y-8">
-                    <Card>
+            <Tabs defaultValue="appearance" className="w-full">
+                <TabsList className="grid w-full grid-cols-4">
+                    <TabsTrigger value="appearance">Appearance</TabsTrigger>
+                    <TabsTrigger value="company">Company</TabsTrigger>
+                    <TabsTrigger value="categories">Categories</TabsTrigger>
+                    <TabsTrigger value="data">Data</TabsTrigger>
+                </TabsList>
+                <TabsContent value="appearance" className="pt-6">
+                     <Card>
                         <CardHeader>
                             <CardTitle>Appearance</CardTitle>
                             <CardDescription>Customize the look and feel of the application.</CardDescription>
@@ -586,86 +595,8 @@ export default function SettingsPage() {
                             </div>
                         </CardContent>
                     </Card>
-
-                    <Card>
-                        <CardHeader>
-                            <CardTitle>Transaction Categories</CardTitle>
-                            <CardDescription>Customize categories for credits and debits.</CardDescription>
-                        </CardHeader>
-                        <CardContent className="grid sm:grid-cols-2 gap-6">
-                            { (['credit', 'debit'] as const).map(type => (
-                                <div key={type} className="space-y-2">
-                                     <div className="flex justify-between items-center">
-                                        <h3 className="font-medium capitalize">{type} Categories</h3>
-                                        <CategoryDialog type={type} onSave={handleSaveCategory(type)}>
-                                            <Button variant="ghost" size="sm">
-                                                <PlusCircle className="mr-2 h-4 w-4" />
-                                                Add
-                                            </Button>
-                                        </CategoryDialog>
-                                     </div>
-                                     <div className="border rounded-lg p-2 space-y-1 min-h-[100px]">
-                                        {(type === 'credit' ? creditCategories : debitCategories).map(cat => {
-                                            const Icon = icons[cat.icon] || Tag;
-                                            return (
-                                                <div key={cat.id} className="flex items-center justify-between p-1 rounded-md hover:bg-muted/50">
-                                                    <div className="flex items-center gap-2">
-                                                        <div className="w-5 h-5 rounded-sm flex items-center justify-center" style={{ backgroundColor: cat.color ? `${cat.color}20` : 'transparent' }}>
-                                                            <Icon className="h-4 w-4" style={{ color: cat.color }} />
-                                                        </div>
-                                                        <span className="text-sm">{cat.name}</span>
-                                                    </div>
-                                                    <div className="flex items-center">
-                                                         <CategoryDialog type={type} category={cat} onSave={handleSaveCategory(type)}>
-                                                            <Button variant="ghost" size="icon" className="h-7 w-7">
-                                                                <Edit className="h-4 w-4" />
-                                                            </Button>
-                                                         </CategoryDialog>
-                                                        <Button variant="ghost" size="icon" className="h-7 w-7 text-destructive hover:text-destructive" onClick={() => handleDeleteCategory(type, cat.id)}>
-                                                            <Trash2 className="h-4 w-4" />
-                                                        </Button>
-                                                    </div>
-                                                </div>
-                                            )
-                                        })}
-                                     </div>
-                                </div>
-                            ))}
-                        </CardContent>
-                    </Card>
-                </div>
-                <div className="space-y-8">
-                     <Card>
-                        <CardHeader>
-                            <CardTitle>Security</CardTitle>
-                            <CardDescription>Manage security settings for the application.</CardDescription>
-                        </CardHeader>
-                        <CardContent className="space-y-4">
-                             <div className="space-y-2">
-                                <Label htmlFor="admin-pin">Admin PIN</Label>
-                                <p className="text-sm text-muted-foreground">Set a 4-digit PIN to protect sensitive actions.</p>
-                                <div className="flex items-center gap-2">
-                                    <div className="relative flex-1">
-                                        <LockKeyhole className="absolute left-2.5 top-2.5 h-4 w-4 text-muted-foreground" />
-                                        <Input 
-                                            id="admin-pin"
-                                            type="password"
-                                            maxLength={4}
-                                            value={adminPin}
-                                            onChange={(e) => setAdminPin(e.target.value.replace(/\D/g, ''))}
-                                            placeholder="Enter 4-digit PIN"
-                                            className="pl-8"
-                                        />
-                                    </div>
-                                    <Button onClick={handleSavePin} size="sm">
-                                        <Save className="mr-2 h-4 w-4" />
-                                        Save
-                                    </Button>
-                                </div>
-                            </div>
-                        </CardContent>
-                    </Card>
-
+                </TabsContent>
+                 <TabsContent value="company" className="pt-6">
                     <Card>
                         <CardHeader>
                             <CardTitle>Company Information</CardTitle>
@@ -704,8 +635,7 @@ export default function SettingsPage() {
                             </Button>
                         </CardFooter>
                     </Card>
-
-                     <Card>
+                    <Card className="mt-8">
                         <CardHeader>
                             <CardTitle>Payment Slip Templates</CardTitle>
                             <CardDescription>Choose a template for generating slips.</CardDescription>
@@ -762,14 +692,85 @@ export default function SettingsPage() {
                             </div>
                         </CardContent>
                     </Card>
-
+                 </TabsContent>
+                 <TabsContent value="categories" className="pt-6">
                      <Card>
                         <CardHeader>
-                            <CardTitle>Data Management</CardTitle>
-                            <CardDescription>Save your data to a file or restore it from a backup.</CardDescription>
+                            <CardTitle>Transaction Categories</CardTitle>
+                            <CardDescription>Customize categories for credits and debits.</CardDescription>
                         </CardHeader>
-                        <CardContent className="space-y-4">
+                        <CardContent className="grid sm:grid-cols-2 gap-6">
+                            { (['credit', 'debit'] as const).map(type => (
+                                <div key={type} className="space-y-2">
+                                     <div className="flex justify-between items-center">
+                                        <h3 className="font-medium capitalize">{type} Categories</h3>
+                                        <CategoryDialog type={type} onSave={handleSaveCategory(type)}>
+                                            <Button variant="ghost" size="sm">
+                                                <PlusCircle className="mr-2 h-4 w-4" />
+                                                Add
+                                            </Button>
+                                        </CategoryDialog>
+                                     </div>
+                                     <div className="border rounded-lg p-2 space-y-1 min-h-[100px]">
+                                        {(type === 'credit' ? creditCategories : debitCategories).map(cat => {
+                                            const Icon = icons[cat.icon] || Tag;
+                                            return (
+                                                <div key={cat.id} className="flex items-center justify-between p-1 rounded-md hover:bg-muted/50">
+                                                    <div className="flex items-center gap-2">
+                                                        <div className="w-5 h-5 rounded-sm flex items-center justify-center" style={{ backgroundColor: cat.color ? `${cat.color}20` : 'transparent' }}>
+                                                            <Icon className="h-4 w-4" style={{ color: cat.color }} />
+                                                        </div>
+                                                        <span className="text-sm">{cat.name}</span>
+                                                    </div>
+                                                    <div className="flex items-center">
+                                                         <CategoryDialog type={type} category={cat} onSave={handleSaveCategory(type)}>
+                                                            <Button variant="ghost" size="icon" className="h-7 w-7">
+                                                                <Edit className="h-4 w-4" />
+                                                            </Button>
+                                                         </CategoryDialog>
+                                                        <Button variant="ghost" size="icon" className="h-7 w-7 text-destructive hover:text-destructive" onClick={() => handleDeleteCategory(type, cat.id)}>
+                                                            <Trash2 className="h-4 w-4" />
+                                                        </Button>
+                                                    </div>
+                                                </div>
+                                            )
+                                        })}
+                                     </div>
+                                </div>
+                            ))}
+                        </CardContent>
+                    </Card>
+                 </TabsContent>
+                 <TabsContent value="data" className="pt-6">
+                     <Card>
+                        <CardHeader>
+                            <CardTitle>Security & Data</CardTitle>
+                            <CardDescription>Manage security, backups, and other sensitive settings.</CardDescription>
+                        </CardHeader>
+                        <CardContent className="space-y-6">
                              <div className="space-y-2">
+                                <Label htmlFor="admin-pin">Admin PIN</Label>
+                                <p className="text-sm text-muted-foreground">Set a 4-digit PIN to protect sensitive actions.</p>
+                                <div className="flex items-center gap-2">
+                                    <div className="relative flex-1">
+                                        <LockKeyhole className="absolute left-2.5 top-2.5 h-4 w-4 text-muted-foreground" />
+                                        <Input 
+                                            id="admin-pin"
+                                            type="password"
+                                            maxLength={4}
+                                            value={adminPin}
+                                            onChange={(e) => setAdminPin(e.target.value.replace(/\D/g, ''))}
+                                            placeholder="Enter 4-digit PIN"
+                                            className="pl-8"
+                                        />
+                                    </div>
+                                    <Button onClick={handleSavePin} size="sm">
+                                        <Save className="mr-2 h-4 w-4" />
+                                        Save PIN
+                                    </Button>
+                                </div>
+                            </div>
+                            <div className="space-y-2">
                                 <Label>Manual Backup & Restore</Label>
                                 <div className="flex flex-col sm:flex-row gap-2">
                                     <Button onClick={handleBackup} className="w-full sm:w-auto">
@@ -871,8 +872,8 @@ export default function SettingsPage() {
                             </div>
                         </CardFooter>
                     </Card>
-                </div>
-            </div>
+                 </TabsContent>
+            </Tabs>
              {isPinDialogOpenForReset && (
                 <AdminPinDialog
                     open={isPinDialogOpenForReset}
