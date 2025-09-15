@@ -276,4 +276,7 @@ function AddEmployeeDialogComponent({ open: openProp, onOpenChange, trigger: tri
   );
 }
 
-export const AddEmployeeDialog = memo(AddEmployeeDialogComponent);
+const MemoizedAddEmployeeDialog = memo(AddEmployeeDialogComponent);
+MemoizedAddEmployeeDialog.displayName = "AddEmployeeDialog";
+
+export default MemoizedAddEmployeeDialog;

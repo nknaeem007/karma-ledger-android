@@ -159,7 +159,7 @@ function EditTransactionDialogComponent({ transaction, open, onOpenChange }: Edi
                        <div className="relative">
                          <IndianRupee className="absolute left-2.5 top-2.5 h-4 w-4 text-muted-foreground" />
                          <FormControl>
-                            <Input type="number" placeholder="0.00" className="pl-8" {...field} />
+                            <Input type="number" placeholder="0.00" className="pl-8" {...field} step="0.01"/>
                         </FormControl>
                        </div>
                       <FormMessage />
@@ -293,6 +293,7 @@ function EditTransactionDialogComponent({ transaction, open, onOpenChange }: Edi
   );
 }
 
-export const EditTransactionDialog = memo(EditTransactionDialogComponent);
+const MemoizedEditTransactionDialog = memo(EditTransactionDialogComponent);
+MemoizedEditTransactionDialog.displayName = "EditTransactionDialog";
 
-    
+export default MemoizedEditTransactionDialog;

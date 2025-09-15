@@ -178,10 +178,11 @@ function PaymentSlipPageComponent() {
   }, [watch, getValues]);
 
    React.useEffect(() => {
-    if (!watchedEmployeeId || !watchedPayPeriod) {
+    if (!watchedEmployeeId) {
         replace([]);
         return;
     };
+    if (!watchedPayPeriod) return;
 
     const [year, month] = watchedPayPeriod.split('-').map(Number);
     const periodStart = startOfMonth(new Date(year, month - 1));
@@ -645,4 +646,7 @@ function PaymentSlipPageComponent() {
   );
 }
 
-export default React.memo(PaymentSlipPageComponent);
+const MemoizedPaymentSlipPageComponent = React.memo(PaymentSlipPageComponent);
+MemoizedPaymentSlipPageComponent.displayName = "PaymentSlipPageComponent";
+
+export default MemoizedPaymentSlipPageComponent;

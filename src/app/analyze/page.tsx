@@ -200,4 +200,7 @@ function AnalyzePageComponent() {
     );
 }
 
-export default React.memo(AnalyzePageComponent);
+const MemoizedAnalyzePageComponent = React.memo(AnalyzePageComponent);
+MemoizedAnalyzePageComponent.displayName = "AnalyzePageComponent";
+
+export default MemoizedAnalyzePageComponent;
