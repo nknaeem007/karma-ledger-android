@@ -645,4 +645,7 @@ function PaymentSlipPageComponent() {
   );
 }
 
-export default React.memo(PaymentSlipPageComponent);
+const MemoizedPaymentSlipPageComponent = React.memo(PaymentSlipPageComponent);
+MemoizedPaymentSlipPageComponent.displayName = "PaymentSlipPageComponent";
+
+export default MemoizedPaymentSlipPageComponent;

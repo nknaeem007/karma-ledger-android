@@ -43,7 +43,7 @@ import dynamic from 'next/dynamic';
 import { EmployeeContext } from '@/context/EmployeeContext';
 
 const AddTransactionDialog = dynamic(() => import('./client/AddTransactionDialog').then(mod => mod.AddTransactionDialog), { ssr: false });
-const AddEmployeeDialog = dynamic(() => import('./client/AddEmployeeDialog'), { ssr: false });
+const AddEmployeeDialog = dynamic(() => import('@/components/client/AddEmployeeDialog'), { ssr: false });
 
 
 const menuItems = [
