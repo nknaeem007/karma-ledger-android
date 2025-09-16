@@ -168,8 +168,8 @@ function EmployeesPageComponent() {
             </AlertDialog>
           </div>
             <Separator />
-             <div className="flex flex-col sm:flex-row items-center gap-2">
-                <div className="relative flex-1 w-full">
+             <div className="flex items-center gap-2">
+                <div className="relative flex-1">
                 <Search className="absolute left-2.5 top-2.5 h-4 w-4 text-muted-foreground" />
                 <Input
                     placeholder="Search employees..."
@@ -180,9 +180,8 @@ function EmployeesPageComponent() {
                 </div>
                  <DropdownMenu>
                     <DropdownMenuTrigger asChild>
-                        <Button variant="outline" size="sm" className="h-9">
-                            <Filter className="mr-2 h-4 w-4" />
-                            Filter
+                        <Button variant="outline" size="icon" className="h-9 w-9">
+                            <Filter className="h-4 w-4" />
                         </Button>
                     </DropdownMenuTrigger>
                     <DropdownMenuContent className="w-56">
