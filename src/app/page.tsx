@@ -58,7 +58,7 @@ export default function DashboardPage() {
 
   React.useEffect(() => {
     setPendingInstallments(getPendingInstallments());
-  }, [transactions, employees]);
+  }, [getPendingInstallments]);
   
    const visibleReminders = React.useMemo(() => {
     return pendingInstallments.filter(p => !dismissedReminders.includes(`${p.employee.id}-${p.category.id}`));
@@ -126,6 +126,12 @@ export default function DashboardPage() {
              <Button variant="ghost" size="icon" className="h-8 w-8" onClick={() => setShowReminders(s => !s)}>
                <History className="h-4 w-4" />
              </Button>
+             <Separator orientation="vertical" className="h-8"/>
+              <Link href="/gallery" passHref>
+                <Button variant="ghost" size="icon" className="h-8 w-8">
+                    <GalleryVertical className="h-4 w-4" />
+                </Button>
+             </Link>
              <Separator orientation="vertical" className="h-8"/>
              <div className="flex items-center gap-2">
                <TrendingDown className="h-5 w-5 text-red-500" />
