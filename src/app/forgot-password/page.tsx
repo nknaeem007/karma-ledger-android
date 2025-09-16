@@ -1,3 +1,4 @@
+
 "use client";
 
 import { useState } from 'react';
@@ -40,7 +41,7 @@ export default function ForgotPasswordPage() {
   const form = useForm<z.infer<typeof formSchema>>({
     resolver: zodResolver(formSchema),
     defaultValues: {
-      email: '',
+      email: 'nknaeem007@gmail.com',
     },
   });
 
@@ -92,7 +93,7 @@ export default function ForgotPasswordPage() {
                       <FormItem>
                         <FormLabel>Email</FormLabel>
                         <FormControl>
-                          <Input type="email" placeholder="admin@example.com" {...field} />
+                          <Input type="email" placeholder="nknaeem007@gmail.com" {...field} />
                         </FormControl>
                         <FormMessage />
                       </FormItem>
