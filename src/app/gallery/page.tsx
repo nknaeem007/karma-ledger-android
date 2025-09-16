@@ -47,7 +47,6 @@ import {
 import { useToast } from '@/hooks/use-toast';
 import { cn } from '@/lib/utils';
 import { format } from 'date-fns';
-import { AdminPinDialog } from '@/components/AdminPinDialog';
 import type { StoredSlip, SlipStatus, PaymentSlipData } from '@/lib/types';
 import { SignatureDialog } from '@/components/SignatureDialog';
 import { ScrollArea } from '@/components/ui/scroll-area';
@@ -70,7 +69,6 @@ export default function GalleryPage() {
   const [selectedSlips, setSelectedSlips] = React.useState<string[]>([]);
   const { toast } = useToast();
 
-  const [isPinDialogOpen, setIsPinDialogOpen] = React.useState(false);
   const [statusChangeRequest, setStatusChangeRequest] = React.useState<{slipId: string, newStatus: SlipStatus} | null>(null);
   const [isShareSupported, setIsShareSupported] = React.useState(false);
   const [signatureRequest, setSignatureRequest] = React.useState<StoredSlip | null>(null);
@@ -188,7 +186,6 @@ export default function GalleryPage() {
 
     if (isDowngrade) {
         setStatusChangeRequest({ slipId, newStatus });
-        setIsPinDialogOpen(true);
         return;
     }
     
@@ -562,15 +559,6 @@ export default function GalleryPage() {
       </Card>
     </div>
 
-    {isPinDialogOpen && (
-        <AdminPinDialog
-            open={isPinDialogOpen}
-            onOpenChange={setIsPinDialogOpen}
-            onConfirm={proceedWithStatusChange}
-            title="Admin PIN Required"
-            description="Changing a payment status to a lower state requires admin authorization."
-        />
-    )}
      {signatureRequest && (
             <SignatureDialog
                 open={!!signatureRequest}

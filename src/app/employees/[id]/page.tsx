@@ -12,7 +12,6 @@ import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { format } from 'date-fns';
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger, DropdownMenuSeparator } from '@/components/ui/dropdown-menu';
-import { AdminPinDialog } from '@/components/AdminPinDialog';
 import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle, AlertDialogTrigger } from "@/components/ui/alert-dialog";
 import { useToast } from '@/hooks/use-toast';
 import type { DropdownMenuItemProps } from '@radix-ui/react-dropdown-menu';
@@ -112,16 +111,27 @@ const EmployeeTransactionList = memo(function EmployeeTransactionList({
                                         <DropdownMenuSeparator />
                                     </>
                                 )}
-                                <ProtectedDropdownMenuItem
-                                    isProtected={isBulkAdvance}
-                                    onProtectedClick={() => onDelete(transaction)}
-                                    className="text-destructive" 
-                                    onSelect={() => !isBulkAdvance && onDelete(transaction)}
-                                >
-                                    {isBulkAdvance && <Lock className="mr-2 h-4 w-4" />}
-                                    <Trash2 className="mr-2 h-4 w-4"/>
-                                    <span>Delete</span>
-                                </ProtectedDropdownMenuItem>
+                                <AlertDialog>
+                                    <AlertDialogTrigger asChild>
+                                        <DropdownMenuItem className="text-destructive" onSelect={(e) => e.preventDefault()}>
+                                             {isBulkAdvance && <Lock className="mr-2 h-4 w-4" />}
+                                            <Trash2 className="mr-2 h-4 w-4"/>
+                                            <span>Delete</span>
+                                        </DropdownMenuItem>
+                                    </AlertDialogTrigger>
+                                    <AlertDialogContent>
+                                        <AlertDialogHeader>
+                                            <AlertDialogTitle>Are you sure?</AlertDialogTitle>
+                                            <AlertDialogDescription>
+                                                This action will permanently delete this transaction. This cannot be undone.
+                                            </AlertDialogDescription>
+                                        </AlertDialogHeader>
+                                        <AlertDialogFooter>
+                                            <AlertDialogCancel>Cancel</AlertDialogCancel>
+                                            <AlertDialogAction onClick={() => onDelete(transaction)}>Delete</AlertDialogAction>
+                                        </AlertDialogFooter>
+                                    </AlertDialogContent>
+                                </AlertDialog>
                             </DropdownMenuContent>
                         </DropdownMenu>
                     </div>
@@ -162,21 +172,14 @@ export default function EmployeeDetailPage() {
     }
 
     const handleDeleteRequest = (transaction: Transaction) => {
-        setTransactionToDelete(transaction);
+        deleteTransaction(transaction.id);
+        toast({
+            title: 'Transaction Deleted',
+            description: `The transaction has been successfully deleted.`,
+        });
     };
-
-    const handlePinConfirmedTransactionDelete = () => {
-        if (transactionToDelete) {
-            deleteTransaction(transactionToDelete.id);
-            toast({
-                title: 'Transaction Deleted',
-                description: `The transaction has been successfully deleted.`,
-            });
-        }
-        closeDialogs();
-    }
     
-    const handlePinConfirmedEmployeeDelete = () => {
+    const handleEmployeeDelete = () => {
          if (employee) {
             deleteEmployee(employee.id);
             toast({
@@ -185,7 +188,6 @@ export default function EmployeeDetailPage() {
             });
             router.push('/employees');
         }
-        closeDialogs();
     };
 
     const handleToggleIgnore = () => {
@@ -292,10 +294,26 @@ export default function EmployeeDetailPage() {
                                         <span>{employee.isIgnored ? 'Restore Profile' : 'Ignore Profile'}</span>
                                         </DropdownMenuItem>
                                         <DropdownMenuSeparator />
-                                        <DropdownMenuItem className="text-destructive" onSelect={() => setIsPinDialogOpenForDelete(true)}>
-                                            <Trash2 className="mr-2 h-4 w-4" />
-                                            <span>Delete Permanently</span>
-                                        </DropdownMenuItem>
+                                        <AlertDialog>
+                                            <AlertDialogTrigger asChild>
+                                                <DropdownMenuItem className="text-destructive" onSelect={(e) => e.preventDefault()}>
+                                                    <Trash2 className="mr-2 h-4 w-4" />
+                                                    <span>Delete Permanently</span>
+                                                </DropdownMenuItem>
+                                            </AlertDialogTrigger>
+                                            <AlertDialogContent>
+                                                <AlertDialogHeader>
+                                                    <AlertDialogTitle>Delete Employee?</AlertDialogTitle>
+                                                    <AlertDialogDescription>
+                                                        This will permanently delete {employee.name} and all their transaction history. This action cannot be undone.
+                                                    </AlertDialogDescription>
+                                                </AlertDialogHeader>
+                                                <AlertDialogFooter>
+                                                    <AlertDialogCancel>Cancel</AlertDialogCancel>
+                                                    <AlertDialogAction onClick={handleEmployeeDelete}>Delete</AlertDialogAction>
+                                                </AlertDialogFooter>
+                                            </AlertDialogContent>
+                                        </AlertDialog>
                                     </DropdownMenuContent>
                                 </DropdownMenu>
                             </div>
@@ -336,27 +354,7 @@ export default function EmployeeDetailPage() {
                 onOpenChange={(isOpen) => !isOpen && closeDialogs()}
               />
             )}
-            
-            {transactionToDelete && (
-                <AdminPinDialog
-                    open={!!transactionToDelete}
-                    onOpenChange={(isOpen) => !isOpen && closeDialogs()}
-                    onConfirm={handlePinConfirmedTransactionDelete}
-                />
-            )}
-            
-            {isPinDialogOpenForDelete && (
-                <AdminPinDialog
-                    open={isPinDialogOpenForDelete}
-                    onOpenChange={setIsPinDialogOpenForDelete}
-                    onConfirm={handlePinConfirmedEmployeeDelete}
-                    title="Delete Employee?"
-                    description={`This will permanently delete ${employee.name} and all their transaction history. This action cannot be undone.`}
-                />
-            )}
 
         </div>
     )
 }
-
-    

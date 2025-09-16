@@ -25,7 +25,6 @@ import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover
 import { ScrollArea } from '@/components/ui/scroll-area';
 import { Slider } from '@/components/ui/slider';
 import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle, AlertDialogTrigger } from "@/components/ui/alert-dialog";
-import { AdminPinDialog } from '@/components/AdminPinDialog';
 import type { AutoBackupSettings, CompanyDetails, TransactionCategory, NewCategoryData } from '@/lib/types';
 import { Switch } from '@/components/ui/switch';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
@@ -282,8 +281,7 @@ export default function SettingsPage() {
     const [printFormat, setPrintFormat] = useState<PrintFormat>('a4');
     const [appIcon, setAppIcon] = useState(DEFAULT_ICON);
     const [fontSize, setFontSize] = useState(16);
-    const [adminPin, setAdminPin] = useState('');
-    const [isPinDialogOpenForReset, setIsPinDialogOpenForReset] = useState(false);
+    const [isResetConfirmOpen, setIsResetConfirmOpen] = useState(false);
 
 
     const [companyDetails, setCompanyDetails] = useState<CompanyDetails>({
@@ -318,8 +316,6 @@ export default function SettingsPage() {
         if (savedFontSize) {
             setFontSize(parseInt(savedFontSize, 10));
         }
-        const savedPin = localStorage.getItem('adminPin');
-        if (savedPin) setAdminPin(savedPin);
     }, []);
     
     useEffect(() => {
@@ -365,16 +361,6 @@ export default function SettingsPage() {
         toast({ title: 'Company Details Saved', description: 'Your company information has been updated.' });
     };
     
-    const handleSavePin = () => {
-        if (adminPin.length === 4 && /^\d{4}$/.test(adminPin)) {
-            localStorage.setItem('adminPin', adminPin);
-            toast({ title: 'Admin PIN Saved', description: 'Your new PIN has been set.' });
-        } else {
-            toast({ variant: 'destructive', title: 'Invalid PIN', description: 'PIN must be exactly 4 digits.' });
-        }
-    };
-
-
     const handleBackup = async () => {
         await backupData();
         toast({ title: "Backup Created", description: "Your data has been successfully backed up."});
@@ -458,6 +444,7 @@ export default function SettingsPage() {
             title: 'Data Reset',
             description: 'A backup has been automatically downloaded, and all application data has been cleared.'
         });
+        setIsResetConfirmOpen(false);
     };
 
     const filteredTemplates = slipTemplates.filter(t => t.format === printFormat);
@@ -754,32 +741,10 @@ export default function SettingsPage() {
                  <TabsContent value="data" className="mt-0">
                      <Card>
                         <CardHeader>
-                            <CardTitle>Security & Data</CardTitle>
-                            <CardDescription>Manage security, backups, and other sensitive settings.</CardDescription>
+                            <CardTitle>Data Management</CardTitle>
+                            <CardDescription>Manage backups and other data-related settings.</CardDescription>
                         </CardHeader>
                         <CardContent className="space-y-6">
-                             <div className="space-y-2">
-                                <Label htmlFor="admin-pin">Admin PIN</Label>
-                                <p className="text-sm text-muted-foreground">Set a 4-digit PIN to protect sensitive actions.</p>
-                                <div className="flex items-center gap-2">
-                                    <div className="relative flex-1">
-                                        <LockKeyhole className="absolute left-2.5 top-2.5 h-4 w-4 text-muted-foreground" />
-                                        <Input 
-                                            id="admin-pin"
-                                            type="password"
-                                            maxLength={4}
-                                            value={adminPin}
-                                            onChange={(e) => setAdminPin(e.target.value.replace(/\D/g, ''))}
-                                            placeholder="Enter 4-digit PIN"
-                                            className="pl-8"
-                                        />
-                                    </div>
-                                    <Button onClick={handleSavePin} size="sm">
-                                        <Save className="mr-2 h-4 w-4" />
-                                        Save PIN
-                                    </Button>
-                                </div>
-                            </div>
                             <div className="space-y-2">
                                 <Label>Manual Backup & Restore</Label>
                                 <div className="flex flex-col sm:flex-row gap-2">
@@ -858,7 +823,7 @@ export default function SettingsPage() {
                                 <p className="text-xs text-muted-foreground">
                                     This action is irreversible. A backup will be automatically downloaded before deleting data.
                                 </p>
-                                <AlertDialog>
+                                <AlertDialog open={isResetConfirmOpen} onOpenChange={setIsResetConfirmOpen}>
                                     <AlertDialogTrigger asChild>
                                          <Button variant="destructive" size="sm">
                                             Reset All Data
@@ -873,7 +838,7 @@ export default function SettingsPage() {
                                         </AlertDialogHeader>
                                         <AlertDialogFooter>
                                             <AlertDialogCancel>Cancel</AlertDialogCancel>
-                                            <AlertDialogAction onClick={() => setIsPinDialogOpenForReset(true)}>
+                                            <AlertDialogAction onClick={handleResetDataConfirm}>
                                                 I understand, reset everything
                                             </AlertDialogAction>
                                         </AlertDialogFooter>
@@ -890,13 +855,6 @@ export default function SettingsPage() {
                     <TabsTrigger value="data">Data</TabsTrigger>
                 </TabsList>
             </Tabs>
-             {isPinDialogOpenForReset && (
-                <AdminPinDialog
-                    open={isPinDialogOpenForReset}
-                    onOpenChange={setIsPinDialogOpenForReset}
-                    onConfirm={handleResetDataConfirm}
-                />
-            )}
         </div>
     );
 }

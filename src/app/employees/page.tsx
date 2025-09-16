@@ -40,7 +40,6 @@ import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigge
 import { useToast } from '@/hooks/use-toast';
 import dynamic from 'next/dynamic';
 import { cn } from '@/lib/utils';
-import { AdminPinDialog } from '@/components/AdminPinDialog';
 import { Separator } from '@/components/ui/separator';
 
 const AddEmployeeDialog = dynamic(() => import('@/components/client/AddEmployeeDialog').then(mod => mod.AddEmployeeDialog), { ssr: false });
@@ -57,7 +56,6 @@ function EmployeesPageComponent() {
   const [isAddEmployeeDialogOpen, setIsAddEmployeeDialogOpen] = useState(false);
   const [filter, setFilter] = useState<FilterType>('active');
   const [employeeToDelete, setEmployeeToDelete] = useState<string | null>(null);
-  const [isPinDialogOpen, setIsPinDialogOpen] = useState(false);
 
 
   const filteredEmployees = useMemo(() => {
@@ -115,21 +113,13 @@ function EmployeesPageComponent() {
   }
 
   const handleDeleteRequest = (employeeId: string) => {
-    setEmployeeToDelete(employeeId);
-    setIsPinDialogOpen(true);
+    const employee = employees.find(e => e.id === employeeId);
+    deleteEmployee(employeeId);
+    toast({
+        title: 'Employee Deleted',
+        description: `${employee?.name || 'The employee'} has been permanently deleted.`,
+    });
   }
-
-  const handlePinConfirmedDelete = () => {
-    if(employeeToDelete) {
-        const employee = employees.find(e => e.id === employeeToDelete);
-        deleteEmployee(employeeToDelete);
-        toast({
-            title: 'Employee Deleted',
-            description: `${employee?.name || 'The employee'} has been permanently deleted.`,
-        });
-        setEmployeeToDelete(null);
-    }
-  };
 
    const handleToggleIgnore = (employeeId: string) => {
         const employee = employees.find(e => e.id === employeeId);
@@ -271,10 +261,26 @@ function EmployeesPageComponent() {
                           <span>{employee.isIgnored ? 'Restore Profile' : 'Ignore Profile'}</span>
                         </DropdownMenuItem>
                         <DropdownMenuSeparator />
-                        <DropdownMenuItem className="text-destructive" onSelect={() => handleDeleteRequest(employee.id)}>
-                            <Trash2 className="mr-2 h-4 w-4" />
-                            <span>Delete Permanently</span>
-                        </DropdownMenuItem>
+                        <AlertDialog>
+                          <AlertDialogTrigger asChild>
+                            <DropdownMenuItem className="text-destructive" onSelect={(e) => e.preventDefault()}>
+                                <Trash2 className="mr-2 h-4 w-4" />
+                                <span>Delete Permanently</span>
+                            </DropdownMenuItem>
+                           </AlertDialogTrigger>
+                           <AlertDialogContent>
+                               <AlertDialogHeader>
+                                    <AlertDialogTitle>Are you absolutely sure?</AlertDialogTitle>
+                                    <AlertDialogDescription>
+                                        This action cannot be undone. This will permanently delete {employee.name} and all their data.
+                                    </AlertDialogDescription>
+                                </AlertDialogHeader>
+                                <AlertDialogFooter>
+                                    <AlertDialogCancel>Cancel</AlertDialogCancel>
+                                    <AlertDialogAction onClick={() => handleDeleteRequest(employee.id)}>Delete</AlertDialogAction>
+                                </AlertDialogFooter>
+                           </AlertDialogContent>
+                        </AlertDialog>
                       </DropdownMenuContent>
                     </DropdownMenu>
                   </TableCell>
@@ -298,14 +304,6 @@ function EmployeesPageComponent() {
           />
         )}
     </div>
-
-    {isPinDialogOpen && (
-        <AdminPinDialog
-            open={isPinDialogOpen}
-            onOpenChange={setIsPinDialogOpen}
-            onConfirm={handlePinConfirmedDelete}
-        />
-    )}
     </>
   )
 }
