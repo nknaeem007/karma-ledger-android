@@ -5,6 +5,8 @@ import { format } from 'date-fns';
 import { Wallet } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import type { Employee } from '@/lib/types';
+import Image from 'next/image';
+
 
 export type CompanyDetails = {
     name: string;
@@ -150,6 +152,24 @@ const EarningDetails = ({ earnings }: { earnings: PaymentSlipData['earnings']}) 
     return `Salary (${earnings.hours} hrs @ ${formattedRate}/hr) - (8-hr Day: ${formattedRate8hr}, 12-hr Day: ${formattedRate12hr})`;
 }
 
+// --- Signature Footer ---
+const SignatureFooter = ({ data }: { data: PaymentSlipData }) => {
+    if (!data.signatureData) return null;
+
+    return (
+        <div className="pt-10 mt-auto text-xs">
+            <div className="inline-block">
+                <Image src={data.signatureData} alt="Signature" width={120} height={60} />
+                <div className="border-t border-gray-400 mt-1 pt-1">
+                    <p>Employee Signature</p>
+                    {data.signatureTimestamp && <p>{format(new Date(data.signatureTimestamp), 'dd/MM/yyyy, hh:mm a')}</p>}
+                    {data.remark && <p>Remark: {data.remark}</p>}
+                </div>
+            </div>
+        </div>
+    );
+};
+
 
 // --- TEMPLATES ---
 
@@ -196,8 +216,11 @@ const ModernTemplate = ({ data }: { data: PaymentSlipData }) => {
                 </table>
             </section>
             <footer className="flex justify-between items-end">
-                <div className="text-xs text-gray-400">
-                   {generationDate && <p>Generated on: {format(new Date(generationDate), 'dd MMM yyyy, hh:mm a')}</p>}
+                <div>
+                    <div className="text-xs text-gray-400">
+                        {generationDate && <p>Generated on: {format(new Date(generationDate), 'dd MMM yyyy, hh:mm a')}</p>}
+                    </div>
+                    <SignatureFooter data={data} />
                 </div>
                 <div className="w-1/2">
                     <div className="flex justify-between p-3 bg-gray-100 rounded-t-lg">
@@ -254,8 +277,11 @@ const ClassicTemplate = ({ data }: { data: PaymentSlipData }) => {
             </section>
             <section className="mt-10 pt-4">
                 <div className="flex justify-between items-end">
-                    <div className="text-xs text-gray-500">
-                        {generationDate && <p>Generated on: {format(new Date(generationDate), 'dd/MM/yyyy hh:mm a')}</p>}
+                    <div>
+                        <div className="text-xs text-gray-500">
+                            {generationDate && <p>Generated on: {format(new Date(generationDate), 'dd/MM/yyyy hh:mm a')}</p>}
+                        </div>
+                        <SignatureFooter data={data} />
                     </div>
                     <div className="w-1/3 space-y-2 border-t-4 border-double border-gray-700 pt-4">
                         <div className="flex justify-between"><span>Gross Pay:</span> <span className="font-mono">{currencyFormatter.format(totals.earnings)}</span></div>
@@ -308,6 +334,7 @@ const MinimalTemplate = ({ data }: { data: PaymentSlipData }) => {
                         </div>
                     ))}
                 </div>
+                 <SignatureFooter data={data} />
             </div>
             <div className="flex justify-between items-center bg-gray-100 p-4 rounded-md">
                 <h2 className="text-lg font-semibold">Net Pay</h2>
@@ -385,7 +412,8 @@ const CorporateTemplate = ({ data }: { data: PaymentSlipData }) => {
                     </div>
                 </div>
 
-                <div className="mt-8 flex justify-end">
+                 <div className="flex justify-between items-end mt-8">
+                    <SignatureFooter data={data} />
                     <div className="w-1/3 bg-blue-50 p-4 rounded-lg">
                         <div className="flex justify-between text-lg font-bold">
                             <span>NET PAY</span>
@@ -439,6 +467,16 @@ const CompactTemplate = ({ data }: { data: PaymentSlipData }) => {
                 <span>NET PAY:</span>
                 <span>{currencyFormatter.format(totals.net)}</span>
             </div>
+            {data.signatureData && (
+                <div className="mt-4 flex flex-col items-center">
+                    <Image src={data.signatureData} alt="Signature" width={80} height={40} />
+                     <p className="text-center text-[8px] border-t border-dashed w-full pt-1 mt-1">
+                        {data.signatureTimestamp ? format(new Date(data.signatureTimestamp), 'dd/MM/yy hh:mma') : ''}
+                        <br/>
+                        {data.remark || 'Signed'}
+                    </p>
+                </div>
+            )}
              <p className="text-center mt-4 text-[8px]">
                 {generationDate ? `Generated: ${format(new Date(generationDate), 'dd/MM/yy hh:mma')}` : 'Thank you!'}
             </p>

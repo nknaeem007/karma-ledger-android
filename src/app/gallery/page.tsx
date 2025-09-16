@@ -75,7 +75,7 @@ export default function GalleryPage() {
   const [isShareSupported, setIsShareSupported] = React.useState(false);
   const [signatureRequest, setSignatureRequest] = React.useState<StoredSlip | null>(null);
 
-  const [slipForWatermark, setSlipForWatermark] = React.useState<{slip: StoredSlip, signatureData: string, remark?: string, timestamp: string} | null>(null);
+  const [slipForWatermark, setSlipForWatermark] = React.useState<{data: PaymentSlipData, id: string, signatureData: string, remark?: string, timestamp: string} | null>(null);
   const watermarkRef = React.useRef<HTMLDivElement>(null);
 
 
@@ -130,7 +130,8 @@ export default function GalleryPage() {
       const slipToUpdate = slips.find(s => s.id === slipId);
       if (!slipToUpdate || !timestamp) return;
 
-      setSlipForWatermark({ slip: slipToUpdate, signatureData, remark, timestamp });
+      // Pass the original data, not the slip object which might contain an old image
+      setSlipForWatermark({ data: slipToUpdate.data, id: slipToUpdate.id, signatureData, remark, timestamp });
 
       setSignatureRequest(null);
   };
@@ -148,16 +149,16 @@ export default function GalleryPage() {
             });
             const newImageData = canvas.toDataURL('image/jpeg', 0.9);
             
-            const { slip, signatureData, remark, timestamp } = slipForWatermark;
+            const { id, data, signatureData, remark, timestamp } = slipForWatermark;
             
             const updatedSlips = slips.map(s =>
-                s.id === slip.id ? { ...s, imageData: newImageData, signatureData, status: 'Paid' as SlipStatus, remark, signatureTimestamp: timestamp } : s
+                s.id === id ? { ...s, data, imageData: newImageData, signatureData, status: 'Paid' as SlipStatus, remark, signatureTimestamp: timestamp } : s
             );
             updateSlipsInStorage(updatedSlips);
 
             toast({
                 title: 'Slip Signed & Paid',
-                description: `The payment slip for ${slip.data.employee.name} has been updated with a signature.`,
+                description: `The payment slip for ${data.employee.name} has been updated with a signature.`,
             });
         } catch (error) {
             console.error("Error generating watermarked image:", error);
@@ -225,18 +226,18 @@ export default function GalleryPage() {
       const pdfHeight = (imgProps.height * pdfWidth) / imgProps.width;
       pdf.addImage(img, 'JPEG', 0, 0, pdfWidth, pdfHeight);
 
+      // The signature is already part of the image, so we don't need to add it again.
+      // But we can add the text details at the bottom if they exist, for clarity in the PDF.
       if (slip.signatureData) {
-        pdf.addImage(slip.signatureData, 'PNG', 15, pdf.internal.pageSize.getHeight() - 60, 60, 30);
-        pdf.setDrawColor(0);
-        pdf.line(15, pdf.internal.pageSize.getHeight() - 30, 75, pdf.internal.pageSize.getHeight() - 30);
-        pdf.text('Employee Signature', 15, pdf.internal.pageSize.getHeight() - 25);
+        pdf.setFontSize(8);
         if (slip.signatureTimestamp) {
-            pdf.setFontSize(8);
-            pdf.text(format(new Date(slip.signatureTimestamp), 'dd/MM/yyyy, hh:mm a'), 15, pdf.internal.pageSize.getHeight() - 21);
+            pdf.text(
+              `Signed on: ${format(new Date(slip.signatureTimestamp), 'dd/MM/yyyy, hh:mm a')}`,
+              15,  pdf.internal.pageSize.getHeight() - 15
+            );
         }
         if (slip.remark) {
-          pdf.setFontSize(8);
-          pdf.text(`Remark: ${slip.remark}`, 15, pdf.internal.pageSize.getHeight() - 17);
+          pdf.text(`Remark: ${slip.remark}`, 15, pdf.internal.pageSize.getHeight() - 10);
         }
       }
       
@@ -583,12 +584,10 @@ export default function GalleryPage() {
     {slipForWatermark && (
         <div className="absolute left-[-9999px] top-[-9999px] w-[210mm] h-[297mm]">
             <div ref={watermarkRef} className="h-full w-full relative">
-                 <PaymentSlipTemplate data={slipForWatermark.slip.data} templateId="template1" />
-                 <div className="absolute bottom-4 left-4 p-4">
-                     <Image src={slipForWatermark.signatureData} alt="Signature" width={120} height={60} />
-                     <p className="text-[8px] text-gray-500">{format(new Date(slipForWatermark.timestamp), 'dd/MM/yyyy, hh:mm a')}</p>
-                     {slipForWatermark.remark && <p className="text-[8px] text-gray-500 mt-1">Remark: {slipForWatermark.remark}</p>}
-                 </div>
+                 <PaymentSlipTemplate 
+                    data={{...slipForWatermark.data, signatureData: slipForWatermark.signatureData, remark: slipForWatermark.remark, signatureTimestamp: slipForWatermark.timestamp}} 
+                    templateId="template1" 
+                />
             </div>
         </div>
     )}
