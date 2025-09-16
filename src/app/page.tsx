@@ -58,7 +58,7 @@ export default function DashboardPage() {
 
   React.useEffect(() => {
     setPendingInstallments(getPendingInstallments());
-  }, [transactions, employees, getPendingInstallments]);
+  }, [transactions, employees]);
   
    const visibleReminders = React.useMemo(() => {
     return pendingInstallments.filter(p => !dismissedReminders.includes(`${p.employee.id}-${p.category.id}`));
