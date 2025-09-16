@@ -4,7 +4,7 @@
 
 import { memo, useContext, useState, useMemo } from 'react';
 import { unstable_noStore as noStore } from 'next/cache';
-import { Search, Plus, ShieldX, EyeOff, Trash2, Filter, MoreVertical, RotateCw } from 'lucide-react';
+import { Search, Plus, ShieldX, EyeOff, Trash2, Filter, MoreVertical, RotateCw, Building, Users as UsersIcon } from 'lucide-react';
 import {
   Card,
   CardContent,
@@ -54,21 +54,25 @@ function EmployeesPageComponent() {
   const [searchTerm, setSearchTerm] = useState('');
   const [selectedEmployeeIds, setSelectedEmployeeIds] = useState<string[]>([]);
   const [isAddEmployeeDialogOpen, setIsAddEmployeeDialogOpen] = useState(false);
-  const [filter, setFilter] = useState<FilterType>('active');
-  const [employeeToDelete, setEmployeeToDelete] = useState<string | null>(null);
+  const [statusFilter, setStatusFilter] = useState<FilterType>('active');
+  const [companyFilter, setCompanyFilter] = useState<string>('all');
+  const [groupFilter, setGroupFilter] = useState<string>('all');
+
+  const companies = useMemo(() => ['all', ...Array.from(new Set(employees.map(e => e.company).filter(Boolean)))], [employees]);
+  const groups = useMemo(() => ['all', ...Array.from(new Set(employees.map(e => e.group).filter(Boolean)))], [employees]);
 
 
   const filteredEmployees = useMemo(() => {
     return employees
       .filter(employee => {
-        if (filter === 'active') return !employee.isIgnored;
-        if (filter === 'ignored') return employee.isIgnored;
+        if (statusFilter === 'active') return !employee.isIgnored;
+        if (statusFilter === 'ignored') return employee.isIgnored;
         return true;
       })
-      .filter(employee =>
-        employee.name.toLowerCase().includes(searchTerm.toLowerCase())
-      );
-  }, [employees, filter, searchTerm]);
+      .filter(employee => companyFilter === 'all' || employee.company === companyFilter)
+      .filter(employee => groupFilter === 'all' || employee.group === groupFilter)
+      .filter(employee => employee.name.toLowerCase().includes(searchTerm.toLowerCase()));
+  }, [employees, statusFilter, companyFilter, groupFilter, searchTerm]);
 
 
   const selectedWithDebit = useMemo(() => {
@@ -174,8 +178,8 @@ function EmployeesPageComponent() {
             </AlertDialog>
           </div>
             <Separator />
-             <div className="flex items-center gap-2">
-                <div className="relative flex-1">
+             <div className="flex flex-col sm:flex-row items-center gap-2">
+                <div className="relative flex-1 w-full">
                 <Search className="absolute left-2.5 top-2.5 h-4 w-4 text-muted-foreground" />
                 <Input
                     placeholder="Search employees..."
@@ -186,17 +190,45 @@ function EmployeesPageComponent() {
                 </div>
                  <DropdownMenu>
                     <DropdownMenuTrigger asChild>
-                       <Button variant="outline" size="sm" className="h-9">
+                       <Button variant="outline" size="sm" className="h-9 w-full sm:w-auto">
                             <Filter className="mr-2 h-4 w-4" />
-                            <span>Filter</span>
+                            <span>Status</span>
                         </Button>
                     </DropdownMenuTrigger>
                     <DropdownMenuContent>
                         <DropdownMenuLabel>Show Employees</DropdownMenuLabel>
-                        <DropdownMenuRadioGroup value={filter} onValueChange={(v) => setFilter(v as FilterType)}>
+                        <DropdownMenuRadioGroup value={statusFilter} onValueChange={(v) => setStatusFilter(v as FilterType)}>
                             <DropdownMenuRadioItem value="active">Active</DropdownMenuRadioItem>
                             <DropdownMenuRadioItem value="ignored">Ignored</DropdownMenuRadioItem>
                             <DropdownMenuRadioItem value="all">All</DropdownMenuRadioItem>
+                        </DropdownMenuRadioGroup>
+                    </DropdownMenuContent>
+                </DropdownMenu>
+                 <DropdownMenu>
+                    <DropdownMenuTrigger asChild>
+                       <Button variant="outline" size="sm" className="h-9 w-full sm:w-auto">
+                            <Building className="mr-2 h-4 w-4" />
+                            <span>Company</span>
+                        </Button>
+                    </DropdownMenuTrigger>
+                    <DropdownMenuContent>
+                        <DropdownMenuLabel>Filter by Company</DropdownMenuLabel>
+                        <DropdownMenuRadioGroup value={companyFilter} onValueChange={setCompanyFilter}>
+                            {companies.map(c => <DropdownMenuRadioItem key={c} value={c}>{c === 'all' ? 'All Companies' : c}</DropdownMenuRadioItem>)}
+                        </DropdownMenuRadioGroup>
+                    </DropdownMenuContent>
+                </DropdownMenu>
+                <DropdownMenu>
+                    <DropdownMenuTrigger asChild>
+                       <Button variant="outline" size="sm" className="h-9 w-full sm:w-auto">
+                            <UsersIcon className="mr-2 h-4 w-4" />
+                            <span>Group</span>
+                        </Button>
+                    </DropdownMenuTrigger>
+                    <DropdownMenuContent>
+                        <DropdownMenuLabel>Filter by Group</DropdownMenuLabel>
+                        <DropdownMenuRadioGroup value={groupFilter} onValueChange={setGroupFilter}>
+                            {groups.map(g => <DropdownMenuRadioItem key={g} value={g}>{g === 'all' ? 'All Groups' : g}</DropdownMenuRadioItem>)}
                         </DropdownMenuRadioGroup>
                     </DropdownMenuContent>
                 </DropdownMenu>
@@ -309,3 +341,5 @@ function EmployeesPageComponent() {
 }
 
 export default memo(EmployeesPageComponent);
+
+    
