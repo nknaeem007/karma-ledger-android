@@ -125,7 +125,7 @@ const IconPicker: React.FC<{ value: string; onChange: (value: string) => void }>
                     </div>
                 </div>
                 <ScrollArea className="h-64">
-                     <div className="grid grid-cols-6 gap-1 p-2">
+                     <div className="grid grid-cols-6 gap-2 p-4">
                         {filteredIcons.map(iconName => {
                             const Icon = icons[iconName];
                             return (
@@ -882,3 +882,4 @@ export default function SettingsPage() {
         </div>
     );
 }
+
