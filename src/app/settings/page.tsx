@@ -241,7 +241,6 @@ const CategoryFormFields: React.FC<{ form: any }> = ({ form }) => (
 
 function CategoryDialog({ type, category, onSave, children }: CategoryDialogProps) {
     const [isOpen, setIsOpen] = useState(false);
-    const isMobile = useIsMobile();
     
     const form = useForm<CategoryFormValues>({
         resolver: zodResolver(categorySchema),
@@ -272,48 +271,26 @@ function CategoryDialog({ type, category, onSave, children }: CategoryDialogProp
     const title = `${category ? 'Edit' : 'Add'} ${type === 'credit' ? 'Credit' : 'Debit'} Category`;
     const description = "Define a category for your transactions.";
     
-    if (isMobile) {
-        return (
-            <Sheet open={isOpen} onOpenChange={setIsOpen}>
-                <SheetTrigger asChild>{children}</SheetTrigger>
-                <SheetContent side="bottom" className="flex h-svh flex-col p-0">
-                    <SheetHeader className="p-4 text-left">
-                        <SheetTitle>{title}</SheetTitle>
-                        <SheetDescription>{description}</SheetDescription>
-                    </SheetHeader>
-                    <Form {...form}>
-                        <form onSubmit={form.handleSubmit(onSubmit)} className="flex flex-col flex-1 overflow-hidden">
-                             <ScrollArea className="flex-1 px-4">
-                                <div className="pb-4">
-                                     <CategoryFormFields form={form} />
-                                </div>
-                            </ScrollArea>
-                            <SheetFooter className="p-4 bg-background border-t">
-                                <Button type="submit">Save Category</Button>
-                            </SheetFooter>
-                        </form>
-                    </Form>
-                </SheetContent>
-            </Sheet>
-        );
-    }
-    
     return (
         <Dialog open={isOpen} onOpenChange={setIsOpen}>
             <DialogTrigger asChild>{children}</DialogTrigger>
-            <DialogContent className="max-w-sm">
+            <DialogContent className="sm:max-w-sm w-[90vw] max-h-[80vh] flex flex-col">
                 <DialogHeader>
                     <DialogTitle>{title}</DialogTitle>
                     <DialogDescription>{description}</DialogDescription>
                 </DialogHeader>
-                <Form {...form}>
-                    <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-4 pt-4">
-                        <CategoryFormFields form={form} />
-                         <DialogFooter>
-                            <Button type="submit">Save Category</Button>
-                         </DialogFooter>
-                    </form>
-                </Form>
+                <div className="flex-1 overflow-hidden -mx-6 px-6">
+                    <ScrollArea className="h-full pr-2">
+                        <Form {...form}>
+                            <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-4 pt-4">
+                                <CategoryFormFields form={form} />
+                                 <DialogFooter className="sticky bottom-0 bg-background pt-4 -mx-6 px-6 pb-6">
+                                    <Button type="submit" className="w-full">Save Category</Button>
+                                 </DialogFooter>
+                            </form>
+                        </Form>
+                    </ScrollArea>
+                </div>
             </DialogContent>
         </Dialog>
     );
