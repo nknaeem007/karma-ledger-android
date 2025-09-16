@@ -52,32 +52,16 @@ function EmployeesPageComponent() {
   const [searchTerm, setSearchTerm] = useState('');
   const [selectedEmployeeIds, setSelectedEmployeeIds] = useState<string[]>([]);
   const [isAddEmployeeDialogOpen, setIsAddEmployeeDialogOpen] = useState(false);
-  const [filters, setFilters] = useState({
-      status: 'all',
-      company: 'all',
-      group: 'all',
-  });
-
-  const companyOptions = useMemo(() => {
-    const companies = new Set(employees.map(e => e.company).filter(Boolean));
-    return ['all', ...Array.from(companies)];
-  }, [employees]);
-
-  const groupOptions = useMemo(() => {
-    const groups = new Set(employees.map(e => e.group).filter(Boolean));
-    return ['all', ...Array.from(groups)];
-  }, [employees]);
+  const [statusFilter, setStatusFilter] = useState('all');
 
 
   const filteredEmployees = useMemo(() => {
     return employees.filter(employee => {
         const searchMatch = employee.name.toLowerCase().includes(searchTerm.toLowerCase());
-        const statusMatch = filters.status === 'all' || (filters.status === 'ignored' ? employee.isIgnored : !employee.isIgnored);
-        const companyMatch = filters.company === 'all' || employee.company === filters.company;
-        const groupMatch = filters.group === 'all' || employee.group === filters.group;
-        return searchMatch && statusMatch && companyMatch && groupMatch;
+        const statusMatch = statusFilter === 'all' || (statusFilter === 'ignored' ? employee.isIgnored : !employee.isIgnored);
+        return searchMatch && statusMatch;
     });
-  }, [employees, searchTerm, filters]);
+  }, [employees, searchTerm, statusFilter]);
 
 
   const selectedWithDebit = useMemo(() => {
@@ -141,9 +125,6 @@ function EmployeesPageComponent() {
         });
     };
     
-  const handleFilterChange = (type: 'status' | 'company' | 'group', value: string) => {
-    setFilters(prev => ({...prev, [type]: value}));
-  }
 
   return (
     <>
@@ -207,26 +188,10 @@ function EmployeesPageComponent() {
                     <DropdownMenuContent className="w-56">
                         <DropdownMenuLabel>Show Employees</DropdownMenuLabel>
                         <DropdownMenuSeparator />
-                        <DropdownMenuRadioGroup value={filters.status} onValueChange={(v) => handleFilterChange('status', v)}>
+                        <DropdownMenuRadioGroup value={statusFilter} onValueChange={setStatusFilter}>
                             <DropdownMenuRadioItem value="all">All</DropdownMenuRadioItem>
                             <DropdownMenuRadioItem value="active">Active</DropdownMenuRadioItem>
                             <DropdownMenuRadioItem value="ignored">Ignored</DropdownMenuRadioItem>
-                        </DropdownMenuRadioGroup>
-
-                        <DropdownMenuSeparator />
-                         <DropdownMenuLabel>Company</DropdownMenuLabel>
-                          <DropdownMenuRadioGroup value={filters.company} onValueChange={(v) => handleFilterChange('company', v)}>
-                               {companyOptions.map(opt => (
-                                <DropdownMenuRadioItem key={opt} value={opt} className="capitalize">{opt}</DropdownMenuRadioItem>
-                            ))}
-                        </DropdownMenuRadioGroup>
-                        
-                        <DropdownMenuSeparator />
-                         <DropdownMenuLabel>Group</DropdownMenuLabel>
-                         <DropdownMenuRadioGroup value={filters.group} onValueChange={(v) => handleFilterChange('group', v)}>
-                               {groupOptions.map(opt => (
-                                <DropdownMenuRadioItem key={opt} value={opt} className="capitalize">{opt}</DropdownMenuRadioItem>
-                            ))}
                         </DropdownMenuRadioGroup>
                     </DropdownMenuContent>
                 </DropdownMenu>
@@ -339,3 +304,4 @@ function EmployeesPageComponent() {
 }
 
 export default memo(EmployeesPageComponent);
+
