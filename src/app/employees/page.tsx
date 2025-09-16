@@ -173,14 +173,14 @@ function EmployeesPageComponent() {
                 <Search className="absolute left-2.5 top-2.5 h-4 w-4 text-muted-foreground" />
                 <Input
                     placeholder="Search employees..."
-                    className="pl-8 h-9"
+                    className="pl-8 h-10"
                     value={searchTerm}
                     onChange={(e) => setSearchTerm(e.target.value)}
                 />
                 </div>
                  <DropdownMenu>
                     <DropdownMenuTrigger asChild>
-                        <Button variant="outline" size="icon" className="h-9 w-9">
+                        <Button variant="outline" size="icon" className="h-10 w-10">
                             <Filter className="h-4 w-4" />
                         </Button>
                     </DropdownMenuTrigger>
@@ -303,4 +303,5 @@ function EmployeesPageComponent() {
 }
 
 export default memo(EmployeesPageComponent);
+
 
