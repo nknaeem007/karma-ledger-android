@@ -192,42 +192,24 @@ function EmployeesPageComponent() {
                     <DropdownMenuTrigger asChild>
                        <Button variant="outline" size="sm" className="h-9 w-full sm:w-auto">
                             <Filter className="mr-2 h-4 w-4" />
-                            <span>Status</span>
+                            <span>Filters</span>
                         </Button>
                     </DropdownMenuTrigger>
-                    <DropdownMenuContent>
-                        <DropdownMenuLabel>Show Employees</DropdownMenuLabel>
+                    <DropdownMenuContent className="w-56" align="end">
+                        <DropdownMenuLabel>Status</DropdownMenuLabel>
                         <DropdownMenuRadioGroup value={statusFilter} onValueChange={(v) => setStatusFilter(v as FilterType)}>
                             <DropdownMenuRadioItem value="active">Active</DropdownMenuRadioItem>
                             <DropdownMenuRadioItem value="ignored">Ignored</DropdownMenuRadioItem>
                             <DropdownMenuRadioItem value="all">All</DropdownMenuRadioItem>
                         </DropdownMenuRadioGroup>
-                    </DropdownMenuContent>
-                </DropdownMenu>
-                 <DropdownMenu>
-                    <DropdownMenuTrigger asChild>
-                       <Button variant="outline" size="sm" className="h-9 w-full sm:w-auto">
-                            <Building className="mr-2 h-4 w-4" />
-                            <span>Company</span>
-                        </Button>
-                    </DropdownMenuTrigger>
-                    <DropdownMenuContent>
-                        <DropdownMenuLabel>Filter by Company</DropdownMenuLabel>
+                        <DropdownMenuSeparator />
+                        <DropdownMenuLabel>Company</DropdownMenuLabel>
                         <DropdownMenuRadioGroup value={companyFilter} onValueChange={setCompanyFilter}>
                             {companies.map(c => <DropdownMenuRadioItem key={c} value={c}>{c === 'all' ? 'All Companies' : c}</DropdownMenuRadioItem>)}
                         </DropdownMenuRadioGroup>
-                    </DropdownMenuContent>
-                </DropdownMenu>
-                <DropdownMenu>
-                    <DropdownMenuTrigger asChild>
-                       <Button variant="outline" size="sm" className="h-9 w-full sm:w-auto">
-                            <UsersIcon className="mr-2 h-4 w-4" />
-                            <span>Group</span>
-                        </Button>
-                    </DropdownMenuTrigger>
-                    <DropdownMenuContent>
-                        <DropdownMenuLabel>Filter by Group</DropdownMenuLabel>
-                        <DropdownMenuRadioGroup value={groupFilter} onValueChange={setGroupFilter}>
+                         <DropdownMenuSeparator />
+                        <DropdownMenuLabel>Group</DropdownMenuLabel>
+                         <DropdownMenuRadioGroup value={groupFilter} onValueChange={setGroupFilter}>
                             {groups.map(g => <DropdownMenuRadioItem key={g} value={g}>{g === 'all' ? 'All Groups' : g}</DropdownMenuRadioItem>)}
                         </DropdownMenuRadioGroup>
                     </DropdownMenuContent>
@@ -341,5 +323,3 @@ function EmployeesPageComponent() {
 }
 
 export default memo(EmployeesPageComponent);
-
-    
