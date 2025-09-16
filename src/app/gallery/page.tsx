@@ -409,8 +409,8 @@ export default function GalleryPage() {
                                             <div className="p-4 bg-muted rounded-lg flex flex-col items-center">
                                                 <Image src={slip.signatureData} alt="Signature" width={400} height={200} className="w-full h-auto" />
                                                 <div className="mt-4 text-center">
-                                                    {slip.signatureTimestamp && <p className="text-xs text-muted-foreground mt-2">Signed on: {format(new Date(slip.signatureTimestamp), 'dd/MM/yyyy, hh:mm a')}</p>}
-                                                    {slip.remark && <p className="text-sm text-muted-foreground mt-1">Remark: {slip.remark}</p>}
+                                                    {slip.signatureTimestamp && <p className="text-sm text-muted-foreground mt-2">Signed on: {format(new Date(slip.signatureTimestamp), 'dd/MM/yyyy, hh:mm a')}</p>}
+                                                    {slip.remark && <p className="text-base text-muted-foreground mt-1">Remark: <span className="font-medium text-foreground">{slip.remark}</span></p>}
                                                 </div>
                                             </div>
                                         </DialogContent>
@@ -512,16 +512,6 @@ export default function GalleryPage() {
                         <p className="text-xs text-muted-foreground">
                             {format(new Date(slip.timestamp), 'dd MMM, yy')}
                         </p>
-                        {slip.signatureData && (
-                            <div className="mt-1 pt-1 border-t w-full">
-                                <Image src={slip.signatureData} alt="Signature" width={80} height={40} className="bg-white rounded-sm p-1" />
-                            </div>
-                        )}
-                        {slip.remark && (
-                             <p className="text-xs text-muted-foreground italic w-full truncate">
-                                "{slip.remark}"
-                             </p>
-                        )}
                     </CardFooter>
                   </Card>
                 );
