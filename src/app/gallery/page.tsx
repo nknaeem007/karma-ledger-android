@@ -507,11 +507,21 @@ export default function GalleryPage() {
                         </div>
 
                     </CardContent>
-                    <CardFooter className="p-2 bg-muted/50 flex flex-col items-start">
+                    <CardFooter className="p-2 bg-muted/50 flex flex-col items-start gap-1">
                         <p className="font-semibold truncate text-sm">{slip.data.employee.name}</p>
                         <p className="text-xs text-muted-foreground">
                             {format(new Date(slip.timestamp), 'dd MMM, yy')}
                         </p>
+                        {slip.signatureData && (
+                            <div className="mt-1 pt-1 border-t w-full">
+                                <Image src={slip.signatureData} alt="Signature" width={80} height={40} className="bg-white rounded-sm p-1" />
+                            </div>
+                        )}
+                        {slip.remark && (
+                             <p className="text-xs text-muted-foreground italic w-full truncate">
+                                "{slip.remark}"
+                             </p>
+                        )}
                     </CardFooter>
                   </Card>
                 );
@@ -549,5 +559,3 @@ export default function GalleryPage() {
     </>
   );
 }
-
-    
