@@ -112,7 +112,7 @@ const IconPicker: React.FC<{ value: string; onChange: (value: string) => void }>
                     <span>{value}</span>
                 </Button>
             </PopoverTrigger>
-            <PopoverContent className="w-[--radix-popover-trigger-width] p-0">
+            <PopoverContent className="w-80 p-0">
                 <div className="p-2 border-b">
                     <div className="relative">
                         <Search className="absolute left-2.5 top-2.5 h-4 w-4 text-muted-foreground" />
@@ -125,7 +125,7 @@ const IconPicker: React.FC<{ value: string; onChange: (value: string) => void }>
                     </div>
                 </div>
                 <ScrollArea className="h-64">
-                     <div className="grid grid-cols-6 gap-2 p-4">
+                     <div className="grid grid-cols-5 gap-2 p-4">
                         {filteredIcons.map(iconName => {
                             const Icon = icons[iconName];
                             return (
@@ -134,7 +134,7 @@ const IconPicker: React.FC<{ value: string; onChange: (value: string) => void }>
                                     variant="outline"
                                     size="icon"
                                     type="button"
-                                    className={cn("h-9 w-9", value === iconName && "ring-2 ring-primary")}
+                                    className={cn("h-10 w-10", value === iconName && "ring-2 ring-primary")}
                                     onClick={() => {
                                         onChange(iconName);
                                         setIsOpen(false);
@@ -171,7 +171,7 @@ const CategoryFormFields: React.FC<{ form: any }> = ({ form }) => (
             )}
         />
         <div className="grid grid-cols-2 gap-4">
-            <FormField
+             <FormField
                 control={form.control}
                 name="icon"
                 render={({ field }) => (
@@ -882,5 +882,6 @@ export default function SettingsPage() {
         </div>
     );
 }
+
 
 
