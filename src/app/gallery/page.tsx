@@ -49,6 +49,7 @@ import { AdminPinDialog } from '@/components/AdminPinDialog';
 import type { StoredSlip, SlipStatus } from '@/lib/types';
 import { SignatureDialog } from '@/components/SignatureDialog';
 import { ScrollArea } from '@/components/ui/scroll-area';
+import { Separator } from '@/components/ui/separator';
 
 
 const statusConfig: { [key in SlipStatus]: { icon: React.ElementType, color: string, label: string } } = {
@@ -406,11 +407,23 @@ export default function GalleryPage() {
                                             <DialogHeader>
                                                 <DialogTitle>Payment Signature</DialogTitle>
                                             </DialogHeader>
-                                            <div className="p-4 bg-muted rounded-lg flex flex-col items-center">
-                                                <Image src={slip.signatureData} alt="Signature" width={400} height={200} className="w-full h-auto" />
-                                                <div className="mt-4 text-center">
-                                                    {slip.signatureTimestamp && <p className="text-sm text-muted-foreground mt-2">Signed on: {format(new Date(slip.signatureTimestamp), 'dd/MM/yyyy, hh:mm a')}</p>}
-                                                    {slip.remark && <p className="text-base text-muted-foreground mt-1">Remark: <span className="font-medium text-foreground">{slip.remark}</span></p>}
+                                            <div className="space-y-4">
+                                                <div className="p-2 bg-muted rounded-lg border">
+                                                    <Image src={slip.signatureData} alt="Signature" width={400} height={200} className="w-full h-auto rounded" />
+                                                </div>
+                                                <div className="space-y-2">
+                                                    {slip.signatureTimestamp && (
+                                                        <div>
+                                                            <p className="text-xs font-semibold text-muted-foreground">TIMESTAMP</p>
+                                                            <p className="text-sm">{format(new Date(slip.signatureTimestamp), 'dd MMMM, yyyy - hh:mm a')}</p>
+                                                        </div>
+                                                    )}
+                                                    {slip.remark && (
+                                                        <div>
+                                                            <p className="text-xs font-semibold text-muted-foreground">REMARK</p>
+                                                            <p className="text-sm bg-muted/50 p-2 rounded-md">{slip.remark}</p>
+                                                        </div>
+                                                    )}
                                                 </div>
                                             </div>
                                         </DialogContent>
