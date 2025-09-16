@@ -2,8 +2,8 @@
 "use client";
 
 import Link from 'next/link';
-import { usePathname, useRouter } from 'next/navigation';
-import React, { useState, useEffect, useContext } from 'react';
+import { usePathname } from 'next/navigation';
+import React, { useState } from 'react';
 import {
   Home,
   Users,
@@ -41,11 +41,6 @@ import {
 import { cn } from '@/lib/utils';
 import { useIsMobile } from '@/hooks/use-mobile';
 import dynamic from 'next/dynamic';
-import { EmployeeContext } from '@/context/EmployeeContext';
-import { useAuth } from '@/context/AuthContext';
-import { auth } from '@/lib/firebase';
-import { signOut } from 'firebase/auth';
-import { useToast } from '@/hooks/use-toast';
 
 const AddTransactionDialog = dynamic(() => import('./client/AddTransactionDialog').then(mod => mod.AddTransactionDialog), { ssr: false });
 const AddEmployeeDialog = dynamic(() => import('@/components/client/AddEmployeeDialog'), { ssr: false });
@@ -64,9 +59,6 @@ const menuItems = [
 
 export function AppLayout({ children }: { children: React.ReactNode }) {
   const pathname = usePathname();
-  const router = useRouter();
-  const { user } = useAuth();
-  const { toast } = useToast();
   const [transactionDialogType, setTransactionDialogType] = useState<'Credit' | 'Debit' | null>(null);
   const [isAddEmployeeDialogOpen, setIsAddEmployeeDialogOpen] = useState(false);
   const isMobile = useIsMobile();
@@ -78,23 +70,6 @@ export function AppLayout({ children }: { children: React.ReactNode }) {
      { href: '/analyze', label: 'Analyze', icon: PieChart },
      { href: '/settings', label: 'Settings', icon: Settings },
   ];
-
-  const handleLogout = async () => {
-    try {
-      await signOut(auth);
-      toast({ title: 'Logged Out', description: 'You have been successfully logged out.' });
-      router.push('/login');
-    } catch (error) {
-      toast({ variant: 'destructive', title: 'Logout Failed', description: 'An error occurred during logout.' });
-    }
-  };
-  
-  // Render nothing if user is not authenticated and we are not on a public route
-  // The AuthProvider handles the loading state and redirection logic
-  if (!user) {
-    return <>{children}</>;
-  }
-
 
   return (
     <SidebarProvider>
@@ -131,19 +106,19 @@ export function AppLayout({ children }: { children: React.ReactNode }) {
             <DropdownMenuTrigger asChild>
               <div className="flex items-center gap-3 p-2 group-data-[collapsible=icon]:justify-center group-data-[collapsible=icon]:p-1 group-data-[collapsible=icon]:w-auto hover:bg-sidebar-accent rounded-md cursor-pointer">
                 <Avatar className="h-8 w-8">
-                  <AvatarImage src={user?.photoURL || "https://picsum.photos/100"} alt="Admin" data-ai-hint="person portrait"/>
-                  <AvatarFallback>{user?.email?.charAt(0).toUpperCase() || 'A'}</AvatarFallback>
+                  <AvatarImage src={"https://picsum.photos/100"} alt="Admin" data-ai-hint="person portrait"/>
+                  <AvatarFallback>{'A'}</AvatarFallback>
                 </Avatar>
                 <div className="flex flex-col group-data-[collapsible=icon]:hidden">
-                  <span className="text-sm font-semibold">{user?.displayName || 'Admin User'}</span>
-                  <span className="text-xs text-muted-foreground">{user?.email}</span>
+                  <span className="text-sm font-semibold">{'Admin User'}</span>
+                  <span className="text-xs text-muted-foreground">{'admin@example.com'}</span>
                 </div>
               </div>
             </DropdownMenuTrigger>
             <DropdownMenuContent className="w-56 mb-2" align="end">
               <DropdownMenuItem disabled>Profile</DropdownMenuItem>
               <DropdownMenuSeparator />
-              <DropdownMenuItem onClick={handleLogout}>
+              <DropdownMenuItem disabled>
                 <LogOut className="mr-2 h-4 w-4" />
                 <span>Log out</span>
               </DropdownMenuItem>

@@ -6,7 +6,6 @@ import { Toaster } from "@/components/ui/toaster";
 import { AppLayout } from '@/components/AppLayout';
 import { cn } from '@/lib/utils';
 import { EmployeeProvider } from '@/context/EmployeeContext';
-import { AuthProvider } from '@/context/AuthContext';
 import { ThemeProvider } from 'next-themes';
 import React, { useState, useEffect } from 'react';
 import { ClientOnly } from '@/components/ClientOnly';
@@ -43,13 +42,11 @@ export default function RootLayout({
           disableTransitionOnChange
         >
             <ClientOnly>
-              <AuthProvider>
-                <EmployeeProvider>
-                    <AppLayout>
-                        {children}
-                    </AppLayout>
-                </EmployeeProvider>
-              </AuthProvider>
+              <EmployeeProvider>
+                  <AppLayout>
+                      {children}
+                  </AppLayout>
+              </EmployeeProvider>
             </ClientOnly>
         </ThemeProvider>
         <Toaster />
