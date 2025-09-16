@@ -170,56 +170,58 @@ const CategoryFormFields: React.FC<{ form: any }> = ({ form }) => (
                 </FormItem>
             )}
         />
-        <FormField
-            control={form.control}
-            name="color"
-            render={({ field }) => (
-                <FormItem>
-                    <FormLabel>Color</FormLabel>
-                    <FormControl>
-                        <Popover>
-                            <PopoverTrigger asChild>
-                                <Button variant="outline" type="button" className="w-full justify-start gap-2">
-                                    <div className="w-4 h-4 rounded-full border" style={{ backgroundColor: field.value }}></div>
-                                    <span>{field.value}</span>
-                                </Button>
-                            </PopoverTrigger>
-                            <PopoverContent className="w-auto p-2">
-                                <div className="grid grid-cols-4 gap-2">
-                                    {categoryColors.map(color => (
-                                        <Button
-                                            key={color}
-                                            variant="outline"
-                                            size="icon"
-                                            type="button"
-                                            className="h-8 w-8"
-                                            style={{ backgroundColor: color }}
-                                            onClick={() => field.onChange(color)}
-                                        >
-                                            {field.value === color && <Check className="h-4 w-4 text-white" />}
-                                        </Button>
-                                    ))}
-                                </div>
-                            </PopoverContent>
-                        </Popover>
-                    </FormControl>
-                    <FormMessage />
-                </FormItem>
-            )}
-        />
-        <FormField
-            control={form.control}
-            name="icon"
-            render={({ field }) => (
-                <FormItem>
-                    <FormLabel>Icon</FormLabel>
-                    <FormControl>
-                        <IconPicker value={field.value} onChange={field.onChange} />
-                    </FormControl>
-                    <FormMessage />
-                </FormItem>
-            )}
-        />
+        <div className="grid grid-cols-2 gap-4">
+            <FormField
+                control={form.control}
+                name="color"
+                render={({ field }) => (
+                    <FormItem>
+                        <FormLabel>Color</FormLabel>
+                        <FormControl>
+                            <Popover>
+                                <PopoverTrigger asChild>
+                                    <Button variant="outline" type="button" className="w-full justify-start gap-2">
+                                        <div className="w-4 h-4 rounded-full border" style={{ backgroundColor: field.value }}></div>
+                                        <span>{field.value}</span>
+                                    </Button>
+                                </PopoverTrigger>
+                                <PopoverContent className="w-auto p-2">
+                                    <div className="grid grid-cols-4 gap-2">
+                                        {categoryColors.map(color => (
+                                            <Button
+                                                key={color}
+                                                variant="outline"
+                                                size="icon"
+                                                type="button"
+                                                className="h-8 w-8"
+                                                style={{ backgroundColor: color }}
+                                                onClick={() => field.onChange(color)}
+                                            >
+                                                {field.value === color && <Check className="h-4 w-4 text-white" />}
+                                            </Button>
+                                        ))}
+                                    </div>
+                                </PopoverContent>
+                            </Popover>
+                        </FormControl>
+                        <FormMessage />
+                    </FormItem>
+                )}
+            />
+            <FormField
+                control={form.control}
+                name="icon"
+                render={({ field }) => (
+                    <FormItem>
+                        <FormLabel>Icon</FormLabel>
+                        <FormControl>
+                            <IconPicker value={field.value} onChange={field.onChange} />
+                        </FormControl>
+                        <FormMessage />
+                    </FormItem>
+                )}
+            />
+        </div>
         <FormField
             control={form.control}
             name="hasCounter"
