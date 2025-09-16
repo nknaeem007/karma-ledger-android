@@ -173,6 +173,19 @@ const CategoryFormFields: React.FC<{ form: any }> = ({ form }) => (
         <div className="grid grid-cols-2 gap-4">
             <FormField
                 control={form.control}
+                name="icon"
+                render={({ field }) => (
+                    <FormItem>
+                        <FormLabel>Icon</FormLabel>
+                        <FormControl>
+                            <IconPicker value={field.value} onChange={field.onChange} />
+                        </FormControl>
+                        <FormMessage />
+                    </FormItem>
+                )}
+            />
+            <FormField
+                control={form.control}
                 name="color"
                 render={({ field }) => (
                     <FormItem>
@@ -203,19 +216,6 @@ const CategoryFormFields: React.FC<{ form: any }> = ({ form }) => (
                                     </div>
                                 </PopoverContent>
                             </Popover>
-                        </FormControl>
-                        <FormMessage />
-                    </FormItem>
-                )}
-            />
-            <FormField
-                control={form.control}
-                name="icon"
-                render={({ field }) => (
-                    <FormItem>
-                        <FormLabel>Icon</FormLabel>
-                        <FormControl>
-                            <IconPicker value={field.value} onChange={field.onChange} />
                         </FormControl>
                         <FormMessage />
                     </FormItem>
@@ -882,4 +882,5 @@ export default function SettingsPage() {
         </div>
     );
 }
+
 
