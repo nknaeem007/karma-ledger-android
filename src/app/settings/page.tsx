@@ -18,6 +18,15 @@ import { useTheme } from 'next-themes';
 import Image from 'next/image';
 import { Textarea } from '@/components/ui/textarea';
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription, DialogFooter, DialogTrigger } from '@/components/ui/dialog';
+import {
+  Sheet,
+  SheetContent,
+  SheetHeader,
+  SheetTitle,
+  SheetDescription,
+  SheetFooter,
+  SheetTrigger
+} from '@/components/ui/sheet';
 import { Form, FormControl, FormField, FormItem, FormLabel, FormMessage } from "@/components/ui/form";
 import { zodResolver } from '@hookform/resolvers/zod';
 import { z } from 'zod';
@@ -28,6 +37,7 @@ import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, 
 import type { AutoBackupSettings, CompanyDetails, TransactionCategory, NewCategoryData } from '@/lib/types';
 import { Switch } from '@/components/ui/switch';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
+import { useIsMobile } from '@/hooks/use-mobile';
 
 
 const accentColors = [
@@ -114,7 +124,7 @@ const IconPicker: React.FC<{ value: string; onChange: (value: string) => void }>
                         />
                     </div>
                 </div>
-                <ScrollArea className="h-48">
+                <ScrollArea className="h-64">
                      <div className="grid grid-cols-6 gap-1 p-2">
                         {filteredIcons.map(iconName => {
                             const Icon = icons[iconName];
@@ -145,8 +155,93 @@ const IconPicker: React.FC<{ value: string; onChange: (value: string) => void }>
 };
 
 
+const CategoryFormFields: React.FC<{ form: any }> = ({ form }) => (
+    <div className="space-y-4">
+        <FormField
+            control={form.control}
+            name="name"
+            render={({ field }) => (
+                <FormItem>
+                    <FormLabel>Category Name</FormLabel>
+                    <FormControl>
+                        <Input {...field} placeholder="e.g. Salary, Advance" />
+                    </FormControl>
+                    <FormMessage />
+                </FormItem>
+            )}
+        />
+        <FormField
+            control={form.control}
+            name="color"
+            render={({ field }) => (
+                <FormItem>
+                    <FormLabel>Color</FormLabel>
+                    <FormControl>
+                        <Popover>
+                            <PopoverTrigger asChild>
+                                <Button variant="outline" type="button" className="w-full justify-start gap-2">
+                                    <div className="w-4 h-4 rounded-full border" style={{ backgroundColor: field.value }}></div>
+                                    <span>{field.value}</span>
+                                </Button>
+                            </PopoverTrigger>
+                            <PopoverContent className="w-auto p-2">
+                                <div className="grid grid-cols-4 gap-2">
+                                    {categoryColors.map(color => (
+                                        <Button
+                                            key={color}
+                                            variant="outline"
+                                            size="icon"
+                                            type="button"
+                                            className="h-8 w-8"
+                                            style={{ backgroundColor: color }}
+                                            onClick={() => field.onChange(color)}
+                                        >
+                                            {field.value === color && <Check className="h-4 w-4 text-white" />}
+                                        </Button>
+                                    ))}
+                                </div>
+                            </PopoverContent>
+                        </Popover>
+                    </FormControl>
+                    <FormMessage />
+                </FormItem>
+            )}
+        />
+        <FormField
+            control={form.control}
+            name="icon"
+            render={({ field }) => (
+                <FormItem>
+                    <FormLabel>Icon</FormLabel>
+                    <FormControl>
+                        <IconPicker value={field.value} onChange={field.onChange} />
+                    </FormControl>
+                    <FormMessage />
+                </FormItem>
+            )}
+        />
+        <FormField
+            control={form.control}
+            name="hasCounter"
+            render={({ field }) => (
+                <FormItem>
+                    <div className="flex items-center space-x-2">
+                        <Switch id="counter-switch" checked={field.value} onCheckedChange={field.onChange} />
+                        <Label htmlFor="counter-switch">Enable Counter</Label>
+                    </div>
+                    <p className="text-xs text-muted-foreground pt-1">
+                        Track installments for this category (e.g., for EMIs).
+                    </p>
+                </FormItem>
+            )}
+        />
+    </div>
+);
+
+
 function CategoryDialog({ type, category, onSave, children }: CategoryDialogProps) {
     const [isOpen, setIsOpen] = useState(false);
+    const isMobile = useIsMobile();
     
     const form = useForm<CategoryFormValues>({
         resolver: zodResolver(categorySchema),
@@ -173,95 +268,47 @@ function CategoryDialog({ type, category, onSave, children }: CategoryDialogProp
         onSave({ ...data, id: category?.id });
         setIsOpen(false);
     };
+
+    const title = `${category ? 'Edit' : 'Add'} ${type === 'credit' ? 'Credit' : 'Debit'} Category`;
+    const description = "Define a category for your transactions.";
+    
+    if (isMobile) {
+        return (
+            <Sheet open={isOpen} onOpenChange={setIsOpen}>
+                <SheetTrigger asChild>{children}</SheetTrigger>
+                <SheetContent side="bottom" className="flex h-svh flex-col p-0">
+                    <SheetHeader className="p-4 text-left">
+                        <SheetTitle>{title}</SheetTitle>
+                        <SheetDescription>{description}</SheetDescription>
+                    </SheetHeader>
+                    <Form {...form}>
+                        <form onSubmit={form.handleSubmit(onSubmit)} className="flex flex-col flex-1 overflow-hidden">
+                             <ScrollArea className="flex-1 px-4">
+                                <div className="pb-4">
+                                     <CategoryFormFields form={form} />
+                                </div>
+                            </ScrollArea>
+                            <SheetFooter className="p-4 bg-background border-t">
+                                <Button type="submit">Save Category</Button>
+                            </SheetFooter>
+                        </form>
+                    </Form>
+                </SheetContent>
+            </Sheet>
+        );
+    }
     
     return (
         <Dialog open={isOpen} onOpenChange={setIsOpen}>
             <DialogTrigger asChild>{children}</DialogTrigger>
-            <DialogContent>
+            <DialogContent className="max-w-sm">
                 <DialogHeader>
-                    <DialogTitle>{category ? 'Edit' : 'Add'} {type === 'credit' ? 'Credit' : 'Debit'} Category</DialogTitle>
-                    <DialogDescription>Define a category for your transactions.</DialogDescription>
+                    <DialogTitle>{title}</DialogTitle>
+                    <DialogDescription>{description}</DialogDescription>
                 </DialogHeader>
                 <Form {...form}>
-                    <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-4">
-                        <FormField
-                            control={form.control}
-                            name="name"
-                            render={({ field }) => (
-                                <FormItem>
-                                    <FormLabel>Category Name</FormLabel>
-                                    <FormControl>
-                                        <Input {...field} placeholder="e.g. Salary, Advance" />
-                                    </FormControl>
-                                    <FormMessage />
-                                </FormItem>
-                            )}
-                        />
-                         <FormField
-                            control={form.control}
-                            name="color"
-                            render={({ field }) => (
-                                <FormItem>
-                                    <FormLabel>Color</FormLabel>
-                                    <FormControl>
-                                            <Popover>
-                                            <PopoverTrigger asChild>
-                                                <Button variant="outline" type="button" className="w-full justify-start gap-2">
-                                                    <div className="w-4 h-4 rounded-full border" style={{backgroundColor: field.value}}></div>
-                                                    <span>{field.value}</span>
-                                                </Button>
-                                            </PopoverTrigger>
-                                            <PopoverContent className="w-auto p-2">
-                                                <div className="grid grid-cols-4 gap-2">
-                                                    {categoryColors.map(color => (
-                                                        <Button
-                                                            key={color}
-                                                            variant="outline"
-                                                            size="icon"
-                                                            type="button"
-                                                            className="h-8 w-8"
-                                                            style={{backgroundColor: color}}
-                                                            onClick={() => field.onChange(color)}
-                                                        >
-                                                            {field.value === color && <Check className="h-4 w-4 text-white"/>}
-                                                        </Button>
-                                                    ))}
-                                                </div>
-                                            </PopoverContent>
-                                        </Popover>
-                                    </FormControl>
-                                    <FormMessage />
-                                </FormItem>
-                            )}
-                        />
-                         <FormField
-                            control={form.control}
-                            name="icon"
-                            render={({ field }) => (
-                                <FormItem>
-                                    <FormLabel>Icon</FormLabel>
-                                    <FormControl>
-                                        <IconPicker value={field.value} onChange={field.onChange} />
-                                    </FormControl>
-                                    <FormMessage />
-                                </FormItem>
-                            )}
-                        />
-                        <FormField
-                            control={form.control}
-                            name="hasCounter"
-                            render={({ field }) => (
-                                <FormItem>
-                                     <div className="flex items-center space-x-2">
-                                        <Switch id="counter-switch" checked={field.value} onCheckedChange={field.onChange}/>
-                                        <Label htmlFor="counter-switch">Enable Counter</Label>
-                                     </div>
-                                     <p className="text-xs text-muted-foreground pt-1">
-                                        Track installments for this category (e.g., for EMIs).
-                                    </p>
-                                </FormItem>
-                            )}
-                            />
+                    <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-4 pt-4">
+                        <CategoryFormFields form={form} />
                          <DialogFooter>
                             <Button type="submit">Save Category</Button>
                          </DialogFooter>
