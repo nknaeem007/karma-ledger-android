@@ -4,6 +4,8 @@
 import * as React from 'react';
 import { useForm } from 'react-hook-form';
 import { jsPDF } from 'jspdf';
+import html2canvas from 'html2canvas';
+
 import {
   Card,
   CardContent,
@@ -46,10 +48,11 @@ import { useToast } from '@/hooks/use-toast';
 import { cn } from '@/lib/utils';
 import { format } from 'date-fns';
 import { AdminPinDialog } from '@/components/AdminPinDialog';
-import type { StoredSlip, SlipStatus } from '@/lib/types';
+import type { StoredSlip, SlipStatus, PaymentSlipData } from '@/lib/types';
 import { SignatureDialog } from '@/components/SignatureDialog';
 import { ScrollArea } from '@/components/ui/scroll-area';
 import { Separator } from '@/components/ui/separator';
+import { PaymentSlipTemplate } from '@/components/PaymentSlipTemplate';
 
 
 const statusConfig: { [key in SlipStatus]: { icon: React.ElementType, color: string, label: string } } = {
@@ -71,6 +74,9 @@ export default function GalleryPage() {
   const [statusChangeRequest, setStatusChangeRequest] = React.useState<{slipId: string, newStatus: SlipStatus} | null>(null);
   const [isShareSupported, setIsShareSupported] = React.useState(false);
   const [signatureRequest, setSignatureRequest] = React.useState<StoredSlip | null>(null);
+
+  const [slipForWatermark, setSlipForWatermark] = React.useState<{slip: StoredSlip, signatureData: string, remark?: string, timestamp: string} | null>(null);
+  const watermarkRef = React.useRef<HTMLDivElement>(null);
 
 
   React.useEffect(() => {
@@ -122,18 +128,56 @@ export default function GalleryPage() {
 
   const handleSignatureSave = (slipId: string, signatureData: string, remark?: string, timestamp?: string) => {
       const slipToUpdate = slips.find(s => s.id === slipId);
-      if (!slipToUpdate) return;
+      if (!slipToUpdate || !timestamp) return;
 
-      const updatedSlips = slips.map(s =>
-          s.id === slipId ? { ...s, signatureData, status: 'Paid' as SlipStatus, remark, signatureTimestamp: timestamp } : s
-      );
-      updateSlipsInStorage(updatedSlips);
-      toast({
-          title: 'Slip Signed & Paid',
-          description: `The payment slip for ${slipToUpdate.data.employee.name} has been marked as paid.`,
-      });
+      setSlipForWatermark({ slip: slipToUpdate, signatureData, remark, timestamp });
+
       setSignatureRequest(null);
   };
+
+  // Effect to generate watermarked image
+  React.useEffect(() => {
+    const generateWatermarkedImage = async () => {
+      if (slipForWatermark && watermarkRef.current) {
+        try {
+            const canvas = await html2canvas(watermarkRef.current, {
+                scale: 2,
+                allowTaint: true,
+                useCORS: true,
+                backgroundColor: 'white',
+            });
+            const newImageData = canvas.toDataURL('image/jpeg', 0.9);
+            
+            const { slip, signatureData, remark, timestamp } = slipForWatermark;
+            
+            const updatedSlips = slips.map(s =>
+                s.id === slip.id ? { ...s, imageData: newImageData, signatureData, status: 'Paid' as SlipStatus, remark, signatureTimestamp: timestamp } : s
+            );
+            updateSlipsInStorage(updatedSlips);
+
+            toast({
+                title: 'Slip Signed & Paid',
+                description: `The payment slip for ${slip.data.employee.name} has been updated with a signature.`,
+            });
+        } catch (error) {
+            console.error("Error generating watermarked image:", error);
+            toast({
+                variant: 'destructive',
+                title: 'Watermark Failed',
+                description: 'Could not add signature to the image.',
+            });
+        } finally {
+            setSlipForWatermark(null);
+        }
+      }
+    };
+    
+    // Add a short delay to ensure the DOM is ready for capture
+    if(slipForWatermark) {
+        const timer = setTimeout(generateWatermarkedImage, 100);
+        return () => clearTimeout(timer);
+    }
+  }, [slipForWatermark, slips, toast]);
 
   const handleChangeStatus = (slipId: string, newStatus: SlipStatus) => {
     const slipToUpdate = slips.find(s => s.id === slipId);
@@ -229,10 +273,7 @@ export default function GalleryPage() {
         });
     } catch (error) {
         if (error instanceof Error && (error.name === 'AbortError' || error.name === 'NotAllowedError')) {
-            toast({
-                title: 'Share Canceled',
-                description: 'The share action was canceled or permission was denied.',
-            });
+            // Do nothing, user canceled share.
         } else {
              console.error('Error sharing:', error);
             toast({
@@ -381,16 +422,6 @@ export default function GalleryPage() {
                                                     height={1130}
                                                     className="w-full h-auto rounded-lg"
                                                 />
-                                                 {slip.signatureData && (
-                                                    <div className="mt-4">
-                                                        <h3 className="font-semibold mb-2">Employee Signature:</h3>
-                                                        <div className="p-2 border rounded-lg bg-gray-50">
-                                                            <Image src={slip.signatureData} alt="Signature" width={200} height={100} />
-                                                        </div>
-                                                        {slip.signatureTimestamp && <p className="text-xs text-muted-foreground mt-1">Signed on: {format(new Date(slip.signatureTimestamp), 'dd/MM/yyyy, hh:mm a')}</p>}
-                                                        {slip.remark && <p className="text-sm text-muted-foreground mt-1">Remark: {slip.remark}</p>}
-                                                    </div>
-                                                )}
                                             </div>
                                         </ScrollArea>
                                     </DialogContent>
@@ -482,16 +513,6 @@ export default function GalleryPage() {
                                     height={1130}
                                     className="w-full h-auto rounded-lg"
                                   />
-                                   {slip.signatureData && (
-                                        <div className="mt-4">
-                                            <h3 className="font-semibold mb-2">Employee Signature:</h3>
-                                            <div className="p-2 border rounded-lg bg-gray-50">
-                                                <Image src={slip.signatureData} alt="Signature" width={200} height={100} />
-                                            </div>
-                                             {slip.signatureTimestamp && <p className="text-xs text-muted-foreground mt-1">Signed on: {format(new Date(slip.signatureTimestamp), 'dd/MM/yyyy, hh:mm a')}</p>}
-                                             {slip.remark && <p className="text-sm text-muted-foreground mt-1">Remark: {slip.remark}</p>}
-                                        </div>
-                                    )}
                                 </div>
                             </ScrollArea>
                           </DialogContent>
@@ -559,6 +580,18 @@ export default function GalleryPage() {
                 description={`Please ask ${signatureRequest.data.employee.name} to sign to confirm receipt of payment.`}
             />
         )}
+    {slipForWatermark && (
+        <div className="absolute left-[-9999px] top-[-9999px] w-[210mm] h-[297mm]">
+            <div ref={watermarkRef} className="h-full w-full relative">
+                 <PaymentSlipTemplate data={slipForWatermark.slip.data} templateId="template1" />
+                 <div className="absolute bottom-4 left-4 p-4">
+                     <Image src={slipForWatermark.signatureData} alt="Signature" width={120} height={60} />
+                     <p className="text-[8px] text-gray-500">{format(new Date(slipForWatermark.timestamp), 'dd/MM/yyyy, hh:mm a')}</p>
+                     {slipForWatermark.remark && <p className="text-[8px] text-gray-500 mt-1">Remark: {slipForWatermark.remark}</p>}
+                 </div>
+            </div>
+        </div>
+    )}
     </>
   );
 }

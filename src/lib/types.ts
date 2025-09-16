@@ -1,7 +1,10 @@
 
 
 import type { icons } from 'lucide-react';
-import type { PaymentSlipData } from '@/components/PaymentSlipTemplate';
+import type { PaymentSlipData as IPaymentSlipData } from '@/components/PaymentSlipTemplate';
+
+// Re-exporting PaymentSlipData to avoid circular dependencies
+export type PaymentSlipData = IPaymentSlipData;
 
 export type Employee = {
     id: string;

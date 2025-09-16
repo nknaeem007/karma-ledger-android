@@ -38,6 +38,9 @@ export type PaymentSlipData = {
         net: number;
     };
     generationDate?: string;
+    signatureData?: string;
+    signatureTimestamp?: string;
+    remark?: string;
 }
 
 type PaymentSlipTemplateProps = {
