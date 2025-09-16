@@ -274,23 +274,21 @@ function CategoryDialog({ type, category, onSave, children }: CategoryDialogProp
     return (
         <Dialog open={isOpen} onOpenChange={setIsOpen}>
             <DialogTrigger asChild>{children}</DialogTrigger>
-            <DialogContent className="sm:max-w-sm w-[90vw] max-h-[80vh] flex flex-col">
+            <DialogContent className="sm:max-w-sm">
                 <DialogHeader>
                     <DialogTitle>{title}</DialogTitle>
                     <DialogDescription>{description}</DialogDescription>
                 </DialogHeader>
-                <div className="flex-1 overflow-hidden -mx-6 px-6">
-                    <ScrollArea className="h-full pr-2">
-                        <Form {...form}>
-                            <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-4 pt-4">
-                                <CategoryFormFields form={form} />
-                                 <DialogFooter className="sticky bottom-0 bg-background pt-4 -mx-6 px-6 pb-6">
-                                    <Button type="submit" className="w-full">Save Category</Button>
-                                 </DialogFooter>
-                            </form>
-                        </Form>
-                    </ScrollArea>
-                </div>
+                 <Form {...form}>
+                    <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-4">
+                        <div className="py-4">
+                            <CategoryFormFields form={form} />
+                        </div>
+                        <DialogFooter>
+                            <Button type="submit" className="w-full">Save Category</Button>
+                        </DialogFooter>
+                    </form>
+                </Form>
             </DialogContent>
         </Dialog>
     );
