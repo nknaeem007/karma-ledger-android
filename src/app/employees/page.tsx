@@ -133,7 +133,6 @@ function EmployeesPageComponent() {
       <div className="flex justify-between items-center">
         <div>
           <h1 className="text-xl font-bold font-headline">Employees</h1>
-          <p className="text-sm text-muted-foreground">Manage your workforce with ease.</p>
         </div>
       </div>
 
