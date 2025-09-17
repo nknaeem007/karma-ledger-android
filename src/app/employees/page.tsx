@@ -134,10 +134,9 @@ function EmployeesPageComponent() {
         <CardHeader className="p-4 space-y-4">
           <div className="flex justify-between items-center">
              <div className="flex items-center gap-2">
-               <CardTitle className="text-lg">All Employees</CardTitle>
-                
+               
             </div>
-            <div className="flex flex-col items-end gap-2">
+            <div className="flex items-center gap-2">
               <AlertDialog>
                 <AlertDialogTrigger asChild>
                   <Button variant="outline" size="sm" disabled={selectedWithDebit === 0} className="h-8 border-amber-500/50 text-amber-600 hover:bg-amber-50 hover:text-amber-700">
@@ -158,7 +157,7 @@ function EmployeesPageComponent() {
                   </AlertDialogFooter>
                 </AlertDialogContent>
               </AlertDialog>
-              <Button onClick={() => setIsAddEmployeeDialogOpen(true)} size="sm" className="h-8">
+              <Button onClick={() => setIsAddEmployeeDialogOpen(true)} variant="outline" size="sm" className="h-8">
                 <Plus className="mr-2 h-4 w-4" /> Add Employee
               </Button>
             </div>
@@ -308,3 +307,4 @@ export default memo(EmployeesPageComponent);
     
 
     
+
