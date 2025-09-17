@@ -139,8 +139,8 @@ function EmployeesPageComponent() {
       </div>
       <Card>
         <CardHeader className="p-4">
-            <div className="flex flex-col sm:flex-row gap-2">
-                <div className="relative flex-grow">
+            <div className="flex flex-col sm:flex-row gap-2 items-center">
+                <div className="relative w-full sm:max-w-xs">
                     <Search className="absolute left-2.5 top-2.5 h-4 w-4 text-muted-foreground" />
                     <Input
                         placeholder="Search employees..."
@@ -151,9 +151,9 @@ function EmployeesPageComponent() {
                 </div>
                  <DropdownMenu>
                     <DropdownMenuTrigger asChild>
-                        <Button variant="outline" size="icon" className="h-9 w-9 shrink-0">
+                        <Button variant="outline" size="icon" className="h-9 w-full sm:w-9 shrink-0">
                             <Filter className="h-4 w-4" />
-                            <span className="sr-only">Filter</span>
+                            <span className="sr-only sm:hidden">Filter Employees</span>
                         </Button>
                     </DropdownMenuTrigger>
                     <DropdownMenuContent className="w-56">
@@ -166,6 +166,7 @@ function EmployeesPageComponent() {
                         </DropdownMenuRadioGroup>
                     </DropdownMenuContent>
                 </DropdownMenu>
+                <div className="sm:flex-grow" />
                 <AlertDialog>
                     <AlertDialogTrigger asChild>
                     <Button variant="destructive" size="sm" disabled={selectedWithDebit === 0} className="h-9 w-full sm:w-auto shrink-0">
