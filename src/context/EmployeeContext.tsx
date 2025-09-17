@@ -1,3 +1,4 @@
+
 "use client";
 
 import React, { createContext, useState, ReactNode, useEffect, useCallback, useMemo } from 'react';
@@ -554,9 +555,7 @@ export const EmployeeProvider = ({ children }: { children: React.ReactNode }) =>
     return (
         <EmployeeContext.Provider value={value}>
             <ClientOnly>
-                <AppLayout>
-                    {children}
-                </AppLayout>
+                {children}
             </ClientOnly>
         </EmployeeContext.Provider>
     );
