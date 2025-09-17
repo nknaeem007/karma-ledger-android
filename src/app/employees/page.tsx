@@ -133,9 +133,6 @@ function EmployeesPageComponent() {
         <div>
           <h1 className="text-xl font-bold font-headline">Employees</h1>
         </div>
-        <Button onClick={() => setIsAddEmployeeDialogOpen(true)}>
-            <Plus className="mr-2 h-4 w-4" /> Add Employee
-        </Button>
       </div>
 
       <Card>
@@ -145,26 +142,31 @@ function EmployeesPageComponent() {
                <CardTitle className="text-lg">All Employees</CardTitle>
                 
             </div>
-            <AlertDialog>
-              <AlertDialogTrigger asChild>
-                <Button variant="outline" size="sm" disabled={selectedWithDebit === 0} className="border-amber-500/50 text-amber-600 hover:bg-amber-50 hover:text-amber-700 h-8">
-                  <ShieldX className="h-4 w-4 mr-2" />
-                  Clear Debits ({selectedWithDebit})
-                </Button>
-              </AlertDialogTrigger>
-              <AlertDialogContent>
-                <AlertDialogHeader>
-                  <AlertDialogTitle>Are you absolutely sure?</AlertDialogTitle>
-                  <AlertDialogDescription>
-                    This will settle the outstanding debit for {selectedWithDebit} selected employee(s) by creating a credit transaction for each. This action cannot be undone.
-                  </AlertDialogDescription>
-                </AlertDialogHeader>
-                <AlertDialogFooter>
-                  <AlertDialogCancel>Cancel</AlertDialogCancel>
-                  <AlertDialogAction onClick={handleClearDebits}>Proceed</AlertDialogAction>
-                </AlertDialogFooter>
-              </AlertDialogContent>
-            </AlertDialog>
+            <div className="flex items-center gap-2">
+              <AlertDialog>
+                <AlertDialogTrigger asChild>
+                  <Button variant="outline" size="sm" disabled={selectedWithDebit === 0} className="border-amber-500/50 text-amber-600 hover:bg-amber-50 hover:text-amber-700 h-8">
+                    <ShieldX className="h-4 w-4 mr-2" />
+                    Clear Debits ({selectedWithDebit})
+                  </Button>
+                </AlertDialogTrigger>
+                <AlertDialogContent>
+                  <AlertDialogHeader>
+                    <AlertDialogTitle>Are you absolutely sure?</AlertDialogTitle>
+                    <AlertDialogDescription>
+                      This will settle the outstanding debit for {selectedWithDebit} selected employee(s) by creating a credit transaction for each. This action cannot be undone.
+                    </AlertDialogDescription>
+                  </AlertDialogHeader>
+                  <AlertDialogFooter>
+                    <AlertDialogCancel>Cancel</AlertDialogCancel>
+                    <AlertDialogAction onClick={handleClearDebits}>Proceed</AlertDialogAction>
+                  </AlertDialogFooter>
+                </AlertDialogContent>
+              </AlertDialog>
+              <Button onClick={() => setIsAddEmployeeDialogOpen(true)} size="sm" className="h-8">
+                <Plus className="mr-2 h-4 w-4" /> Add Employee
+              </Button>
+            </div>
           </div>
             <Separator />
              <div className="flex items-center gap-2">
@@ -302,6 +304,7 @@ function EmployeesPageComponent() {
 }
 
 export default memo(EmployeesPageComponent);
+
 
 
 
