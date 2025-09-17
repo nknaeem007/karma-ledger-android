@@ -17,31 +17,33 @@ function safelyParseJSON<T>(jsonString: string | null, fallback: T): T {
 
 
 export function useDataPersistence<T>(key: string, initialValue: T) {
-    const [data, setData] = useState<T>(() => {
-        // This function now only runs on the initial client-side render,
-        // but we will still update from localStorage in useEffect to be safe
-        // and handle server-side rendering correctly.
-        if (typeof window === 'undefined') {
-            return initialValue;
-        }
+    const [data, setData] = useState<T>(initialValue);
+
+    // Load from localStorage only on the client side, after initial render
+    useEffect(() => {
         try {
             const item = window.localStorage.getItem(key);
-            return item ? safelyParseJSON(item, initialValue) : initialValue;
+            if (item) {
+                setData(safelyParseJSON(item, initialValue));
+            }
         } catch (error) {
             console.error(`Error reading localStorage key “${key}”:`, error);
-            return initialValue;
         }
-    });
+    }, [key, initialValue]);
 
     // Save to localStorage whenever data changes.
     useEffect(() => {
         try {
+            // Do not save the initial value on the first render if it's the default
+            if (data === initialValue && !window.localStorage.getItem(key)) {
+                return;
+            }
             const serializedData = JSON.stringify(data);
             window.localStorage.setItem(key, serializedData);
         } catch (error) {
             console.error(`Error setting localStorage key “${key}”:`, error);
         }
-    }, [key, data]);
+    }, [key, data, initialValue]);
     
     return { data, setData };
 }
