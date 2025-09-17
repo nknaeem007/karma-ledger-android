@@ -5,7 +5,6 @@ import { cn } from '@/lib/utils';
 import { EmployeeProvider } from '@/context/EmployeeContext';
 import { ThemeProvider } from 'next-themes';
 import React from 'react';
-import { ClientOnly } from '@/components/ClientOnly';
 
 
 export default function RootLayout({
@@ -30,13 +29,11 @@ export default function RootLayout({
           enableSystem
           disableTransitionOnChange
         >
-            <ClientOnly>
-              <EmployeeProvider>
-                  <AppLayout>
-                      {children}
-                  </AppLayout>
-              </EmployeeProvider>
-            </ClientOnly>
+            <EmployeeProvider>
+                <AppLayout>
+                    {children}
+                </AppLayout>
+            </EmployeeProvider>
         </ThemeProvider>
         <Toaster />
       </body>

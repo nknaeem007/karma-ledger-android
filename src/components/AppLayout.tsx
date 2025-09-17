@@ -1,9 +1,10 @@
 
+
 "use client";
 
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useContext } from 'react';
 import {
   Home,
   Users,
@@ -68,6 +69,7 @@ export function AppLayout({ children }: { children: React.ReactNode }) {
   const [isAddEmployeeDialogOpen, setIsAddEmployeeDialogOpen] = useState(false);
   const [showReminders, setShowReminders] = useState(false);
   const isMobile = useIsMobile();
+  const { employees } = useContext(EmployeeContext);
   
     useEffect(() => {
     const savedFontSize = localStorage.getItem('fontSize');
@@ -83,6 +85,10 @@ export function AppLayout({ children }: { children: React.ReactNode }) {
      { href: '/analyze', label: 'Analyze', icon: PieChart },
      { href: '/settings', label: 'Settings', icon: Settings },
   ];
+  
+  if (!employees) {
+      return null;
+  }
 
   return (
     <SidebarProvider>
