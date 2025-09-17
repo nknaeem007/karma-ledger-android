@@ -155,7 +155,7 @@ const IconPicker: React.FC<{ value: string; onChange: (value: string) => void }>
 };
 
 
-const CategoryFormFields: React.FC<{ form: any }> = ({ form }) => (
+const CategoryFormFields: React.FC<{ form: ReturnType<typeof useForm<CategoryFormValues>> }> = ({ form }) => (
     <div className="space-y-4">
         <FormField
             control={form.control}
@@ -558,7 +558,7 @@ export default function SettingsPage() {
                                 <div className="grid grid-cols-4 sm:grid-cols-8 gap-2 pt-2">
                                     {accentColors.map((color) => (
                                         <Button
-                                            key={color.name}
+                                            key={color.hsl}
                                             variant="outline"
                                             size="icon"
                                             className={cn("h-10 w-10 rounded-full", accentColor === color.hsl && 'border-4 border-primary/80')}
@@ -883,3 +883,5 @@ export default function SettingsPage() {
     );
 }
 
+
+    

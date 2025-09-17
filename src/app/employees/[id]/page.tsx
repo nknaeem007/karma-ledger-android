@@ -23,18 +23,6 @@ const AddTransactionDialog = dynamic(() => import('@/components/client/AddTransa
 const EditTransactionDialog = dynamic(() => import('@/components/EditTransactionDialog'), { ssr: false });
 
 
-const ProtectedDropdownMenuItem: React.FC<DropdownMenuItemProps & { isProtected: boolean, onProtectedClick: () => void }> = ({ isProtected, onProtectedClick, children, ...props }) => {
-    if (isProtected) {
-        return (
-            <DropdownMenuItem {...props} onSelect={(e) => { e.preventDefault(); onProtectedClick(); }}>
-                {children}
-            </DropdownMenuItem>
-        );
-    }
-    return <DropdownMenuItem {...props}>{children}</DropdownMenuItem>;
-}
-
-
 const EmployeeTransactionList = memo(function EmployeeTransactionList({ 
     transactions,
     onEdit,
