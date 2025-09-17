@@ -53,7 +53,7 @@ export const EmployeeContext = createContext<EmployeeContextType>({
     deleteCategory: () => {},
 });
 
-const calculateBalances = (employees: Omit<Employee, 'balance'>[], transactions: Transaction[]): Employee[] => {
+const calculateBalances = (employees: Omit<Employee, 'balance' | 'isIgnored'>[], transactions: Transaction[]): Employee[] => {
     const balances = new Map<string, number>();
     transactions.forEach(t => {
         const currentBalance = balances.get(t.employeeId) || 0;
@@ -64,6 +64,7 @@ const calculateBalances = (employees: Omit<Employee, 'balance'>[], transactions:
     return employees.map(emp => ({
         ...emp,
         balance: balances.get(emp.id) || 0,
+        isIgnored: emp.isIgnored || false,
     }));
 };
 
@@ -73,7 +74,7 @@ export const EmployeeProvider = ({ children }: { children: ReactNode }) => {
         data: rawEmployees,
         setData: setRawEmployees,
         isLoading: isEmployeesLoading
-    } = useDataPersistence<Omit<Employee, 'balance'>[]>('employees', initialEmployeesRaw);
+    } = useDataPersistence<Omit<Employee, 'balance'| 'isIgnored'>[]>('employees', initialEmployeesRaw);
 
     const {
         data: transactions,
