@@ -1,12 +1,8 @@
-
 "use client";
 
 import { useState, useEffect } from 'react';
 
-function safelyParseJSON<T>(jsonString: string | null, fallback: T): T {
-    if (jsonString === null) {
-        return fallback;
-    }
+function safelyParseJSON<T>(jsonString: string, fallback: T): T {
     try {
         return JSON.parse(jsonString);
     } catch (e) {
@@ -16,18 +12,18 @@ function safelyParseJSON<T>(jsonString: string | null, fallback: T): T {
 }
 
 export function useDataPersistence<T>(key: string, initialValue: T) {
-    const [data, setData] = useState<T>(() => {
-        if (typeof window === 'undefined') {
-            return initialValue;
-        }
+    const [data, setData] = useState<T>(initialValue);
+
+    useEffect(() => {
         try {
             const item = window.localStorage.getItem(key);
-            return item ? safelyParseJSON(item, initialValue) : initialValue;
+            if (item) {
+                setData(safelyParseJSON(item, initialValue));
+            }
         } catch (error) {
             console.error(`Error reading localStorage key “${key}”:`, error);
-            return initialValue;
         }
-    });
+    }, [key, initialValue]);
 
     useEffect(() => {
         try {
