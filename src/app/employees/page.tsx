@@ -135,47 +135,45 @@ function EmployeesPageComponent() {
       </div>
       <Card>
         <CardHeader className="p-4">
-          <div className="flex justify-between items-start">
-            <div className="flex-1 pr-4">
-              <div className="relative">
+          <div className="flex justify-between items-center gap-4">
+            <div className="flex-1">
+              <div className="relative max-w-sm">
                 <Search className="absolute left-2.5 top-2.5 h-4 w-4 text-muted-foreground" />
                 <Input
                     placeholder="Search employees..."
-                    className="pl-8"
+                    className="pl-8 h-8"
                     value={searchTerm}
                     onChange={(e) => setSearchTerm(e.target.value)}
                 />
               </div>
             </div>
             <div className="flex items-center gap-2">
-              <div className="flex flex-col items-end gap-2">
-                <Button onClick={() => setIsAddEmployeeDialogOpen(true)} size="sm" className="h-9 w-full">
-                    <Plus className="mr-2 h-4 w-4" /> Add Employee
-                </Button>
-                <AlertDialog>
-                    <AlertDialogTrigger asChild>
-                    <Button variant="outline" size="sm" disabled={selectedWithDebit === 0} className="h-9 w-full">
-                        <ShieldX className="mr-2 h-4 w-4" />
-                        Clear Debits ({selectedWithDebit})
-                    </Button>
-                    </AlertDialogTrigger>
-                    <AlertDialogContent>
-                    <AlertDialogHeader>
-                        <AlertDialogTitle>Are you absolutely sure?</AlertDialogTitle>
-                        <AlertDialogDescription>
-                        This will settle the outstanding debit for {selectedWithDebit} selected employee(s) by creating a credit transaction for each. This action cannot be undone.
-                        </AlertDialogDescription>
-                    </AlertDialogHeader>
-                    <AlertDialogFooter>
-                        <AlertDialogCancel>Cancel</AlertDialogCancel>
-                        <AlertDialogAction onClick={handleClearDebits}>Proceed</AlertDialogAction>
-                    </AlertDialogFooter>
-                    </AlertDialogContent>
-                </AlertDialog>
-              </div>
+              <AlertDialog>
+                  <AlertDialogTrigger asChild>
+                  <Button variant="outline" size="sm" disabled={selectedWithDebit === 0} className="h-8">
+                      <ShieldX className="mr-2 h-4 w-4" />
+                      Clear Debits ({selectedWithDebit})
+                  </Button>
+                  </AlertDialogTrigger>
+                  <AlertDialogContent>
+                  <AlertDialogHeader>
+                      <AlertDialogTitle>Are you absolutely sure?</AlertDialogTitle>
+                      <AlertDialogDescription>
+                      This will settle the outstanding debit for {selectedWithDebit} selected employee(s) by creating a credit transaction for each. This action cannot be undone.
+                      </AlertDialogDescription>
+                  </AlertDialogHeader>
+                  <AlertDialogFooter>
+                      <AlertDialogCancel>Cancel</AlertDialogCancel>
+                      <AlertDialogAction onClick={handleClearDebits}>Proceed</AlertDialogAction>
+                  </AlertDialogFooter>
+                  </AlertDialogContent>
+              </AlertDialog>
+              <Button onClick={() => setIsAddEmployeeDialogOpen(true)} size="sm" className="h-8">
+                  <Plus className="mr-2 h-4 w-4" /> Add Employee
+              </Button>
               <DropdownMenu>
                   <DropdownMenuTrigger asChild>
-                      <Button variant="outline" size="icon" className="h-9 w-9">
+                      <Button variant="outline" size="icon" className="h-8 w-8">
                           <Filter className="h-4 w-4" />
                       </Button>
                   </DropdownMenuTrigger>
