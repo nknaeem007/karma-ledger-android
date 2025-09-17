@@ -1,5 +1,4 @@
 
-
 "use client";
 
 import { useState, useEffect } from 'react';
@@ -18,8 +17,7 @@ function safelyParseJSON<T>(jsonString: string | null, fallback: T): T {
 
 export function useDataPersistence<T>(key: string, initialValue: T) {
     const [data, setData] = useState<T>(() => {
-        // This function now runs only once on initial component mount on the client.
-        // We initialize with the fallback value to ensure server and initial client render match.
+        // Initialize with the fallback value to ensure server and initial client render match.
         return initialValue;
     });
 
@@ -28,15 +26,18 @@ export function useDataPersistence<T>(key: string, initialValue: T) {
     useEffect(() => {
         try {
             const item = window.localStorage.getItem(key);
+            // Only update state if there's something in localStorage.
+            // Otherwise, we stick with the initialValue.
             if (item) {
                 setData(safelyParseJSON(item, initialValue));
             }
         } catch (error) {
             console.error(`Error reading localStorage key “${key}”:`, error);
         }
-    }, [key, initialValue]);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    }, [key]);
 
-    // This effect runs whenever 'data' changes, safely persisting it.
+    // This effect runs whenever 'data' changes, safely persisting it to localStorage.
     useEffect(() => {
         try {
             const serializedData = JSON.stringify(data);
