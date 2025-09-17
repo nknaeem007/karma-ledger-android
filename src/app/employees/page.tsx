@@ -39,7 +39,6 @@ import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigge
 import { useToast } from '@/hooks/use-toast';
 import dynamic from 'next/dynamic';
 import { cn } from '@/lib/utils';
-import { Separator } from '@/components/ui/separator';
 import { CardDescription } from '@/components/ui/card';
 
 const AddEmployeeDialog = dynamic(() => import('@/components/client/AddEmployeeDialog'), { ssr: false });
@@ -129,28 +128,30 @@ function EmployeesPageComponent() {
   return (
     <>
     <div className="flex flex-col gap-4">
-       <div>
-        <h1 className="text-xl font-bold font-headline">Employees</h1>
-        <p className="text-sm text-muted-foreground">Manage your workforce with ease.</p>
+       <div className="flex justify-between items-start">
+        <div>
+          <h1 className="text-xl font-bold font-headline">Employees</h1>
+          <p className="text-sm text-muted-foreground">Manage your workforce with ease.</p>
+        </div>
+        <Button onClick={() => setIsAddEmployeeDialogOpen(true)} size="sm" className="h-8">
+            <Plus className="mr-2 h-4 w-4" /> Add Employee
+        </Button>
       </div>
       <Card>
-        <CardHeader className="p-4 space-y-4">
-            <div className="relative w-full">
-              <Search className="absolute left-2.5 top-2.5 h-4 w-4 text-muted-foreground" />
-              <Input
-                  placeholder="Search employees..."
-                  className="pl-8 h-9"
-                  value={searchTerm}
-                  onChange={(e) => setSearchTerm(e.target.value)}
-              />
-            </div>
+        <CardHeader className="p-4">
             <div className="flex flex-col sm:flex-row gap-2">
-                <Button onClick={() => setIsAddEmployeeDialogOpen(true)} size="sm" className="h-9 w-full sm:w-auto">
-                    <Plus className="mr-2 h-4 w-4" /> Add Employee
-                </Button>
+                <div className="relative w-full">
+                    <Search className="absolute left-2.5 top-2.5 h-4 w-4 text-muted-foreground" />
+                    <Input
+                        placeholder="Search employees..."
+                        className="pl-8 h-9"
+                        value={searchTerm}
+                        onChange={(e) => setSearchTerm(e.target.value)}
+                    />
+                </div>
                 <AlertDialog>
                     <AlertDialogTrigger asChild>
-                    <Button variant="outline" size="sm" disabled={selectedWithDebit === 0} className="h-9 w-full sm:w-auto">
+                    <Button variant="outline" size="sm" disabled={selectedWithDebit === 0} className="h-9 w-full sm:w-auto shrink-0">
                         <ShieldX className="mr-2 h-4 w-4" />
                         Clear Debits ({selectedWithDebit})
                     </Button>
@@ -170,7 +171,7 @@ function EmployeesPageComponent() {
                 </AlertDialog>
                 <DropdownMenu>
                     <DropdownMenuTrigger asChild>
-                        <Button variant="outline" size="sm" className="h-9 w-full sm:w-auto">
+                        <Button variant="outline" size="sm" className="h-9 w-full sm:w-auto shrink-0">
                             <Filter className="mr-2 h-4 w-4" />
                             <span>Filter</span>
                         </Button>
@@ -294,5 +295,4 @@ function EmployeesPageComponent() {
 }
 
 export default memo(EmployeesPageComponent);
-
     
