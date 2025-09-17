@@ -96,7 +96,7 @@ export default function GalleryPage() {
 
   React.useEffect(() => {
     loadSlips();
-    if (typeof navigator !== 'undefined' && navigator.share) {
+    if (typeof navigator !== 'undefined' && navigator.share && navigator.canShare) {
       setIsShareSupported(true);
     }
   }, []);
@@ -300,17 +300,36 @@ export default function GalleryPage() {
     }
   };
 
-  const handleWhatsAppShare = (slip: StoredSlip) => {
+  const handleWhatsAppShare = async (slip: StoredSlip) => {
     const { employee, payPeriod, totals } = slip.data;
     const message = `Payment Slip for ${employee.name}
 Pay Period: ${payPeriod}
 Net Pay: ₹${totals.net.toLocaleString('en-IN')}
 
-Please download the attached slip image for full details.
+Please see attached slip image for full details.
 `;
     const encodedMessage = encodeURIComponent(message);
-    window.open(`https://wa.me/?text=${encodedMessage}`, '_blank');
+    
+    try {
+        const response = await fetch(slip.imageData);
+        const blob = await response.blob();
+        const file = new File([blob], `payment-slip.jpg`, { type: 'image/jpeg' });
+
+        if (navigator.canShare && navigator.canShare({ files: [file] })) {
+             await navigator.share({
+                files: [file],
+                text: message,
+                title: `Payment Slip for ${employee.name}`,
+             });
+        } else {
+            throw new Error("Web Share API doesn't support files in this browser.");
+        }
+    } catch (err) {
+        console.warn("Falling back to text-only WhatsApp share:", err);
+        window.open(`https://wa.me/?text=${encodedMessage}`, '_blank');
+    }
   };
+
 
   const handleSelectSlip = (id: string, checked: boolean) => {
     setSelectedSlips(prev =>
@@ -345,54 +364,51 @@ Please download the attached slip image for full details.
 
   return (
     <>
-    <div className="flex flex-col gap-6">
+    <div className="flex flex-col gap-4">
       <div>
-        <h1 className="text-3xl font-bold font-headline">Payment Slip Gallery</h1>
-        <p className="text-muted-foreground">
+        <h1 className="text-xl font-bold font-headline">Payment Slip Gallery</h1>
+        <p className="text-xs text-muted-foreground">
           Browse, view, and download previously generated payment slips.
         </p>
       </div>
 
       <Card>
-        <CardHeader>
-          <div className="flex flex-col md:flex-row gap-4 justify-between md:items-center">
-            <CardTitle>Search Slips</CardTitle>
-            <div className="flex w-full md:w-auto flex-col sm:flex-row gap-2 items-center">
-                <div className="relative w-full md:max-w-sm">
-                <Search className="absolute left-2.5 top-3 h-4 w-4 text-muted-foreground" />
-                <Input
-                    placeholder="Search by employee or pay period..."
-                    className="pl-8"
-                    value={searchTerm}
-                    onChange={(e) => setSearchTerm(e.target.value)}
-                />
-                </div>
-                 <AlertDialog>
-                  <AlertDialogTrigger asChild>
-                     <Button variant="destructive" disabled={selectedSlips.length === 0}>
-                        <Trash2 className="mr-2 h-4 w-4" />
-                        Delete ({selectedSlips.length})
-                    </Button>
-                  </AlertDialogTrigger>
-                  <AlertDialogContent>
-                    <AlertDialogHeader>
-                      <AlertDialogTitle>Are you absolutely sure?</AlertDialogTitle>
-                      <AlertDialogDescription>
-                        This action cannot be undone. This will permanently delete {selectedSlips.length} payment slip(s).
-                      </AlertDialogDescription>
-                    </AlertDialogHeader>
-                    <AlertDialogFooter>
-                      <AlertDialogCancel>Cancel</AlertDialogCancel>
-                      <AlertDialogAction onClick={handleBulkDelete}>Delete</AlertDialogAction>
-                    </AlertDialogFooter>
-                  </AlertDialogContent>
-                </AlertDialog>
+        <CardHeader className="p-4">
+          <div className="flex flex-col md:flex-row gap-2 justify-between md:items-center">
+            <div className="relative w-full md:max-w-sm">
+            <Search className="absolute left-2.5 top-3 h-4 w-4 text-muted-foreground" />
+            <Input
+                placeholder="Search by employee or pay period..."
+                className="pl-8 h-9"
+                value={searchTerm}
+                onChange={(e) => setSearchTerm(e.target.value)}
+            />
             </div>
+              <AlertDialog>
+              <AlertDialogTrigger asChild>
+                  <Button variant="destructive" size="sm" disabled={selectedSlips.length === 0}>
+                    <Trash2 className="mr-2 h-4 w-4" />
+                    Delete ({selectedSlips.length})
+                </Button>
+              </AlertDialogTrigger>
+              <AlertDialogContent>
+                <AlertDialogHeader>
+                  <AlertDialogTitle>Are you absolutely sure?</AlertDialogTitle>
+                  <AlertDialogDescription>
+                    This action cannot be undone. This will permanently delete {selectedSlips.length} payment slip(s).
+                  </AlertDialogDescription>
+                </AlertDialogHeader>
+                <AlertDialogFooter>
+                  <AlertDialogCancel>Cancel</AlertDialogCancel>
+                  <AlertDialogAction onClick={handleBulkDelete}>Delete</AlertDialogAction>
+                </AlertDialogFooter>
+              </AlertDialogContent>
+            </AlertDialog>
           </div>
         </CardHeader>
-        <CardContent>
+        <CardContent className="p-0">
           {slips.length > 0 && (
-             <div className="flex items-center gap-2 p-4 border-b">
+             <div className="flex items-center gap-2 px-4 py-2 border-y">
                 <Checkbox
                     id="select-all"
                     checked={isAllFilteredSelected}
@@ -405,7 +421,7 @@ Please download the attached slip image for full details.
           )}
 
           {filteredSlips.length > 0 ? (
-            <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-4 gap-4 p-4">
+            <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 gap-2 p-2 sm:gap-4 sm:p-4">
               {filteredSlips.map((slip) => {
                 const StatusIcon = statusConfig[slip.status].icon;
                 const statusColor = statusConfig[slip.status].color;
@@ -515,20 +531,20 @@ Please download the attached slip image for full details.
                             </DropdownMenuContent>
                         </DropdownMenu>
 
-                    <CardContent className="p-0 relative flex-grow">
+                    <CardContent className="p-0 relative flex-grow aspect-[3/4]">
                       <Image
                         src={slip.imageData}
                         alt={`Payment slip for ${slip.data.employee.name}`}
-                        width={400}
-                        height={565}
-                        className="object-cover w-full h-full"
+                        fill
+                        className="object-cover"
+                        sizes="(max-width: 640px) 50vw, (max-width: 768px) 33vw, 25vw"
                         data-ai-hint="payment slip"
                       />
-                       <div className="absolute inset-0 bg-black/60 flex items-start justify-center pt-4 opacity-0 group-hover:opacity-100 transition-opacity">
+                       <div className="absolute inset-0 bg-black/60 flex items-center justify-center pt-4 opacity-0 group-hover:opacity-100 transition-opacity">
                          <Dialog>
                           <DialogTrigger asChild>
-                            <Button variant="secondary" size="icon" className="m-1">
-                              <Eye className="h-5 w-5" />
+                            <Button variant="secondary" size="icon" className="m-1 h-8 w-8 sm:h-9 sm:w-9">
+                              <Eye className="h-4 w-4" />
                             </Button>
                           </DialogTrigger>
                           <DialogContent className="max-w-3xl h-[90vh] flex flex-col">
@@ -548,31 +564,31 @@ Please download the attached slip image for full details.
                             </ScrollArea>
                           </DialogContent>
                         </Dialog>
-                        <Button variant="secondary" size="icon" className="m-1" onClick={() => handleDownloadPdf(slip)}>
-                           <FileDown className="h-5 w-5" />
+                        <Button variant="secondary" size="icon" className="m-1 h-8 w-8 sm:h-9 sm:w-9" onClick={() => handleDownloadPdf(slip)}>
+                           <FileDown className="h-4 w-4" />
                         </Button>
                          {!slip.signatureData && slip.status !== 'Paid' && (
-                             <Button variant="secondary" size="icon" className="m-1" onClick={() => handleChangeStatus(slip.id, 'Paid')}>
-                               <Signature className="h-5 w-5" />
+                             <Button variant="secondary" size="icon" className="m-1 h-8 w-8 sm:h-9 sm:w-9" onClick={() => handleChangeStatus(slip.id, 'Paid')}>
+                               <Signature className="h-4 w-4" />
                             </Button>
                          )}
                       </div>
 
                        <div className={cn(
-                          "absolute bottom-0 left-0 right-0 p-3 flex items-center justify-center transform -rotate-12",
+                          "absolute bottom-0 left-0 right-0 p-2 transform -rotate-12",
                           "bg-black/10 backdrop-blur-sm"
                         )}>
                             <div className={cn(
-                                "flex items-center gap-2 text-white font-bold text-base uppercase tracking-wider p-1.5 rounded-md",
+                                "flex items-center justify-center gap-1.5 text-white font-bold text-xs sm:text-sm uppercase tracking-wider p-1 rounded-md",
                                 statusColor
                             )}>
-                                <StatusIcon className="h-5 w-5"/>
+                                <StatusIcon className="h-3 w-3 sm:h-4 sm:w-4"/>
                                 <span>{statusConfig[slip.status].label}</span>
                             </div>
                         </div>
 
                     </CardContent>
-                    <CardFooter className="p-2 bg-muted/50 flex flex-col items-start gap-1">
+                    <CardFooter className="p-2 bg-muted/50 flex flex-col items-start gap-0.5">
                         <p className="font-semibold truncate text-sm">{slip.data.employee.name}</p>
                         <p className="text-xs text-muted-foreground">
                             {format(new Date(slip.timestamp), 'dd MMM, yy')}
@@ -585,7 +601,7 @@ Please download the attached slip image for full details.
           ) : (
             <div className="text-center py-16 text-muted-foreground">
               <p>No payment slips found.</p>
-              {slips.length > 0 && <p>Try adjusting your search term.</p>}
+              {slips.length > 0 && <p className="text-sm">Try adjusting your search term.</p>}
             </div>
           )}
         </CardContent>
@@ -615,3 +631,4 @@ Please download the attached slip image for full details.
     </>
   );
 }
+
