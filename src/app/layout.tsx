@@ -1,13 +1,10 @@
-
-"use client";
-
 import './globals.css';
 import { Toaster } from "@/components/ui/toaster";
 import { AppLayout } from '@/components/AppLayout';
 import { cn } from '@/lib/utils';
 import { EmployeeProvider } from '@/context/EmployeeContext';
 import { ThemeProvider } from 'next-themes';
-import React, { useState, useEffect } from 'react';
+import React from 'react';
 import { ClientOnly } from '@/components/ClientOnly';
 
 
@@ -16,13 +13,6 @@ export default function RootLayout({
 }: Readonly<{
   children: React.ReactNode;
 }>) {
-
-  useEffect(() => {
-    const savedFontSize = localStorage.getItem('fontSize');
-    if (savedFontSize) {
-        document.documentElement.style.fontSize = `${savedFontSize}px`;
-    }
-  }, []);
 
   return (
     <html lang="en" suppressHydrationWarning>

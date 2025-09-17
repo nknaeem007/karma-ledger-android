@@ -3,7 +3,7 @@
 
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 import {
   Home,
   Users,
@@ -69,6 +69,13 @@ export function AppLayout({ children }: { children: React.ReactNode }) {
   const [showReminders, setShowReminders] = useState(false);
   const isMobile = useIsMobile();
   
+    useEffect(() => {
+    const savedFontSize = localStorage.getItem('fontSize');
+    if (savedFontSize) {
+        document.documentElement.style.fontSize = `${savedFontSize}px`;
+    }
+  }, []);
+
   const bottomNavItems = [
      { href: '/', label: 'Dashboard', icon: Home },
      { href: '/employees', label: 'Employees', icon: Users },
