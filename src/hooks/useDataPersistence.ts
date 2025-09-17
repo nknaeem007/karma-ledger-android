@@ -1,15 +1,14 @@
 
 "use client";
 
-import { useState, useEffect } from 'react';
+import { useState, useEffect, useCallback } from 'react';
 
 function safelyParseJSON<T>(jsonString: string | null, fallback: T): T {
-    if (!jsonString) {
+    if (jsonString === null) {
         return fallback;
     }
     try {
-        const parsed = JSON.parse(jsonString);
-        return parsed !== null ? parsed : fallback;
+        return JSON.parse(jsonString);
     } catch (e) {
         console.warn('Failed to parse JSON from localStorage, using fallback.', e);
         return fallback;
@@ -21,16 +20,17 @@ export function useDataPersistence<T>(key: string, initialValue: T) {
     const [isLoading, setIsLoading] = useState(true);
 
     useEffect(() => {
+        let storedItem: string | null = null;
         try {
-            const storedItem = localStorage.getItem(key);
-            if (storedItem) {
-                setData(safelyParseJSON<T>(storedItem, initialValue));
-            }
+            storedItem = localStorage.getItem(key);
         } catch (error) {
             console.error(`Error reading localStorage key “${key}”:`, error);
-        } finally {
-            setIsLoading(false);
         }
+        
+        if (storedItem !== null) {
+            setData(safelyParseJSON(storedItem, initialValue));
+        }
+        setIsLoading(false);
     }, [key, initialValue]);
 
     useEffect(() => {
@@ -43,6 +43,8 @@ export function useDataPersistence<T>(key: string, initialValue: T) {
             }
         }
     }, [key, data, isLoading]);
-
+    
     return { data, setData, isLoading };
 }
+
+    
