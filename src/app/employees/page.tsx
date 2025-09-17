@@ -134,61 +134,58 @@ function EmployeesPageComponent() {
         <p className="text-sm text-muted-foreground">Manage your workforce with ease.</p>
       </div>
       <Card>
-        <CardHeader className="p-4">
-          <div className="flex justify-between items-center gap-4">
-            <div className="flex-1">
-              <div className="relative max-w-sm">
-                <Search className="absolute left-2.5 top-2.5 h-4 w-4 text-muted-foreground" />
-                <Input
-                    placeholder="Search employees..."
-                    className="pl-8 h-8"
-                    value={searchTerm}
-                    onChange={(e) => setSearchTerm(e.target.value)}
-                />
-              </div>
+        <CardHeader className="p-4 space-y-4">
+            <div className="relative w-full">
+              <Search className="absolute left-2.5 top-2.5 h-4 w-4 text-muted-foreground" />
+              <Input
+                  placeholder="Search employees..."
+                  className="pl-8 h-9"
+                  value={searchTerm}
+                  onChange={(e) => setSearchTerm(e.target.value)}
+              />
             </div>
-            <div className="flex items-center gap-2">
-              <AlertDialog>
-                  <AlertDialogTrigger asChild>
-                  <Button variant="outline" size="sm" disabled={selectedWithDebit === 0} className="h-8">
-                      <ShieldX className="mr-2 h-4 w-4" />
-                      Clear Debits ({selectedWithDebit})
-                  </Button>
-                  </AlertDialogTrigger>
-                  <AlertDialogContent>
-                  <AlertDialogHeader>
-                      <AlertDialogTitle>Are you absolutely sure?</AlertDialogTitle>
-                      <AlertDialogDescription>
-                      This will settle the outstanding debit for {selectedWithDebit} selected employee(s) by creating a credit transaction for each. This action cannot be undone.
-                      </AlertDialogDescription>
-                  </AlertDialogHeader>
-                  <AlertDialogFooter>
-                      <AlertDialogCancel>Cancel</AlertDialogCancel>
-                      <AlertDialogAction onClick={handleClearDebits}>Proceed</AlertDialogAction>
-                  </AlertDialogFooter>
-                  </AlertDialogContent>
-              </AlertDialog>
-              <Button onClick={() => setIsAddEmployeeDialogOpen(true)} size="sm" className="h-8">
-                  <Plus className="mr-2 h-4 w-4" /> Add Employee
-              </Button>
-              <DropdownMenu>
-                  <DropdownMenuTrigger asChild>
-                      <Button variant="outline" size="icon" className="h-8 w-8">
-                          <Filter className="h-4 w-4" />
-                      </Button>
-                  </DropdownMenuTrigger>
-                  <DropdownMenuContent className="w-56">
-                      <DropdownMenuLabel>Show Employees</DropdownMenuLabel>
-                      <DropdownMenuSeparator />
-                      <DropdownMenuRadioGroup value={statusFilter} onValueChange={setStatusFilter}>
-                          <DropdownMenuRadioItem value="all">All</DropdownMenuRadioItem>
-                          <DropdownMenuRadioItem value="active">Active</DropdownMenuRadioItem>
-                          <DropdownMenuRadioItem value="ignored">Ignored</DropdownMenuRadioItem>
-                      </DropdownMenuRadioGroup>
-                  </DropdownMenuContent>
-              </DropdownMenu>
+            <div className="flex flex-col sm:flex-row gap-2">
+                <Button onClick={() => setIsAddEmployeeDialogOpen(true)} size="sm" className="h-9 w-full sm:w-auto">
+                    <Plus className="mr-2 h-4 w-4" /> Add Employee
+                </Button>
+                <AlertDialog>
+                    <AlertDialogTrigger asChild>
+                    <Button variant="outline" size="sm" disabled={selectedWithDebit === 0} className="h-9 w-full sm:w-auto">
+                        <ShieldX className="mr-2 h-4 w-4" />
+                        Clear Debits ({selectedWithDebit})
+                    </Button>
+                    </AlertDialogTrigger>
+                    <AlertDialogContent>
+                    <AlertDialogHeader>
+                        <AlertDialogTitle>Are you absolutely sure?</AlertDialogTitle>
+                        <AlertDialogDescription>
+                        This will settle the outstanding debit for {selectedWithDebit} selected employee(s) by creating a credit transaction for each. This action cannot be undone.
+                        </AlertDialogDescription>
+                    </AlertDialogHeader>
+                    <AlertDialogFooter>
+                        <AlertDialogCancel>Cancel</AlertDialogCancel>
+                        <AlertDialogAction onClick={handleClearDebits}>Proceed</AlertDialogAction>
+                    </AlertDialogFooter>
+                    </AlertDialogContent>
+                </AlertDialog>
+                <DropdownMenu>
+                    <DropdownMenuTrigger asChild>
+                        <Button variant="outline" size="sm" className="h-9 w-full sm:w-auto">
+                            <Filter className="mr-2 h-4 w-4" />
+                            <span>Filter</span>
+                        </Button>
+                    </DropdownMenuTrigger>
+                    <DropdownMenuContent className="w-56">
+                        <DropdownMenuLabel>Show Employees</DropdownMenuLabel>
+                        <DropdownMenuSeparator />
+                        <DropdownMenuRadioGroup value={statusFilter} onValueChange={setStatusFilter}>
+                            <DropdownMenuRadioItem value="all">All</DropdownMenuRadioItem>
+                            <DropdownMenuRadioItem value="active">Active</DropdownMenuRadioItem>
+                            <DropdownMenuRadioItem value="ignored">Ignored</DropdownMenuRadioItem>
+                        </DropdownMenuRadioGroup>
+                    </DropdownMenuContent>
+                </DropdownMenu>
             </div>
-          </div>
         </CardHeader>
         <CardContent className="!p-0">
           <Table>
@@ -297,3 +294,5 @@ function EmployeesPageComponent() {
 }
 
 export default memo(EmployeesPageComponent);
+
+    
