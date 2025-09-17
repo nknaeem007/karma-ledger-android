@@ -36,8 +36,8 @@ import {
 } from '@/components/ui/form';
 import { Textarea } from '@/components/ui/textarea';
 import { useToast } from '@/hooks/use-toast';
-import { Loader2, Plus, Users, Paperclip } from 'lucide-react';
-import { EmployeeContext } from '@/context/EmployeeContext';
+import { Loader2, Plus, Users, Paperclip, Edit } from 'lucide-react';
+import { EmployeeContext, Employee, NewEmployeeData } from '@/context/EmployeeContext';
 import { useIsMobile } from '@/hooks/use-mobile';
 import { ScrollArea } from '../ui/scroll-area';
 
@@ -47,13 +47,14 @@ const formSchema = z.object({
   company: z.string().optional(),
   group: z.string().optional(),
   notes: z.string().optional(),
-  avatarFile: z.instanceof(File).optional(),
+  avatarFile: z.any().optional(),
 });
 
 type AddEmployeeDialogProps = {
   open?: boolean;
   onOpenChange?: (open: boolean) => void;
   trigger?: React.ReactNode;
+  employee?: Employee;
 };
 
 const FormFields = ({ form }: { form: any }) => (
@@ -87,7 +88,7 @@ const FormFields = ({ form }: { form: any }) => (
         <FormField
         control={form.control}
         name="avatarFile"
-        render={({ field }) => (
+        render={({ field: { onChange, value, ...rest }}) => (
             <FormItem>
             <FormLabel>Profile Photo (Optional)</FormLabel>
                 <div className="relative">
@@ -97,7 +98,7 @@ const FormFields = ({ form }: { form: any }) => (
                         type="file" 
                         className="pl-8 file:text-foreground" 
                         accept="image/*"
-                        onChange={(e) => field.onChange(e.target.files?.[0])} 
+                        onChange={(e) => onChange(e.target.files?.[0])}
                     />
                 </FormControl>
             </div>
@@ -152,12 +153,14 @@ const FormFields = ({ form }: { form: any }) => (
 );
 
 
-function AddEmployeeDialogComponent({ open: openProp, onOpenChange, trigger: triggerProp }: AddEmployeeDialogProps) {
+function AddEmployeeDialogComponent({ open: openProp, onOpenChange, trigger: triggerProp, employee }: AddEmployeeDialogProps) {
   const { toast } = useToast();
   const [internalOpen, setInternalOpen] = useState(false);
   const [isLoading, setIsLoading] = useState(false);
-  const { addEmployee } = useContext(EmployeeContext);
+  const { addEmployee, updateEmployee } = useContext(EmployeeContext);
   const isMobile = useIsMobile();
+
+  const isEditMode = !!employee;
 
   const open = openProp ?? internalOpen;
   const setOpen = onOpenChange ?? setInternalOpen;
@@ -174,25 +177,51 @@ function AddEmployeeDialogComponent({ open: openProp, onOpenChange, trigger: tri
   });
 
   useEffect(() => {
-    if (!open) {
-      form.reset();
+    if (open) {
+        if(isEditMode) {
+             form.reset({
+                name: employee.name,
+                mobileNumber: employee.mobileNumber,
+                company: employee.company,
+                group: employee.group,
+                notes: employee.notes,
+                avatarFile: undefined
+             });
+        } else {
+            form.reset({
+              name: '',
+              mobileNumber: '',
+              company: '',
+              group: '',
+              notes: '',
+              avatarFile: undefined
+            });
+        }
     }
-  }, [open, form]);
+  }, [open, form, isEditMode, employee]);
 
   async function onSubmit(values: z.infer<typeof formSchema>) {
     setIsLoading(true);
     
     try {
-        addEmployee(values);
-        toast({
-          title: 'Employee Added',
-          description: `${values.name} has been successfully added.`,
-        });
+        if(isEditMode) {
+            updateEmployee(employee.id, values);
+            toast({
+                title: 'Employee Updated',
+                description: `${values.name} has been successfully updated.`,
+            });
+        } else {
+            addEmployee(values);
+            toast({
+              title: 'Employee Added',
+              description: `${values.name} has been successfully added.`,
+            });
+        }
         setOpen(false);
     } catch (error) {
         toast({
             variant: 'destructive',
-            title: 'Failed to add employee',
+            title: `Failed to ${isEditMode ? 'update' : 'add'} employee`,
             description: 'An unexpected error occurred.',
         });
     } finally {
@@ -206,6 +235,11 @@ function AddEmployeeDialogComponent({ open: openProp, onOpenChange, trigger: tri
       </Button>
   );
 
+  const title = isEditMode ? 'Edit Employee' : 'Add New Employee';
+  const description = isEditMode ? `Update the details for ${employee.name}.` : 'Enter the details of the new employee below.';
+  const buttonText = isEditMode ? 'Save Changes' : 'Save Employee';
+  const ButtonIcon = isEditMode ? Edit : Users;
+
   if (isMobile) {
      return (
         <Sheet open={open} onOpenChange={setOpen}>
@@ -214,10 +248,8 @@ function AddEmployeeDialogComponent({ open: openProp, onOpenChange, trigger: tri
             </SheetTrigger>
            <SheetContent side="bottom" className="flex h-svh flex-col p-0">
                 <SheetHeader className="text-left p-4">
-                    <SheetTitle>Add New Employee</SheetTitle>
-                    <SheetDescription>
-                        Enter the details of the new employee below. Only name is required.
-                    </SheetDescription>
+                    <SheetTitle>{title}</SheetTitle>
+                    <SheetDescription>{description}</SheetDescription>
                 </SheetHeader>
                 <Form {...form}>
                     <form onSubmit={form.handleSubmit(onSubmit)} className="flex flex-col flex-1 overflow-hidden">
@@ -231,9 +263,9 @@ function AddEmployeeDialogComponent({ open: openProp, onOpenChange, trigger: tri
                                 {isLoading ? (
                                 <Loader2 className="mr-2 h-4 w-4 animate-spin" />
                                 ) : (
-                                <Users className="mr-2 h-4 w-4" />
+                                <ButtonIcon className="mr-2 h-4 w-4" />
                                 )}
-                                Save Employee
+                                {buttonText}
                             </Button>
                         </SheetFooter>
                     </form>
@@ -250,10 +282,8 @@ function AddEmployeeDialogComponent({ open: openProp, onOpenChange, trigger: tri
       </DialogTrigger>
       <DialogContent className="max-w-sm">
         <DialogHeader>
-          <DialogTitle className="text-lg">Add New Employee</DialogTitle>
-          <DialogDescription>
-            Enter the details of the new employee below. Only name is required.
-          </DialogDescription>
+          <DialogTitle className="text-lg">{title}</DialogTitle>
+          <DialogDescription>{description}</DialogDescription>
         </DialogHeader>
         <Form {...form}>
             <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-4">
@@ -265,9 +295,9 @@ function AddEmployeeDialogComponent({ open: openProp, onOpenChange, trigger: tri
                         {isLoading ? (
                         <Loader2 className="mr-2 h-4 w-4 animate-spin" />
                         ) : (
-                        <Users className="mr-2 h-4 w-4" />
+                        <ButtonIcon className="mr-2 h-4 w-4" />
                         )}
-                        Save Employee
+                        {buttonText}
                     </Button>
                 </DialogFooter>
             </form>

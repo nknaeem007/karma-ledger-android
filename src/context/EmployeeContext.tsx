@@ -10,6 +10,7 @@ import { initialCategories, initialEmployeesRaw, initialTransactions } from '@/l
 interface EmployeeContextType {
     employees: Employee[];
     addEmployee: (employeeData: NewEmployeeData) => void;
+    updateEmployee: (employeeId: string, employeeData: NewEmployeeData) => void;
     deleteEmployee: (employeeId: string) => void;
     toggleIgnoreEmployee: (employeeId: string) => void;
     transactions: Transaction[];
@@ -33,6 +34,7 @@ interface EmployeeContextType {
 export const EmployeeContext = createContext<EmployeeContextType>({
     employees: [],
     addEmployee: () => {},
+    updateEmployee: () => {},
     deleteEmployee: () => {},
     toggleIgnoreEmployee: () => {},
     transactions: [],
@@ -283,12 +285,12 @@ export const EmployeeProvider = ({ children }: { children: React.ReactNode }) =>
     const addEmployee = useCallback((newEmployeeData: NewEmployeeData) => {
         const { avatarFile, ...restData } = newEmployeeData;
         
-        const createEmployee = (avatarUrl: string) => {
+        const createEmployee = (avatarUrl?: string) => {
             const newEmployeeRaw: Omit<Employee, 'balance'> = {
                 ...restData,
                 id: 'e' + (Math.random().toString(36).substr(2, 9)),
                 lastPayment: new Date().toISOString().split('T')[0],
-                avatar: avatarUrl,
+                avatar: avatarUrl || `https://picsum.photos/100/100?random=${rawEmployees.length + 1}`,
                 initials: newEmployeeData.name.split(' ').map(n => n[0]).join('').toUpperCase(),
                 isIgnored: false,
             };
@@ -302,10 +304,40 @@ export const EmployeeProvider = ({ children }: { children: React.ReactNode }) =>
             };
             reader.readAsDataURL(avatarFile);
         } else {
-            const placeholderAvatar = `https://picsum.photos/100/100?random=${rawEmployees.length + 1}`;
-            createEmployee(placeholderAvatar);
+            createEmployee();
         }
     }, [rawEmployees.length, setRawEmployees]);
+    
+    const updateEmployee = useCallback((employeeId: string, employeeData: NewEmployeeData) => {
+        const { avatarFile, ...restData } = employeeData;
+        
+        const applyUpdate = (avatarUrl?: string) => {
+             setRawEmployees(prev => prev.map(emp => {
+                if (emp.id === employeeId) {
+                    const updatedEmp = {
+                        ...emp,
+                        ...restData,
+                        initials: restData.name.split(' ').map(n => n[0]).join('').toUpperCase(),
+                    };
+                    if (avatarUrl) {
+                        updatedEmp.avatar = avatarUrl;
+                    }
+                    return updatedEmp;
+                }
+                return emp;
+            }));
+        }
+
+        if (avatarFile) {
+            const reader = new FileReader();
+            reader.onloadend = () => {
+                applyUpdate(reader.result as string);
+            };
+            reader.readAsDataURL(avatarFile);
+        } else {
+            applyUpdate();
+        }
+    }, [setRawEmployees]);
 
      const deleteEmployee = useCallback((employeeId: string) => {
         setRawEmployees(prev => prev.filter(emp => emp.id !== employeeId));
@@ -530,6 +562,7 @@ export const EmployeeProvider = ({ children }: { children: React.ReactNode }) =>
     const value = useMemo(() => ({ 
         employees, 
         addEmployee,
+        updateEmployee,
         deleteEmployee,
         toggleIgnoreEmployee, 
         transactions, 
@@ -548,7 +581,7 @@ export const EmployeeProvider = ({ children }: { children: React.ReactNode }) =>
         addCategory,
         updateCategory,
         deleteCategory,
-    }), [employees, addEmployee, deleteEmployee, toggleIgnoreEmployee, transactions, addTransaction, updateTransaction, deleteTransaction, clearEmployeeDebit, clearMultipleEmployeeDebits, updateAndSplitTransaction, getPendingInstallments, restoreData, backupData, resetAllData, creditCategories, debitCategories, addCategory, updateCategory, deleteCategory]);
+    }), [employees, addEmployee, updateEmployee, deleteEmployee, toggleIgnoreEmployee, transactions, addTransaction, updateTransaction, deleteTransaction, clearEmployeeDebit, clearMultipleEmployeeDebits, updateAndSplitTransaction, getPendingInstallments, restoreData, backupData, resetAllData, creditCategories, debitCategories, addCategory, updateCategory, deleteCategory]);
 
 
     return (

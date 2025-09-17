@@ -26,7 +26,7 @@ export type NewEmployeeData = {
     company?: string;
     group?: string;
     notes?: string;
-    avatarFile?: File;
+    avatarFile?: any;
 };
 
 export type Transaction = {

@@ -3,7 +3,7 @@
 
 import { memo, useContext, useState, useMemo } from 'react';
 import { unstable_noStore as noStore } from 'next/cache';
-import { Search, Plus, ShieldX, EyeOff, Trash2, MoreVertical, RotateCw, Filter } from 'lucide-react';
+import { Search, Plus, ShieldX, EyeOff, Trash2, MoreVertical, RotateCw, Filter, Edit } from 'lucide-react';
 import {
   Card,
   CardContent,
@@ -21,7 +21,7 @@ import {
 import { Input } from '@/components/ui/input';
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
 import Link from 'next/link';
-import { EmployeeContext } from '@/context/EmployeeContext';
+import { EmployeeContext, Employee } from '@/context/EmployeeContext';
 import { Checkbox } from '@/components/ui/checkbox';
 import { Button } from '@/components/ui/button';
 import {
@@ -52,6 +52,7 @@ function EmployeesPageComponent() {
   const [selectedEmployeeIds, setSelectedEmployeeIds] = useState<string[]>([]);
   const [isAddEmployeeDialogOpen, setIsAddEmployeeDialogOpen] = useState(false);
   const [statusFilter, setStatusFilter] = useState('all');
+  const [editingEmployee, setEditingEmployee] = useState<Employee | null>(null);
 
 
   const filteredEmployees = useMemo(() => {
@@ -124,6 +125,9 @@ function EmployeesPageComponent() {
         });
     };
     
+    const openEditDialog = (employee: Employee) => {
+      setEditingEmployee(employee);
+    };
 
   return (
     <>
@@ -241,6 +245,10 @@ function EmployeesPageComponent() {
                          </Button>
                       </DropdownMenuTrigger>
                       <DropdownMenuContent>
+                        <DropdownMenuItem onSelect={() => openEditDialog(employee)}>
+                          <Edit className="mr-2 h-4 w-4" />
+                          <span>Edit</span>
+                        </DropdownMenuItem>
                         <DropdownMenuItem onSelect={() => handleToggleIgnore(employee.id)}>
                           {employee.isIgnored ? <RotateCw className="mr-2 h-4 w-4" /> : <EyeOff className="mr-2 h-4 w-4" />}
                           <span>{employee.isIgnored ? 'Restore Profile' : 'Ignore Profile'}</span>
@@ -282,12 +290,18 @@ function EmployeesPageComponent() {
         </CardContent>
       </Card>
       
-      {isAddEmployeeDialogOpen && (
-          <AddEmployeeDialog 
-              open={isAddEmployeeDialogOpen}
-              onOpenChange={setIsAddEmployeeDialogOpen}
-          />
-        )}
+      <AddEmployeeDialog 
+          open={isAddEmployeeDialogOpen}
+          onOpenChange={setIsAddEmployeeDialogOpen}
+      />
+
+      {editingEmployee && (
+        <AddEmployeeDialog
+          open={!!editingEmployee}
+          onOpenChange={(isOpen) => !isOpen && setEditingEmployee(null)}
+          employee={editingEmployee}
+        />
+      )}
     </div>
     </>
   )
