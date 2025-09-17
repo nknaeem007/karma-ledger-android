@@ -1,4 +1,5 @@
 
+
 "use client";
 
 import { useState, useEffect } from 'react';
@@ -17,33 +18,32 @@ function safelyParseJSON<T>(jsonString: string | null, fallback: T): T {
 
 
 export function useDataPersistence<T>(key: string, initialValue: T) {
-    const [data, setData] = useState<T>(initialValue);
-
-    // Load from localStorage only on the client side, after initial render
-    useEffect(() => {
+    const [data, setData] = useState<T>(() => {
+        if (typeof window === 'undefined') {
+            return initialValue;
+        }
         try {
             const item = window.localStorage.getItem(key);
-            if (item) {
-                setData(safelyParseJSON(item, initialValue));
-            }
+            return item ? safelyParseJSON(item, initialValue) : initialValue;
         } catch (error) {
             console.error(`Error reading localStorage key “${key}”:`, error);
+            return initialValue;
         }
-    }, [key, initialValue]);
+    });
 
-    // Save to localStorage whenever data changes.
     useEffect(() => {
         try {
-            // Do not save the initial value on the first render if it's the default
-            if (data === initialValue && !window.localStorage.getItem(key)) {
-                return;
-            }
             const serializedData = JSON.stringify(data);
             window.localStorage.setItem(key, serializedData);
         } catch (error) {
             console.error(`Error setting localStorage key “${key}”:`, error);
+            if (error instanceof DOMException && (error.name === 'QuotaExceededError' || error.code === 22)) {
+                alert('Could not save data: Local storage is full. Please back up your data and clear some space.');
+            }
         }
-    }, [key, data, initialValue]);
+    }, [key, data]);
     
     return { data, setData };
 }
+
+    

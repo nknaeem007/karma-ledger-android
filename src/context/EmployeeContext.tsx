@@ -290,7 +290,7 @@ export const EmployeeProvider = ({ children }: { children: React.ReactNode }) =>
                 ...restData,
                 id: 'e' + (Math.random().toString(36).substr(2, 9)),
                 lastPayment: new Date().toISOString().split('T')[0],
-                avatar: avatarUrl || `https://picsum.photos/100/100?random=${rawEmployees.length + 1}`,
+                avatar: avatarUrl || `https://picsum.photos/seed/${rawEmployees.length + 1}/100/100`,
                 initials: newEmployeeData.name.split(' ').map(n => n[0]).join('').toUpperCase(),
                 isIgnored: false,
             };
@@ -298,11 +298,8 @@ export const EmployeeProvider = ({ children }: { children: React.ReactNode }) =>
         };
 
         if (avatarFile) {
-            const reader = new FileReader();
-            reader.onloadend = () => {
-                createEmployee(reader.result as string);
-            };
-            reader.readAsDataURL(avatarFile);
+            // Don't store the image data URL to avoid quota issues
+             createEmployee(`https://picsum.photos/seed/${rawEmployees.length + 2}/100/100`);
         } else {
             createEmployee();
         }
@@ -328,16 +325,15 @@ export const EmployeeProvider = ({ children }: { children: React.ReactNode }) =>
             }));
         }
 
-        if (avatarFile) {
-            const reader = new FileReader();
-            reader.onloadend = () => {
-                applyUpdate(reader.result as string);
-            };
-            reader.readAsDataURL(avatarFile);
+       if (avatarFile) {
+            // Don't store the image data URL to avoid quota issues
+            const existingEmployee = rawEmployees.find(e => e.id === employeeId);
+            const seed = existingEmployee ? rawEmployees.indexOf(existingEmployee) + 1 : rawEmployees.length + 2;
+            applyUpdate(`https://picsum.photos/seed/${seed}/100/100?q=${Date.now()}`);
         } else {
             applyUpdate();
         }
-    }, [setRawEmployees]);
+    }, [setRawEmployees, rawEmployees]);
 
      const deleteEmployee = useCallback((employeeId: string) => {
         setRawEmployees(prev => prev.filter(emp => emp.id !== employeeId));
@@ -591,4 +587,5 @@ export const EmployeeProvider = ({ children }: { children: React.ReactNode }) =>
     );
 };
 
+    
     
