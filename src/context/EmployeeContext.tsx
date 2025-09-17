@@ -176,6 +176,7 @@ export const EmployeeProvider = ({ children }: { children: ReactNode }) => {
     const [creditCategories, setCreditCategories] = useState<TransactionCategory[]>([]);
     const [debitCategories, setDebitCategories] = useState<TransactionCategory[]>([]);
     const [autoBackupSettings, setAutoBackupSettings] = useState<AutoBackupSettings | null>(null);
+    const [isLoading, setIsLoading] = useState(true);
 
     const backupData = useCallback(async () => {
         const JSZip = (await import('jszip')).default;
@@ -286,6 +287,7 @@ export const EmployeeProvider = ({ children }: { children: ReactNode }) => {
 
     // Effect for loading data from localStorage ONCE on startup
     useEffect(() => {
+        setIsLoading(true);
         try {
             const storedEmployees = localStorage.getItem('employees');
             const storedTransactions = localStorage.getItem('transactions');
@@ -319,6 +321,8 @@ export const EmployeeProvider = ({ children }: { children: ReactNode }) => {
             setTransactions(initialTransactions);
             setCreditCategories(initialCategories.credit);
             setDebitCategories(initialCategories.debit);
+        } finally {
+            setIsLoading(false);
         }
 
         loadAutoBackupSettings();
@@ -329,23 +333,25 @@ export const EmployeeProvider = ({ children }: { children: ReactNode }) => {
 
     // Recalculate balances whenever rawEmployees or transactions change
     useEffect(() => {
+        if (isLoading) return;
         const finalEmployees = calculateBalances(rawEmployees, transactions);
         setEmployees(finalEmployees);
-    }, [rawEmployees, transactions]);
+    }, [rawEmployees, transactions, isLoading]);
 
     // Effect for SAVING data to localStorage whenever it changes
     useEffect(() => {
-        // We don't save on the initial empty render.
-        if (rawEmployees.length === 0 && transactions.length === 0 && creditCategories.length === 0 && debitCategories.length === 0) return;
+        if (isLoading) return;
         
         localStorage.setItem('employees', JSON.stringify(rawEmployees));
         localStorage.setItem('transactions', JSON.stringify(transactions));
         localStorage.setItem('transactionCategories', JSON.stringify({ credit: creditCategories, debit: debitCategories }));
         
-    }, [rawEmployees, transactions, creditCategories, debitCategories]);
+    }, [rawEmployees, transactions, creditCategories, debitCategories, isLoading]);
 
     // Auto backup logic
     useEffect(() => {
+        if(isLoading) return;
+        
         const checkBackup = () => {
             if (!autoBackupSettings || !autoBackupSettings.enabled) return;
 
@@ -397,7 +403,7 @@ export const EmployeeProvider = ({ children }: { children: ReactNode }) => {
         checkBackup();
 
         return () => clearInterval(interval);
-    }, [autoBackupSettings, backupData]);
+    }, [autoBackupSettings, backupData, isLoading]);
 
     const addEmployee = useCallback((newEmployeeData: NewEmployeeData) => {
         const { avatarFile, ...restData } = newEmployeeData;
@@ -660,6 +666,10 @@ export const EmployeeProvider = ({ children }: { children: ReactNode }) => {
         updateCategory,
         deleteCategory,
     }), [employees, addEmployee, deleteEmployee, toggleIgnoreEmployee, transactions, addTransaction, updateTransaction, deleteTransaction, clearEmployeeDebit, clearMultipleEmployeeDebits, updateAndSplitTransaction, getPendingInstallments, restoreData, backupData, resetAllData, creditCategories, debitCategories, addCategory, updateCategory, deleteCategory]);
+
+    if(isLoading) {
+        return null;
+    }
 
     return (
         <EmployeeContext.Provider value={value}>
