@@ -21,22 +21,24 @@ export function useDataPersistence<T>(key: string, initialValue: T) {
   const [data, setData] = useState<T>(initialValue);
   const [isLoading, setIsLoading] = useState(true);
 
+  // Effect to load data from localStorage on the client side
   useEffect(() => {
-    // This effect runs only on the client, after the initial render.
     try {
       const storedItem = localStorage.getItem(key);
-      setData(safelyParseJSON<T>(storedItem, initialValue));
+      if (storedItem) {
+        setData(safelyParseJSON<T>(storedItem, initialValue));
+      }
     } catch (error) {
       console.error(`Error reading localStorage key “${key}”:`, error);
-      // data is already set to initialValue, so no need to setData here
+      // If error, data remains initialValue
     } finally {
       setIsLoading(false);
     }
   }, [key, initialValue]);
 
-  // Save data to localStorage whenever it changes
+  // Effect to save data to localStorage whenever it changes
   useEffect(() => {
-    // Don't save during the initial loading phase
+    // We don't save to localStorage during the initial loading phase.
     if (isLoading) {
       return;
     }
