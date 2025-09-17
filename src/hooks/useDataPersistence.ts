@@ -16,9 +16,15 @@ function safelyParseJSON<T>(jsonString: string | null, fallback: T): T {
 }
 
 export function useDataPersistence<T>(key: string, initialValue: T) {
-    const [data, setData] = useState<T>(initialValue);
+    const [data, setData] = useState<T>(() => {
+      // This function now runs only once on initial component mount on the client.
+      // However, to be safe against hydration errors, we don't access localStorage here.
+      return initialValue;
+    });
 
     useEffect(() => {
+        // This effect runs only on the client, after the initial render.
+        // This is the safe place to access localStorage.
         try {
             const item = window.localStorage.getItem(key);
             if (item) {
@@ -30,6 +36,7 @@ export function useDataPersistence<T>(key: string, initialValue: T) {
     }, [key, initialValue]);
 
     useEffect(() => {
+        // This effect runs whenever 'data' changes, safely persisting it.
         try {
             const serializedData = JSON.stringify(data);
             window.localStorage.setItem(key, serializedData);
