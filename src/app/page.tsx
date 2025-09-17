@@ -5,7 +5,7 @@
 import { unstable_noStore as noStore } from 'next/cache';
 import Link from 'next/link';
 import * as React from 'react';
-import { addDays, format, subDays, startOfWeek, endOfWeek, startOfMonth, endOfMonth, startOfYear } from "date-fns";
+import { addDays, format, subDays, startOfWeek, endOfWeek, startOfMonth, endOfYear } from "date-fns";
 import { DateRange } from "react-day-picker";
 import {
   Calendar as CalendarIcon,
@@ -28,7 +28,7 @@ import {
   CardDescription,
 } from '@/components/ui/card';
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
-import { EmployeeContext, EmployeeProvider } from '@/context/EmployeeContext';
+import { EmployeeContext } from '@/context/EmployeeContext';
 import { Calendar } from "@/components/ui/calendar";
 import { Separator } from '@/components/ui/separator';
 import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover';
@@ -278,8 +278,6 @@ function DashboardPage({ showReminders = false }: { showReminders?: boolean }) {
 
 export default function Page() {
   return (
-    <EmployeeProvider>
       <DashboardPage />
-    </EmployeeProvider>
   )
 }
