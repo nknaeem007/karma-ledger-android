@@ -144,7 +144,7 @@ function EmployeesPageComponent() {
                <CardTitle className="text-lg">All Employees</CardTitle>
                 
             </div>
-            <div className="flex items-center gap-2">
+            <div className="flex flex-col items-end gap-2">
               <AlertDialog>
                 <AlertDialogTrigger asChild>
                   <Button variant="outline" size="sm" disabled={selectedWithDebit === 0} className="h-8 border-amber-500/50 text-amber-600 hover:bg-amber-50 hover:text-amber-700">
