@@ -39,7 +39,7 @@ import { Progress } from '@/components/ui/progress';
 const AddTransactionDialog = dynamic(() => import('@/components/client/AddTransactionDialog').then(mod => mod.AddTransactionDialog), { ssr: false });
 
 
-export default function DashboardPage() {
+export default function DashboardPage({ showReminders = false }: { showReminders?: boolean }) {
   noStore();
   const { transactions, employees, getPendingInstallments } = React.useContext(EmployeeContext);
   const [date, setDate] = React.useState<DateRange | undefined>({
@@ -49,7 +49,6 @@ export default function DashboardPage() {
   const [isCustomPopoverOpen, setIsCustomPopoverOpen] = React.useState(false);
   const [pendingInstallments, setPendingInstallments] = React.useState<PendingInstallment[]>([]);
   const [transactionToAdd, setTransactionToAdd] = React.useState<PendingInstallment | null>(null);
-  const [showReminders, setShowReminders] = React.useState(false);
   const [dismissedReminders, setDismissedReminders] = React.useState<string[]>([]);
 
 
@@ -86,18 +85,6 @@ export default function DashboardPage() {
       return transactionDate >= fromDate && transactionDate < toDate;
     })
   }, [date, transactions]);
-  
-  const totalDebit = React.useMemo(() => {
-    return transactions
-        .filter(t => t.type === 'Debit')
-        .reduce((sum, t) => sum + t.amount, 0);
-  }, [transactions]);
-  
-    const totalCredit = React.useMemo(() => {
-    return transactions
-        .filter(t => t.type === 'Credit')
-        .reduce((sum, t) => sum + t.amount, 0);
-  }, [transactions]);
 
 
   const handlePreviousDay = () => {
@@ -234,9 +221,6 @@ export default function DashboardPage() {
         <Card className={cn(showReminders && "md:col-start-2")}>
           <CardHeader className="flex flex-row justify-between items-center p-3">
               <CardTitle className="text-base">Recent Transactions</CardTitle>
-               <Button variant="ghost" size="icon" className="h-8 w-8" onClick={() => setShowReminders(s => !s)}>
-                   <History className={cn("h-4 w-4", showReminders && "text-primary")} />
-               </Button>
           </CardHeader>
           <CardContent className="p-1 sm:p-2">
               <div className="space-y-1">
