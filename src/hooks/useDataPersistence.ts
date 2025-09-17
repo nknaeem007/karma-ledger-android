@@ -1,9 +1,8 @@
 
 "use client";
 
-import { useState, useEffect, useCallback } from 'react';
+import { useState, useEffect } from 'react';
 
-// A utility function to safely parse JSON from a string
 function safelyParseJSON<T>(jsonString: string | null, fallback: T): T {
     if (!jsonString) {
         return fallback;
@@ -21,7 +20,6 @@ export function useDataPersistence<T>(key: string, initialValue: T) {
   const [data, setData] = useState<T>(initialValue);
   const [isLoading, setIsLoading] = useState(true);
 
-  // Effect to load data from localStorage on the client side
   useEffect(() => {
     try {
       const storedItem = localStorage.getItem(key);
@@ -30,15 +28,12 @@ export function useDataPersistence<T>(key: string, initialValue: T) {
       }
     } catch (error) {
       console.error(`Error reading localStorage key “${key}”:`, error);
-      // If error, data remains initialValue
     } finally {
       setIsLoading(false);
     }
   }, [key, initialValue]);
 
-  // Effect to save data to localStorage whenever it changes
   useEffect(() => {
-    // We don't save to localStorage during the initial loading phase.
     if (isLoading) {
       return;
     }

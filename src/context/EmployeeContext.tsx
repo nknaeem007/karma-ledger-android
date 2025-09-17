@@ -559,8 +559,8 @@ export const EmployeeProvider = ({ children }: { children: ReactNode }) => {
         deleteCategory,
     }), [employees, addEmployee, deleteEmployee, toggleIgnoreEmployee, transactions, addTransaction, updateTransaction, deleteTransaction, clearEmployeeDebit, clearMultipleEmployeeDebits, updateAndSplitTransaction, getPendingInstallments, restoreData, backupData, resetAllData, creditCategories, debitCategories, addCategory, updateCategory, deleteCategory]);
 
-    if(isLoading) {
-        return null; // Render nothing until data is loaded to prevent hydration errors
+    if (isLoading) {
+        return null;
     }
 
     return (
