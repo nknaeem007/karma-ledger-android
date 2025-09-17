@@ -139,7 +139,7 @@ function EmployeesPageComponent() {
       </div>
       <Card>
         <CardHeader className="p-4">
-            <div className="flex flex-col sm:flex-row gap-2 items-center">
+            <div className="flex flex-col sm:flex-row gap-2 justify-between items-center">
                 <div className="relative w-full sm:max-w-xs">
                     <Search className="absolute left-2.5 top-2.5 h-4 w-4 text-muted-foreground" />
                     <Input
@@ -148,25 +148,23 @@ function EmployeesPageComponent() {
                         value={searchTerm}
                         onChange={(e) => setSearchTerm(e.target.value)}
                     />
+                     <DropdownMenu>
+                        <DropdownMenuTrigger asChild>
+                            <Button variant="ghost" size="icon" className="h-8 w-8 absolute right-0.5 top-0.5">
+                                <Filter className="h-4 w-4" />
+                            </Button>
+                        </DropdownMenuTrigger>
+                        <DropdownMenuContent className="w-56">
+                            <DropdownMenuLabel>Show Employees</DropdownMenuLabel>
+                            <DropdownMenuSeparator />
+                            <DropdownMenuRadioGroup value={statusFilter} onValueChange={setStatusFilter}>
+                                <DropdownMenuRadioItem value="all">All</DropdownMenuRadioItem>
+                                <DropdownMenuRadioItem value="active">Active</DropdownMenuRadioItem>
+                                <DropdownMenuRadioItem value="ignored">Ignored</DropdownMenuRadioItem>
+                            </DropdownMenuRadioGroup>
+                        </DropdownMenuContent>
+                    </DropdownMenu>
                 </div>
-                 <DropdownMenu>
-                    <DropdownMenuTrigger asChild>
-                        <Button variant="outline" size="icon" className="h-9 w-full sm:w-9 shrink-0">
-                            <Filter className="h-4 w-4" />
-                            <span className="sr-only sm:hidden">Filter Employees</span>
-                        </Button>
-                    </DropdownMenuTrigger>
-                    <DropdownMenuContent className="w-56">
-                        <DropdownMenuLabel>Show Employees</DropdownMenuLabel>
-                        <DropdownMenuSeparator />
-                        <DropdownMenuRadioGroup value={statusFilter} onValueChange={setStatusFilter}>
-                            <DropdownMenuRadioItem value="all">All</DropdownMenuRadioItem>
-                            <DropdownMenuRadioItem value="active">Active</DropdownMenuRadioItem>
-                            <DropdownMenuRadioItem value="ignored">Ignored</DropdownMenuRadioItem>
-                        </DropdownMenuRadioGroup>
-                    </DropdownMenuContent>
-                </DropdownMenu>
-                <div className="sm:flex-grow" />
                 <AlertDialog>
                     <AlertDialogTrigger asChild>
                     <Button variant="destructive" size="sm" disabled={selectedWithDebit === 0} className="h-9 w-full sm:w-auto shrink-0">
