@@ -130,12 +130,6 @@ function EmployeesPageComponent() {
   return (
     <>
     <div className="flex flex-col gap-4">
-      <div className="flex justify-between items-center">
-        <div>
-          <h1 className="text-xl font-bold font-headline">Employees</h1>
-        </div>
-      </div>
-
       <Card>
         <CardHeader className="p-4 space-y-4">
           <div className="flex justify-between items-center">
