@@ -1,4 +1,5 @@
 
+
 import './globals.css';
 import { Toaster } from "@/components/ui/toaster";
 import { ThemeProvider } from 'next-themes';
@@ -37,3 +38,5 @@ export default function RootLayout({
     </html>
   );
 }
+
+    

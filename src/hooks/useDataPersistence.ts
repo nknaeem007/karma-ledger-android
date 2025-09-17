@@ -1,4 +1,5 @@
 
+
 "use client";
 
 import { useState, useEffect } from 'react';
@@ -42,3 +43,5 @@ export function useDataPersistence<T>(key: string, initialValue: T) {
     
     return { data, setData };
 }
+
+    
