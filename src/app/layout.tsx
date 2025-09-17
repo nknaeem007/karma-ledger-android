@@ -1,3 +1,4 @@
+
 import './globals.css';
 import { Toaster } from "@/components/ui/toaster";
 import { AppLayout } from '@/components/AppLayout';
@@ -43,5 +44,3 @@ export default function RootLayout({
     </html>
   );
 }
-
-    

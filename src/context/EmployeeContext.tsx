@@ -555,9 +555,7 @@ export const EmployeeProvider = ({ children }: { children: React.ReactNode }) =>
     return (
         <EmployeeContext.Provider value={value}>
             <ClientOnly>
-                 <AppLayout>
-                    {children}
-                 </AppLayout>
+                {children}
             </ClientOnly>
         </EmployeeContext.Provider>
     );
