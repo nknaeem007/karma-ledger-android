@@ -168,6 +168,18 @@ function dataURItoBlob(dataURI: string) {
     return new Blob([ab], { type: mimeString });
 }
 
+function safelyParseJSON<T>(jsonString: string | null, fallback: T): T {
+    if (!jsonString) {
+        return fallback;
+    }
+    try {
+        return JSON.parse(jsonString) as T;
+    } catch (e) {
+        console.warn('Failed to parse JSON from localStorage, using fallback.', e);
+        return fallback;
+    }
+}
+
 
 export const EmployeeProvider = ({ children }: { children: ReactNode }) => {
     const [employees, setEmployees] = useState<Employee[]>([]);
@@ -288,42 +300,21 @@ export const EmployeeProvider = ({ children }: { children: ReactNode }) => {
     // Effect for loading data from localStorage ONCE on startup
     useEffect(() => {
         setIsLoading(true);
-        try {
-            const storedEmployees = localStorage.getItem('employees');
-            const storedTransactions = localStorage.getItem('transactions');
-            const storedCategories = localStorage.getItem('transactionCategories');
-            
-            let loadedTransactions = initialTransactions;
-            let loadedRawEmployees: Omit<Employee, 'balance'>[] = initialEmployeesRaw;
-            
-            if (storedTransactions) {
-                loadedTransactions = JSON.parse(storedTransactions);
-            }
-            
-            if (storedEmployees) {
-                loadedRawEmployees = JSON.parse(storedEmployees);
-            }
-            setRawEmployees(loadedRawEmployees);
-            setTransactions(loadedTransactions);
+        
+        const storedEmployees = localStorage.getItem('employees');
+        const storedTransactions = localStorage.getItem('transactions');
+        const storedCategories = localStorage.getItem('transactionCategories');
+        
+        const loadedRawEmployees = safelyParseJSON<Omit<Employee, 'balance'>[]>(storedEmployees, initialEmployeesRaw);
+        const loadedTransactions = safelyParseJSON<Transaction[]>(storedTransactions, initialTransactions);
+        const loadedCategories = safelyParseJSON<{credit: TransactionCategory[], debit: TransactionCategory[]}>(storedCategories, initialCategories);
 
-            if (storedCategories) {
-                const { credit, debit } = JSON.parse(storedCategories);
-                setCreditCategories(credit || initialCategories.credit);
-                setDebitCategories(debit || initialCategories.debit);
-            } else {
-                setCreditCategories(initialCategories.credit);
-                setDebitCategories(initialCategories.debit);
-            }
+        setRawEmployees(loadedRawEmployees);
+        setTransactions(loadedTransactions);
+        setCreditCategories(loadedCategories.credit);
+        setDebitCategories(loadedCategories.debit);
 
-        } catch (error) {
-            console.error("Failed to load data from localStorage", error);
-            setRawEmployees(initialEmployeesRaw);
-            setTransactions(initialTransactions);
-            setCreditCategories(initialCategories.credit);
-            setDebitCategories(initialCategories.debit);
-        } finally {
-            setIsLoading(false);
-        }
+        setIsLoading(false);
 
         loadAutoBackupSettings();
         window.addEventListener('storage', loadAutoBackupSettings);
