@@ -140,7 +140,7 @@ function EmployeesPageComponent() {
       <Card>
         <CardHeader className="p-4">
             <div className="flex flex-col sm:flex-row gap-2">
-                <div className="relative w-full">
+                <div className="relative flex-grow">
                     <Search className="absolute left-2.5 top-2.5 h-4 w-4 text-muted-foreground" />
                     <Input
                         placeholder="Search employees..."
@@ -149,9 +149,26 @@ function EmployeesPageComponent() {
                         onChange={(e) => setSearchTerm(e.target.value)}
                     />
                 </div>
+                 <DropdownMenu>
+                    <DropdownMenuTrigger asChild>
+                        <Button variant="outline" size="sm" className="h-9 w-full sm:w-auto shrink-0">
+                            <Filter className="mr-2 h-4 w-4" />
+                            <span>Filter</span>
+                        </Button>
+                    </DropdownMenuTrigger>
+                    <DropdownMenuContent className="w-56">
+                        <DropdownMenuLabel>Show Employees</DropdownMenuLabel>
+                        <DropdownMenuSeparator />
+                        <DropdownMenuRadioGroup value={statusFilter} onValueChange={setStatusFilter}>
+                            <DropdownMenuRadioItem value="all">All</DropdownMenuRadioItem>
+                            <DropdownMenuRadioItem value="active">Active</DropdownMenuRadioItem>
+                            <DropdownMenuRadioItem value="ignored">Ignored</DropdownMenuRadioItem>
+                        </DropdownMenuRadioGroup>
+                    </DropdownMenuContent>
+                </DropdownMenu>
                 <AlertDialog>
                     <AlertDialogTrigger asChild>
-                    <Button variant="outline" size="sm" disabled={selectedWithDebit === 0} className="h-9 w-full sm:w-auto shrink-0">
+                    <Button variant="destructive" size="sm" disabled={selectedWithDebit === 0} className="h-9 w-full sm:w-auto shrink-0">
                         <ShieldX className="mr-2 h-4 w-4" />
                         Clear Debits ({selectedWithDebit})
                     </Button>
@@ -169,23 +186,6 @@ function EmployeesPageComponent() {
                     </AlertDialogFooter>
                     </AlertDialogContent>
                 </AlertDialog>
-                <DropdownMenu>
-                    <DropdownMenuTrigger asChild>
-                        <Button variant="outline" size="sm" className="h-9 w-full sm:w-auto shrink-0">
-                            <Filter className="mr-2 h-4 w-4" />
-                            <span>Filter</span>
-                        </Button>
-                    </DropdownMenuTrigger>
-                    <DropdownMenuContent className="w-56">
-                        <DropdownMenuLabel>Show Employees</DropdownMenuLabel>
-                        <DropdownMenuSeparator />
-                        <DropdownMenuRadioGroup value={statusFilter} onValueChange={setStatusFilter}>
-                            <DropdownMenuRadioItem value="all">All</DropdownMenuRadioItem>
-                            <DropdownMenuRadioItem value="active">Active</DropdownMenuRadioItem>
-                            <DropdownMenuRadioItem value="ignored">Ignored</DropdownMenuRadioItem>
-                        </DropdownMenuRadioGroup>
-                    </DropdownMenuContent>
-                </DropdownMenu>
             </div>
         </CardHeader>
         <CardContent className="!p-0">
@@ -295,4 +295,6 @@ function EmployeesPageComponent() {
 }
 
 export default memo(EmployeesPageComponent);
+    
+
     
