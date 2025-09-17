@@ -1,9 +1,9 @@
 
 import './globals.css';
 import { Toaster } from "@/components/ui/toaster";
-import { EmployeeProvider } from '@/context/EmployeeContext';
 import { ThemeProvider } from 'next-themes';
 import React from 'react';
+import { AppLayout } from '@/components/AppLayout';
 
 
 export default function RootLayout({
@@ -21,16 +21,16 @@ export default function RootLayout({
         <link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@400;500;600;700&display=swap" rel="stylesheet" />
         <link href="https://fonts.googleapis.com/css2?family=Source+Code+Pro&display=swap" rel="stylesheet" />
       </head>
-      <body className={cn("font-body antialiased")}>
+      <body>
         <ThemeProvider
           attribute="class"
           defaultTheme="system"
           enableSystem
           disableTransitionOnChange
         >
-          <EmployeeProvider>
+          <AppLayout>
             {children}
-          </EmployeeProvider>
+          </AppLayout>
         </ThemeProvider>
         <Toaster />
       </body>

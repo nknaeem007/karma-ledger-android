@@ -69,7 +69,6 @@ export function AppLayout({ children }: { children: React.ReactNode }) {
   const [isAddEmployeeDialogOpen, setIsAddEmployeeDialogOpen] = useState(false);
   const [showReminders, setShowReminders] = useState(false);
   const isMobile = useIsMobile();
-  const { employees } = useContext(EmployeeContext);
   
     useEffect(() => {
     const savedFontSize = localStorage.getItem('fontSize');

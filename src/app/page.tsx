@@ -28,7 +28,7 @@ import {
   CardDescription,
 } from '@/components/ui/card';
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
-import { EmployeeContext } from '@/context/EmployeeContext';
+import { EmployeeContext, EmployeeProvider } from '@/context/EmployeeContext';
 import { Calendar } from "@/components/ui/calendar";
 import { Separator } from '@/components/ui/separator';
 import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover';
@@ -40,7 +40,7 @@ import { Progress } from '@/components/ui/progress';
 const AddTransactionDialog = dynamic(() => import('@/components/client/AddTransactionDialog'), { ssr: false });
 
 
-export default function DashboardPage({ showReminders = false }: { showReminders?: boolean }) {
+function DashboardPage({ showReminders = false }: { showReminders?: boolean }) {
   noStore();
   const { transactions, employees, getPendingInstallments } = React.useContext(EmployeeContext);
   const [date, setDate] = React.useState<DateRange | undefined>({
@@ -274,4 +274,12 @@ export default function DashboardPage({ showReminders = false }: { showReminders
       )}
     </div>
   );
+}
+
+export default function Page() {
+  return (
+    <EmployeeProvider>
+      <DashboardPage />
+    </EmployeeProvider>
+  )
 }
