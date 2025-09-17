@@ -17,6 +17,8 @@ import {
   Scale,
   GalleryVertical,
   LogOut,
+  TrendingDown,
+  TrendingUp,
 } from 'lucide-react';
 import {
   Sidebar,
@@ -42,6 +44,9 @@ import {
 import { cn } from '@/lib/utils';
 import { useIsMobile } from '@/hooks/use-mobile';
 import dynamic from 'next/dynamic';
+import { EmployeeContext } from '@/context/EmployeeContext';
+import { Separator } from './ui/separator';
+import { HeaderStats } from './HeaderStats';
 
 const AddTransactionDialog = dynamic(() => import('./client/AddTransactionDialog').then(mod => mod.AddTransactionDialog), { ssr: false });
 const AddEmployeeDialog = dynamic(() => import('@/components/client/AddEmployeeDialog'), { ssr: false });
@@ -138,8 +143,11 @@ export function AppLayout({ children }: { children: React.ReactNode }) {
       </Sidebar>
       <SidebarInset>
         <header className="sticky top-0 z-30 flex h-14 items-center justify-between gap-4 border-b bg-background/95 px-4 backdrop-blur-sm sm:static sm:h-auto sm:border-0 sm:bg-transparent sm:px-6">
-            <SidebarTrigger className="md:hidden" />
-            <h1 className="text-lg font-semibold md:hidden">Karma Ledger</h1>
+            <div className="flex items-center gap-2">
+                <SidebarTrigger className="md:hidden" />
+                <h1 className="text-lg font-semibold md:hidden">Karma Ledger</h1>
+            </div>
+            <HeaderStats />
         </header>
         <main className="flex-1 p-4 sm:p-6 pb-24">{children}</main>
         

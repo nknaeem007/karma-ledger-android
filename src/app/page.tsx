@@ -124,30 +124,6 @@ export default function DashboardPage() {
 
   return (
     <div className="flex flex-col gap-4">
-       <Card>
-          <CardHeader className="p-3">
-             <div className="grid grid-cols-3 gap-2 text-center">
-                 <Link href="/employees">
-                    <div className="flex flex-col items-center gap-1 p-2 rounded-lg hover:bg-muted">
-                        <Users className="h-5 w-5 text-muted-foreground" />
-                        <p className="text-sm font-bold">{employees.length}</p>
-                        <p className="text-xs text-muted-foreground">Employees</p>
-                    </div>
-                 </Link>
-                 <div className="flex flex-col items-center gap-1 p-2 rounded-lg">
-                    <TrendingUp className="h-5 w-5 text-green-500" />
-                    <p className="text-sm font-bold text-green-500">₹{totalCredit.toLocaleString('en-IN', {maximumFractionDigits: 0})}</p>
-                    <p className="text-xs text-muted-foreground">Credit</p>
-                 </div>
-                 <div className="flex flex-col items-center gap-1 p-2 rounded-lg">
-                    <TrendingDown className="h-5 w-5 text-red-500" />
-                    <p className="text-sm font-bold text-red-500">₹{totalDebit.toLocaleString('en-IN', {maximumFractionDigits: 0})}</p>
-                    <p className="text-xs text-muted-foreground">Debit</p>
-                 </div>
-             </div>
-           </CardHeader>
-      </Card>
-
       <div className="flex items-center justify-center gap-2">
           <Button variant="outline" size="icon" className="h-8 w-8" onClick={handlePreviousDay}>
               <ChevronLeft className="h-4 w-4" />
