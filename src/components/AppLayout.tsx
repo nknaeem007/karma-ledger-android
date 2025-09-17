@@ -84,10 +84,6 @@ export function AppLayout({ children }: { children: React.ReactNode }) {
      { href: '/analyze', label: 'Analyze', icon: PieChart },
      { href: '/settings', label: 'Settings', icon: Settings },
   ];
-  
-  if (!employees) {
-      return null;
-  }
 
   return (
     <SidebarProvider>

@@ -395,7 +395,7 @@ export default function SettingsPage() {
         if (!file) return;
         const success = await restoreData(file);
         if (success) {
-            toast({ title: 'Restore Successful', description: 'Your data has been restored.' });
+            toast({ title: 'Restore Successful', description: 'Your data has been restored and the page will reload.' });
         } else {
             toast({ variant: 'destructive', title: 'Restore Failed', description: 'Could not restore data from the backup file.' });
         }
@@ -882,6 +882,4 @@ export default function SettingsPage() {
         </div>
     );
 }
-
-
 

@@ -5,8 +5,6 @@ import React, { createContext, useState, ReactNode, useEffect, useCallback, useM
 import { useDataPersistence } from '@/hooks/useDataPersistence';
 import type { Employee, NewEmployeeData, Transaction, NewTransactionData, UpdateTransactionData, TransactionCategory, NewCategoryData, TransactionSplit, AutoBackupSettings, StoredSlip, PendingInstallment } from '@/lib/types';
 import { initialCategories, initialEmployeesRaw, initialTransactions } from '@/lib/initial-data';
-import { ClientOnly } from '@/components/ClientOnly';
-
 
 interface EmployeeContextType {
     employees: Employee[];
@@ -74,16 +72,19 @@ export const EmployeeProvider = ({ children }: { children: ReactNode }) => {
     const {
         data: rawEmployees,
         setData: setRawEmployees,
+        isLoading: isEmployeesLoading,
     } = useDataPersistence<Omit<Employee, 'balance'| 'isIgnored'>[]>('employees', initialEmployeesRaw);
 
     const {
         data: transactions,
         setData: setTransactions,
+        isLoading: isTransactionsLoading,
     } = useDataPersistence<Transaction[]>('transactions', initialTransactions);
 
     const {
         data: categories,
         setData: setCategories,
+        isLoading: isCategoriesLoading,
     } = useDataPersistence<{ credit: TransactionCategory[]; debit: TransactionCategory[] }>('transactionCategories', initialCategories);
 
     const [employees, setEmployees] = useState<Employee[]>([]);
@@ -91,6 +92,8 @@ export const EmployeeProvider = ({ children }: { children: ReactNode }) => {
 
     const creditCategories = categories.credit;
     const debitCategories = categories.debit;
+    
+    const isLoading = isEmployeesLoading || isTransactionsLoading || isCategoriesLoading;
 
 
      const loadAutoBackupSettings = useCallback(() => {
@@ -104,17 +107,21 @@ export const EmployeeProvider = ({ children }: { children: ReactNode }) => {
 
     // Effect for loading data from localStorage ONCE on startup
     useEffect(() => {
-        loadAutoBackupSettings();
-        window.addEventListener('storage', loadAutoBackupSettings);
-        
-        return () => window.removeEventListener('storage', loadAutoBackupSettings);
-    }, [loadAutoBackupSettings]);
+        if (!isLoading) {
+            loadAutoBackupSettings();
+            window.addEventListener('storage', loadAutoBackupSettings);
+            
+            return () => window.removeEventListener('storage', loadAutoBackupSettings);
+        }
+    }, [isLoading, loadAutoBackupSettings]);
 
     // Recalculate balances whenever rawEmployees or transactions change
     useEffect(() => {
-        const finalEmployees = calculateBalances(rawEmployees, transactions);
-        setEmployees(finalEmployees);
-    }, [rawEmployees, transactions]);
+        if (!isLoading) {
+            const finalEmployees = calculateBalances(rawEmployees, transactions);
+            setEmployees(finalEmployees);
+        }
+    }, [rawEmployees, transactions, isLoading]);
 
 
     const backupData = useCallback(async () => {
@@ -218,7 +225,7 @@ export const EmployeeProvider = ({ children }: { children: ReactNode }) => {
             } else {
                 localStorage.removeItem('paymentSlips');
             }
-
+            window.location.reload();
             return true;
         } catch (error) {
             console.error('Restore error:', error);
@@ -229,6 +236,8 @@ export const EmployeeProvider = ({ children }: { children: ReactNode }) => {
 
     // Auto backup logic
     useEffect(() => {
+        if (isLoading) return;
+        
         const checkBackup = () => {
             if (!autoBackupSettings || !autoBackupSettings.enabled) return;
 
@@ -280,7 +289,7 @@ export const EmployeeProvider = ({ children }: { children: ReactNode }) => {
         checkBackup();
 
         return () => clearInterval(interval);
-    }, [autoBackupSettings, backupData]);
+    }, [autoBackupSettings, backupData, isLoading]);
 
     const addEmployee = useCallback((newEmployeeData: NewEmployeeData) => {
         const { avatarFile, ...restData } = newEmployeeData;
@@ -486,7 +495,7 @@ export const EmployeeProvider = ({ children }: { children: ReactNode }) => {
         setCategories(initialCategories);
         localStorage.removeItem('paymentSlips');
         localStorage.removeItem('lastAutoBackup');
-        // We keep theme/accent color settings
+        window.location.reload();
     }, [backupData, setRawEmployees, setTransactions, setCategories]);
 
     const addCategory = useCallback((type: 'credit' | 'debit', category: NewCategoryData) => {
@@ -552,13 +561,13 @@ export const EmployeeProvider = ({ children }: { children: ReactNode }) => {
         deleteCategory,
     }), [employees, addEmployee, deleteEmployee, toggleIgnoreEmployee, transactions, addTransaction, updateTransaction, deleteTransaction, clearEmployeeDebit, clearMultipleEmployeeDebits, updateAndSplitTransaction, getPendingInstallments, restoreData, backupData, resetAllData, creditCategories, debitCategories, addCategory, updateCategory, deleteCategory]);
 
+    if (isLoading) {
+        return null; // Render nothing while loading to prevent hydration errors
+    }
+
     return (
         <EmployeeContext.Provider value={value}>
-            <ClientOnly>
-                {children}
-            </ClientOnly>
+            {children}
         </EmployeeContext.Provider>
     );
 };
-
-    
