@@ -5,6 +5,8 @@ import React, { createContext, useState, ReactNode, useEffect, useCallback, useM
 import { useDataPersistence } from '@/hooks/useDataPersistence';
 import type { Employee, NewEmployeeData, Transaction, NewTransactionData, UpdateTransactionData, TransactionCategory, NewCategoryData, TransactionSplit, AutoBackupSettings, StoredSlip, PendingInstallment } from '@/lib/types';
 import { initialCategories, initialEmployeesRaw, initialTransactions } from '@/lib/initial-data';
+import { ClientOnly } from '@/components/client/ClientOnly';
+import { AppLayout } from '@/components/AppLayout';
 
 interface EmployeeContextType {
     employees: Employee[];
@@ -552,7 +554,11 @@ export const EmployeeProvider = ({ children }: { children: React.ReactNode }) =>
 
     return (
         <EmployeeContext.Provider value={value}>
-            {children}
+            <ClientOnly>
+                <AppLayout>
+                    {children}
+                </AppLayout>
+            </ClientOnly>
         </EmployeeContext.Provider>
     );
 };

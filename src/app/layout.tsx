@@ -1,8 +1,6 @@
 
 import './globals.css';
 import { Toaster } from "@/components/ui/toaster";
-import { AppLayout } from '@/components/AppLayout';
-import { cn } from '@/lib/utils';
 import { EmployeeProvider } from '@/context/EmployeeContext';
 import { ThemeProvider } from 'next-themes';
 import React from 'react';
@@ -31,9 +29,7 @@ export default function RootLayout({
           disableTransitionOnChange
         >
           <EmployeeProvider>
-            <AppLayout>
-              {children}
-            </AppLayout>
+            {children}
           </EmployeeProvider>
         </ThemeProvider>
         <Toaster />
