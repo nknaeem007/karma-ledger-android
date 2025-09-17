@@ -1,4 +1,5 @@
 
+
 "use client";
 
 import Link from 'next/link';
@@ -48,7 +49,7 @@ import { EmployeeContext } from '@/context/EmployeeContext';
 import { Separator } from './ui/separator';
 import { HeaderStats } from './HeaderStats';
 
-const AddTransactionDialog = dynamic(() => import('./client/AddTransactionDialog').then(mod => mod.AddTransactionDialog), { ssr: false });
+const AddTransactionDialog = dynamic(() => import('./client/AddTransactionDialog'), { ssr: false });
 const AddEmployeeDialog = dynamic(() => import('@/components/client/AddEmployeeDialog'), { ssr: false });
 
 

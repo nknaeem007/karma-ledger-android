@@ -1,4 +1,5 @@
 
+
 "use client";
 
 import { useState, useContext, useEffect, memo, useCallback } from 'react';
@@ -36,7 +37,7 @@ import { useParams, useRouter } from 'next/navigation';
 import { Separator } from '@/components/ui/separator';
 import dynamic from 'next/dynamic';
 
-const MultiSelect = dynamic(() => import('@/components/ui/multi-select').then(mod => mod.MultiSelect), { ssr: false });
+const MultiSelect = dynamic(() => import('@/components/ui/multi-select'), { ssr: false });
 
 const splitSchema = z.object({
     employeeId: z.string().min(1, "Employee is required"),

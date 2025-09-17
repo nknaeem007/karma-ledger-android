@@ -1,4 +1,5 @@
 
+
 "use client";
 
 import { unstable_noStore as noStore } from 'next/cache';
@@ -36,7 +37,7 @@ import type { PendingInstallment } from '@/lib/types';
 import dynamic from 'next/dynamic';
 import { Progress } from '@/components/ui/progress';
 
-const AddTransactionDialog = dynamic(() => import('@/components/client/AddTransactionDialog').then(mod => mod.AddTransactionDialog), { ssr: false });
+const AddTransactionDialog = dynamic(() => import('@/components/client/AddTransactionDialog'), { ssr: false });
 
 
 export default function DashboardPage({ showReminders = false }: { showReminders?: boolean }) {

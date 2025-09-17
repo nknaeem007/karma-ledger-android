@@ -1,4 +1,5 @@
 
+
 "use client";
 
 import { useState, useContext, useEffect, memo } from 'react';
@@ -47,7 +48,7 @@ import { useIsMobile } from '@/hooks/use-mobile';
 import { ScrollArea } from '../ui/scroll-area';
 import { Separator } from '../ui/separator';
 
-const MultiSelect = dynamic(() => import('@/components/ui/multi-select').then(mod => mod.MultiSelect), { ssr: false });
+const MultiSelect = dynamic(() => import('@/components/ui/multi-select'), { ssr: false });
 
 
 const formSchema = z.object({
@@ -462,4 +463,4 @@ function AddTransactionDialogComponent({ type, open: openProp, onOpenChange, tri
   );
 }
 
-export const AddTransactionDialog = memo(AddTransactionDialogComponent);
+export default memo(AddTransactionDialogComponent);

@@ -42,7 +42,7 @@ import dynamic from 'next/dynamic';
 import { cn } from '@/lib/utils';
 import { Separator } from '@/components/ui/separator';
 
-const AddEmployeeDialog = dynamic(() => import('@/components/client/AddEmployeeDialog').then(mod => mod.AddEmployeeDialog), { ssr: false });
+const AddEmployeeDialog = dynamic(() => import('@/components/client/AddEmployeeDialog'), { ssr: false });
 
 
 function EmployeesPageComponent() {
