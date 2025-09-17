@@ -41,6 +41,7 @@ import { useToast } from '@/hooks/use-toast';
 import dynamic from 'next/dynamic';
 import { cn } from '@/lib/utils';
 import { Separator } from '@/components/ui/separator';
+import { CardDescription } from '@/components/ui/card';
 
 const AddEmployeeDialog = dynamic(() => import('@/components/client/AddEmployeeDialog'), { ssr: false });
 
@@ -132,6 +133,7 @@ function EmployeesPageComponent() {
       <div className="flex justify-between items-center">
         <div>
           <h1 className="text-xl font-bold font-headline">Employees</h1>
+          <p className="text-sm text-muted-foreground">Manage your workforce with ease.</p>
         </div>
       </div>
 
