@@ -44,7 +44,7 @@ import {
 import { cn } from '@/lib/utils';
 import { useIsMobile } from '@/hooks/use-mobile';
 import dynamic from 'next/dynamic';
-import { EmployeeContext } from '@/context/EmployeeContext';
+import { EmployeeContext, EmployeeProvider } from '@/context/EmployeeContext';
 import { Separator } from './ui/separator';
 import { HeaderStats } from './HeaderStats';
 
@@ -62,7 +62,7 @@ const menuItems = [
   { href: '/bulk-advance', label: 'Bulk Advance', icon: Users },
 ];
 
-export function AppLayout({ children }: { children: React.ReactNode }) {
+function AppLayoutContent({ children }: { children: React.ReactNode }) {
   const pathname = usePathname();
   const [transactionDialogType, setTransactionDialogType] = useState<'Credit' | 'Debit' | null>(null);
   const [isAddEmployeeDialogOpen, setIsAddEmployeeDialogOpen] = useState(false);
@@ -234,4 +234,15 @@ export function AppLayout({ children }: { children: React.ReactNode }) {
       </SidebarInset>
     </SidebarProvider>
   );
+}
+
+
+export function AppLayout({ children }: { children: React.ReactNode }) {
+  return (
+    <EmployeeProvider>
+      <AppLayoutContent>
+        {children}
+      </AppLayoutContent>
+    </EmployeeProvider>
+  )
 }

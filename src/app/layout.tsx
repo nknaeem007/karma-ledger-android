@@ -33,11 +33,9 @@ export default function RootLayout({
           enableSystem
           disableTransitionOnChange
         >
-            <EmployeeProvider>
-                <AppLayout>
-                    {children}
-                </AppLayout>
-            </EmployeeProvider>
+          <AppLayout>
+            {children}
+          </AppLayout>
         </ThemeProvider>
         <Toaster />
       </body>
