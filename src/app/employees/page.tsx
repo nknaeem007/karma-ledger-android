@@ -145,7 +145,7 @@ function EmployeesPageComponent() {
             <div className="flex flex-col items-end gap-2">
               <AlertDialog>
                 <AlertDialogTrigger asChild>
-                  <Button variant="outline" size="sm" disabled={selectedWithDebit === 0} className="border-amber-500/50 text-amber-600 hover:bg-amber-50 hover:text-amber-700 h-8">
+                  <Button variant="outline" size="sm" disabled={selectedWithDebit === 0} className="w-full justify-center border-amber-500/50 text-amber-600 hover:bg-amber-50 hover:text-amber-700 h-8">
                     <ShieldX className="mr-2 h-4 w-4" />
                     Clear Debits ({selectedWithDebit})
                   </Button>
@@ -163,7 +163,7 @@ function EmployeesPageComponent() {
                   </AlertDialogFooter>
                 </AlertDialogContent>
               </AlertDialog>
-              <Button onClick={() => setIsAddEmployeeDialogOpen(true)} size="sm" className="h-8">
+              <Button onClick={() => setIsAddEmployeeDialogOpen(true)} size="sm" className="w-full justify-center h-8">
                 <Plus className="mr-2 h-4 w-4" /> Add Employee
               </Button>
             </div>
