@@ -28,8 +28,9 @@ export function useDataPersistence<T>(key: string, initialValue: T) {
             }
         } catch (error) {
             console.error(`Error reading localStorage key “${key}”:`, error);
+        } finally {
+            setIsLoading(false);
         }
-        setIsLoading(false);
     }, [key, initialValue]);
 
     useEffect(() => {

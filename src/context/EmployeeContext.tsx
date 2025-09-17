@@ -562,7 +562,7 @@ export const EmployeeProvider = ({ children }: { children: ReactNode }) => {
     }), [employees, addEmployee, deleteEmployee, toggleIgnoreEmployee, transactions, addTransaction, updateTransaction, deleteTransaction, clearEmployeeDebit, clearMultipleEmployeeDebits, updateAndSplitTransaction, getPendingInstallments, restoreData, backupData, resetAllData, creditCategories, debitCategories, addCategory, updateCategory, deleteCategory]);
 
     if (isLoading) {
-        return null; // Render nothing while loading to prevent hydration errors
+        return null;
     }
 
     return (
