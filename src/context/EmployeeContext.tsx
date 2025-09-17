@@ -285,12 +285,13 @@ export const EmployeeProvider = ({ children }: { children: React.ReactNode }) =>
     const addEmployee = useCallback((newEmployeeData: NewEmployeeData) => {
         const { avatarFile, ...restData } = newEmployeeData;
         
-        const createEmployee = (avatarUrl?: string) => {
+        const createEmployee = (avatarUrl?: string, avatarDataUrl?: string) => {
             const newEmployeeRaw: Omit<Employee, 'balance'> = {
                 ...restData,
                 id: 'e' + (Math.random().toString(36).substr(2, 9)),
                 lastPayment: new Date().toISOString().split('T')[0],
                 avatar: avatarUrl || `https://picsum.photos/seed/${rawEmployees.length + 1}/100/100`,
+                avatarDataUrl: avatarDataUrl,
                 initials: newEmployeeData.name.split(' ').map(n => n[0]).join('').toUpperCase(),
                 isIgnored: false,
             };
@@ -298,8 +299,13 @@ export const EmployeeProvider = ({ children }: { children: React.ReactNode }) =>
         };
 
         if (avatarFile) {
-            // Don't store the image data URL to avoid quota issues
-             createEmployee(`https://picsum.photos/seed/${rawEmployees.length + 2}/100/100`);
+            const reader = new FileReader();
+            reader.onload = (e) => {
+                const dataUrl = e.target?.result as string;
+                // We pass a placeholder for the thumbnail, and the full data url for viewing
+                createEmployee(`https://picsum.photos/seed/${rawEmployees.length + 2}/100/100`, dataUrl);
+            };
+            reader.readAsDataURL(avatarFile);
         } else {
             createEmployee();
         }
@@ -308,7 +314,7 @@ export const EmployeeProvider = ({ children }: { children: React.ReactNode }) =>
     const updateEmployee = useCallback((employeeId: string, employeeData: NewEmployeeData) => {
         const { avatarFile, ...restData } = employeeData;
         
-        const applyUpdate = (avatarUrl?: string) => {
+        const applyUpdate = (avatarUrl?: string, avatarDataUrl?: string) => {
              setRawEmployees(prev => prev.map(emp => {
                 if (emp.id === employeeId) {
                     const updatedEmp = {
@@ -319,6 +325,9 @@ export const EmployeeProvider = ({ children }: { children: React.ReactNode }) =>
                     if (avatarUrl) {
                         updatedEmp.avatar = avatarUrl;
                     }
+                    if (avatarDataUrl !== undefined) {
+                        updatedEmp.avatarDataUrl = avatarDataUrl; // Can be set to null
+                    }
                     return updatedEmp;
                 }
                 return emp;
@@ -326,10 +335,14 @@ export const EmployeeProvider = ({ children }: { children: React.ReactNode }) =>
         }
 
        if (avatarFile) {
-            // Don't store the image data URL to avoid quota issues
-            const existingEmployee = rawEmployees.find(e => e.id === employeeId);
-            const seed = existingEmployee ? rawEmployees.indexOf(existingEmployee) + 1 : rawEmployees.length + 2;
-            applyUpdate(`https://picsum.photos/seed/${seed}/100/100?q=${Date.now()}`);
+            const reader = new FileReader();
+            reader.onload = (e) => {
+                const dataUrl = e.target?.result as string;
+                const existingEmployee = rawEmployees.find(e => e.id === employeeId);
+                const seed = existingEmployee ? rawEmployees.indexOf(existingEmployee) + 1 : rawEmployees.length + 2;
+                applyUpdate(`https://picsum.photos/seed/${seed}/100/100?q=${Date.now()}`, dataUrl);
+            };
+            reader.readAsDataURL(avatarFile);
         } else {
             applyUpdate();
         }

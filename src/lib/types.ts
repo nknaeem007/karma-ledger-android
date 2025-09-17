@@ -15,7 +15,8 @@ export type Employee = {
     notes?: string;
     balance: number;
     lastPayment: string;
-    avatar: string;
+    avatar: string; // This will now be a placeholder URL
+    avatarDataUrl?: string; // This will store the full-resolution image data URL
     initials: string;
     isIgnored?: boolean;
 };

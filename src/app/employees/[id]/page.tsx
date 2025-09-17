@@ -7,7 +7,7 @@ import { useParams, useRouter } from 'next/navigation';
 import { EmployeeContext, Transaction } from '@/context/EmployeeContext';
 import { Card, CardHeader, CardTitle, CardDescription, CardContent } from "@/components/ui/card";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
-import { IndianRupee, ArrowUpRight, ArrowDownLeft, icons, Edit, Trash2, GitMerge, Lock, ShieldX, Signature, MoreVertical, EyeOff, RotateCw } from 'lucide-react';
+import { IndianRupee, ArrowUpRight, ArrowDownLeft, icons, Edit, Trash2, GitMerge, Lock, ShieldX, Signature, MoreVertical, EyeOff, RotateCw, Eye } from 'lucide-react';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { format } from 'date-fns';
@@ -224,10 +224,29 @@ export default function EmployeeDetailPage() {
                 <Card>
                     <CardHeader className="p-3">
                         <div className="flex flex-row items-center gap-3">
-                            <Avatar className="h-9 w-9 border">
-                                <AvatarImage src={employee.avatar} alt={employee.name} data-ai-hint="person portrait"/>
-                                <AvatarFallback>{employee.initials}</AvatarFallback>
-                            </Avatar>
+                            <div className="relative group">
+                                <Avatar className="h-9 w-9 border">
+                                    <AvatarImage src={employee.avatar} alt={employee.name} data-ai-hint="person portrait"/>
+                                    <AvatarFallback>{employee.initials}</AvatarFallback>
+                                </Avatar>
+                                {employee.avatarDataUrl && (
+                                <Dialog>
+                                    <DialogTrigger asChild>
+                                        <div className="absolute inset-0 bg-black/50 flex items-center justify-center rounded-full opacity-0 group-hover:opacity-100 transition-opacity cursor-pointer">
+                                            <Eye className="h-4 w-4 text-white" />
+                                        </div>
+                                    </DialogTrigger>
+                                    <DialogContent className="max-w-md">
+                                        <DialogHeader>
+                                            <DialogTitle>Profile Photo</DialogTitle>
+                                        </DialogHeader>
+                                        <div className="p-4 bg-muted rounded-lg">
+                                            <Image src={employee.avatarDataUrl} alt="Employee Avatar" width={400} height={400} className="w-full h-auto rounded-lg" />
+                                        </div>
+                                    </DialogContent>
+                                </Dialog>
+                                )}
+                            </div>
                             <div className="flex-1">
                                 <CardTitle className="text-sm font-semibold leading-none">{employee.name}</CardTitle>
                                 <CardDescription className="text-xs text-muted-foreground">{employee.company} - {employee.group}</CardDescription>
