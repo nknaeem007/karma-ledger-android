@@ -28,6 +28,7 @@ import {
   SidebarFooter,
   SidebarProvider,
   SidebarInset,
+  SidebarTrigger,
 } from '@/components/ui/sidebar';
 import { Button } from '@/components/ui/button';
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
@@ -54,7 +55,6 @@ const menuItems = [
   { href: '/payment-slip', label: 'Generate Slip', icon: Scale },
   { href: '/gallery', label: 'Gallery', icon: GalleryVertical },
   { href: '/bulk-advance', label: 'Bulk Advance', icon: Users },
-  { href: '/settings', label: 'Settings', icon: Settings },
 ];
 
 export function AppLayout({ children }: { children: React.ReactNode }) {
@@ -75,7 +75,7 @@ export function AppLayout({ children }: { children: React.ReactNode }) {
     <SidebarProvider>
       <Sidebar>
         <SidebarHeader>
-          <div className="flex items-center gap-2">
+          <div className="flex items-center gap-2 p-2">
             <div className="p-1.5 rounded-md bg-primary text-primary-foreground">
                 <Wallet size={24} />
             </div>
@@ -85,7 +85,7 @@ export function AppLayout({ children }: { children: React.ReactNode }) {
           </div>
         </SidebarHeader>
         <SidebarContent>
-          <SidebarMenu>
+           <SidebarMenu className="p-2">
             {menuItems.map(item => (
                 <SidebarMenuItem key={item.href}>
                     <Link href={item.href}>
@@ -102,31 +102,45 @@ export function AppLayout({ children }: { children: React.ReactNode }) {
           </SidebarMenu>
         </SidebarContent>
         <SidebarFooter>
-           <DropdownMenu>
-            <DropdownMenuTrigger asChild>
-              <div className="flex items-center gap-3 p-2 group-data-[collapsible=icon]:justify-center group-data-[collapsible=icon]:p-1 group-data-[collapsible=icon]:w-auto hover:bg-sidebar-accent rounded-md cursor-pointer">
-                <Avatar className="h-8 w-8">
-                  <AvatarImage src={"https://picsum.photos/100"} alt="Admin" data-ai-hint="person portrait"/>
-                  <AvatarFallback>{'A'}</AvatarFallback>
-                </Avatar>
-                <div className="flex flex-col group-data-[collapsible=icon]:hidden">
-                  <span className="text-sm font-semibold">{'Admin User'}</span>
-                  <span className="text-xs text-muted-foreground">{'admin@example.com'}</span>
-                </div>
-              </div>
-            </DropdownMenuTrigger>
-            <DropdownMenuContent className="w-56 mb-2" align="end">
-              <DropdownMenuItem disabled>Profile</DropdownMenuItem>
-              <DropdownMenuSeparator />
-              <DropdownMenuItem disabled>
-                <LogOut className="mr-2 h-4 w-4" />
-                <span>Log out</span>
-              </DropdownMenuItem>
-            </DropdownMenuContent>
-          </DropdownMenu>
+           <SidebarMenu className="p-2">
+                <SidebarMenuItem>
+                    <Link href="/settings">
+                        <SidebarMenuButton isActive={pathname === '/settings'} tooltip={{children: "Settings"}}>
+                            <Settings/>
+                            <span>Settings</span>
+                        </SidebarMenuButton>
+                    </Link>
+                </SidebarMenuItem>
+                 <DropdownMenu>
+                    <DropdownMenuTrigger asChild>
+                      <div className="flex items-center gap-3 p-2 group-data-[collapsible=icon]:justify-center group-data-[collapsible=icon]:p-1 group-data-[collapsible=icon]:w-auto hover:bg-sidebar-accent rounded-md cursor-pointer">
+                        <Avatar className="h-8 w-8">
+                          <AvatarImage src={"https://picsum.photos/100"} alt="Admin" data-ai-hint="person portrait"/>
+                          <AvatarFallback>{'A'}</AvatarFallback>
+                        </Avatar>
+                        <div className="flex flex-col group-data-[collapsible=icon]:hidden">
+                          <span className="text-sm font-semibold">{'Admin User'}</span>
+                          <span className="text-xs text-muted-foreground">{'admin@example.com'}</span>
+                        </div>
+                      </div>
+                    </DropdownMenuTrigger>
+                    <DropdownMenuContent className="w-56 mb-2" align="end">
+                      <DropdownMenuItem disabled>Profile</DropdownMenuItem>
+                      <DropdownMenuSeparator />
+                      <DropdownMenuItem disabled>
+                        <LogOut className="mr-2 h-4 w-4" />
+                        <span>Log out</span>
+                      </DropdownMenuItem>
+                    </DropdownMenuContent>
+                  </DropdownMenu>
+            </SidebarMenu>
         </SidebarFooter>
       </Sidebar>
       <SidebarInset>
+        <header className="sticky top-0 z-30 flex h-14 items-center justify-between gap-4 border-b bg-background/95 px-4 backdrop-blur-sm sm:static sm:h-auto sm:border-0 sm:bg-transparent sm:px-6">
+            <SidebarTrigger className="md:hidden" />
+            <h1 className="text-lg font-semibold md:hidden">Karma Ledger</h1>
+        </header>
         <main className="flex-1 p-4 sm:p-6 pb-24">{children}</main>
         
         {/* Bottom Navigation */}

@@ -16,6 +16,7 @@ import {
   Plus,
   X,
   GalleryVertical,
+  TrendingUp,
 } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import {
@@ -91,6 +92,13 @@ export default function DashboardPage() {
         .filter(t => t.type === 'Debit')
         .reduce((sum, t) => sum + t.amount, 0);
   }, [transactions]);
+  
+    const totalCredit = React.useMemo(() => {
+    return transactions
+        .filter(t => t.type === 'Credit')
+        .reduce((sum, t) => sum + t.amount, 0);
+  }, [transactions]);
+
 
   const handlePreviousDay = () => {
     setDate(prev => {
@@ -117,25 +125,25 @@ export default function DashboardPage() {
   return (
     <div className="flex flex-col gap-4">
        <Card>
-          <CardHeader className="p-3 flex flex-row items-center justify-between">
-             <div className="flex items-center gap-2">
-               <Users className="h-5 w-5 text-muted-foreground" />
-               <p className="text-lg font-bold">{employees.length}</p>
-             </div>
-             <Separator orientation="vertical" className="h-8"/>
-             <Button variant="ghost" size="icon" className="h-8 w-8" onClick={() => setShowReminders(s => !s)}>
-               <History className="h-4 w-4" />
-             </Button>
-             <Separator orientation="vertical" className="h-8"/>
-              <Link href="/gallery" passHref>
-                <Button variant="ghost" size="icon" className="h-8 w-8">
-                    <GalleryVertical className="h-4 w-4" />
-                </Button>
-             </Link>
-             <Separator orientation="vertical" className="h-8"/>
-             <div className="flex items-center gap-2">
-               <TrendingDown className="h-5 w-5 text-red-500" />
-               <p className="text-lg font-bold text-red-500">₹{totalDebit.toLocaleString('en-IN')}</p>
+          <CardHeader className="p-3">
+             <div className="grid grid-cols-3 gap-2 text-center">
+                 <Link href="/employees">
+                    <div className="flex flex-col items-center gap-1 p-2 rounded-lg hover:bg-muted">
+                        <Users className="h-5 w-5 text-muted-foreground" />
+                        <p className="text-sm font-bold">{employees.length}</p>
+                        <p className="text-xs text-muted-foreground">Employees</p>
+                    </div>
+                 </Link>
+                 <div className="flex flex-col items-center gap-1 p-2 rounded-lg">
+                    <TrendingUp className="h-5 w-5 text-green-500" />
+                    <p className="text-sm font-bold text-green-500">₹{totalCredit.toLocaleString('en-IN', {maximumFractionDigits: 0})}</p>
+                    <p className="text-xs text-muted-foreground">Credit</p>
+                 </div>
+                 <div className="flex flex-col items-center gap-1 p-2 rounded-lg">
+                    <TrendingDown className="h-5 w-5 text-red-500" />
+                    <p className="text-sm font-bold text-red-500">₹{totalDebit.toLocaleString('en-IN', {maximumFractionDigits: 0})}</p>
+                    <p className="text-xs text-muted-foreground">Debit</p>
+                 </div>
              </div>
            </CardHeader>
       </Card>
@@ -146,12 +154,12 @@ export default function DashboardPage() {
           </Button>
           <Popover open={isCustomPopoverOpen} onOpenChange={setIsCustomPopoverOpen}>
               <PopoverTrigger asChild>
-                  <Button variant="outline" size="sm" className="h-8 gap-1 w-full max-w-xs justify-start">
-                  <CalendarIcon className="h-4 w-4 mr-2" />
+                  <Button variant="outline" size="sm" className="h-8 gap-1 w-full max-w-xs justify-center">
+                  <CalendarIcon className="h-4 w-4 mr-1 hidden sm:inline-block" />
                       {date?.from ? (
                           date.to && date.from !== date.to ? (
                               <>
-                              {format(date.from, "d MMM yy")} - {format(date.to, "d MMM yy")}
+                              {format(date.from, "d MMM")} - {format(date.to, "d MMM yy")}
                               </>
                           ) : (
                               format(date.from, "d MMM yy")
@@ -248,30 +256,33 @@ export default function DashboardPage() {
 
 
         <Card className={cn(showReminders && "md:col-start-2")}>
-          <CardHeader>
-              <CardTitle>Recent Transactions</CardTitle>
+          <CardHeader className="flex flex-row justify-between items-center p-3">
+              <CardTitle className="text-base">Recent Transactions</CardTitle>
+               <Button variant="ghost" size="icon" className="h-8 w-8" onClick={() => setShowReminders(s => !s)}>
+                   <History className={cn("h-4 w-4", showReminders && "text-primary")} />
+               </Button>
           </CardHeader>
-          <CardContent>
-              <div className="space-y-4">
+          <CardContent className="p-1 sm:p-2">
+              <div className="space-y-1">
                 {filteredTransactions.slice(0, 15).map((transaction) => {
                   const employee = getEmployeeInfo(transaction.employeeId);
                   if (!employee) return null;
                   return (
                     <Link href={`/employees/${employee.id}`} key={transaction.id} className="block">
                         <div className="flex items-center p-2 -mx-2 rounded-lg hover:bg-muted/50 transition-colors">
-                          <Avatar className="h-10 w-10">
+                          <Avatar className="h-8 w-8 sm:h-10 sm:w-10">
                             <AvatarImage src={employee.avatar} alt={employee.name} data-ai-hint="person portrait" />
                             <AvatarFallback>{employee.initials}</AvatarFallback>
                           </Avatar>
-                          <div className="ml-4 flex-grow">
-                            <p className="font-medium">{employee.name}</p>
-                            <p className="text-sm text-muted-foreground">{transaction.note}</p>
+                          <div className="ml-3 flex-grow">
+                            <p className="font-medium text-sm sm:text-base">{employee.name}</p>
+                            <p className="text-xs text-muted-foreground">{transaction.note}</p>
                           </div>
                           <div className="text-right">
-                            <p className={`font-mono font-semibold ${transaction.type === 'Credit' ? 'text-green-500' : 'text-red-500'}`}>
+                            <p className={`font-mono text-sm sm:text-base font-semibold ${transaction.type === 'Credit' ? 'text-green-500' : 'text-red-500'}`}>
                               {transaction.type === 'Credit' ? '+' : '-'}₹{transaction.amount.toLocaleString('en-IN')}
                             </p>
-                            <p className="text-sm text-muted-foreground">{format(new Date(transaction.date), 'PP')}</p>
+                            <p className="text-xs text-muted-foreground">{format(new Date(transaction.date), 'd MMM')}</p>
                           </div>
                         </div>
                     </Link>

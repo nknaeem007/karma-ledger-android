@@ -97,18 +97,22 @@ function AnalyzePageComponent() {
              <Card>
                 <CardContent className="p-3 flex justify-around items-center">
                     <div className="flex items-center gap-2">
-                        <TrendingUp className="h-5 w-5 text-green-500" />
+                        <div className="p-2 bg-green-500/20 rounded-md">
+                           <TrendingUp className="h-4 w-4 text-green-600" />
+                        </div>
                         <div>
                             <p className="text-xs text-muted-foreground">Total Credit</p>
-                            <p className="text-lg font-bold text-green-500">₹{totals.totalCredit.toLocaleString('en-IN')}</p>
+                            <p className="text-base font-bold text-green-600">₹{totals.totalCredit.toLocaleString('en-IN')}</p>
                         </div>
                     </div>
                     <Separator orientation="vertical" className="h-10"/>
                     <div className="flex items-center gap-2">
-                        <TrendingDown className="h-5 w-5 text-red-500" />
+                         <div className="p-2 bg-red-500/20 rounded-md">
+                           <TrendingDown className="h-4 w-4 text-red-600" />
+                        </div>
                         <div>
                             <p className="text-xs text-muted-foreground">Total Debit</p>
-                            <p className="text-lg font-bold text-red-500">₹{totals.totalDebit.toLocaleString('en-IN')}</p>
+                            <p className="text-base font-bold text-red-600">₹{totals.totalDebit.toLocaleString('en-IN')}</p>
                         </div>
                     </div>
                 </CardContent>
