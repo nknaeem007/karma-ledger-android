@@ -151,9 +151,9 @@ function EmployeesPageComponent() {
                 </div>
                  <DropdownMenu>
                     <DropdownMenuTrigger asChild>
-                        <Button variant="outline" size="sm" className="h-9 w-full sm:w-auto shrink-0">
-                            <Filter className="mr-2 h-4 w-4" />
-                            <span>Filter</span>
+                        <Button variant="outline" size="icon" className="h-9 w-9 shrink-0">
+                            <Filter className="h-4 w-4" />
+                            <span className="sr-only">Filter</span>
                         </Button>
                     </DropdownMenuTrigger>
                     <DropdownMenuContent className="w-56">
