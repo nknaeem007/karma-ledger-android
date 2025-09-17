@@ -19,6 +19,7 @@ import {
   LogOut,
   TrendingDown,
   TrendingUp,
+  History,
 } from 'lucide-react';
 import {
   Sidebar,
@@ -47,7 +48,6 @@ import dynamic from 'next/dynamic';
 import { EmployeeProvider, EmployeeContext } from '@/context/EmployeeContext';
 import { Separator } from './ui/separator';
 import { HeaderStats } from './HeaderStats';
-import { ClientOnly } from './client/ClientOnly';
 
 const AddTransactionDialog = dynamic(() => import('./client/AddTransactionDialog'), { ssr: false });
 const AddEmployeeDialog = dynamic(() => import('@/components/client/AddEmployeeDialog'), { ssr: false });
@@ -163,9 +163,7 @@ function AppLayoutContent({ children }: { children: React.ReactNode }) {
             )}
         </header>
         <main className="flex-1 p-4 sm:p-6 pb-24">
-          <ClientOnly>
             {React.cloneElement(children as React.ReactElement, { showReminders })}
-          </ClientOnly>
         </main>
         
         {/* Bottom Navigation */}
