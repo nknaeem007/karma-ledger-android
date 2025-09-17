@@ -25,7 +25,7 @@ import { Separator } from '@/components/ui/separator';
 import { EmployeeContext } from '@/context/EmployeeContext';
 import type { Employee } from '@/lib/types';
 import { PlusCircle, Trash2, IndianRupee, FileImage, Loader2, GalleryVertical } from 'lucide-react';
-import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
+import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow, TableFooter as UiTableFooter } from '@/components/ui/table';
 import { PaymentSlipTemplate, type PaymentSlipData, type CompanyDetails } from '@/components/PaymentSlipTemplate';
 import { useToast } from '@/hooks/use-toast';
 import Link from 'next/link';
@@ -493,7 +493,7 @@ function PaymentSlipPageComponent() {
                       Add 
                     </Button>
                   </div>
-                  {fields.length > 0 && (
+                  {fields.length > 0 ? (
                     <div className="border rounded-lg">
                       <Table>
                         <TableHeader>
@@ -576,10 +576,16 @@ function PaymentSlipPageComponent() {
                             </TableRow>
                           ))}
                         </TableBody>
+                        <UiTableFooter>
+                            <TableRow>
+                                <TableCell className="font-bold text-right p-2">Total Deductions</TableCell>
+                                <TableCell className="text-right font-mono p-2 font-bold">₹{calculatedTotals.deductions.toLocaleString('en-IN', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}</TableCell>
+                                <TableCell className="p-1"></TableCell>
+                            </TableRow>
+                        </UiTableFooter>
                       </Table>
                     </div>
-                  )}
-                  {fields.length === 0 && (
+                  ) : (
                       <div className="text-center py-4 text-muted-foreground bg-muted/50 rounded-lg text-sm">No deductions added.</div>
                   )}
                 </div>

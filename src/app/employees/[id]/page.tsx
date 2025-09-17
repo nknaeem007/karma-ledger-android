@@ -14,7 +14,6 @@ import { format } from 'date-fns';
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger, DropdownMenuSeparator } from '@/components/ui/dropdown-menu';
 import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle, AlertDialogTrigger } from "@/components/ui/alert-dialog";
 import { useToast } from '@/hooks/use-toast';
-import type { DropdownMenuItemProps } from '@radix-ui/react-dropdown-menu';
 import dynamic from 'next/dynamic';
 import Image from 'next/image';
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger } from '@/components/ui/dialog';
@@ -137,9 +136,6 @@ export default function EmployeeDetailPage() {
     const { toast } = useToast();
     const [addDialogType, setAddDialogType] = useState<'Credit' | 'Debit' | null>(null);
     const [editingTransaction, setEditingTransaction] = useState<Transaction | null>(null);
-    const [transactionToDelete, setTransactionToDelete] = useState<Transaction | null>(null);
-    const [isPinDialogOpenForDelete, setIsPinDialogOpenForDelete] = useState(false);
-
 
     const employee = useMemo(() => employees.find(e => e.id === id), [employees, id]);
 
@@ -155,8 +151,6 @@ export default function EmployeeDetailPage() {
     const closeDialogs = () => {
         setAddDialogType(null);
         setEditingTransaction(null);
-        setTransactionToDelete(null);
-        setIsPinDialogOpenForDelete(false);
     }
 
     const handleDeleteRequest = (transaction: Transaction) => {
@@ -346,5 +340,3 @@ export default function EmployeeDetailPage() {
         </div>
     )
 }
-
-    

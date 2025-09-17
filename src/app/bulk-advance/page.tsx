@@ -220,5 +220,3 @@ function BulkAdvancePageComponent() {
 }
 
 export default memo(BulkAdvancePageComponent);
-
-    

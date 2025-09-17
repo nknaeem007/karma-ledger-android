@@ -18,15 +18,6 @@ import { useTheme } from 'next-themes';
 import Image from 'next/image';
 import { Textarea } from '@/components/ui/textarea';
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription, DialogFooter, DialogTrigger } from '@/components/ui/dialog';
-import {
-  Sheet,
-  SheetContent,
-  SheetHeader,
-  SheetTitle,
-  SheetDescription,
-  SheetFooter,
-  SheetTrigger
-} from '@/components/ui/sheet';
 import { Form, FormControl, FormField, FormItem, FormLabel, FormMessage } from "@/components/ui/form";
 import { zodResolver } from '@hookform/resolvers/zod';
 import { z } from 'zod';
@@ -37,7 +28,6 @@ import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, 
 import type { AutoBackupSettings, CompanyDetails, TransactionCategory, NewCategoryData } from '@/lib/types';
 import { Switch } from '@/components/ui/switch';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
-import { useIsMobile } from '@/hooks/use-mobile';
 
 
 const accentColors = [
@@ -82,7 +72,7 @@ type CategoryFormValues = z.infer<typeof categorySchema>;
 interface CategoryDialogProps {
     type: 'credit' | 'debit';
     category?: TransactionCategory;
-    onSave: (data: CategoryFormValues & { id?: string }) => void;
+    onSave: (data: NewCategoryData & { id?: string }) => void;
     children: React.ReactNode;
 }
 
@@ -439,7 +429,7 @@ export default function SettingsPage() {
         reader.readAsDataURL(file);
     };
 
-    const handleSaveCategory = (type: 'credit' | 'debit') => (data: NewCategoryData & {id?: string}) => {
+    const handleSaveCategory = (type: 'credit' | 'debit') => (data: CategoryFormValues & {id?: string}) => {
         const { id, ...newValues } = data;
         const categoryData: NewCategoryData = { 
             name: newValues.name, 
@@ -882,6 +872,3 @@ export default function SettingsPage() {
         </div>
     );
 }
-
-
-    
