@@ -18,30 +18,26 @@ function safelyParseJSON<T>(jsonString: string | null, fallback: T): T {
 }
 
 export function useDataPersistence<T>(key: string, initialValue: T) {
-  const [data, setData] = useState<T>(() => {
-    // This function runs only on the client, once.
-    // It avoids running localStorage on the server.
-    if (typeof window === 'undefined') {
-      return initialValue;
-    }
-    try {
-      const storedItem = localStorage.getItem(key);
-      return safelyParseJSON<T>(storedItem, initialValue);
-    } catch (error) {
-      console.error(`Error reading localStorage key “${key}”:`, error);
-      return initialValue;
-    }
-  });
-
-  const [isLoaded, setIsLoaded] = useState(false);
+  const [data, setData] = useState<T>(initialValue);
+  const [isLoading, setIsLoading] = useState(true);
 
   useEffect(() => {
-    setIsLoaded(true);
-  }, []);
+    // This effect runs only on the client, after the initial render.
+    try {
+      const storedItem = localStorage.getItem(key);
+      setData(safelyParseJSON<T>(storedItem, initialValue));
+    } catch (error) {
+      console.error(`Error reading localStorage key “${key}”:`, error);
+      // data is already set to initialValue, so no need to setData here
+    } finally {
+      setIsLoading(false);
+    }
+  }, [key, initialValue]);
 
   // Save data to localStorage whenever it changes
   useEffect(() => {
-    if (!isLoaded) {
+    // Don't save during the initial loading phase
+    if (isLoading) {
       return;
     }
     try {
@@ -50,9 +46,7 @@ export function useDataPersistence<T>(key: string, initialValue: T) {
     } catch (error) {
       console.error(`Error setting localStorage key “${key}”:`, error);
     }
-  }, [key, data, isLoaded]);
-
-  const isLoading = !isLoaded;
+  }, [key, data, isLoading]);
 
   return { data, setData, isLoading };
 }

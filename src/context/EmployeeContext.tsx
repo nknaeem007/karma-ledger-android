@@ -108,11 +108,12 @@ export const EmployeeProvider = ({ children }: { children: ReactNode }) => {
 
     // Effect for loading data from localStorage ONCE on startup
     useEffect(() => {
+        if (isLoading) return;
         loadAutoBackupSettings();
         window.addEventListener('storage', loadAutoBackupSettings);
         
         return () => window.removeEventListener('storage', loadAutoBackupSettings);
-    }, [loadAutoBackupSettings]);
+    }, [loadAutoBackupSettings, isLoading]);
 
     // Recalculate balances whenever rawEmployees or transactions change
     useEffect(() => {
