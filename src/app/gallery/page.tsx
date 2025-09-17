@@ -61,23 +61,6 @@ const statusConfig: { [key in SlipStatus]: { icon: React.ElementType, color: str
     'Partially Paid': { icon: AlertCircle, color: 'bg-blue-500/80', label: 'Partially Paid' },
 };
 
-const WhatsAppIcon = () => (
-  <svg
-    xmlns="http://www.w3.org/2000/svg"
-    width="24"
-    height="24"
-    viewBox="0 0 24 24"
-    fill="none"
-    stroke="currentColor"
-    strokeWidth="2"
-    strokeLinecap="round"
-    strokeLinejoin="round"
-    className="lucide lucide-message-circle"
-  >
-    <path d="M12.04 2c-5.46 0-9.91 4.45-9.91 9.91 0 1.75.46 3.38 1.28 4.81L2.02 22l5.3-1.39c1.37.74 2.93 1.18 4.59 1.18h.01c5.46 0 9.91-4.45 9.91-9.91s-4.45-9.91-9.91-9.91zM17.22 15.2c-.21.12-.75.37-1.02.43-.27.06-1.03.18-1.5-.15-.47-.33-.78-.75-1.12-1.24s-.54-.82-.54-1.58c0-.75.3-1.18.52-1.38.22-.2.48-.27.68-.27.19 0 .38.01.54.04.16.03.24.04.38.3.14.26.21.57.21.57s.03.08.03.18c0 .1-.04.25-.08.34-.04.09-.09.13-.19.23-.1.1-.18.2-.27.3-.1.1-.18.2-.27.3-.08.08-.17.16-.17.26s.16.32.24.4c.08.08.35.48.79.88.44.4.82.59 1.02.73.2.14.3.22.4.24.1.02.26.02.39-.02.13-.04.75-.37.89-.44s.23-.11.35-.11c.12 0 .26.06.39.19.13.13.5.59.58.68.08.09.13.15.15.25.02.1.02.43-.02.56-.04.13-1.03.95-1.22 1.11z"/>
-  </svg>
-);
-
 
 export default function GalleryPage() {
   const [slips, setSlips] = React.useState<StoredSlip[]>([]);
@@ -300,36 +283,6 @@ export default function GalleryPage() {
     }
   };
 
-  const handleWhatsAppShare = async (slip: StoredSlip) => {
-    const { employee, payPeriod, totals } = slip.data;
-    const message = `Payment Slip for ${employee.name}
-Pay Period: ${payPeriod}
-Net Pay: ₹${totals.net.toLocaleString('en-IN')}
-
-Please see attached slip image for full details.
-`;
-    const encodedMessage = encodeURIComponent(message);
-    
-    try {
-        const response = await fetch(slip.imageData);
-        const blob = await response.blob();
-        const file = new File([blob], `payment-slip.jpg`, { type: 'image/jpeg' });
-
-        if (navigator.canShare && navigator.canShare({ files: [file] })) {
-             await navigator.share({
-                files: [file],
-                text: message,
-                title: `Payment Slip for ${employee.name}`,
-             });
-        } else {
-            throw new Error("Web Share API doesn't support files in this browser.");
-        }
-    } catch (err) {
-        console.warn("Falling back to text-only WhatsApp share:", err);
-        window.open(`https://wa.me/?text=${encodedMessage}`, '_blank');
-    }
-  };
-
 
   const handleSelectSlip = (id: string, checked: boolean) => {
     setSelectedSlips(prev =>
@@ -513,10 +466,6 @@ Please see attached slip image for full details.
                                       <span>Share</span>
                                   </DropdownMenuItem>
                                 )}
-                                <DropdownMenuItem onSelect={() => handleWhatsAppShare(slip)}>
-                                    <WhatsAppIcon />
-                                    <span className="ml-2">Share to WhatsApp</span>
-                                </DropdownMenuItem>
                                 <DropdownMenuSeparator/>
                                 {Object.keys(statusConfig).map(status => {
                                     if (slip.status === status) return null;
@@ -632,3 +581,4 @@ Please see attached slip image for full details.
   );
 }
 
+    
