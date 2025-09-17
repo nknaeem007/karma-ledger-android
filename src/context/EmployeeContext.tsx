@@ -6,6 +6,7 @@ import { useDataPersistence } from '@/hooks/useDataPersistence';
 import type { Employee, NewEmployeeData, Transaction, NewTransactionData, UpdateTransactionData, TransactionCategory, NewCategoryData, TransactionSplit, AutoBackupSettings, StoredSlip, PendingInstallment } from '@/lib/types';
 import { initialCategories, initialEmployeesRaw, initialTransactions } from '@/lib/initial-data';
 import ClientOnly from '@/components/ClientOnly';
+import { AppLayout } from '@/components/AppLayout';
 
 interface EmployeeContextType {
     employees: Employee[];
@@ -68,7 +69,7 @@ const calculateBalances = (employees: Omit<Employee, 'balance' | 'isIgnored'>[],
     }));
 };
 
-export const EmployeeProvider = ({ children }: { children: ReactNode }) => {
+export const EmployeeProvider = ({ children }: { children: React.ReactNode }) => {
     
     const {
         data: rawEmployees,
@@ -554,7 +555,9 @@ export const EmployeeProvider = ({ children }: { children: ReactNode }) => {
     return (
         <EmployeeContext.Provider value={value}>
             <ClientOnly>
-                {children}
+                <AppLayout>
+                    {children}
+                </AppLayout>
             </ClientOnly>
         </EmployeeContext.Provider>
     );

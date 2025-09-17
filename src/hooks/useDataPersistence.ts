@@ -17,19 +17,27 @@ function safelyParseJSON<T>(jsonString: string | null, fallback: T): T {
 
 export function useDataPersistence<T>(key: string, initialValue: T) {
     const [data, setData] = useState<T>(() => {
-        if (typeof window === 'undefined') {
-            return initialValue;
-        }
-        try {
-            const item = window.localStorage.getItem(key);
-            return item ? safelyParseJSON(item, initialValue) : initialValue;
-        } catch (error) {
-            console.error(`Error reading localStorage key “${key}”:`, error);
-            return initialValue;
-        }
+        // This function now only provides the initial value.
+        // It does NOT access localStorage during the initial render.
+        return initialValue;
     });
 
     useEffect(() => {
+        // This effect runs only on the client, after the component has mounted.
+        // This is the safe place to read from localStorage.
+        try {
+            const item = window.localStorage.getItem(key);
+            if (item) {
+                setData(safelyParseJSON(item, initialValue));
+            }
+        } catch (error) {
+            console.error(`Error reading localStorage key “${key}”:`, error);
+        }
+    }, [key, initialValue]);
+
+
+    useEffect(() => {
+        // This effect runs whenever the data changes, saving it back to localStorage.
         try {
             const serializedData = JSON.stringify(data);
             window.localStorage.setItem(key, serializedData);
