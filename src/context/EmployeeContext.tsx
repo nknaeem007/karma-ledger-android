@@ -3,98 +3,10 @@
 "use client";
 
 import React, { createContext, useState, ReactNode, useEffect, useCallback, useMemo } from 'react';
+import { useDataPersistence } from '@/hooks/useDataPersistence';
 import type { Employee, NewEmployeeData, Transaction, NewTransactionData, UpdateTransactionData, TransactionCategory, NewCategoryData, TransactionSplit, AutoBackupSettings, StoredSlip, PendingInstallment } from '@/lib/types';
+import { initialCategories, initialEmployeesRaw, initialTransactions } from '@/lib/initial-data';
 
-const initialEmployeesRaw = [
-  {
-    id: '1',
-    name: 'Ramesh Kumar',
-    mobileNumber: '9876543210',
-    company: 'BuildCo',
-    group: 'Team A',
-    lastPayment: '2023-10-25',
-    avatar: 'https://picsum.photos/100/100?random=1',
-    initials: 'RK'
-  },
-  {
-    id: '2',
-    name: 'Suresh Singh',
-    mobileNumber: '9876543211',
-    company: 'InfraWorks',
-    group: 'Team B',
-    lastPayment: '2023-10-24',
-    avatar: 'https://picsum.photos/100/100?random=2',
-    initials: 'SS'
-  },
-  {
-    id: '3',
-    name: 'Priya Sharma',
-    mobileNumber: '9876543212',
-    company: 'BuildCo',
-    group: 'Team A',
-    lastPayment: '2023-10-23',
-    avatar: 'https://picsum.photos/100/100?random=3',
-    initials: 'PS'
-  },
-  {
-    id: '4',
-    name: 'Amit Patel',
-    mobileNumber: '9876543213',
-    company: 'InfraWorks',
-    group: 'Team C',
-    lastPayment: '2023-10-22',
-    avatar: 'https://picsum.photos/100/100?random=4',
-    initials: 'AP'
-  },
-  {
-    id: '5',
-    name: 'Sunita Devi',
-    mobileNumber: '9876543214',
-    company: 'ConstructX',
-    group: 'Team A',
-    lastPayment: '2023-10-28',
-    avatar: 'https://picsum.photos/100/100?random=5',
-    initials: 'SD'
-  },
-  {
-    id: '6',
-    name: 'Vikram Rathore',
-    mobileNumber: '9876543215',
-    company: 'BuildCo',
-    group: 'Team B',
-    lastPayment: '2023-10-27',
-    avatar: 'https://picsum.photos/100/100?random=6',
-    initials: 'VR'
-  },
-];
-
-const initialTransactions = [
-    { id: 't1', employeeId: '1', type: 'Credit' as const, amount: 2500, date: '2024-05-20T10:00:00.000Z', note: 'Weekly Salary', categoryId: 'salary', categoryName: 'Salary', categoryIcon: 'Landmark', categoryColor: '#22c55e' },
-    { id: 't2', employeeId: '1', type: 'Debit' as const, amount: 500, date: '2024-05-22T14:30:00.000Z', note: 'Advance for tools', categoryId: 'advance', categoryName: 'Advance', categoryIcon: 'Coins', categoryColor: '#f97316' },
-    { id: 't3', employeeId: '2', type: 'Credit' as const, amount: 2500, date: '2024-05-13T10:00:00.000Z', note: 'Weekly Salary', categoryId: 'salary', categoryName: 'Salary', categoryIcon: 'Landmark', categoryColor: '#22c55e' },
-    { id: 't4', employeeId: '4', type: 'Debit' as const, amount: 150, date: '2024-05-15T12:00:00.000Z', note: 'Lunch expense', categoryId: 'food', categoryName: 'Food & Drinks', categoryIcon: 'UtensilsCrossed', categoryColor: '#db2777' },
-    { id: 't5', employeeId: '2', type: 'Credit' as const, amount: 1250, date: '2023-10-24T10:00:00.000Z', note: 'Old Salary', categoryId: 'salary', categoryName: 'Salary', categoryIcon: 'Landmark', categoryColor: '#22c55e' },
-    { id: 't6', employeeId: '4', type: 'Debit' as const, amount: 200, date: '2023-10-22T12:00:00.000Z', note: 'Old Lunch expense', categoryId: 'food', categoryName: 'Food & Drinks', categoryIcon: 'UtensilsCrossed', categoryColor: '#db2777' },
-    { id: 't7', employeeId: '5', type: 'Credit' as const, amount: 750, date: '2023-10-28T10:00:00.000Z', note: 'Old Salary', categoryId: 'salary', categoryName: 'Salary', categoryIcon: 'Landmark', categoryColor: '#22c55e' },
-    { id: 't8', employeeId: '6', type: 'Debit' as const, amount: 150, date: '2023-10-27T12:00:00.000Z', note: 'Old Lunch expense', categoryId: 'food', categoryName: 'Food & Drinks', categoryIcon: 'UtensilsCrossed', categoryColor: '#db2777' },
-];
-
-
-const initialCategories = {
-    credit: [
-        { id: 'salary', name: 'Salary', icon: 'Landmark' as const, color: '#22c55e', hasCounter: false },
-        { id: 'bonus', name: 'Bonus / Incentive', icon: 'Star' as const, color: '#f59e0b', hasCounter: false },
-        { id: 'reimbursement', name: 'Reimbursement', icon: 'Receipt' as const, color: '#14b8a6', hasCounter: false },
-        { id: 'settlement', name: 'Settlement', icon: 'ShieldCheck' as const, color: '#3b82f6', hasCounter: false },
-
-    ],
-    debit: [
-        { id: 'advance', name: 'Salary Advance', icon: 'Coins' as const, color: '#f97316', hasCounter: false },
-        { id: 'food', name: 'Food & Drinks', icon: 'UtensilsCrossed' as const, color: '#db2777', hasCounter: false },
-        { id: 'loan', name: 'Loan EMI', icon: 'Banknote' as const, color: '#ef4444', hasCounter: true },
-        { id: 'other', name: 'Other Deduction', icon: 'CircleOff' as const, color: '#8b5cf6', hasCounter: false },
-    ]
-}
 
 interface EmployeeContextType {
     employees: Employee[];
@@ -156,39 +68,59 @@ const calculateBalances = (employees: Omit<Employee, 'balance'>[], transactions:
     }));
 };
 
-// Helper function to convert data URI to Blob
-function dataURItoBlob(dataURI: string) {
-    const byteString = atob(dataURI.split(',')[1]);
-    const mimeString = dataURI.split(',')[0].split(':')[1].split(';')[0];
-    const ab = new ArrayBuffer(byteString.length);
-    const ia = new Uint8Array(ab);
-    for (let i = 0; i < byteString.length; i++) {
-        ia[i] = byteString.charCodeAt(i);
-    }
-    return new Blob([ab], { type: mimeString });
-}
-
-function safelyParseJSON<T>(jsonString: string | null, fallback: T): T {
-    if (!jsonString) {
-        return fallback;
-    }
-    try {
-        return JSON.parse(jsonString) as T;
-    } catch (e) {
-        console.warn('Failed to parse JSON from localStorage, using fallback.', e);
-        return fallback;
-    }
-}
-
-
 export const EmployeeProvider = ({ children }: { children: ReactNode }) => {
+    
+    const {
+        data: rawEmployees,
+        setData: setRawEmployees,
+        isLoading: isEmployeesLoading
+    } = useDataPersistence<Omit<Employee, 'balance'>[]>('employees', initialEmployeesRaw);
+
+    const {
+        data: transactions,
+        setData: setTransactions,
+        isLoading: isTransactionsLoading
+    } = useDataPersistence<Transaction[]>('transactions', initialTransactions);
+
+    const {
+        data: categories,
+        setData: setCategories,
+        isLoading: areCategoriesLoading
+    } = useDataPersistence<{ credit: TransactionCategory[]; debit: TransactionCategory[] }>('transactionCategories', initialCategories);
+
     const [employees, setEmployees] = useState<Employee[]>([]);
-    const [rawEmployees, setRawEmployees] = useState<Omit<Employee, 'balance'>[]>([]);
-    const [transactions, setTransactions] = useState<Transaction[]>([]);
-    const [creditCategories, setCreditCategories] = useState<TransactionCategory[]>([]);
-    const [debitCategories, setDebitCategories] = useState<TransactionCategory[]>([]);
     const [autoBackupSettings, setAutoBackupSettings] = useState<AutoBackupSettings | null>(null);
-    const [isLoading, setIsLoading] = useState(true);
+
+    const creditCategories = categories.credit;
+    const debitCategories = categories.debit;
+
+    const isLoading = isEmployeesLoading || isTransactionsLoading || areCategoriesLoading;
+
+
+     const loadAutoBackupSettings = useCallback(() => {
+         const savedSettings = localStorage.getItem('autoBackupSettings');
+        if (savedSettings) {
+            setAutoBackupSettings(JSON.parse(savedSettings));
+        } else {
+            setAutoBackupSettings(null);
+        }
+    }, []);
+
+    // Effect for loading data from localStorage ONCE on startup
+    useEffect(() => {
+        loadAutoBackupSettings();
+        window.addEventListener('storage', loadAutoBackupSettings);
+        
+        return () => window.removeEventListener('storage', loadAutoBackupSettings);
+    }, [loadAutoBackupSettings]);
+
+    // Recalculate balances whenever rawEmployees or transactions change
+    useEffect(() => {
+        if (isLoading) return;
+        const finalEmployees = calculateBalances(rawEmployees, transactions);
+        setEmployees(finalEmployees);
+    }, [rawEmployees, transactions, isLoading]);
+
 
     const backupData = useCallback(async () => {
         const JSZip = (await import('jszip')).default;
@@ -208,6 +140,19 @@ export const EmployeeProvider = ({ children }: { children: ReactNode }) => {
             zip.file("slips.json", JSON.stringify(slipMetadata, null, 2));
 
             const slipsFolder = zip.folder("slips");
+
+            // Helper function to convert data URI to Blob
+            const dataURItoBlob = (dataURI: string) => {
+                const byteString = atob(dataURI.split(',')[1]);
+                const mimeString = dataURI.split(',')[0].split(':')[1].split(';')[0];
+                const ab = new ArrayBuffer(byteString.length);
+                const ia = new Uint8Array(ab);
+                for (let i = 0; i < byteString.length; i++) {
+                    ia[i] = byteString.charCodeAt(i);
+                }
+                return new Blob([ab], { type: mimeString });
+            }
+
             if (slipsFolder) {
                 slips.forEach(slip => {
                     const blob = dataURItoBlob(slip.imageData);
@@ -221,6 +166,7 @@ export const EmployeeProvider = ({ children }: { children: ReactNode }) => {
         const link = document.createElement('a');
         const date = new Date().toISOString().split('T')[0];
         link.download = `karma-ledger-backup-${date}.zip`;
+        link.href = url;
         document.body.appendChild(link);
         link.click();
         document.body.removeChild(link);
@@ -247,11 +193,9 @@ export const EmployeeProvider = ({ children }: { children: ReactNode }) => {
             setRawEmployees(data.employees);
             setTransactions(data.transactions);
             if (data.categories) {
-                setCreditCategories(data.categories.credit || []);
-                setDebitCategories(data.categories.debit || []);
+                setCategories({credit: data.categories.credit || [], debit: data.categories.debit || []})
             } else {
-                 setCreditCategories(initialCategories.credit);
-                setDebitCategories(initialCategories.debit);
+                 setCategories(initialCategories);
             }
 
             const slipsFile = contents.file("slips.json");
@@ -285,59 +229,8 @@ export const EmployeeProvider = ({ children }: { children: ReactNode }) => {
             console.error('Restore error:', error);
             return false;
         }
-    }, []);
+    }, [setRawEmployees, setTransactions, setCategories]);
 
-
-    const loadAutoBackupSettings = useCallback(() => {
-         const savedSettings = localStorage.getItem('autoBackupSettings');
-        if (savedSettings) {
-            setAutoBackupSettings(JSON.parse(savedSettings));
-        } else {
-            setAutoBackupSettings(null);
-        }
-    }, []);
-
-    // Effect for loading data from localStorage ONCE on startup
-    useEffect(() => {
-        setIsLoading(true);
-        
-        const storedEmployees = localStorage.getItem('employees');
-        const storedTransactions = localStorage.getItem('transactions');
-        const storedCategories = localStorage.getItem('transactionCategories');
-        
-        const loadedRawEmployees = safelyParseJSON<Omit<Employee, 'balance'>[]>(storedEmployees, initialEmployeesRaw);
-        const loadedTransactions = safelyParseJSON<Transaction[]>(storedTransactions, initialTransactions);
-        const loadedCategories = safelyParseJSON<{credit: TransactionCategory[], debit: TransactionCategory[]}>(storedCategories, initialCategories);
-
-        setRawEmployees(loadedRawEmployees);
-        setTransactions(loadedTransactions);
-        setCreditCategories(loadedCategories.credit);
-        setDebitCategories(loadedCategories.debit);
-
-        setIsLoading(false);
-
-        loadAutoBackupSettings();
-        window.addEventListener('storage', loadAutoBackupSettings);
-        
-        return () => window.removeEventListener('storage', loadAutoBackupSettings);
-    }, [loadAutoBackupSettings]);
-
-    // Recalculate balances whenever rawEmployees or transactions change
-    useEffect(() => {
-        if (isLoading) return;
-        const finalEmployees = calculateBalances(rawEmployees, transactions);
-        setEmployees(finalEmployees);
-    }, [rawEmployees, transactions, isLoading]);
-
-    // Effect for SAVING data to localStorage whenever it changes
-    useEffect(() => {
-        if (isLoading) return;
-        
-        localStorage.setItem('employees', JSON.stringify(rawEmployees));
-        localStorage.setItem('transactions', JSON.stringify(transactions));
-        localStorage.setItem('transactionCategories', JSON.stringify({ credit: creditCategories, debit: debitCategories }));
-        
-    }, [rawEmployees, transactions, creditCategories, debitCategories, isLoading]);
 
     // Auto backup logic
     useEffect(() => {
@@ -421,12 +314,12 @@ export const EmployeeProvider = ({ children }: { children: ReactNode }) => {
             const placeholderAvatar = `https://picsum.photos/100/100?random=${rawEmployees.length + 1}`;
             createEmployee(placeholderAvatar);
         }
-    }, [rawEmployees.length]);
+    }, [rawEmployees.length, setRawEmployees]);
 
      const deleteEmployee = useCallback((employeeId: string) => {
         setRawEmployees(prev => prev.filter(emp => emp.id !== employeeId));
         setTransactions(prev => prev.filter(t => t.employeeId !== employeeId));
-    }, []);
+    }, [setRawEmployees, setTransactions]);
 
     const toggleIgnoreEmployee = useCallback((employeeId: string) => {
         setRawEmployees(prev => 
@@ -434,7 +327,7 @@ export const EmployeeProvider = ({ children }: { children: ReactNode }) => {
                 emp.id === employeeId ? { ...emp, isIgnored: !emp.isIgnored } : emp
             )
         );
-    }, []);
+    }, [setRawEmployees]);
 
     const addTransaction = useCallback((transactionData: NewTransactionData | NewTransactionData[]) => {
         const transactionsToAdd = Array.isArray(transactionData) ? transactionData : [transactionData];
@@ -474,17 +367,17 @@ export const EmployeeProvider = ({ children }: { children: ReactNode }) => {
             });
              return [...newTransactions, ...prevTransactions];
         });
-    }, [creditCategories, debitCategories]);
+    }, [creditCategories, debitCategories, setTransactions]);
 
     const updateTransaction = useCallback((transactionData: UpdateTransactionData) => {
         setTransactions(prev => prev.map(t =>
             t.id === transactionData.id ? { ...t, ...transactionData } as Transaction : t
         ));
-    }, []);
+    }, [setTransactions]);
 
     const deleteTransaction = useCallback((transactionId: string) => {
         setTransactions(prev => prev.filter(t => t.id !== transactionId));
-    }, []);
+    }, [setTransactions]);
 
     const updateAndSplitTransaction = useCallback((originalTransactionId: string, masterData: Omit<NewTransactionData, 'employeeId' | 'amount'>, splits: TransactionSplit[]) => {
         const newTransactionsForSplits: NewTransactionData[] = splits.map(split => ({
@@ -503,7 +396,7 @@ export const EmployeeProvider = ({ children }: { children: ReactNode }) => {
             const filtered = prev.filter(t => t.id !== originalTransactionId);
             return [...newFullTransactions, ...filtered];
         });
-    }, []);
+    }, [setTransactions]);
 
     const clearEmployeeDebit = useCallback((employeeId: string): boolean => {
         const employee = employees.find(e => e.id === employeeId);
@@ -597,43 +490,51 @@ export const EmployeeProvider = ({ children }: { children: ReactNode }) => {
         await backupData();
         setRawEmployees([]);
         setTransactions([]);
-        setCreditCategories(initialCategories.credit);
-        setDebitCategories(initialCategories.debit);
-        localStorage.removeItem('employees');
-        localStorage.removeItem('transactions');
-        localStorage.removeItem('transactionCategories');
+        setCategories(initialCategories);
         localStorage.removeItem('paymentSlips');
         localStorage.removeItem('lastAutoBackup');
         // We keep theme/accent color settings
-    }, [backupData]);
+    }, [backupData, setRawEmployees, setTransactions, setCategories]);
 
     const addCategory = useCallback((type: 'credit' | 'debit', category: NewCategoryData) => {
         const newCategory: TransactionCategory = {
             ...category,
             id: 'c' + (Math.random().toString(36).substr(2, 9)),
         };
-        if (type === 'credit') {
-            setCreditCategories(prev => [...prev, newCategory]);
-        } else {
-            setDebitCategories(prev => [...prev, newCategory]);
-        }
-    }, []);
+        setCategories(prev => {
+            const newCategories = {...prev};
+            if (type === 'credit') {
+                newCategories.credit.push(newCategory);
+            } else {
+                newCategories.debit.push(newCategory);
+            }
+            return newCategories;
+        });
+    }, [setCategories]);
 
     const updateCategory = useCallback((type: 'credit' | 'debit', category: TransactionCategory) => {
-        if (type === 'credit') {
-            setCreditCategories(prev => prev.map(c => c.id === category.id ? category : c));
-        } else {
-            setDebitCategories(prev => prev.map(c => c.id === category.id ? category : c));
-        }
-    }, []);
+       setCategories(prev => {
+           const newCategories = {...prev};
+           if (type === 'credit') {
+               newCategories.credit = newCategories.credit.map(c => c.id === category.id ? category : c);
+           } else {
+               newCategories.debit = newCategories.debit.map(c => c.id === category.id ? category : c);
+           }
+           return newCategories;
+       })
+    }, [setCategories]);
 
     const deleteCategory = useCallback((type: 'credit' | 'debit', categoryId: string) => {
-        if (type === 'credit') {
-            setCreditCategories(prev => prev.filter(c => c.id !== categoryId));
-        } else {
-            setDebitCategories(prev => prev.filter(c => c.id !== categoryId));
-        }
-    }, []);
+        setCategories(prev => {
+            const newCategories = {...prev};
+            if (type === 'credit') {
+                newCategories.credit = newCategories.credit.filter(c => c.id !== categoryId);
+            } else {
+                newCategories.debit = newCategories.debit.filter(c => c.id !== categoryId);
+            }
+            return newCategories;
+        });
+    }, [setCategories]);
 
     const value = useMemo(() => ({ 
         employees, 
@@ -659,7 +560,7 @@ export const EmployeeProvider = ({ children }: { children: ReactNode }) => {
     }), [employees, addEmployee, deleteEmployee, toggleIgnoreEmployee, transactions, addTransaction, updateTransaction, deleteTransaction, clearEmployeeDebit, clearMultipleEmployeeDebits, updateAndSplitTransaction, getPendingInstallments, restoreData, backupData, resetAllData, creditCategories, debitCategories, addCategory, updateCategory, deleteCategory]);
 
     if(isLoading) {
-        return null;
+        return null; // Render nothing until data is loaded to prevent hydration errors
     }
 
     return (
@@ -668,5 +569,3 @@ export const EmployeeProvider = ({ children }: { children: ReactNode }) => {
         </EmployeeContext.Provider>
     );
 };
-
-    
