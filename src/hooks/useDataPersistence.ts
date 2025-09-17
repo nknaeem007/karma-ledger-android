@@ -16,35 +16,27 @@ function safelyParseJSON<T>(jsonString: string | null, fallback: T): T {
 }
 
 export function useDataPersistence<T>(key: string, initialValue: T) {
-    const [data, setData] = useState<T>(initialValue);
-    const [isLoading, setIsLoading] = useState(true);
-
-    useEffect(() => {
-        let storedItem: string | null = null;
+    const [data, setData] = useState<T>(() => {
+        if (typeof window === 'undefined') {
+            return initialValue;
+        }
         try {
-            storedItem = localStorage.getItem(key);
-            if (storedItem !== null) {
-                setData(safelyParseJSON(storedItem, initialValue));
-            }
+            const item = window.localStorage.getItem(key);
+            return item ? safelyParseJSON(item, initialValue) : initialValue;
         } catch (error) {
             console.error(`Error reading localStorage key “${key}”:`, error);
+            return initialValue;
         }
-        setIsLoading(false); // Signal that initial loading is complete
-    }, [key, initialValue]);
+    });
 
     useEffect(() => {
-        // This effect runs only after the initial loading is complete
-        if (!isLoading) {
-            try {
-                const serializedData = JSON.stringify(data);
-                localStorage.setItem(key, serializedData);
-            } catch (error) {
-                console.error(`Error setting localStorage key “${key}”:`, error);
-            }
+        try {
+            const serializedData = JSON.stringify(data);
+            window.localStorage.setItem(key, serializedData);
+        } catch (error) {
+            console.error(`Error setting localStorage key “${key}”:`, error);
         }
-    }, [key, data, isLoading]);
+    }, [key, data]);
     
-    return { data, setData, isLoading };
+    return { data, setData };
 }
-    
-    
