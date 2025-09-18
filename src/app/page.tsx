@@ -43,10 +43,7 @@ const AddTransactionDialog = dynamic(() => import('@/components/client/AddTransa
 function DashboardPage({ showReminders = false }: { showReminders?: boolean }) {
   noStore();
   const { transactions, employees, getPendingInstallments } = React.useContext(EmployeeContext);
-  const [date, setDate] = React.useState<DateRange | undefined>({
-    from: subDays(new Date(), 6),
-    to: new Date(),
-  });
+  const [date, setDate] = React.useState<DateRange | undefined>(undefined);
   const [isCustomPopoverOpen, setIsCustomPopoverOpen] = React.useState(false);
   const [pendingInstallments, setPendingInstallments] = React.useState<PendingInstallment[]>([]);
   const [transactionToAdd, setTransactionToAdd] = React.useState<PendingInstallment | null>(null);
@@ -55,6 +52,13 @@ function DashboardPage({ showReminders = false }: { showReminders?: boolean }) {
   const getEmployeeInfo = (employeeId: string) => {
     return employees.find(e => e.id === employeeId);
   }
+
+  React.useEffect(() => {
+    setDate({
+        from: subDays(new Date(), 6),
+        to: new Date(),
+    });
+  }, []);
 
   React.useEffect(() => {
     setPendingInstallments(getPendingInstallments());
@@ -121,7 +125,7 @@ function DashboardPage({ showReminders = false }: { showReminders?: boolean }) {
               <PopoverTrigger asChild>
                   <Button variant="outline" size="sm" className="h-8 gap-1 w-full max-w-xs justify-center">
                   <CalendarIcon className="h-4 w-4 mr-1 hidden sm:inline-block" />
-                      {date?.from ? (
+                      {!date ? 'Loading...' : date.from ? (
                           date.to && date.from !== date.to ? (
                               <>
                               {format(date.from, "d MMM")} - {format(date.to, "d MMM yy")}

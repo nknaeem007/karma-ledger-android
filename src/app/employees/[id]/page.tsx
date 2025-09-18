@@ -7,7 +7,7 @@ import { useParams, useRouter } from 'next/navigation';
 import { EmployeeContext, Transaction } from '@/context/EmployeeContext';
 import { Card, CardHeader, CardTitle, CardDescription, CardContent } from "@/components/ui/card";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
-import { IndianRupee, ArrowUpRight, ArrowDownLeft, icons, Edit, Trash2, GitMerge, Lock, ShieldX, Signature, MoreVertical, EyeOff, RotateCw, Eye } from 'lucide-react';
+import { IndianRupee, ArrowUpRight, ArrowDownLeft, icons, Edit, Trash2, GitMerge, Lock, ShieldX, Signature, MoreVertical, EyeOff, RotateCw, Eye, Paperclip } from 'lucide-react';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { format } from 'date-fns';
@@ -52,6 +52,7 @@ const EmployeeTransactionList = memo(function EmployeeTransactionList({
                           <div className="text-xs text-muted-foreground flex items-center gap-1">
                             {transaction.categoryName && <Badge variant="outline" className="py-0 px-1 text-[10px]">{transaction.categoryName}</Badge>}
                             <span>{format(new Date(transaction.date), 'dd/MM, h:mma')}</span>
+                            {transaction.attachment && <Paperclip className="h-3 w-3" />}
                           </div>
                         </div>
                         <div className="text-right font-mono text-xs pr-2">
@@ -84,8 +85,15 @@ const EmployeeTransactionList = memo(function EmployeeTransactionList({
                                         </DialogContent>
                                     </Dialog>
                                 )}
+                                {transaction.attachment && (
+                                    <DropdownMenuItem onSelect={() => window.open(transaction.attachment as string, '_blank')}>
+                                        <Paperclip className="mr-2 h-4 w-4" />
+                                        <span>View Attachment</span>
+                                    </DropdownMenuItem>
+                                )}
                                 {!isBulkAdvance && (
                                     <>
+                                       {(transaction.signatureData || transaction.attachment) && <DropdownMenuSeparator />}
                                         <DropdownMenuItem onSelect={() => onEdit(transaction)}>
                                             <Edit className="mr-2 h-4 w-4"/>
                                             <span>Edit</span>

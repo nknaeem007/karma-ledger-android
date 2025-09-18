@@ -290,7 +290,7 @@ export const EmployeeProvider = ({ children }: { children: React.ReactNode }) =>
                 ...restData,
                 id: 'e' + (Math.random().toString(36).substr(2, 9)),
                 lastPayment: new Date().toISOString().split('T')[0],
-                avatar: `https://picsum.photos/seed/${rawEmployees.length + 1}/100/100`,
+                avatar: avatarDataUrl || `https://picsum.photos/seed/${rawEmployees.length + 1}/100/100`,
                 avatarDataUrl: avatarDataUrl,
                 initials: newEmployeeData.name.split(' ').map(n => n[0]).join('').toUpperCase(),
                 isIgnored: false,
@@ -322,7 +322,8 @@ export const EmployeeProvider = ({ children }: { children: React.ReactNode }) =>
                         initials: restData.name.split(' ').map(n => n[0]).join('').toUpperCase(),
                     };
                     if (avatarDataUrl !== undefined) {
-                        updatedEmp.avatarDataUrl = avatarDataUrl; 
+                        updatedEmp.avatarDataUrl = avatarDataUrl;
+                        updatedEmp.avatar = avatarDataUrl;
                     }
                     return updatedEmp;
                 }
@@ -358,7 +359,16 @@ export const EmployeeProvider = ({ children }: { children: React.ReactNode }) =>
     const addTransaction = useCallback((transactionData: NewTransactionData | NewTransactionData[]) => {
         const transactionsToAdd = Array.isArray(transactionData) ? transactionData : [transactionData];
 
-        const newFullTransactions = transactionsToAdd.map(t => {
+        const processTransaction = async (t: NewTransactionData) => {
+            let attachmentDataUrl: string | undefined;
+            if (t.attachment instanceof File) {
+                attachmentDataUrl = await new Promise((resolve) => {
+                    const reader = new FileReader();
+                    reader.onload = (e) => resolve(e.target?.result as string);
+                    reader.readAsDataURL(t.attachment);
+                });
+            }
+
             let finalNote = t.note;
             let counterValue: number | undefined = undefined;
 
@@ -387,13 +397,15 @@ export const EmployeeProvider = ({ children }: { children: React.ReactNode }) =>
                 id: `t${Math.random().toString(36).substr(2, 9)}`,
                 date: t.date || new Date().toISOString(),
                 note: finalNote || "",
-                counterValue: counterValue
+                attachment: attachmentDataUrl,
+                counterValue: counterValue,
             };
+        };
+
+        Promise.all(transactionsToAdd.map(processTransaction)).then(newFullTransactions => {
+            setTransactions(prev => [...newFullTransactions, ...prev]);
         });
-
-        setTransactions(prev => [...newFullTransactions, ...prev]);
-
-    }, [creditCategories, debitCategories, setTransactions, transactions]);
+    }, [creditCategories, debitCategories, transactions, setTransactions]);
 
     const updateTransaction = useCallback((transactionData: UpdateTransactionData) => {
         setTransactions(prev => prev.map(t =>
