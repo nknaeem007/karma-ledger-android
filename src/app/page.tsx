@@ -243,7 +243,6 @@ function DashboardPage({ showReminders = false }: { showReminders?: boolean }) {
                           </Avatar>
                           <div className="ml-3 flex-grow">
                             <p className="font-medium text-sm sm:text-base">{employee.name}</p>
-                            <p className="text-xs text-muted-foreground">{transaction.note}</p>
                           </div>
                           <div className="text-right">
                             <p className={`font-mono text-sm sm:text-base font-semibold ${transaction.type === 'Credit' ? 'text-green-500' : 'text-red-500'}`}>
