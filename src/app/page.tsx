@@ -226,7 +226,6 @@ function DashboardPage({ showReminders = false }: { showReminders?: boolean }) {
         <Card className={cn(showReminders && "md:col-start-2")}>
           <CardHeader className="p-4">
             <CardTitle>Recent Transactions</CardTitle>
-            <CardDescription>A log of the most recent financial activities.</CardDescription>
           </CardHeader>
           <CardContent className="p-2">
               <div className="space-y-1">
@@ -248,6 +247,7 @@ function DashboardPage({ showReminders = false }: { showReminders?: boolean }) {
                             <p className={`font-mono text-sm sm:text-base font-semibold ${transaction.type === 'Credit' ? 'text-green-500' : 'text-red-500'}`}>
                               {transaction.type === 'Credit' ? '+' : '-'}₹{transaction.amount.toLocaleString('en-IN')}
                             </p>
+                            <p className="text-xs text-muted-foreground truncate">{transaction.note}</p>
                           </div>
                         </div>
                     </Link>
