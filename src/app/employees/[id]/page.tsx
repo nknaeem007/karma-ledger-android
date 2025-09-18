@@ -87,7 +87,7 @@ const EmployeeTransactionList = memo(function EmployeeTransactionList({
                                     </Dialog>
                                 )}
                                 {transaction.attachment && (
-                                    <DropdownMenuItem onSelect={(e) => { e.preventDefault(); window.open(transaction.attachment as string, '_blank'); }}>
+                                    <DropdownMenuItem onSelect={(e) => { e.preventDefault(); window.open(transaction.attachment, '_blank'); }}>
                                         <Paperclip className="mr-2 h-4 w-4" />
                                         <span>View Attachment</span>
                                     </DropdownMenuItem>
@@ -371,4 +371,5 @@ export default function EmployeeDetailPage() {
     
 
     
+
 
