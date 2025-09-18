@@ -221,7 +221,7 @@ function EmployeesPageComponent() {
                       />
                   </TableCell>
                   <TableCell className="p-1 px-2">
-                    <Link href={`/employees/${employee.id}`} className="flex items-center gap-2 hover:underline">
+                    <Link href={`/employees/${employee.id}`} className="flex items-center gap-2 hover:underline" onClick={(e) => e.stopPropagation()}>
                       <Avatar className="h-6 w-6 border">
                         <AvatarImage src={employee.avatarDataUrl || employee.avatar} alt={employee.name} data-ai-hint="person portrait" />
                         <AvatarFallback className="text-[10px]">{employee.initials}</AvatarFallback>
@@ -233,7 +233,7 @@ function EmployeesPageComponent() {
                     </Link>
                   </TableCell>
                   <TableCell className="text-right p-1 px-2">
-                    <Link href={`/employees/${employee.id}`} className="block">
+                    <Link href={`/employees/${employee.id}`} className="block" onClick={(e) => e.stopPropagation()}>
                       <p className={`font-mono text-xs font-semibold ${employee.balance >= 0 ? 'text-green-500' : 'text-red-500'}`}>
                         ₹{Math.abs(employee.balance).toLocaleString('en-IN', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
                       </p>
