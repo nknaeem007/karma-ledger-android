@@ -39,7 +39,6 @@ import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigge
 import { useToast } from '@/hooks/use-toast';
 import dynamic from 'next/dynamic';
 import { cn } from '@/lib/utils';
-import { CardDescription } from '@/components/ui/card';
 
 const AddEmployeeDialog = dynamic(() => import('@/components/client/AddEmployeeDialog'), { ssr: false });
 
@@ -132,25 +131,14 @@ function EmployeesPageComponent() {
   return (
     <>
     <div className="flex flex-col gap-4">
-       <div className="flex justify-between items-center">
+      <div className="flex justify-between items-center">
         <div>
           <h1 className="text-xl font-bold font-headline">Employees</h1>
           <p className="text-sm text-muted-foreground">Manage your workforce with ease.</p>
         </div>
-        <AddEmployeeDialog
-            open={isAddEmployeeDialogOpen}
-            onOpenChange={setIsAddEmployeeDialogOpen}
-            trigger={
-                <Button size="sm" className="h-9">
-                    <Plus className="mr-2 h-4 w-4" />
-                    Add Employee
-                </Button>
-            }
-        />
       </div>
       <Card>
-        <CardHeader className="p-4 space-y-4">
-          <CardTitle>All Employees</CardTitle>
+        <CardHeader className="p-4">
             <div className="flex flex-col sm:flex-row gap-2 justify-between items-center">
                 <div className="relative w-full sm:max-w-xs">
                     <Search className="absolute left-2.5 top-2.5 h-4 w-4 text-muted-foreground" />
@@ -177,6 +165,16 @@ function EmployeesPageComponent() {
                         </DropdownMenuContent>
                     </DropdownMenu>
                 </div>
+                 <AddEmployeeDialog
+                    open={isAddEmployeeDialogOpen}
+                    onOpenChange={setIsAddEmployeeDialogOpen}
+                    trigger={
+                        <Button size="sm" className="h-9">
+                            <Plus className="mr-2 h-4 w-4" />
+                            Add Employee
+                        </Button>
+                    }
+                />
                 <AlertDialog>
                     <AlertDialogTrigger asChild>
                     <Button variant="outline" size="sm" disabled={selectedWithDebit === 0} className="h-9 w-full sm:w-auto shrink-0">
