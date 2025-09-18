@@ -165,16 +165,6 @@ function EmployeesPageComponent() {
                         </DropdownMenuContent>
                     </DropdownMenu>
                 </div>
-                 <AddEmployeeDialog
-                    open={isAddEmployeeDialogOpen}
-                    onOpenChange={setIsAddEmployeeDialogOpen}
-                    trigger={
-                        <Button size="sm" className="h-9">
-                            <Plus className="mr-2 h-4 w-4" />
-                            Add Employee
-                        </Button>
-                    }
-                />
                 <AlertDialog>
                     <AlertDialogTrigger asChild>
                     <Button variant="outline" size="sm" disabled={selectedWithDebit === 0} className="h-9 w-full sm:w-auto shrink-0">
@@ -309,6 +299,4 @@ function EmployeesPageComponent() {
 }
 
 export default memo(EmployeesPageComponent);
-    
-
     
