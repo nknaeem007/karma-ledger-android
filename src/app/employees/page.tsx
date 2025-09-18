@@ -137,7 +137,7 @@ function EmployeesPageComponent() {
           <p className="text-sm text-muted-foreground">Manage your workforce with ease.</p>
         </div>
         <AddEmployeeDialog open={isAddEmployeeDialogOpen} onOpenChange={setIsAddEmployeeDialogOpen} trigger={
-            <Button size="sm" className="h-9">
+            <Button size="sm">
                 <Plus className="mr-2 h-4 w-4" />
                 Add Employee
             </Button>
