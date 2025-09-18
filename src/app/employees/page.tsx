@@ -149,7 +149,8 @@ function EmployeesPageComponent() {
         />
       </div>
       <Card>
-        <CardHeader className="p-4">
+        <CardHeader className="p-4 space-y-4">
+          <CardTitle>All Employees</CardTitle>
             <div className="flex flex-col sm:flex-row gap-2 justify-between items-center">
                 <div className="relative w-full sm:max-w-xs">
                     <Search className="absolute left-2.5 top-2.5 h-4 w-4 text-muted-foreground" />
@@ -178,7 +179,7 @@ function EmployeesPageComponent() {
                 </div>
                 <AlertDialog>
                     <AlertDialogTrigger asChild>
-                    <Button variant="destructive" size="sm" disabled={selectedWithDebit === 0} className="h-9 w-full sm:w-auto shrink-0">
+                    <Button variant="outline" size="sm" disabled={selectedWithDebit === 0} className="h-9 w-full sm:w-auto shrink-0">
                         <ShieldX className="mr-2 h-4 w-4" />
                         Clear Debits ({selectedWithDebit})
                     </Button>
