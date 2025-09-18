@@ -43,18 +43,14 @@ const AddTransactionDialog = dynamic(() => import('@/components/client/AddTransa
 function DashboardPage({ showReminders = false }: { showReminders?: boolean }) {
   noStore();
   const { transactions, employees, getPendingInstallments } = React.useContext(EmployeeContext);
-  const [date, setDate] = React.useState<DateRange | undefined>(undefined);
+  const [date, setDate] = React.useState<DateRange | undefined>({
+    from: subDays(new Date(), 6),
+    to: new Date(),
+  });
   const [isCustomPopoverOpen, setIsCustomPopoverOpen] = React.useState(false);
   const [pendingInstallments, setPendingInstallments] = React.useState<PendingInstallment[]>([]);
   const [transactionToAdd, setTransactionToAdd] = React.useState<PendingInstallment | null>(null);
   const [dismissedReminders, setDismissedReminders] = React.useState<string[]>([]);
-
-  React.useEffect(() => {
-    setDate({
-      from: subDays(new Date(), 6),
-      to: new Date(),
-    });
-  }, []);
 
   const getEmployeeInfo = (employeeId: string) => {
     return employees.find(e => e.id === employeeId);
@@ -254,13 +250,9 @@ function DashboardPage({ showReminders = false }: { showReminders?: boolean }) {
                     </Link>
                   );
                 }) : (
-                  date ?
                     <div className="text-center py-8 text-muted-foreground">
                         <p>No transactions found.</p>
                         <p className="text-xs">Try changing the date range.</p>
-                    </div> :
-                     <div className="text-center py-8 text-muted-foreground">
-                        <p>Loading transactions...</p>
                     </div>
                 )}
               </div>

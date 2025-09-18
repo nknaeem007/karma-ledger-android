@@ -58,7 +58,7 @@ const formSchema = z.object({
   date: z.date({ required_error: "Please select a date."}),
   time: z.string().regex(/^([0-1]?[0-9]|2[0-3]):[0-5][0-9]$/, { message: "Invalid time format (HH:MM)"}),
   note: z.string().optional(),
-  attachmentFile: z.any().optional(),
+  attachment: z.instanceof(File).optional(),
   categoryId: z.string().optional(),
   totalInstallments: z.coerce.number().optional(),
 });
@@ -278,7 +278,7 @@ const FormFields = ({ form, employeeOptions, categoryOptions }: { form: any, emp
             </div>
              <FormField
               control={form.control}
-              name="attachmentFile"
+              name="attachment"
               render={({ field: { onChange, value, ...rest } }) => (
                 <FormItem>
                   <FormLabel>Attachment (Optional)</FormLabel>
@@ -338,7 +338,7 @@ function AddTransactionDialogComponent({ type, open: openProp, onOpenChange, tri
         time: format(new Date(), "HH:mm"),
         categoryId: prefill?.categoryId || 'uncategorized',
         totalInstallments: prefill?.totalInstallments || 0,
-        attachmentFile: undefined,
+        attachment: undefined,
       });
     }
   }, [open, form, employeeId, type, prefill]);
@@ -359,7 +359,7 @@ function AddTransactionDialogComponent({ type, open: openProp, onOpenChange, tri
         type: values.type,
         amount: values.amount,
         note: values.note,
-        attachmentFile: values.attachmentFile,
+        attachment: values.attachment,
         date: combinedDateTime.toISOString(),
         categoryId: selectedCategory?.id,
         categoryName: selectedCategory?.name,

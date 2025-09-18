@@ -7,7 +7,7 @@ import { useParams, useRouter } from 'next/navigation';
 import { EmployeeContext, Transaction } from '@/context/EmployeeContext';
 import { Card, CardHeader, CardTitle, CardDescription, CardContent } from "@/components/ui/card";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
-import { IndianRupee, ArrowUpRight, ArrowDownLeft, icons, Edit, Trash2, GitMerge, Lock, ShieldX, Signature, MoreVertical, EyeOff, RotateCw, Eye, Paperclip } from 'lucide-react';
+import { IndianRupee, ArrowUpRight, ArrowDownLeft, icons, Edit, Trash2, GitMerge, Lock, ShieldX, Signature, MoreVertical, EyeOff, RotateCw, Eye } from 'lucide-react';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { format } from 'date-fns';
@@ -36,16 +36,6 @@ const EmployeeTransactionList = memo(function EmployeeTransactionList({
     if (transactions.length === 0) {
         return <div className="text-center py-8 text-muted-foreground">No transactions yet.</div>;
     }
-
-    const openAttachment = (attachmentUrl: string, attachmentName?: string) => {
-        const link = document.createElement('a');
-        link.href = attachmentUrl;
-        link.download = attachmentName || 'attachment';
-        document.body.appendChild(link);
-        link.click();
-        document.body.removeChild(link);
-    };
-
     return (
         <div className="space-y-0.5">
             {transactions.map((transaction) => {
@@ -58,10 +48,7 @@ const EmployeeTransactionList = memo(function EmployeeTransactionList({
                             <CategoryIcon className="h-4 w-4" style={{ color: transaction.categoryColor || (transaction.type === 'Credit' ? 'hsl(var(--chart-2))' : 'hsl(var(--chart-5))') }} />
                         </div>
                         <div className="ml-2 flex-grow">
-                          <p className="font-medium text-xs leading-tight flex items-center gap-1">
-                              {transaction.note}
-                              {transaction.attachmentUrl && <Paperclip className="h-3 w-3 text-muted-foreground" />}
-                          </p>
+                          <p className="font-medium text-xs leading-tight">{transaction.note}</p>
                           <div className="text-xs text-muted-foreground flex items-center gap-1">
                             {transaction.categoryName && <Badge variant="outline" className="py-0 px-1 text-[10px]">{transaction.categoryName}</Badge>}
                             <span>{format(new Date(transaction.date), 'dd/MM, h:mma')}</span>
@@ -79,12 +66,6 @@ const EmployeeTransactionList = memo(function EmployeeTransactionList({
                                 </Button>
                             </DropdownMenuTrigger>
                             <DropdownMenuContent>
-                                {transaction.attachmentUrl && (
-                                    <DropdownMenuItem onSelect={() => openAttachment(transaction.attachmentUrl!, transaction.attachmentName)}>
-                                        <Paperclip className="mr-2 h-4 w-4" />
-                                        <span>View Attachment</span>
-                                    </DropdownMenuItem>
-                                )}
                                 {transaction.signatureData && (
                                     <Dialog>
                                         <DialogTrigger asChild>

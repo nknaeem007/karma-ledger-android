@@ -49,7 +49,6 @@ import dynamic from 'next/dynamic';
 import { EmployeeProvider, EmployeeContext } from '@/context/EmployeeContext';
 import { Separator } from './ui/separator';
 import { HeaderStats } from './HeaderStats';
-import { ClientOnly } from './client/ClientOnly';
 
 const AddTransactionDialog = dynamic(() => import('./client/AddTransactionDialog'), { ssr: false });
 const AddEmployeeDialog = dynamic(() => import('@/components/client/AddEmployeeDialog'), { ssr: false });
@@ -159,9 +158,7 @@ function AppLayoutContent({ children }: { children: React.ReactNode }) {
                 <h1 className="text-base font-semibold md:hidden">Karma Ledger</h1>
             </div>
             {pathname === '/' ? (
-                <ClientOnly>
-                    <HeaderStats onToggleReminders={() => setShowReminders(s => !s)} showReminders={showReminders} />
-                </ClientOnly>
+                <HeaderStats onToggleReminders={() => setShowReminders(s => !s)} showReminders={showReminders} />
             ) : (
                 <div /> // Empty div to keep the layout consistent
             )}

@@ -358,63 +358,40 @@ export const EmployeeProvider = ({ children }: { children: React.ReactNode }) =>
     const addTransaction = useCallback((transactionData: NewTransactionData | NewTransactionData[]) => {
         const transactionsToAdd = Array.isArray(transactionData) ? transactionData : [transactionData];
 
-        const processAndAddTransactions = async () => {
-            const newFullTransactions: Transaction[] = [];
+        const newFullTransactions = transactionsToAdd.map(t => {
+            let finalNote = t.note;
+            let counterValue: number | undefined = undefined;
 
-            for (const t of transactionsToAdd) {
-                let finalNote = t.note;
-                let counterValue: number | undefined = undefined;
-                let attachmentUrl: string | undefined;
-                let attachmentName: string | undefined;
-                let attachmentType: string | undefined;
+            const category = t.type === 'Credit' 
+                ? creditCategories.find(c => c.id === t.categoryId) 
+                : debitCategories.find(c => c.id === t.categoryId);
+            
+            if (category?.hasCounter) {
+                const existingCount = transactions
+                    .filter(pt => pt.employeeId === t.employeeId && pt.categoryId === t.categoryId)
+                    .reduce((max, curr) => Math.max(max, curr.counterValue || 0), 0);
+                
+                counterValue = existingCount + 1;
 
-                if (t.attachmentFile) {
-                    const file = t.attachmentFile;
-                    attachmentUrl = await new Promise((resolve) => {
-                        const reader = new FileReader();
-                        reader.onload = (e) => resolve(e.target?.result as string);
-                        reader.readAsDataURL(file);
-                    });
-                    attachmentName = file.name;
-                    attachmentType = file.type;
-                }
-
-                const category = t.type === 'Credit'
-                    ? creditCategories.find(c => c.id === t.categoryId)
-                    : debitCategories.find(c => c.id === t.categoryId);
-
-                if (category?.hasCounter) {
-                    const existingCount = transactions
-                        .filter(pt => pt.employeeId === t.employeeId && pt.categoryId === t.categoryId)
-                        .reduce((max, curr) => Math.max(max, curr.counterValue || 0), 0);
-                    
-                    counterValue = existingCount + 1;
-                    
-                    if (!t.note) { // Only auto-generate note if one isn't provided
-                        if (t.totalInstallments) {
-                            finalNote = `${category.name} (${counterValue} of ${t.totalInstallments})`;
-                        } else {
-                            finalNote = `${category.name} #${counterValue}`;
-                        }
+                if (!t.note) { // Only auto-generate note if one isn't provided
+                    if (t.totalInstallments) {
+                        finalNote = `${category.name} (${counterValue} of ${t.totalInstallments})`;
+                    } else {
+                        finalNote = `${category.name} #${counterValue}`;
                     }
                 }
-
-                newFullTransactions.push({
-                    ...t,
-                    id: `t${Math.random().toString(36).substr(2, 9)}`,
-                    date: t.date || new Date().toISOString(),
-                    note: finalNote || "",
-                    counterValue,
-                    attachmentUrl,
-                    attachmentName,
-                    attachmentType,
-                });
             }
 
-            setTransactions(prev => [...newFullTransactions, ...prev]);
-        };
+            return {
+                ...t,
+                id: `t${Math.random().toString(36).substr(2, 9)}`,
+                date: t.date || new Date().toISOString(),
+                note: finalNote || "",
+                counterValue: counterValue
+            };
+        });
 
-        processAndAddTransactions();
+        setTransactions(prev => [...newFullTransactions, ...prev]);
 
     }, [creditCategories, debitCategories, setTransactions, transactions]);
 
