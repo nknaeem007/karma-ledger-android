@@ -137,9 +137,6 @@ function EmployeesPageComponent() {
           <h1 className="text-xl font-bold font-headline">Employees</h1>
           <p className="text-sm text-muted-foreground">Manage your workforce with ease.</p>
         </div>
-        <Button onClick={() => setIsAddEmployeeDialogOpen(true)} size="sm" className="h-8">
-            <Plus className="mr-2 h-4 w-4" /> Add Employee
-        </Button>
       </div>
       <Card>
         <CardHeader className="p-4">
@@ -308,4 +305,6 @@ function EmployeesPageComponent() {
 }
 
 export default memo(EmployeesPageComponent);
+    
+
     
