@@ -43,15 +43,18 @@ const AddTransactionDialog = dynamic(() => import('@/components/client/AddTransa
 function DashboardPage({ showReminders = false }: { showReminders?: boolean }) {
   noStore();
   const { transactions, employees, getPendingInstallments } = React.useContext(EmployeeContext);
-  const [date, setDate] = React.useState<DateRange | undefined>({
-    from: subDays(new Date(), 6),
-    to: new Date(),
-  });
+  const [date, setDate] = React.useState<DateRange | undefined>(undefined);
   const [isCustomPopoverOpen, setIsCustomPopoverOpen] = React.useState(false);
   const [pendingInstallments, setPendingInstallments] = React.useState<PendingInstallment[]>([]);
   const [transactionToAdd, setTransactionToAdd] = React.useState<PendingInstallment | null>(null);
   const [dismissedReminders, setDismissedReminders] = React.useState<string[]>([]);
 
+  React.useEffect(() => {
+    setDate({
+      from: subDays(new Date(), 6),
+      to: new Date(),
+    });
+  }, []);
 
   const getEmployeeInfo = (employeeId: string) => {
     return employees.find(e => e.id === employeeId);
@@ -90,6 +93,7 @@ function DashboardPage({ showReminders = false }: { showReminders?: boolean }) {
 
   const handlePreviousDay = () => {
     setDate(prev => {
+        if (!prev) return prev;
         const from = prev?.from ? subDays(prev.from, 1) : new Date();
         const to = prev?.to && prev.from === prev.to ? subDays(prev.to, 1) : from;
         return { from, to };
@@ -98,6 +102,7 @@ function DashboardPage({ showReminders = false }: { showReminders?: boolean }) {
 
   const handleNextDay = () => {
     setDate(prev => {
+        if (!prev) return prev;
         const from = prev?.from ? addDays(prev.from, 1) : new Date();
         const to = prev?.to && prev.from === prev.to ? addDays(prev.to, 1) : from;
         return { from, to };
@@ -225,7 +230,7 @@ function DashboardPage({ showReminders = false }: { showReminders?: boolean }) {
           </CardHeader>
           <CardContent className="p-1 sm:p-2">
               <div className="space-y-1">
-                {filteredTransactions.slice(0, 15).map((transaction) => {
+                {filteredTransactions.length > 0 ? filteredTransactions.slice(0, 15).map((transaction) => {
                   const employee = getEmployeeInfo(transaction.employeeId);
                   if (!employee) return null;
                   return (
@@ -248,11 +253,14 @@ function DashboardPage({ showReminders = false }: { showReminders?: boolean }) {
                         </div>
                     </Link>
                   );
-                })}
-                {filteredTransactions.length === 0 && (
+                }) : (
+                  date ?
                     <div className="text-center py-8 text-muted-foreground">
                         <p>No transactions found.</p>
                         <p className="text-xs">Try changing the date range.</p>
+                    </div> :
+                     <div className="text-center py-8 text-muted-foreground">
+                        <p>Loading transactions...</p>
                     </div>
                 )}
               </div>
