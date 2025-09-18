@@ -226,7 +226,7 @@ export default function EmployeeDetailPage() {
                         <div className="flex flex-row items-center gap-3">
                             <div className="relative group">
                                 <Avatar className="h-9 w-9 border">
-                                    <AvatarImage src={employee.avatar} alt={employee.name} data-ai-hint="person portrait"/>
+                                    <AvatarImage src={employee.avatarDataUrl || employee.avatar} alt={employee.name} data-ai-hint="person portrait"/>
                                     <AvatarFallback>{employee.initials}</AvatarFallback>
                                 </Avatar>
                                 {employee.avatarDataUrl && (

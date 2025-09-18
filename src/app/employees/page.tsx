@@ -221,7 +221,7 @@ function EmployeesPageComponent() {
                   <TableCell className="p-1 px-2">
                     <Link href={`/employees/${employee.id}`} className="flex items-center gap-2 hover:underline">
                       <Avatar className="h-6 w-6 border">
-                        <AvatarImage src={employee.avatar} alt={employee.name} data-ai-hint="person portrait" />
+                        <AvatarImage src={employee.avatarDataUrl || employee.avatar} alt={employee.name} data-ai-hint="person portrait" />
                         <AvatarFallback className="text-[10px]">{employee.initials}</AvatarFallback>
                       </Avatar>
                       <div>
@@ -308,6 +308,4 @@ function EmployeesPageComponent() {
 }
 
 export default memo(EmployeesPageComponent);
-    
-
     

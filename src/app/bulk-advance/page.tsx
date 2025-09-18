@@ -154,7 +154,7 @@ function BulkAdvancePageComponent() {
                             )}
                         >
                            <Avatar className="h-8 w-8 border">
-                                <AvatarImage src={employee.avatar} alt={employee.name} data-ai-hint="person portrait" />
+                                <AvatarImage src={employee.avatarDataUrl || employee.avatar} alt={employee.name} data-ai-hint="person portrait" />
                                 <AvatarFallback>{employee.initials}</AvatarFallback>
                             </Avatar>
                            <div className="flex-1">

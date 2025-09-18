@@ -181,7 +181,7 @@ function DashboardPage({ showReminders = false }: { showReminders?: boolean }) {
                                   <div key={reminderId} className="flex items-center justify-between p-2 rounded-lg bg-muted/50 text-sm">
                                       <div className="flex items-center gap-2 flex-grow">
                                           <Avatar className="h-6 w-6 border">
-                                              <AvatarImage src={p.employee.avatar} alt={p.employee.name} data-ai-hint="person portrait" />
+                                              <AvatarImage src={p.employee.avatarDataUrl || p.employee.avatar} alt={p.employee.name} data-ai-hint="person portrait" />
                                               <AvatarFallback className="text-[10px]">{p.employee.initials}</AvatarFallback>
                                           </Avatar>
                                           <div className="flex-grow">
@@ -232,7 +232,7 @@ function DashboardPage({ showReminders = false }: { showReminders?: boolean }) {
                     <Link href={`/employees/${employee.id}`} key={transaction.id} className="block">
                         <div className="flex items-center p-2 -mx-2 rounded-lg hover:bg-muted/50 transition-colors">
                           <Avatar className="h-8 w-8 sm:h-10 sm:w-10">
-                            <AvatarImage src={employee.avatar} alt={employee.name} data-ai-hint="person portrait" />
+                            <AvatarImage src={employee.avatarDataUrl || employee.avatar} alt={employee.name} data-ai-hint="person portrait" />
                             <AvatarFallback>{employee.initials}</AvatarFallback>
                           </Avatar>
                           <div className="ml-3 flex-grow">
@@ -281,5 +281,3 @@ export default function Page() {
       <DashboardPage />
   )
 }
-
-    
