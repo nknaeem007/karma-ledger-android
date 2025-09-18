@@ -52,6 +52,7 @@ const EmployeeTransactionList = memo(function EmployeeTransactionList({
                           <div className="text-xs text-muted-foreground flex items-center gap-1">
                             {transaction.categoryName && <Badge variant="outline" className="py-0 px-1 text-[10px]">{transaction.categoryName}</Badge>}
                             <span>{format(new Date(transaction.date), 'dd/MM, h:mma')}</span>
+                            {transaction.signatureData && <Signature className="h-3 w-3" />}
                             {transaction.attachment && <Paperclip className="h-3 w-3" />}
                           </div>
                         </div>
@@ -366,3 +367,5 @@ export default function EmployeeDetailPage() {
         </div>
     )
 }
+
+    
