@@ -285,12 +285,12 @@ export const EmployeeProvider = ({ children }: { children: React.ReactNode }) =>
     const addEmployee = useCallback((newEmployeeData: NewEmployeeData) => {
         const { avatarFile, ...restData } = newEmployeeData;
         
-        const createEmployee = (avatarUrl?: string, avatarDataUrl?: string) => {
+        const createEmployee = (avatarDataUrl?: string) => {
             const newEmployeeRaw: Omit<Employee, 'balance'> = {
                 ...restData,
                 id: 'e' + (Math.random().toString(36).substr(2, 9)),
                 lastPayment: new Date().toISOString().split('T')[0],
-                avatar: avatarUrl || `https://picsum.photos/seed/${rawEmployees.length + 1}/100/100`,
+                avatar: `https://picsum.photos/seed/${rawEmployees.length + 1}/100/100`,
                 avatarDataUrl: avatarDataUrl,
                 initials: newEmployeeData.name.split(' ').map(n => n[0]).join('').toUpperCase(),
                 isIgnored: false,
@@ -302,8 +302,7 @@ export const EmployeeProvider = ({ children }: { children: React.ReactNode }) =>
             const reader = new FileReader();
             reader.onload = (e) => {
                 const dataUrl = e.target?.result as string;
-                // We pass a placeholder for the thumbnail, and the full data url for viewing
-                createEmployee(`https://picsum.photos/seed/${rawEmployees.length + 2}/100/100`, dataUrl);
+                createEmployee(dataUrl);
             };
             reader.readAsDataURL(avatarFile);
         } else {
@@ -314,19 +313,16 @@ export const EmployeeProvider = ({ children }: { children: React.ReactNode }) =>
     const updateEmployee = useCallback((employeeId: string, employeeData: NewEmployeeData) => {
         const { avatarFile, ...restData } = employeeData;
         
-        const applyUpdate = (avatarUrl?: string, avatarDataUrl?: string) => {
+        const applyUpdate = (avatarDataUrl?: string) => {
              setRawEmployees(prev => prev.map(emp => {
                 if (emp.id === employeeId) {
-                    const updatedEmp = {
+                    const updatedEmp: Omit<Employee, 'balance'> = {
                         ...emp,
                         ...restData,
                         initials: restData.name.split(' ').map(n => n[0]).join('').toUpperCase(),
                     };
-                    if (avatarUrl) {
-                        updatedEmp.avatar = avatarUrl;
-                    }
                     if (avatarDataUrl !== undefined) {
-                        updatedEmp.avatarDataUrl = avatarDataUrl; // Can be set to null
+                        updatedEmp.avatarDataUrl = avatarDataUrl; 
                     }
                     return updatedEmp;
                 }
@@ -338,15 +334,13 @@ export const EmployeeProvider = ({ children }: { children: React.ReactNode }) =>
             const reader = new FileReader();
             reader.onload = (e) => {
                 const dataUrl = e.target?.result as string;
-                const existingEmployee = rawEmployees.find(e => e.id === employeeId);
-                const seed = existingEmployee ? rawEmployees.indexOf(existingEmployee) + 1 : rawEmployees.length + 2;
-                applyUpdate(`https://picsum.photos/seed/${seed}/100/100?q=${Date.now()}`, dataUrl);
+                applyUpdate(dataUrl);
             };
             reader.readAsDataURL(avatarFile);
         } else {
             applyUpdate();
         }
-    }, [setRawEmployees, rawEmployees]);
+    }, [setRawEmployees]);
 
      const deleteEmployee = useCallback((employeeId: string) => {
         setRawEmployees(prev => prev.filter(emp => emp.id !== employeeId));
@@ -364,17 +358,33 @@ export const EmployeeProvider = ({ children }: { children: React.ReactNode }) =>
     const addTransaction = useCallback((transactionData: NewTransactionData | NewTransactionData[]) => {
         const transactionsToAdd = Array.isArray(transactionData) ? transactionData : [transactionData];
 
-        setTransactions(prevTransactions => {
-            const newTransactions = transactionsToAdd.map(t => {
+        const processAndAddTransactions = async () => {
+            const newFullTransactions: Transaction[] = [];
+
+            for (const t of transactionsToAdd) {
                 let finalNote = t.note;
                 let counterValue: number | undefined = undefined;
+                let attachmentUrl: string | undefined;
+                let attachmentName: string | undefined;
+                let attachmentType: string | undefined;
+
+                if (t.attachmentFile) {
+                    const file = t.attachmentFile;
+                    attachmentUrl = await new Promise((resolve) => {
+                        const reader = new FileReader();
+                        reader.onload = (e) => resolve(e.target?.result as string);
+                        reader.readAsDataURL(file);
+                    });
+                    attachmentName = file.name;
+                    attachmentType = file.type;
+                }
 
                 const category = t.type === 'Credit'
                     ? creditCategories.find(c => c.id === t.categoryId)
                     : debitCategories.find(c => c.id === t.categoryId);
 
                 if (category?.hasCounter) {
-                    const existingCount = prevTransactions
+                    const existingCount = transactions
                         .filter(pt => pt.employeeId === t.employeeId && pt.categoryId === t.categoryId)
                         .reduce((max, curr) => Math.max(max, curr.counterValue || 0), 0);
                     
@@ -389,17 +399,24 @@ export const EmployeeProvider = ({ children }: { children: React.ReactNode }) =>
                     }
                 }
 
-                return {
+                newFullTransactions.push({
                     ...t,
                     id: `t${Math.random().toString(36).substr(2, 9)}`,
                     date: t.date || new Date().toISOString(),
-                    note: finalNote,
+                    note: finalNote || "",
                     counterValue,
-                };
-            });
-             return [...newTransactions, ...prevTransactions];
-        });
-    }, [creditCategories, debitCategories, setTransactions]);
+                    attachmentUrl,
+                    attachmentName,
+                    attachmentType,
+                });
+            }
+
+            setTransactions(prev => [...newFullTransactions, ...prev]);
+        };
+
+        processAndAddTransactions();
+
+    }, [creditCategories, debitCategories, setTransactions, transactions]);
 
     const updateTransaction = useCallback((transactionData: UpdateTransactionData) => {
         setTransactions(prev => prev.map(t =>
@@ -422,7 +439,7 @@ export const EmployeeProvider = ({ children }: { children: React.ReactNode }) =>
             ...t,
             id: `t${Math.random().toString(36).substr(2, 9)}`,
             date: t.date || new Date().toISOString(),
-        }));
+        } as Transaction));
 
         setTransactions(prev => {
             const filtered = prev.filter(t => t.id !== originalTransactionId);
@@ -599,6 +616,3 @@ export const EmployeeProvider = ({ children }: { children: React.ReactNode }) =>
         </EmployeeContext.Provider>
     );
 };
-
-    
-    

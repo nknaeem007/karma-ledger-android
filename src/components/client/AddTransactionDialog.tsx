@@ -58,7 +58,7 @@ const formSchema = z.object({
   date: z.date({ required_error: "Please select a date."}),
   time: z.string().regex(/^([0-1]?[0-9]|2[0-3]):[0-5][0-9]$/, { message: "Invalid time format (HH:MM)"}),
   note: z.string().optional(),
-  attachment: z.any().optional(),
+  attachmentFile: z.any().optional(),
   categoryId: z.string().optional(),
   totalInstallments: z.coerce.number().optional(),
 });
@@ -278,14 +278,14 @@ const FormFields = ({ form, employeeOptions, categoryOptions }: { form: any, emp
             </div>
              <FormField
               control={form.control}
-              name="attachment"
-              render={({ field }) => (
+              name="attachmentFile"
+              render={({ field: { onChange, value, ...rest } }) => (
                 <FormItem>
                   <FormLabel>Attachment (Optional)</FormLabel>
                    <div className="relative">
                      <Paperclip className="absolute left-2.5 top-2.5 h-4 w-4 text-muted-foreground" />
                      <FormControl>
-                        <Input type="file" className="pl-8 file:text-foreground" onChange={(e) => field.onChange(e.target.files?.[0])} />
+                        <Input type="file" className="pl-8 file:text-foreground" onChange={(e) => onChange(e.target.files?.[0])} {...rest} />
                     </FormControl>
                    </div>
                   <FormMessage />
@@ -338,6 +338,7 @@ function AddTransactionDialogComponent({ type, open: openProp, onOpenChange, tri
         time: format(new Date(), "HH:mm"),
         categoryId: prefill?.categoryId || 'uncategorized',
         totalInstallments: prefill?.totalInstallments || 0,
+        attachmentFile: undefined,
       });
     }
   }, [open, form, employeeId, type, prefill]);
@@ -358,7 +359,7 @@ function AddTransactionDialogComponent({ type, open: openProp, onOpenChange, tri
         type: values.type,
         amount: values.amount,
         note: values.note,
-        attachment: values.attachment,
+        attachmentFile: values.attachmentFile,
         date: combinedDateTime.toISOString(),
         categoryId: selectedCategory?.id,
         categoryName: selectedCategory?.name,

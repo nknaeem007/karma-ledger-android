@@ -37,7 +37,9 @@ export type Transaction = {
     amount: number;
     date: string;
     note: string;
-    attachment?: any;
+    attachmentUrl?: string;
+    attachmentName?: string;
+    attachmentType?: string;
     categoryId?: string;
     categoryName?: string;
     categoryIcon?: keyof typeof icons;
@@ -48,7 +50,7 @@ export type Transaction = {
     totalInstallments?: number;
 };
 
-export type NewTransactionData = Omit<Transaction, 'id'>;
+export type NewTransactionData = Omit<Transaction, 'id'> & { attachmentFile?: File };
 export type UpdateTransactionData = Partial<Omit<Transaction, 'id'>> & { id: string };
 
 
