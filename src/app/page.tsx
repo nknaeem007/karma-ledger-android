@@ -225,10 +225,11 @@ function DashboardPage({ showReminders = false }: { showReminders?: boolean }) {
 
 
         <Card className={cn(showReminders && "md:col-start-2")}>
-          <CardHeader className="flex flex-row justify-between items-center p-3">
-              <CardTitle className="text-base">Recent Transactions</CardTitle>
+          <CardHeader className="p-4">
+            <CardTitle>Recent Transactions</CardTitle>
+            <CardDescription>A log of the most recent financial activities.</CardDescription>
           </CardHeader>
-          <CardContent className="p-1 sm:p-2">
+          <CardContent className="p-2">
               <div className="space-y-1">
                 {filteredTransactions.length > 0 ? filteredTransactions.slice(0, 15).map((transaction) => {
                   const employee = getEmployeeInfo(transaction.employeeId);
@@ -248,7 +249,7 @@ function DashboardPage({ showReminders = false }: { showReminders?: boolean }) {
                             <p className={`font-mono text-sm sm:text-base font-semibold ${transaction.type === 'Credit' ? 'text-green-500' : 'text-red-500'}`}>
                               {transaction.type === 'Credit' ? '+' : '-'}₹{transaction.amount.toLocaleString('en-IN')}
                             </p>
-                            <p className="text-xs text-muted-foreground">{format(new Date(transaction.date), 'd MMM')}</p>
+                            <p className="text-xs text-muted-foreground">{format(new Date(transaction.date), 'd MMM yyyy, h:mm a')}</p>
                           </div>
                         </div>
                     </Link>
