@@ -173,7 +173,7 @@ function EmployeesPageComponent() {
                 </div>
                 <AlertDialog>
                     <AlertDialogTrigger asChild>
-                    <Button variant="outline" size="sm" disabled={selectedWithDebit === 0} className="h-9 w-full sm:w-auto shrink-0">
+                    <Button variant="destructive" size="sm" disabled={selectedWithDebit === 0} className="h-9 w-full sm:w-auto shrink-0">
                         <ShieldX className="mr-2 h-4 w-4" />
                         Clear Debits ({selectedWithDebit})
                     </Button>
@@ -306,4 +306,6 @@ function EmployeesPageComponent() {
 
 export default memo(EmployeesPageComponent);
     
+    
+
     
