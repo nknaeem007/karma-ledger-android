@@ -535,7 +535,7 @@ export default function GalleryPage() {
                       </div>
 
                        <div className={cn(
-                          "absolute bottom-16 left-0 right-0 p-2 transform -rotate-12",
+                          "absolute bottom-20 left-0 right-0 p-2 transform -rotate-12",
                           "bg-black/10 backdrop-blur-sm"
                         )}>
                             <div className={cn(
@@ -590,5 +590,4 @@ export default function GalleryPage() {
     )}
     </>
   );
-
-    
+}
