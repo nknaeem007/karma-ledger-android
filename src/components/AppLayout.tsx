@@ -21,7 +21,6 @@ import {
   TrendingDown,
   TrendingUp,
   History,
-  Notebook,
 } from 'lucide-react';
 import {
   Sidebar,
@@ -59,7 +58,6 @@ const AddEmployeeDialog = dynamic(() => import('@/components/client/AddEmployeeD
 const menuItems = [
   { href: '/', label: 'Dashboard', icon: Home },
   { href: '/employees', label: 'Employees', icon: Users },
-  { href: '/reminders', label: 'Reminders', icon: Notebook },
   { href: '/analyze', label: 'Analyze', icon: PieChart },
   { href: '/send-sms', label: 'Send SMS', icon: MessageSquareText },
   { href: '/payment-slip', label: 'Generate Slip', icon: Scale },

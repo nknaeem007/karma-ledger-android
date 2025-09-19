@@ -45,10 +45,12 @@ export type Transaction = {
     remark?: string;
     counterValue?: number;
     totalInstallments?: number;
+    attachmentDataUrl?: string;
+    attachmentName?: string;
 };
 
-export type NewTransactionData = Omit<Transaction, 'id'>;
-export type UpdateTransactionData = Partial<Omit<Transaction, 'id'>> & { id: string };
+export type NewTransactionData = Omit<Transaction, 'id'> & { attachmentFile?: File };
+export type UpdateTransactionData = Partial<Omit<Transaction, 'id'>> & { id: string, attachmentFile?: File };
 
 
 export type TransactionCategory = {
@@ -90,22 +92,4 @@ export type PendingInstallment = {
     lastCounterValue: number;
     nextCounterValue: number;
     totalInstallments?: number;
-};
-
-export type Reminder = {
-  id: string;
-  title: string;
-  content: string;
-  dateTime: string; // ISO string
-  createdAt: string; // ISO string
-  attachmentDataUrl?: string;
-  attachmentName?: string;
-};
-
-export type NewReminderData = Omit<Reminder, 'id' | 'createdAt' | 'attachmentDataUrl' | 'attachmentName'> & {
-    attachmentFile?: File;
-};
-export type UpdateReminderData = Partial<Omit<Reminder, 'id' | 'createdAt'>> & { 
-    id: string;
-    attachmentFile?: File;
 };

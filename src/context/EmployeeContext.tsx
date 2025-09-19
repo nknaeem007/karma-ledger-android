@@ -4,7 +4,7 @@
 
 import React, { createContext, useState, ReactNode, useEffect, useCallback, useMemo } from 'react';
 import { useDataPersistence } from '@/hooks/useDataPersistence';
-import type { Employee, NewEmployeeData, Transaction, NewTransactionData, UpdateTransactionData, TransactionCategory, NewCategoryData, TransactionSplit, AutoBackupSettings, StoredSlip, PendingInstallment, Reminder, NewReminderData, UpdateReminderData } from '@/lib/types';
+import type { Employee, NewEmployeeData, Transaction, NewTransactionData, UpdateTransactionData, TransactionCategory, NewCategoryData, TransactionSplit, AutoBackupSettings, StoredSlip, PendingInstallment } from '@/lib/types';
 import { initialCategories, initialEmployeesRaw, initialTransactions } from '@/lib/initial-data';
 
 interface EmployeeContextType {
@@ -29,10 +29,6 @@ interface EmployeeContextType {
     addCategory: (type: 'credit' | 'debit', category: NewCategoryData) => void;
     updateCategory: (type: 'credit' | 'debit', category: TransactionCategory) => void;
     deleteCategory: (type: 'credit' | 'debit', categoryId: string) => void;
-    reminders: Reminder[];
-    addReminder: (reminderData: NewReminderData) => Promise<void>;
-    updateReminder: (reminderData: UpdateReminderData) => Promise<void>;
-    deleteReminder: (reminderId: string) => void;
 }
 
 export const EmployeeContext = createContext<EmployeeContextType>({
@@ -57,10 +53,6 @@ export const EmployeeContext = createContext<EmployeeContextType>({
     addCategory: () => {},
     updateCategory: () => {},
     deleteCategory: () => {},
-    reminders: [],
-    addReminder: async () => {},
-    updateReminder: async () => {},
-    deleteReminder: () => {},
 });
 
 const calculateBalances = (employees: Omit<Employee, 'balance' | 'isIgnored'>[], transactions: Transaction[]): Employee[] => {
@@ -94,11 +86,6 @@ export const EmployeeProvider = ({ children }: { children: React.ReactNode }) =>
         data: categories,
         setData: setCategories,
     } = useDataPersistence<{ credit: TransactionCategory[]; debit: TransactionCategory[] }>('transactionCategories', initialCategories);
-
-    const {
-        data: reminders,
-        setData: setReminders,
-    } = useDataPersistence<Reminder[]>('reminders', []);
 
     const [employees, setEmployees] = useState<Employee[]>([]);
     const [autoBackupSettings, setAutoBackupSettings] = useState<AutoBackupSettings | null>(null);
@@ -138,7 +125,7 @@ export const EmployeeProvider = ({ children }: { children: React.ReactNode }) =>
             employees: rawEmployees,
             transactions,
             categories: { credit: creditCategories, debit: debitCategories },
-            reminders,
+            reminders: [],
         };
         zip.file("data.json", JSON.stringify(dataToBackup, null, 2));
         
@@ -181,7 +168,7 @@ export const EmployeeProvider = ({ children }: { children: React.ReactNode }) =>
         document.body.removeChild(link);
         URL.revokeObjectURL(url);
 
-    }, [rawEmployees, transactions, creditCategories, debitCategories, reminders]);
+    }, [rawEmployees, transactions, creditCategories, debitCategories]);
 
     const restoreData = useCallback(async (file: File): Promise<boolean> => {
         const JSZip = (await import('jszip')).default;
@@ -205,9 +192,6 @@ export const EmployeeProvider = ({ children }: { children: React.ReactNode }) =>
                 setCategories({credit: data.categories.credit || [], debit: data.categories.debit || []})
             } else {
                  setCategories(initialCategories);
-            }
-            if(data.reminders) {
-                setReminders(data.reminders);
             }
 
             const slipsFile = contents.file("slips.json");
@@ -241,7 +225,7 @@ export const EmployeeProvider = ({ children }: { children: React.ReactNode }) =>
             console.error('Restore error:', error);
             return false;
         }
-    }, [setRawEmployees, setTransactions, setCategories, setReminders]);
+    }, [setRawEmployees, setTransactions, setCategories]);
 
 
     // Auto backup logic
@@ -385,9 +369,9 @@ export const EmployeeProvider = ({ children }: { children: React.ReactNode }) =>
         transactionData: (Omit<NewTransactionData, 'employeeId'> & { employeeIds: string[] })
     ) => {
         
-        const { employeeIds, ...restData } = transactionData;
+        const { employeeIds, attachmentFile, ...restData } = transactionData as any;
 
-        const processTransactions = () => {
+        const processTransactions = (attachmentDataUrl?: string, attachmentName?: string) => {
             const transactionsToAdd: Transaction[] = [];
             
             employeeIds.forEach(employeeId => {
@@ -426,22 +410,71 @@ export const EmployeeProvider = ({ children }: { children: React.ReactNode }) =>
                     categoryName: category?.name,
                     categoryIcon: category?.icon,
                     categoryColor: category?.color,
+                    attachmentDataUrl,
+                    attachmentName,
                 });
             });
             
              setTransactions(prev => [...transactionsToAdd, ...prev]);
         }
         
-        processTransactions();
-        return Promise.resolve();
+       if (attachmentFile) {
+            return new Promise<void>((resolve, reject) => {
+                const reader = new FileReader();
+                reader.onload = (e) => {
+                    processTransactions(e.target?.result as string, attachmentFile.name);
+                    resolve();
+                };
+                reader.onerror = (error) => reject(error);
+                reader.readAsDataURL(attachmentFile);
+            });
+        } else {
+            processTransactions();
+            return Promise.resolve();
+        }
 
     }, [creditCategories, debitCategories, transactions, setTransactions]);
 
-    const updateTransaction = useCallback((transactionData: UpdateTransactionData) => {
-        setTransactions(prev => prev.map(t =>
-            t.id === transactionData.id ? { ...t, ...transactionData } as Transaction : t
-        ));
-    }, [setTransactions]);
+    const updateTransaction = useCallback(async (transactionData: UpdateTransactionData) => {
+        const { attachmentFile, ...restData } = transactionData as any;
+        
+        const applyUpdate = (attachmentDataUrl?: string, attachmentName?: string) => {
+            setTransactions(prev => prev.map(t => {
+                if (t.id === restData.id) {
+                    const updatedTransaction: Transaction = { ...t, ...restData };
+                     if (attachmentFile) {
+                        updatedTransaction.attachmentDataUrl = attachmentDataUrl;
+                        updatedTransaction.attachmentName = attachmentName;
+                    } else if (attachmentDataUrl === undefined) {
+                        delete updatedTransaction.attachmentDataUrl;
+                        delete updatedTransaction.attachmentName;
+                    }
+                    return updatedTransaction;
+                }
+                return t;
+            }));
+        };
+
+        if (attachmentFile) {
+            return new Promise<void>((resolve, reject) => {
+                const reader = new FileReader();
+                reader.onload = (e) => {
+                    applyUpdate(e.target?.result as string, attachmentFile.name);
+                    resolve();
+                };
+                 reader.onerror = (error) => reject(error);
+                reader.readAsDataURL(attachmentFile);
+            });
+        } else {
+            const existingTransaction = transactions.find(t => t.id === transactionData.id);
+            if (existingTransaction?.attachmentDataUrl && !('attachmentFile' in transactionData)) {
+                 applyUpdate(existingTransaction.attachmentDataUrl, existingTransaction.attachmentName);
+            } else {
+                applyUpdate(undefined, undefined);
+            }
+            return Promise.resolve();
+        }
+    }, [transactions, setTransactions]);
 
     const deleteTransaction = useCallback((transactionId: string) => {
         setTransactions(prev => prev.filter(t => t.id !== transactionId));
@@ -559,11 +592,10 @@ export const EmployeeProvider = ({ children }: { children: React.ReactNode }) =>
         setRawEmployees([]);
         setTransactions([]);
         setCategories(initialCategories);
-        setReminders([]);
         localStorage.removeItem('paymentSlips');
         localStorage.removeItem('lastAutoBackup');
         window.location.reload();
-    }, [backupData, setRawEmployees, setTransactions, setCategories, setReminders]);
+    }, [backupData, setRawEmployees, setTransactions, setCategories]);
 
     const addCategory = useCallback((type: 'credit' | 'debit', category: NewCategoryData) => {
         const newCategory: TransactionCategory = {
@@ -605,82 +637,6 @@ export const EmployeeProvider = ({ children }: { children: React.ReactNode }) =>
         });
     }, [setCategories]);
 
-    const addReminder = useCallback(async (reminderData: NewReminderData) => {
-        const { attachmentFile, ...restData } = reminderData;
-        const createReminder = (attachmentDataUrl?: string, attachmentName?: string) => {
-            const newReminder: Reminder = {
-                ...restData,
-                id: 'r' + Date.now().toString(36),
-                createdAt: new Date().toISOString(),
-                attachmentDataUrl,
-                attachmentName,
-            };
-            setReminders(prev => [newReminder, ...prev]);
-        }
-
-        if (attachmentFile) {
-            return new Promise<void>((resolve) => {
-                const reader = new FileReader();
-                reader.onload = (e) => {
-                    createReminder(e.target?.result as string, attachmentFile.name);
-                    resolve();
-                };
-                reader.readAsDataURL(attachmentFile);
-            });
-        } else {
-            createReminder();
-            return Promise.resolve();
-        }
-    }, [setReminders]);
-
-    const updateReminder = useCallback(async (reminderData: UpdateReminderData) => {
-        const { attachmentFile, ...restData } = reminderData;
-
-        const applyUpdate = (attachmentDataUrl?: string, attachmentName?: string) => {
-            setReminders(prev => prev.map(r => {
-                if (r.id === restData.id) {
-                    const updatedReminder = { ...r, ...restData };
-                    if (attachmentFile) {
-                        updatedReminder.attachmentDataUrl = attachmentDataUrl;
-                        updatedReminder.attachmentName = attachmentName;
-                    } else if (attachmentDataUrl === undefined) {
-                        // This case handles removing an attachment
-                        delete updatedReminder.attachmentDataUrl;
-                        delete updatedReminder.attachmentName;
-                    }
-                    return updatedReminder;
-                }
-                return r;
-            }));
-        };
-
-        if (attachmentFile) {
-            return new Promise<void>((resolve) => {
-                const reader = new FileReader();
-                reader.onload = (e) => {
-                    applyUpdate(e.target?.result as string, attachmentFile.name);
-                    resolve();
-                };
-                reader.readAsDataURL(attachmentFile);
-            });
-        } else {
-            // Check if attachmentDataUrl is explicitly set to undefined to remove it
-             const existingReminder = reminders.find(r => r.id === reminderData.id);
-            if (existingReminder?.attachmentDataUrl && !reminderData.attachmentFile && !('attachmentDataUrl' in restData)) {
-                // No new file, and not explicitly removing, so keep existing
-                applyUpdate(existingReminder.attachmentDataUrl, existingReminder.attachmentName);
-            } else {
-                // Either no attachment existed, or it's being removed
-                applyUpdate(undefined, undefined);
-            }
-            return Promise.resolve();
-        }
-    }, [reminders, setReminders]);
-
-    const deleteReminder = useCallback((reminderId: string) => {
-        setReminders(prev => prev.filter(r => r.id !== reminderId));
-    }, [setReminders]);
-
     const value = useMemo(() => ({ 
         employees, 
         addEmployee,
@@ -703,15 +659,11 @@ export const EmployeeProvider = ({ children }: { children: React.ReactNode }) =>
         addCategory,
         updateCategory,
         deleteCategory,
-        reminders,
-        addReminder,
-        updateReminder,
-        deleteReminder,
-    }), [employees, addEmployee, updateEmployee, deleteEmployee, toggleIgnoreEmployee, transactions, addTransaction, updateTransaction, deleteTransaction, clearEmployeeDebit, clearMultipleEmployeeDebits, updateAndSplitTransaction, getPendingInstallments, restoreData, backupData, resetAllData, creditCategories, debitCategories, addCategory, updateCategory, deleteCategory, reminders, addReminder, updateReminder, deleteReminder]);
+    }), [employees, addEmployee, updateEmployee, deleteEmployee, toggleIgnoreEmployee, transactions, addTransaction, updateTransaction, deleteTransaction, clearEmployeeDebit, clearMultipleEmployeeDebits, updateAndSplitTransaction, getPendingInstallments, restoreData, backupData, resetAllData, creditCategories, debitCategories, addCategory, updateCategory, deleteCategory]);
 
 
     return (
-        <EmployeeContext.Provider value={value}>
+        <EmployeeContext.Provider value={value as any}>
             {children}
         </EmployeeContext.Provider>
     );
