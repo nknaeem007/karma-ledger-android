@@ -40,8 +40,9 @@ const EmployeeTransactionList = memo(function EmployeeTransactionList({
     const handleViewAttachment = (dataUrl: string, fileName?: string) => {
         const newWindow = window.open();
         if (newWindow) {
-            newWindow.document.write(`<iframe src="${dataUrl}" frameborder="0" style="border:0; top:0px; left:0px; bottom:0px; right:0px; width:100%; height:100%;" allowfullscreen></iframe>`);
-            if(fileName) newWindow.document.title = fileName;
+            newWindow.document.body.style.margin = '0';
+            newWindow.document.body.innerHTML = `<img src="${dataUrl}" style="width: 100vw; height: 100vh; object-fit: contain;">`;
+            if (fileName) newWindow.document.title = fileName;
         }
     };
     
