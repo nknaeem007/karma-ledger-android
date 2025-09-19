@@ -169,7 +169,7 @@ export default function RemindersPage() {
                                                         <AlertDialogTitle>Are you sure?</AlertDialogTitle>
                                                         <AlertDialogDescription>
                                                             This will permanently delete this reminder. This action cannot be undone.
-                                                        </                         </AlertDialogDescription>
+                                                        </AlertDialogDescription>
                                                     </AlertDialogHeader>
                                                     <AlertDialogFooter>
                                                         <AlertDialogCancel>Cancel</AlertDialogCancel>
