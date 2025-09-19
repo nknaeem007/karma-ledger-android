@@ -16,7 +16,7 @@ import {
 } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
-import { Search, FileDown, Eye, Trash2, CheckCircle2, AlertCircle, XCircle, Hourglass, MoreVertical, Share2, Signature } from 'lucide-react';
+import { Search, FileDown, Eye, Trash2, CheckCircle2, AlertCircle, XCircle, Hourglass, MoreVertical, Share2, Signature, Filter } from 'lucide-react';
 import {
   Dialog,
   DialogContent,
@@ -30,6 +30,9 @@ import {
   DropdownMenuItem,
   DropdownMenuTrigger,
   DropdownMenuSeparator,
+  DropdownMenuRadioGroup,
+  DropdownMenuRadioItem,
+  DropdownMenuLabel,
 } from "@/components/ui/dropdown-menu";
 import Image from 'next/image';
 import { Checkbox } from '@/components/ui/checkbox';
@@ -65,6 +68,9 @@ export default function GalleryPage() {
   const [slipForWatermark, setSlipForWatermark] = React.useState<{data: PaymentSlipData, id: string, signatureData: string, remark?: string, timestamp: string} | null>(null);
   const watermarkRef = React.useRef<HTMLDivElement>(null);
 
+  const [statusFilter, setStatusFilter] = React.useState<SlipStatus | 'all'>('all');
+  const [companyFilter, setCompanyFilter] = React.useState<string>('all');
+
 
   React.useEffect(() => {
     loadSlips();
@@ -81,19 +87,14 @@ export default function GalleryPage() {
       const slipsWithStatus = parsedSlips.map(s => ({ ...s, status: s.status || 'Pending' }));
       slipsWithStatus.sort((a, b) => new Date(b.timestamp).getTime() - new Date(a.timestamp).getTime());
       setSlips(slipsWithStatus);
-      setFilteredSlips(slipsWithStatus);
+      // We don't call setFilteredSlips here, it will be handled by the useEffect below
     }
   };
   
   const updateSlipsInStorage = (updatedSlips: StoredSlip[]) => {
       localStorage.setItem('paymentSlips', JSON.stringify(updatedSlips));
       setSlips(updatedSlips);
-      // Also update the filtered slips to reflect the change immediately
-      const results = updatedSlips.filter(slip =>
-        slip.data.employee.name.toLowerCase().includes(searchTerm.toLowerCase()) ||
-        slip.data.payPeriod.toLowerCase().includes(searchTerm.toLowerCase())
-      );
-      setFilteredSlips(results);
+      // No need to setFilteredSlips, the effect will do it.
   }
   
 
@@ -168,15 +169,31 @@ export default function GalleryPage() {
     });
   }
 
+  const uniqueCompanies = React.useMemo(() => {
+    const companies = new Set<string>();
+    slips.forEach(slip => {
+        if (slip.data.employee.company) {
+            companies.add(slip.data.employee.company);
+        }
+    });
+    return Array.from(companies);
+  }, [slips]);
+
   React.useEffect(() => {
-    const results = slips.filter(slip =>
-      slip.data.employee.name.toLowerCase().includes(searchTerm.toLowerCase()) ||
-      slip.data.payPeriod.toLowerCase().includes(searchTerm.toLowerCase())
-    );
+    const results = slips.filter(slip => {
+        const searchTermMatch = slip.data.employee.name.toLowerCase().includes(searchTerm.toLowerCase()) ||
+            slip.data.payPeriod.toLowerCase().includes(searchTerm.toLowerCase());
+        
+        const statusMatch = statusFilter === 'all' || slip.status === statusFilter;
+        
+        const companyMatch = companyFilter === 'all' || slip.data.employee.company === companyFilter;
+
+        return searchTermMatch && statusMatch && companyMatch;
+    });
     setFilteredSlips(results);
     // Deselect slips that are no longer visible
     setSelectedSlips(prev => prev.filter(id => results.some(s => s.id === id)));
-  }, [searchTerm, slips]);
+  }, [searchTerm, slips, statusFilter, companyFilter]);
 
   const handleDownloadPdf = (slip: StoredSlip) => {
     const pdf = new jsPDF('p', 'mm', 'a4');
@@ -301,6 +318,37 @@ export default function GalleryPage() {
                 value={searchTerm}
                 onChange={(e) => setSearchTerm(e.target.value)}
             />
+             <DropdownMenu>
+                <DropdownMenuTrigger asChild>
+                    <Button variant="ghost" size="icon" className="h-8 w-8 absolute right-0.5 top-0.5">
+                        <Filter className="h-4 w-4" />
+                    </Button>
+                </DropdownMenuTrigger>
+                <DropdownMenuContent className="w-56" align="end">
+                    <DropdownMenuLabel>Filter by Status</DropdownMenuLabel>
+                    <DropdownMenuSeparator />
+                    <DropdownMenuRadioGroup value={statusFilter} onValueChange={(v) => setStatusFilter(v as SlipStatus | 'all')}>
+                        <DropdownMenuRadioItem value="all">All Statuses</DropdownMenuRadioItem>
+                        <DropdownMenuRadioItem value="Pending">Pending</DropdownMenuRadioItem>
+                        <DropdownMenuRadioItem value="Paid">Paid</DropdownMenuRadioItem>
+                        <DropdownMenuRadioItem value="Partially Paid">Partially Paid</DropdownMenuRadioItem>
+                        <DropdownMenuRadioItem value="Hold">On Hold</DropdownMenuRadioItem>
+                    </DropdownMenuRadioGroup>
+                    {uniqueCompanies.length > 0 && (
+                        <>
+                            <DropdownMenuSeparator />
+                            <DropdownMenuLabel>Filter by Company</DropdownMenuLabel>
+                            <DropdownMenuSeparator />
+                            <DropdownMenuRadioGroup value={companyFilter} onValueChange={setCompanyFilter}>
+                                <DropdownMenuRadioItem value="all">All Companies</DropdownMenuRadioItem>
+                                {uniqueCompanies.map(company => (
+                                    <DropdownMenuRadioItem key={company} value={company}>{company}</DropdownMenuRadioItem>
+                                ))}
+                            </DropdownMenuRadioGroup>
+                        </>
+                    )}
+                </DropdownMenuContent>
+            </DropdownMenu>
             </div>
             <PasswordPromptDialog
                 title="Are you absolutely sure?"
@@ -487,7 +535,7 @@ export default function GalleryPage() {
                       </div>
 
                        <div className={cn(
-                          "absolute bottom-8 left-0 right-0 p-2 transform -rotate-12",
+                          "absolute bottom-16 left-0 right-0 p-2 transform -rotate-12",
                           "bg-black/10 backdrop-blur-sm"
                         )}>
                             <div className={cn(
@@ -513,7 +561,7 @@ export default function GalleryPage() {
           ) : (
             <div className="text-center py-16 text-muted-foreground">
               <p>No payment slips found.</p>
-              {slips.length > 0 && <p className="text-sm">Try adjusting your search term.</p>}
+              {slips.length > 0 && <p className="text-sm">Try adjusting your search or filters.</p>}
             </div>
           )}
         </CardContent>
@@ -542,4 +590,5 @@ export default function GalleryPage() {
     )}
     </>
   );
-}
+
+    
