@@ -39,6 +39,7 @@ import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigge
 import { useToast } from '@/hooks/use-toast';
 import dynamic from 'next/dynamic';
 import { cn } from '@/lib/utils';
+import { PasswordPromptDialog } from '@/components/PasswordPromptDialog';
 
 const AddEmployeeDialog = dynamic(() => import('@/components/client/AddEmployeeDialog'), { ssr: false });
 
@@ -171,26 +172,17 @@ function EmployeesPageComponent() {
                         </DropdownMenuContent>
                     </DropdownMenu>
                 </div>
-                <AlertDialog>
-                    <AlertDialogTrigger asChild>
-                    <Button variant="destructive" size="sm" disabled={selectedWithDebit === 0} className="h-9 w-full sm:w-auto shrink-0">
+                <PasswordPromptDialog
+                  title="Are you absolutely sure?"
+                  description={`This will settle the outstanding debit for ${selectedWithDebit} selected employee(s) by creating a credit transaction for each. This action cannot be undone.`}
+                  onConfirm={handleClearDebits}
+                  triggerDisabled={selectedWithDebit === 0}
+                >
+                    <Button variant="destructive" size="sm" className="h-9 w-full sm:w-auto shrink-0">
                         <ShieldX className="mr-2 h-4 w-4" />
                         Clear Debits ({selectedWithDebit})
                     </Button>
-                    </AlertDialogTrigger>
-                    <AlertDialogContent>
-                    <AlertDialogHeader>
-                        <AlertDialogTitle>Are you absolutely sure?</AlertDialogTitle>
-                        <AlertDialogDescription>
-                        This will settle the outstanding debit for {selectedWithDebit} selected employee(s) by creating a credit transaction for each. This action cannot be undone.
-                        </AlertDialogDescription>
-                    </AlertDialogHeader>
-                    <AlertDialogFooter>
-                        <AlertDialogCancel>Cancel</AlertDialogCancel>
-                        <AlertDialogAction onClick={handleClearDebits}>Proceed</AlertDialogAction>
-                    </AlertDialogFooter>
-                    </AlertDialogContent>
-                </AlertDialog>
+                </PasswordPromptDialog>
             </div>
         </CardHeader>
         <CardContent className="!p-0">
@@ -256,26 +248,16 @@ function EmployeesPageComponent() {
                           <span>{employee.isIgnored ? 'Restore Profile' : 'Ignore Profile'}</span>
                         </DropdownMenuItem>
                         <DropdownMenuSeparator />
-                        <AlertDialog>
-                          <AlertDialogTrigger asChild>
+                        <PasswordPromptDialog
+                            title="Are you absolutely sure?"
+                            description={`This action cannot be undone. This will permanently delete ${employee.name} and all their data.`}
+                            onConfirm={() => handleDeleteRequest(employee.id)}
+                        >
                             <DropdownMenuItem className="text-destructive" onSelect={(e) => e.preventDefault()}>
                                 <Trash2 className="mr-2 h-4 w-4" />
                                 <span>Delete Permanently</span>
                             </DropdownMenuItem>
-                           </AlertDialogTrigger>
-                           <AlertDialogContent>
-                               <AlertDialogHeader>
-                                    <AlertDialogTitle>Are you absolutely sure?</AlertDialogTitle>
-                                    <AlertDialogDescription>
-                                        This action cannot be undone. This will permanently delete {employee.name} and all their data.
-                                    </AlertDialogDescription>
-                                </AlertDialogHeader>
-                                <AlertDialogFooter>
-                                    <AlertDialogCancel>Cancel</AlertDialogCancel>
-                                    <AlertDialogAction onClick={() => handleDeleteRequest(employee.id)}>Delete</AlertDialogAction>
-                                </AlertDialogFooter>
-                           </AlertDialogContent>
-                        </AlertDialog>
+                        </PasswordPromptDialog>
                       </DropdownMenuContent>
                     </DropdownMenu>
                   </TableCell>
@@ -305,7 +287,3 @@ function EmployeesPageComponent() {
 }
 
 export default memo(EmployeesPageComponent);
-    
-    
-
-    

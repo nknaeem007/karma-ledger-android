@@ -28,6 +28,7 @@ import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, 
 import type { AutoBackupSettings, CompanyDetails, TransactionCategory, NewCategoryData } from '@/lib/types';
 import { Switch } from '@/components/ui/switch';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
+import { PasswordPromptDialog } from '@/components/PasswordPromptDialog';
 
 
 const accentColors = [
@@ -475,8 +476,9 @@ export default function SettingsPage() {
         }
     };
 
-    const handleDeleteCategory = (type: 'credit' | 'debit', categoryId: string) => {
-        deleteCategory(type, categoryId);
+    const handleDeleteCategory = (type: 'credit' | 'debit', category: TransactionCategory) => {
+        deleteCategory(type, category.id);
+        toast({ title: 'Category Deleted', description: `The "${category.name}" category has been removed.` });
     };
     
     const handleResetDataConfirm = async () => {
@@ -802,22 +804,28 @@ export default function SettingsPage() {
                                         {(type === 'credit' ? creditCategories : debitCategories).map(cat => {
                                             const Icon = icons[cat.icon] || Tag;
                                             return (
-                                                <div key={cat.id} className="flex items-center justify-between p-1 rounded-md hover:bg-muted/50">
+                                                <div key={cat.id} className="flex items-center justify-between p-1 rounded-md hover:bg-muted/50 group">
                                                     <div className="flex items-center gap-2">
                                                         <div className="w-5 h-5 rounded-sm flex items-center justify-center" style={{ backgroundColor: cat.color ? `${cat.color}20` : 'transparent' }}>
                                                             <Icon className="h-4 w-4" style={{ color: cat.color }} />
                                                         </div>
                                                         <span className="text-sm">{cat.name}</span>
                                                     </div>
-                                                    <div className="flex items-center">
+                                                    <div className="flex items-center opacity-0 group-hover:opacity-100">
                                                          <CategoryDialog type={type} category={cat} onSave={handleSaveCategory(type)}>
                                                             <Button variant="ghost" size="icon" className="h-7 w-7">
                                                                 <Edit className="h-4 w-4" />
                                                             </Button>
                                                          </CategoryDialog>
-                                                        <Button variant="ghost" size="icon" className="h-7 w-7 text-destructive hover:text-destructive" onClick={() => handleDeleteCategory(type, cat.id)}>
-                                                            <Trash2 className="h-4 w-4" />
-                                                        </Button>
+                                                        <PasswordPromptDialog
+                                                          title="Delete Category?"
+                                                          description={`Are you sure you want to delete the "${cat.name}" category? This action cannot be undone.`}
+                                                          onConfirm={() => handleDeleteCategory(type, cat)}
+                                                        >
+                                                            <Button variant="ghost" size="icon" className="h-7 w-7 text-destructive hover:text-destructive">
+                                                                <Trash2 className="h-4 w-4" />
+                                                            </Button>
+                                                        </PasswordPromptDialog>
                                                     </div>
                                                 </div>
                                             )
@@ -913,25 +921,15 @@ export default function SettingsPage() {
                                 <p className="text-xs text-muted-foreground">
                                     This action is irreversible. A backup will be automatically downloaded before deleting data.
                                 </p>
-                                <Button variant="destructive" size="sm" onClick={() => setIsResetConfirmOpen(true)}>
-                                    Reset All Data
-                                </Button>
-                                <AlertDialog open={isResetConfirmOpen} onOpenChange={setIsResetConfirmOpen}>
-                                    <AlertDialogContent>
-                                        <AlertDialogHeader>
-                                            <AlertDialogTitle>Are you absolutely sure?</AlertDialogTitle>
-                                            <AlertDialogDescription>
-                                                This will permanently delete all data, including employees, transactions, and settings. A backup will be automatically downloaded first. This action cannot be undone.
-                                            </AlertDialogDescription>
-                                        </AlertDialogHeader>
-                                        <AlertDialogFooter>
-                                            <AlertDialogCancel>Cancel</AlertDialogCancel>
-                                            <AlertDialogAction onClick={handleResetDataConfirm}>
-                                                I understand, reset everything
-                                            </AlertDialogAction>
-                                        </AlertDialogFooter>
-                                    </AlertDialogContent>
-                                </AlertDialog>
+                                <PasswordPromptDialog
+                                    title="Are you absolutely sure?"
+                                    description="This will permanently delete all data, including employees, transactions, and settings. A backup will be automatically downloaded first. This action cannot be undone."
+                                    onConfirm={handleResetDataConfirm}
+                                >
+                                    <Button variant="destructive" size="sm">
+                                        Reset All Data
+                                    </Button>
+                                </PasswordPromptDialog>
                             </div>
                         </CardFooter>
                     </Card>
@@ -999,8 +997,18 @@ export default function SettingsPage() {
                                         <AlertDialogHeader>
                                             <AlertDialogTitle>Remove Password?</AlertDialogTitle>
                                             <AlertDialogDescription>
-                                                Are you sure you want to remove admin password protection? This will make sensitive actions accessible to anyone.
+                                                Enter your current password to remove admin password protection. This will make sensitive actions accessible to anyone.
                                             </AlertDialogDescription>
+                                            <div className="space-y-2 pt-2">
+                                                <Label htmlFor="currentPasswordRemove">Current Password</Label>
+                                                <Input 
+                                                    id="currentPasswordRemove" 
+                                                    type="password" 
+                                                    value={currentPassword}
+                                                    onChange={(e) => setCurrentPassword(e.target.value)}
+                                                    placeholder="Enter current password" 
+                                                />
+                                            </div>
                                         </AlertDialogHeader>
                                         <AlertDialogFooter>
                                             <AlertDialogCancel>Cancel</AlertDialogCancel>

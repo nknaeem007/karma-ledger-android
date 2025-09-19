@@ -12,11 +12,11 @@ import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { format } from 'date-fns';
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger, DropdownMenuSeparator } from '@/components/ui/dropdown-menu';
-import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle, AlertDialogTrigger } from "@/components/ui/alert-dialog";
 import { useToast } from '@/hooks/use-toast';
 import dynamic from 'next/dynamic';
 import Image from 'next/image';
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger, DialogFooter } from '@/components/ui/dialog';
+import { PasswordPromptDialog } from '@/components/PasswordPromptDialog';
 
 const AddTransactionDialog = dynamic(() => import('@/components/client/AddTransactionDialog'), { ssr: false });
 const EditTransactionDialog = dynamic(() => import('@/components/EditTransactionDialog'), { ssr: false });
@@ -135,27 +135,17 @@ const EmployeeTransactionList = memo(function EmployeeTransactionList({
                                         <DropdownMenuSeparator />
                                     </>
                                 )}
-                                <AlertDialog>
-                                    <AlertDialogTrigger asChild>
-                                        <DropdownMenuItem className="text-destructive" onSelect={(e) => e.preventDefault()}>
-                                             {isBulkAdvance && <Lock className="mr-2 h-4 w-4" />}
-                                            <Trash2 className="mr-2 h-4 w-4"/>
-                                            <span>Delete</span>
-                                        </DropdownMenuItem>
-                                    </AlertDialogTrigger>
-                                    <AlertDialogContent>
-                                        <AlertDialogHeader>
-                                            <AlertDialogTitle>Are you sure?</AlertDialogTitle>
-                                            <AlertDialogDescription>
-                                                This action will permanently delete this transaction. This cannot be undone.
-                                            </AlertDialogDescription>
-                                        </AlertDialogHeader>
-                                        <AlertDialogFooter>
-                                            <AlertDialogCancel>Cancel</AlertDialogCancel>
-                                            <AlertDialogAction onClick={() => onDelete(transaction)}>Delete</AlertDialogAction>
-                                        </AlertDialogFooter>
-                                    </AlertDialogContent>
-                                </AlertDialog>
+                                <PasswordPromptDialog
+                                    title="Delete Transaction?"
+                                    description="This action will permanently delete this transaction. This cannot be undone."
+                                    onConfirm={() => onDelete(transaction)}
+                                >
+                                    <DropdownMenuItem className="text-destructive" onSelect={(e) => e.preventDefault()}>
+                                            {isBulkAdvance && <Lock className="mr-2 h-4 w-4" />}
+                                        <Trash2 className="mr-2 h-4 w-4"/>
+                                        <span>Delete</span>
+                                    </DropdownMenuItem>
+                                </PasswordPromptDialog>
                             </DropdownMenuContent>
                         </DropdownMenu>
                     </div>
@@ -169,7 +159,7 @@ const EmployeeTransactionList = memo(function EmployeeTransactionList({
 export default function EmployeeDetailPage() {
     const { id } = useParams();
     const router = useRouter();
-    const { employees, transactions, deleteTransaction, clearEmployeeDebit, toggleIgnoreEmployee, deleteEmployee } = useContext(EmployeeContext);
+    const { employees, transactions, deleteTransaction, clearEmployeeDebit, toggleIgnoreEmployee, deleteEmployee, adminPassword } = useContext(EmployeeContext);
     const { toast } = useToast();
     const [addDialogType, setAddDialogType] = useState<'Credit' | 'Debit' | null>(null);
     const [editingTransaction, setEditingTransaction] = useState<Transaction | null>(null);
@@ -313,52 +303,32 @@ export default function EmployeeDetailPage() {
                                         </DropdownMenuItem>
                                         <DropdownMenuSeparator />
                                         {employee.balance < 0 && (
-                                            <AlertDialog>
-                                                <AlertDialogTrigger asChild>
-                                                    <DropdownMenuItem onSelect={(e) => e.preventDefault()}>
-                                                        <ShieldX className="mr-2 h-4 w-4" />
-                                                        Clear Debit
-                                                    </DropdownMenuItem>
-                                                </AlertDialogTrigger>
-                                                <AlertDialogContent>
-                                                    <AlertDialogHeader>
-                                                        <AlertDialogTitle>Clear Debit Balance?</AlertDialogTitle>
-                                                        <AlertDialogDescription>
-                                                            This will create a credit transaction of <strong className="font-mono">₹{Math.abs(employee.balance).toLocaleString('en-IN')}</strong> for {employee.name} to settle their outstanding debit. This action cannot be undone.
-                                                        </AlertDialogDescription>
-                                                    </AlertDialogHeader>
-                                                    <AlertDialogFooter>
-                                                        <AlertDialogCancel>Cancel</AlertDialogCancel>
-                                                        <AlertDialogAction onClick={handleClearDebit}>Proceed</AlertDialogAction>
-                                                    </AlertDialogFooter>
-                                                </AlertDialogContent>
-                                            </AlertDialog>
+                                            <PasswordPromptDialog
+                                                title="Clear Debit Balance?"
+                                                description={`This will create a credit transaction of ₹${Math.abs(employee.balance).toLocaleString('en-IN')} for ${employee.name} to settle their outstanding debit. This action cannot be undone.`}
+                                                onConfirm={handleClearDebit}
+                                            >
+                                                <DropdownMenuItem onSelect={(e) => e.preventDefault()}>
+                                                    <ShieldX className="mr-2 h-4 w-4" />
+                                                    Clear Debit
+                                                </DropdownMenuItem>
+                                            </PasswordPromptDialog>
                                         )}
                                         <DropdownMenuItem onSelect={handleToggleIgnore}>
                                         {employee.isIgnored ? <RotateCw className="mr-2 h-4 w-4" /> : <EyeOff className="mr-2 h-4 w-4" />}
                                         <span>{employee.isIgnored ? 'Restore Profile' : 'Ignore Profile'}</span>
                                         </DropdownMenuItem>
                                         <DropdownMenuSeparator />
-                                        <AlertDialog>
-                                            <AlertDialogTrigger asChild>
-                                                <DropdownMenuItem className="text-destructive" onSelect={(e) => e.preventDefault()}>
-                                                    <Trash2 className="mr-2 h-4 w-4" />
-                                                    <span>Delete Permanently</span>
-                                                </DropdownMenuItem>
-                                            </AlertDialogTrigger>
-                                            <AlertDialogContent>
-                                                <AlertDialogHeader>
-                                                    <AlertDialogTitle>Delete Employee?</AlertDialogTitle>
-                                                    <AlertDialogDescription>
-                                                        This will permanently delete {employee.name} and all their transaction history. This action cannot be undone.
-                                                    </AlertDialogDescription>
-                                                </AlertDialogHeader>
-                                                <AlertDialogFooter>
-                                                    <AlertDialogCancel>Cancel</AlertDialogCancel>
-                                                    <AlertDialogAction onClick={handleEmployeeDelete}>Delete</AlertDialogAction>
-                                                </AlertDialogFooter>
-                                            </AlertDialogContent>
-                                        </AlertDialog>
+                                        <PasswordPromptDialog
+                                            title="Delete Employee?"
+                                            description={`This will permanently delete ${employee.name} and all their transaction history. This action cannot be undone.`}
+                                            onConfirm={handleEmployeeDelete}
+                                        >
+                                            <DropdownMenuItem className="text-destructive" onSelect={(e) => e.preventDefault()}>
+                                                <Trash2 className="mr-2 h-4 w-4" />
+                                                <span>Delete Permanently</span>
+                                            </DropdownMenuItem>
+                                        </PasswordPromptDialog>
                                     </DropdownMenuContent>
                                 </DropdownMenu>
                             </div>
@@ -411,7 +381,3 @@ export default function EmployeeDetailPage() {
         </div>
     )
 }
-
-    
-
-    

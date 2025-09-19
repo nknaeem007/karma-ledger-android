@@ -33,17 +33,6 @@ import {
 } from "@/components/ui/dropdown-menu";
 import Image from 'next/image';
 import { Checkbox } from '@/components/ui/checkbox';
-import {
-  AlertDialog,
-  AlertDialogAction,
-  AlertDialogCancel,
-  AlertDialogContent,
-  AlertDialogDescription,
-  AlertDialogFooter,
-  AlertDialogHeader,
-  AlertDialogTitle,
-  AlertDialogTrigger,
-} from "@/components/ui/alert-dialog";
 import { useToast } from '@/hooks/use-toast';
 import { cn } from '@/lib/utils';
 import { format } from 'date-fns';
@@ -52,6 +41,7 @@ import { SignatureDialog } from '@/components/SignatureDialog';
 import { ScrollArea } from '@/components/ui/scroll-area';
 import { Separator } from '@/components/ui/separator';
 import { PaymentSlipTemplate } from '@/components/PaymentSlipTemplate';
+import { PasswordPromptDialog } from '@/components/PasswordPromptDialog';
 
 
 const statusConfig: { [key in SlipStatus]: { icon: React.ElementType, color: string, label: string } } = {
@@ -337,26 +327,17 @@ export default function GalleryPage() {
                 onChange={(e) => setSearchTerm(e.target.value)}
             />
             </div>
-              <AlertDialog>
-              <AlertDialogTrigger asChild>
-                  <Button variant="destructive" size="sm" disabled={selectedSlips.length === 0}>
+            <PasswordPromptDialog
+                title="Are you absolutely sure?"
+                description={`This action cannot be undone. This will permanently delete ${selectedSlips.length} payment slip(s).`}
+                onConfirm={handleBulkDelete}
+                triggerDisabled={selectedSlips.length === 0}
+            >
+                <Button variant="destructive" size="sm">
                     <Trash2 className="mr-2 h-4 w-4" />
                     Delete ({selectedSlips.length})
                 </Button>
-              </AlertDialogTrigger>
-              <AlertDialogContent>
-                <AlertDialogHeader>
-                  <AlertDialogTitle>Are you absolutely sure?</AlertDialogTitle>
-                  <AlertDialogDescription>
-                    This action cannot be undone. This will permanently delete {selectedSlips.length} payment slip(s).
-                  </AlertDialogDescription>
-                </AlertDialogHeader>
-                <AlertDialogFooter>
-                  <AlertDialogCancel>Cancel</AlertDialogCancel>
-                  <AlertDialogAction onClick={handleBulkDelete}>Delete</AlertDialogAction>
-                </AlertDialogFooter>
-              </AlertDialogContent>
-            </AlertDialog>
+            </PasswordPromptDialog>
           </div>
         </CardHeader>
         <CardContent className="p-0">
@@ -471,10 +452,17 @@ export default function GalleryPage() {
                                     if (slip.status === status) return null;
                                     const Icon = statusConfig[status as SlipStatus].icon;
                                     return (
-                                        <DropdownMenuItem key={status} onSelect={() => handleChangeStatus(slip.id, status as SlipStatus)}>
-                                            <Icon className="mr-2 h-4 w-4" />
-                                            <span>Mark as {statusConfig[status as SlipStatus].label}</span>
-                                        </DropdownMenuItem>
+                                        <PasswordPromptDialog
+                                            key={status}
+                                            title="Confirm Status Change"
+                                            description={`Are you sure you want to change the status to "${status}"?`}
+                                            onConfirm={() => handleChangeStatus(slip.id, status as SlipStatus)}
+                                        >
+                                            <DropdownMenuItem onSelect={(e) => e.preventDefault()}>
+                                                <Icon className="mr-2 h-4 w-4" />
+                                                <span>Mark as {statusConfig[status as SlipStatus].label}</span>
+                                            </DropdownMenuItem>
+                                        </PasswordPromptDialog>
                                     )
                                 })}
                             </DropdownMenuContent>
@@ -524,7 +512,7 @@ export default function GalleryPage() {
                       </div>
 
                        <div className={cn(
-                          "absolute bottom-4 left-0 right-0 p-2 transform -rotate-12",
+                          "absolute bottom-8 left-0 right-0 p-2 transform -rotate-12",
                           "bg-black/10 backdrop-blur-sm"
                         )}>
                             <div className={cn(
@@ -577,6 +565,13 @@ export default function GalleryPage() {
             </div>
         </div>
     )}
+    <PasswordPromptDialog
+        open={!!statusChangeRequest}
+        onOpenChange={(isOpen) => !isOpen && setStatusChangeRequest(null)}
+        onConfirm={proceedWithStatusChange}
+        title="Confirm Status Change"
+        description={`Are you sure you want to change the status to "${statusChangeRequest?.newStatus}"? This action may be irreversible.`}
+    />
     </>
   );
 }
