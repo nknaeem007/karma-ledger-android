@@ -14,14 +14,6 @@ export type ProtectedAction =
     | 'deleteSlip'
     | 'resetData';
 
-export type SecuritySettings = {
-    [key in ProtectedAction]?: boolean;
-};
-
-export type SecurityQuestion = {
-    question: string;
-    answer: string;
-};
 
 export type Employee = {
     id: string;

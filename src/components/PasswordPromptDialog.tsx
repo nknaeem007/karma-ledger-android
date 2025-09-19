@@ -27,8 +27,6 @@ interface PasswordPromptDialogProps {
   children: React.ReactElement;
   action: ProtectedAction;
   triggerDisabled?: boolean;
-  open?: boolean;
-  onOpenChange?: (open: boolean) => void;
 }
 
 export function PasswordPromptDialog({
@@ -38,18 +36,13 @@ export function PasswordPromptDialog({
   children,
   action,
   triggerDisabled = false,
-  open: openProp,
-  onOpenChange: onOpenChangeProp,
 }: PasswordPromptDialogProps) {
-  const [internalOpen, setInternalOpen] = useState(false);
+  const [isOpen, setIsOpen] = useState(false);
   const [password, setPassword] = useState('');
-  const { adminPassword, securitySettings } = useContext(EmployeeContext);
+  const { adminPassword } = useContext(EmployeeContext);
   const { toast } = useToast();
-
-  const isOpen = openProp ?? internalOpen;
-  const onOpenChange = onOpenChangeProp ?? setInternalOpen;
   
-  const isProtected = adminPassword && (securitySettings[action] ?? false);
+  const isProtected = !!adminPassword;
 
   const handleAction = () => {
     if (isProtected && password !== adminPassword) {
@@ -61,7 +54,7 @@ export function PasswordPromptDialog({
       return;
     }
     onConfirm();
-    onOpenChange(false);
+    setIsOpen(false);
     setPassword('');
   };
 
@@ -73,7 +66,7 @@ export function PasswordPromptDialog({
 
     if(isProtected) {
       e.preventDefault(); // Prevent default action if password is required
-      onOpenChange(true);
+      setIsOpen(true);
     } else {
       onConfirm(); // If not protected, just run the confirm action
     }
@@ -87,7 +80,7 @@ export function PasswordPromptDialog({
       }
       if(isProtected) {
          e.preventDefault();
-         onOpenChange(true);
+         setIsOpen(true);
       } else {
          onConfirm();
       }
@@ -100,15 +93,9 @@ export function PasswordPromptDialog({
   
   // DropdownMenuItem uses onSelect, most others use onClick
   if (child.type.displayName?.includes('DropdownMenuItem')) {
-      triggerProps.onSelect = (e: Event) => {
-          handleSelect(e);
-          child.props.onSelect?.(e);
-      }
+      triggerProps.onSelect = handleSelect;
   } else {
-      triggerProps.onClick = (e: React.MouseEvent) => {
-          handleTriggerClick(e);
-          child.props.onClick?.(e);
-      }
+      triggerProps.onClick = handleTriggerClick;
   }
 
   const trigger = cloneElement(child, triggerProps);
@@ -117,7 +104,7 @@ export function PasswordPromptDialog({
     <>
       {trigger}
       {isProtected && (
-        <AlertDialog open={isOpen} onOpenChange={onOpenChange}>
+        <AlertDialog open={isOpen} onOpenChange={setIsOpen}>
             <AlertDialogContent>
               <AlertDialogHeader>
                 <AlertDialogTitle>{title}</AlertDialogTitle>
