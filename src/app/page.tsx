@@ -35,11 +35,12 @@ import { cn } from '@/lib/utils';
 import type { PendingInstallment } from '@/lib/types';
 import dynamic from 'next/dynamic';
 import { Progress } from '@/components/ui/progress';
+import { ClientOnly } from '@/components/client/ClientOnly';
 
 const AddTransactionDialog = dynamic(() => import('@/components/client/AddTransactionDialog'), { ssr: false });
 
 
-function DashboardPage({ showReminders = false }: { showReminders?: boolean }) {
+function DashboardPage() {
   noStore();
   const { transactions, employees, getPendingInstallments } = React.useContext(EmployeeContext);
   const [date, setDate] = React.useState<DateRange | undefined>(undefined);
@@ -47,6 +48,8 @@ function DashboardPage({ showReminders = false }: { showReminders?: boolean }) {
   const [pendingInstallments, setPendingInstallments] = React.useState<PendingInstallment[]>([]);
   const [transactionToAdd, setTransactionToAdd] = React.useState<PendingInstallment | null>(null);
   const [dismissedReminders, setDismissedReminders] = React.useState<string[]>([]);
+  const { showReminders } = React.useContext(EmployeeContext);
+
 
   const getEmployeeInfo = (employeeId: string) => {
     return employees.find(e => e.id === employeeId);
@@ -155,6 +158,7 @@ function DashboardPage({ showReminders = false }: { showReminders?: boolean }) {
       </div>
 
        <div className="grid grid-cols-1 md:grid-cols-2 md:gap-4">
+        <ClientOnly>
         {showReminders && (
             <Card>
                 <CardHeader className="p-3 pb-2">
@@ -221,6 +225,7 @@ function DashboardPage({ showReminders = false }: { showReminders?: boolean }) {
                 </CardContent>
             </Card>
         )}
+        </ClientOnly>
 
 
         <Card className={cn(showReminders && "md:col-start-2")}>
@@ -279,8 +284,4 @@ function DashboardPage({ showReminders = false }: { showReminders?: boolean }) {
   );
 }
 
-export default function Page() {
-  return (
-      <DashboardPage />
-  )
-}
+export default DashboardPage;

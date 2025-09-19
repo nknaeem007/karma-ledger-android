@@ -69,7 +69,6 @@ function AppLayoutContent({ children }: { children: React.ReactNode }) {
   const pathname = usePathname();
   const [transactionDialogType, setTransactionDialogType] = useState<'Credit' | 'Debit' | null>(null);
   const [isAddEmployeeDialogOpen, setIsAddEmployeeDialogOpen] = useState(false);
-  const [showReminders, setShowReminders] = useState(false);
   const isMobile = useIsMobile();
   
     useEffect(() => {
@@ -160,14 +159,14 @@ function AppLayoutContent({ children }: { children: React.ReactNode }) {
             </div>
             {pathname === '/' ? (
                 <ClientOnly>
-                    <HeaderStats onToggleReminders={() => setShowReminders(s => !s)} showReminders={showReminders} />
+                    <HeaderStats />
                 </ClientOnly>
             ) : (
                 <div /> // Empty div to keep the layout consistent
             )}
         </header>
         <main className="flex-1 p-4 sm:p-6 pb-24">
-            {React.cloneElement(children as React.ReactElement, { showReminders })}
+            {children}
         </main>
         
         {/* Bottom Navigation */}

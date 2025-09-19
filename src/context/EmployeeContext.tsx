@@ -31,6 +31,8 @@ interface EmployeeContextType {
     deleteCategory: (type: 'credit' | 'debit', categoryId: string) => void;
     adminPassword: string | null;
     setAdminPassword: (password: string | null) => void;
+    showReminders: boolean;
+    toggleReminders: () => void;
 }
 
 export const EmployeeContext = createContext<EmployeeContextType>({
@@ -57,6 +59,8 @@ export const EmployeeContext = createContext<EmployeeContextType>({
     deleteCategory: () => {},
     adminPassword: null,
     setAdminPassword: () => {},
+    showReminders: false,
+    toggleReminders: () => {},
 });
 
 const calculateBalances = (employees: Omit<Employee, 'balance' | 'isIgnored'>[], transactions: Transaction[]): Employee[] => {
@@ -98,9 +102,12 @@ export const EmployeeProvider = ({ children }: { children: React.ReactNode }) =>
 
     const [employees, setEmployees] = useState<Employee[]>([]);
     const [autoBackupSettings, setAutoBackupSettings] = useState<AutoBackupSettings | null>(null);
+    const [showReminders, setShowReminders] = useState(false);
 
     const creditCategories = categories.credit;
     const debitCategories = categories.debit;
+
+    const toggleReminders = () => setShowReminders(s => !s);
     
      const loadAutoBackupSettings = useCallback(() => {
          const savedSettings = localStorage.getItem('autoBackupSettings');
@@ -686,13 +693,16 @@ export const EmployeeProvider = ({ children }: { children: React.ReactNode }) =>
         updateCategory,
         deleteCategory,
         adminPassword,
-        setAdminPassword
+        setAdminPassword,
+        showReminders,
+        toggleReminders,
     }), [
         employees, addEmployee, updateEmployee, deleteEmployee, toggleIgnoreEmployee, 
         transactions, addTransaction, updateTransaction, deleteTransaction, clearEmployeeDebit, 
         clearMultipleEmployeeDebits, updateAndSplitTransaction, getPendingInstallments, 
         restoreData, backupData, resetAllData, creditCategories, debitCategories, 
-        addCategory, updateCategory, deleteCategory, adminPassword, setAdminPassword
+        addCategory, updateCategory, deleteCategory, adminPassword, setAdminPassword,
+        showReminders, toggleReminders
     ]);
 
 

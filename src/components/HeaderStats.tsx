@@ -8,8 +8,8 @@ import { EmployeeContext } from '@/context/EmployeeContext';
 import { Separator } from './ui/separator';
 import { Button } from './ui/button';
 
-export function HeaderStats({ onToggleReminders, showReminders }: { onToggleReminders: () => void, showReminders: boolean }) {
-    const { employees, transactions } = React.useContext(EmployeeContext);
+export function HeaderStats() {
+    const { employees, transactions, showReminders, toggleReminders } = React.useContext(EmployeeContext);
 
     const totalDebit = React.useMemo(() => {
         return transactions
@@ -34,7 +34,7 @@ export function HeaderStats({ onToggleReminders, showReminders }: { onToggleRemi
                     <GalleryVertical className="h-4 w-4" />
                 </Button>
             </Link>
-            <Button variant={showReminders ? "secondary" : "ghost"} size="icon" className="h-7 w-7" onClick={onToggleReminders}>
+            <Button variant={showReminders ? "secondary" : "ghost"} size="icon" className="h-7 w-7" onClick={toggleReminders}>
                 <History className="h-4 w-4" />
             </Button>
         </div>
