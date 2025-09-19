@@ -1,4 +1,5 @@
 
+
 "use client";
 
 import { memo, useContext, useState, useMemo } from 'react';
@@ -176,6 +177,7 @@ function EmployeesPageComponent() {
                   title="Are you absolutely sure?"
                   description={`This will settle the outstanding debit for ${selectedWithDebit} selected employee(s) by creating a credit transaction for each. This action cannot be undone.`}
                   onConfirm={handleClearDebits}
+                  action="clearDebit"
                   triggerDisabled={selectedWithDebit === 0}
                 >
                     <Button variant="destructive" size="sm" className="h-9 w-full sm:w-auto shrink-0">
@@ -252,6 +254,7 @@ function EmployeesPageComponent() {
                             title="Are you absolutely sure?"
                             description={`This action cannot be undone. This will permanently delete ${employee.name} and all their data.`}
                             onConfirm={() => handleDeleteRequest(employee.id)}
+                            action="deleteEmployee"
                         >
                             <DropdownMenuItem className="text-destructive" onSelect={(e) => e.preventDefault()}>
                                 <Trash2 className="mr-2 h-4 w-4" />

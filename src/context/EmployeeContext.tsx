@@ -4,7 +4,7 @@
 
 import React, { createContext, useState, ReactNode, useEffect, useCallback, useMemo } from 'react';
 import { useDataPersistence } from '@/hooks/useDataPersistence';
-import type { Employee, NewEmployeeData, Transaction, NewTransactionData, UpdateTransactionData, TransactionCategory, NewCategoryData, TransactionSplit, AutoBackupSettings, StoredSlip, PendingInstallment } from '@/lib/types';
+import type { Employee, NewEmployeeData, Transaction, NewTransactionData, UpdateTransactionData, TransactionCategory, NewCategoryData, TransactionSplit, AutoBackupSettings, StoredSlip, PendingInstallment, SecuritySettings, SecurityQuestion } from '@/lib/types';
 import { initialCategories, initialEmployeesRaw, initialTransactions } from '@/lib/initial-data';
 
 interface EmployeeContextType {
@@ -31,6 +31,10 @@ interface EmployeeContextType {
     deleteCategory: (type: 'credit' | 'debit', categoryId: string) => void;
     adminPassword: string | null;
     setAdminPassword: (password: string | null) => void;
+    securitySettings: SecuritySettings;
+    setSecuritySettings: (settings: SecuritySettings | ((prev: SecuritySettings) => SecuritySettings)) => void;
+    securityQuestions: SecurityQuestion[];
+    setSecurityQuestions: (questions: SecurityQuestion[]) => void;
 }
 
 export const EmployeeContext = createContext<EmployeeContextType>({
@@ -57,6 +61,10 @@ export const EmployeeContext = createContext<EmployeeContextType>({
     deleteCategory: () => {},
     adminPassword: null,
     setAdminPassword: () => {},
+    securitySettings: {},
+    setSecuritySettings: () => {},
+    securityQuestions: [],
+    setSecurityQuestions: () => {},
 });
 
 const calculateBalances = (employees: Omit<Employee, 'balance' | 'isIgnored'>[], transactions: Transaction[]): Employee[] => {
@@ -95,6 +103,16 @@ export const EmployeeProvider = ({ children }: { children: React.ReactNode }) =>
         data: adminPassword,
         setData: setAdminPassword,
     } = useDataPersistence<string | null>('adminPassword', null);
+
+    const {
+        data: securitySettings,
+        setData: setSecuritySettings,
+    } = useDataPersistence<SecuritySettings>('securitySettings', {});
+
+    const {
+        data: securityQuestions,
+        setData: setSecurityQuestions,
+    } = useDataPersistence<SecurityQuestion[]>('securityQuestions', []);
 
     const [employees, setEmployees] = useState<Employee[]>([]);
     const [autoBackupSettings, setAutoBackupSettings] = useState<AutoBackupSettings | null>(null);
@@ -687,12 +705,17 @@ export const EmployeeProvider = ({ children }: { children: React.ReactNode }) =>
         deleteCategory,
         adminPassword,
         setAdminPassword,
+        securitySettings,
+        setSecuritySettings,
+        securityQuestions,
+        setSecurityQuestions,
     }), [
         employees, addEmployee, updateEmployee, deleteEmployee, toggleIgnoreEmployee, 
         transactions, addTransaction, updateTransaction, deleteTransaction, clearEmployeeDebit, 
         clearMultipleEmployeeDebits, updateAndSplitTransaction, getPendingInstallments, 
         restoreData, backupData, resetAllData, creditCategories, debitCategories, 
-        addCategory, updateCategory, deleteCategory, adminPassword, setAdminPassword
+        addCategory, updateCategory, deleteCategory, adminPassword, setAdminPassword,
+        securitySettings, setSecuritySettings, securityQuestions, setSecurityQuestions,
     ]);
 
 

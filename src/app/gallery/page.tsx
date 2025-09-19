@@ -355,6 +355,7 @@ export default function GalleryPage() {
                 description={`This action cannot be undone. This will permanently delete ${selectedSlips.length} payment slip(s).`}
                 onConfirm={handleBulkDelete}
                 triggerDisabled={selectedSlips.length === 0}
+                action="deleteSlip"
             >
                 <Button variant="destructive" size="sm">
                     <Trash2 className="mr-2 h-4 w-4" />
@@ -480,6 +481,7 @@ export default function GalleryPage() {
                                             title="Confirm Status Change"
                                             description={`Are you sure you want to change the status to "${status}"?`}
                                             onConfirm={() => handleChangeStatus(slip.id, status as SlipStatus)}
+                                            action="changeSlipStatus"
                                         >
                                             <DropdownMenuItem onSelect={(e) => e.preventDefault()}>
                                                 <Icon className="mr-2 h-4 w-4" />
@@ -528,14 +530,21 @@ export default function GalleryPage() {
                            <FileDown className="h-4 w-4" />
                         </Button>
                          {!slip.signatureData && slip.status !== 'Paid' && (
-                             <Button variant="secondary" size="icon" className="m-1 h-8 w-8 sm:h-9 sm:w-9" onClick={() => handleChangeStatus(slip.id, 'Paid')}>
-                               <Signature className="h-4 w-4" />
-                            </Button>
+                            <PasswordPromptDialog
+                                title="Confirm Status Change"
+                                description={`Are you sure you want to change the status to "Paid"?`}
+                                onConfirm={() => handleChangeStatus(slip.id, 'Paid')}
+                                action="changeSlipStatus"
+                            >
+                               <Button variant="secondary" size="icon" className="m-1 h-8 w-8 sm:h-9 sm:w-9">
+                                   <Signature className="h-4 w-4" />
+                                </Button>
+                            </PasswordPromptDialog>
                          )}
                       </div>
 
                        <div className={cn(
-                          "absolute bottom-20 left-0 right-0 p-2 transform -rotate-12",
+                          "absolute bottom-12 left-0 right-0 p-2 transform -rotate-12",
                           "bg-black/10 backdrop-blur-sm"
                         )}>
                             <div className={cn(

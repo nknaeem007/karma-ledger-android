@@ -8,7 +8,7 @@ import { useForm, Controller } from 'react-hook-form';
 import { Card, CardHeader, CardTitle, CardDescription, CardContent, CardFooter } from "@/components/ui/card";
 import { Label } from "@/components/ui/label";
 import { RadioGroup, RadioGroupItem } from "@/components/ui/radio-group";
-import { Check, Upload, Download, Clock, Save, Building, Mail, Phone, MapPin, PlusCircle, Trash2, Edit, Tag, icons, Search, CaseSensitive, LockKeyhole, AlertTriangle, Smartphone, PenTool } from 'lucide-react';
+import { Check, Upload, Download, Clock, Save, Building, Mail, Phone, MapPin, PlusCircle, Trash2, Edit, Tag, icons, Search, CaseSensitive, LockKeyhole, AlertTriangle, Smartphone, PenTool, HelpCircle } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import { Button } from '@/components/ui/button';
 import { useToast } from '@/hooks/use-toast';
@@ -25,10 +25,11 @@ import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover
 import { ScrollArea } from '@/components/ui/scroll-area';
 import { Slider } from '@/components/ui/slider';
 import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle, AlertDialogTrigger } from "@/components/ui/alert-dialog";
-import type { AutoBackupSettings, CompanyDetails, TransactionCategory, NewCategoryData } from '@/lib/types';
+import type { AutoBackupSettings, CompanyDetails, TransactionCategory, NewCategoryData, SecuritySettings, SecurityQuestion, ProtectedAction } from '@/lib/types';
 import { Switch } from '@/components/ui/switch';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { PasswordPromptDialog } from '@/components/PasswordPromptDialog';
+import { Checkbox } from '@/components/ui/checkbox';
 
 
 const accentColors = [
@@ -77,6 +78,22 @@ interface CategoryDialogProps {
     children: React.ReactNode;
 }
 
+const protectedActionsConfig: { id: ProtectedAction; label: string; description: string }[] = [
+    { id: 'deleteEmployee', label: 'Delete Employee', description: 'Ask for password before deleting an employee.' },
+    { id: 'deleteTransaction', label: 'Delete Transaction', description: 'Ask for password before deleting a transaction.' },
+    { id: 'clearDebit', label: 'Clear Debits', description: 'Ask for password before settling an employee\'s debit balance.' },
+    { id: 'changeSlipStatus', label: 'Change Slip Status', description: 'Ask for password before changing a payment slip\'s status.' },
+    { id: 'deleteSlip', label: 'Delete Payment Slips', description: 'Ask for password before deleting payment slips.' },
+    { id: 'resetData', label: 'Reset All Data', description: 'Ask for password before resetting all application data.' },
+];
+
+const securityQuestionsList = [
+    "What was your first pet's name?",
+    "What is your mother's maiden name?",
+    "What was the name of your elementary school?",
+    "In what city were you born?",
+    "What is your favorite book?",
+];
 
 const IconPicker: React.FC<{ value: string; onChange: (value: string) => void }> = ({ value, onChange }) => {
     const [isOpen, setIsOpen] = useState(false);
@@ -287,6 +304,136 @@ function CategoryDialog({ type, category, onSave, children }: CategoryDialogProp
     );
 }
 
+function ForgotPasswordDialog({ children }: { children: React.ReactNode }) {
+    const { toast } = useToast();
+    const { adminPassword, setAdminPassword, securityQuestions, setSecurityQuestions } = useContext(EmployeeContext);
+    const [isOpen, setIsOpen] = useState(false);
+    const [step, setStep] = useState(1); // 1: answer questions, 2: set new password
+    const [answers, setAnswers] = useState<string[]>([]);
+    const [newPassword, setNewPassword] = useState('');
+    const [confirmNewPassword, setConfirmNewPassword] = useState('');
+
+
+    const handleVerifyAnswers = () => {
+        if (answers.length !== securityQuestions.length) {
+            toast({ variant: 'destructive', title: 'Error', description: 'Please answer all questions.' });
+            return;
+        }
+
+        const isCorrect = securityQuestions.every((q, i) => q.answer.toLowerCase() === answers[i]?.toLowerCase());
+        
+        if (isCorrect) {
+            setStep(2);
+            toast({ title: 'Success', description: 'Answers verified. You can now set a new password.' });
+        } else {
+            toast({ variant: 'destructive', title: 'Incorrect Answers', description: 'One or more answers are incorrect. Please try again.' });
+        }
+    };
+    
+    const handleResetPassword = () => {
+         if (newPassword !== confirmNewPassword) {
+            toast({ variant: 'destructive', title: 'Passwords Do Not Match', description: 'The new password and confirmation do not match.' });
+            return;
+        }
+        if (!newPassword) {
+            toast({ variant: 'destructive', title: 'Password Required', description: 'New password cannot be empty.' });
+            return;
+        }
+        setAdminPassword(newPassword);
+        toast({ title: 'Password Reset Successful', description: 'Your admin password has been updated.' });
+        setIsOpen(false);
+    };
+    
+    useEffect(() => {
+        if(isOpen) {
+            setStep(1);
+            setAnswers(new Array(securityQuestions.length).fill(''));
+            setNewPassword('');
+            setConfirmNewPassword('');
+        }
+    }, [isOpen, securityQuestions]);
+
+    if (securityQuestions.length === 0) {
+        return (
+            <AlertDialog>
+                <AlertDialogTrigger asChild>{children}</AlertDialogTrigger>
+                <AlertDialogContent>
+                    <AlertDialogHeader>
+                        <AlertDialogTitle>No Security Questions Set</AlertDialogTitle>
+                        <AlertDialogDescription>
+                            You have not set up any security questions. Please set them up in the security settings to enable password recovery.
+                        </AlertDialogDescription>
+                    </AlertDialogHeader>
+                    <AlertDialogFooter>
+                        <AlertDialogAction>OK</AlertDialogAction>
+                    </AlertDialogFooter>
+                </AlertDialogContent>
+            </AlertDialog>
+        )
+    }
+
+    return (
+         <Dialog open={isOpen} onOpenChange={setIsOpen}>
+            <DialogTrigger asChild>{children}</DialogTrigger>
+            <DialogContent>
+                <DialogHeader>
+                    <DialogTitle>Forgot Password</DialogTitle>
+                    <DialogDescription>
+                       {step === 1 ? 'Answer your security questions to proceed.' : 'Set your new admin password.'}
+                    </DialogDescription>
+                </DialogHeader>
+                {step === 1 ? (
+                    <div className="space-y-4 py-4">
+                        {securityQuestions.map((q, i) => (
+                             <div key={i} className="space-y-2">
+                                <Label htmlFor={`answer-${i}`}>{q.question}</Label>
+                                <Input 
+                                    id={`answer-${i}`}
+                                    type="text"
+                                    value={answers[i]}
+                                    onChange={(e) => {
+                                        const newAnswers = [...answers];
+                                        newAnswers[i] = e.target.value;
+                                        setAnswers(newAnswers);
+                                    }}
+                                />
+                            </div>
+                        ))}
+                    </div>
+                ) : (
+                    <div className="space-y-4 py-4">
+                        <div className="space-y-2">
+                            <Label htmlFor="newPasswordReset">New Password</Label>
+                            <Input 
+                                id="newPasswordReset" 
+                                type="password" 
+                                value={newPassword}
+                                onChange={(e) => setNewPassword(e.target.value)}
+                            />
+                        </div>
+                        <div className="space-y-2">
+                            <Label htmlFor="confirmNewPasswordReset">Confirm New Password</Label>
+                            <Input 
+                                id="confirmNewPasswordReset" 
+                                type="password"
+                                value={confirmNewPassword}
+                                onChange={(e) => setConfirmNewPassword(e.target.value)}
+                            />
+                        </div>
+                    </div>
+                )}
+                <DialogFooter>
+                    {step === 1 ? (
+                        <Button onClick={handleVerifyAnswers}>Verify Answers</Button>
+                    ) : (
+                         <Button onClick={handleResetPassword}>Reset Password</Button>
+                    )}
+                </DialogFooter>
+            </DialogContent>
+        </Dialog>
+    )
+}
+
 export default function SettingsPage() {
     const { toast } = useToast();
     const { 
@@ -299,7 +446,11 @@ export default function SettingsPage() {
         deleteCategory, 
         resetAllData,
         adminPassword,
-        setAdminPassword
+        setAdminPassword,
+        securitySettings,
+        setSecuritySettings,
+        securityQuestions,
+        setSecurityQuestions,
     } = useContext(EmployeeContext);
     const { theme, setTheme } = useTheme();
     const [accentColor, setAccentColor] = useState('195 90% 50%');
@@ -307,12 +458,13 @@ export default function SettingsPage() {
     const [printFormat, setPrintFormat] = useState<PrintFormat>('a4');
     const [appIcon, setAppIcon] = useState(DEFAULT_ICON);
     const [fontSize, setFontSize] = useState(16);
-    const [isResetConfirmOpen, setIsResetConfirmOpen] = useState(false);
     const [stylusMode, setStylusMode] = useState(false);
     
     const [currentPassword, setCurrentPassword] = useState('');
     const [newPassword, setNewPassword] = useState('');
     const [confirmNewPassword, setConfirmNewPassword] = useState('');
+    
+    const [localSecurityQuestions, setLocalSecurityQuestions] = useState<SecurityQuestion[]>([]);
 
 
     const [companyDetails, setCompanyDetails] = useState<CompanyDetails>({
@@ -350,6 +502,10 @@ export default function SettingsPage() {
         const savedStylusMode = localStorage.getItem('stylusMode') === 'true';
         setStylusMode(savedStylusMode);
     }, []);
+
+     useEffect(() => {
+        setLocalSecurityQuestions(securityQuestions);
+    }, [securityQuestions]);
     
     useEffect(() => {
         const root = window.document.documentElement;
@@ -483,7 +639,6 @@ export default function SettingsPage() {
     
     const handleResetDataConfirm = async () => {
         await resetAllData();
-        setIsResetConfirmOpen(false);
     };
 
     const handlePasswordSave = () => {
@@ -514,6 +669,36 @@ export default function SettingsPage() {
         setAdminPassword(null);
         toast({ title: 'Password Removed', description: 'Admin password protection has been disabled.' });
         setCurrentPassword('');
+    };
+
+    const handleProtectedActionChange = (action: ProtectedAction, checked: boolean) => {
+        setSecuritySettings(prev => ({...prev, [action]: checked }));
+        toast({ title: 'Security Setting Updated' });
+    };
+
+    const handleAddSecurityQuestion = () => {
+        if (localSecurityQuestions.length < 3) {
+            setLocalSecurityQuestions([...localSecurityQuestions, { question: '', answer: '' }]);
+        }
+    };
+
+    const handleRemoveSecurityQuestion = (index: number) => {
+        setLocalSecurityQuestions(localSecurityQuestions.filter((_, i) => i !== index));
+    };
+
+    const handleSecurityQuestionChange = (index: number, field: 'question' | 'answer', value: string) => {
+        const newQuestions = [...localSecurityQuestions];
+        newQuestions[index][field] = value;
+        setLocalSecurityQuestions(newQuestions);
+    };
+
+    const saveSecurityQuestions = () => {
+        if (localSecurityQuestions.some(q => !q.question || !q.answer)) {
+             toast({ variant: 'destructive', title: 'Incomplete Questions', description: 'Please fill out all parts of each security question.' });
+            return;
+        }
+        setSecurityQuestions(localSecurityQuestions);
+        toast({ title: 'Security Questions Saved' });
     };
 
     const filteredTemplates = slipTemplates.filter(t => t.format === printFormat);
@@ -821,6 +1006,7 @@ export default function SettingsPage() {
                                                           title="Delete Category?"
                                                           description={`Are you sure you want to delete the "${cat.name}" category? This action cannot be undone.`}
                                                           onConfirm={() => handleDeleteCategory(type, cat)}
+                                                          action="deleteTransaction"
                                                         >
                                                             <Button variant="ghost" size="icon" className="h-7 w-7 text-destructive hover:text-destructive">
                                                                 <Trash2 className="h-4 w-4" />
@@ -925,6 +1111,7 @@ export default function SettingsPage() {
                                     title="Are you absolutely sure?"
                                     description="This will permanently delete all data, including employees, transactions, and settings. A backup will be automatically downloaded first. This action cannot be undone."
                                     onConfirm={handleResetDataConfirm}
+                                    action="resetData"
                                 >
                                     <Button variant="destructive" size="sm">
                                         Reset All Data
@@ -937,15 +1124,11 @@ export default function SettingsPage() {
                  <TabsContent value="security">
                     <Card>
                         <CardHeader>
-                            <CardTitle>Security Settings</CardTitle>
-                            <CardDescription>Manage application security, such as setting an admin password.</CardDescription>
+                            <CardTitle>Admin Password</CardTitle>
+                            <CardDescription>Set a password to protect sensitive actions.</CardDescription>
                         </CardHeader>
                         <CardContent className="space-y-4">
-                            <div className="space-y-2">
-                                <Label>Admin Password</Label>
-                                <p className="text-xs text-muted-foreground">
-                                    Set a password to protect sensitive actions like deleting data or changing payment slip statuses.
-                                </p>
+                             <div className="space-y-2">
                                 {adminPassword && (
                                      <div className="space-y-2">
                                         <Label htmlFor="currentPassword">Current Password</Label>
@@ -980,43 +1163,124 @@ export default function SettingsPage() {
                                 </div>
                             </div>
                         </CardContent>
-                        <CardFooter className="flex justify-between">
+                        <CardFooter className="flex flex-col sm:flex-row justify-between gap-2">
                             <Button onClick={handlePasswordSave}>
                                 <Save className="mr-2 h-4 w-4" />
                                 {adminPassword ? 'Update Password' : 'Set Password'}
                             </Button>
-                             {adminPassword && (
-                                <AlertDialog>
-                                    <AlertDialogTrigger asChild>
-                                        <Button variant="destructive">
-                                            <Trash2 className="mr-2 h-4 w-4" />
-                                            Remove Password
-                                        </Button>
-                                    </AlertDialogTrigger>
-                                    <AlertDialogContent>
-                                        <AlertDialogHeader>
-                                            <AlertDialogTitle>Remove Password?</AlertDialogTitle>
-                                            <AlertDialogDescription>
-                                                Enter your current password to remove admin password protection. This will make sensitive actions accessible to anyone.
-                                            </AlertDialogDescription>
-                                            <div className="space-y-2 pt-2">
-                                                <Label htmlFor="currentPasswordRemove">Current Password</Label>
-                                                <Input 
-                                                    id="currentPasswordRemove" 
-                                                    type="password" 
-                                                    value={currentPassword}
-                                                    onChange={(e) => setCurrentPassword(e.target.value)}
-                                                    placeholder="Enter current password" 
-                                                />
-                                            </div>
-                                        </AlertDialogHeader>
-                                        <AlertDialogFooter>
-                                            <AlertDialogCancel>Cancel</AlertDialogCancel>
-                                            <AlertDialogAction onClick={handlePasswordRemove}>Remove</AlertDialogAction>
-                                        </AlertDialogFooter>
-                                    </AlertDialogContent>
-                                </AlertDialog>
+                            <div className="flex gap-2">
+                                {adminPassword && (
+                                     <AlertDialog>
+                                        <AlertDialogTrigger asChild>
+                                            <Button variant="destructive">
+                                                <Trash2 className="mr-2 h-4 w-4" />
+                                                Remove Password
+                                            </Button>
+                                        </AlertDialogTrigger>
+                                        <AlertDialogContent>
+                                            <AlertDialogHeader>
+                                                <AlertDialogTitle>Remove Password?</AlertDialogTitle>
+                                                <AlertDialogDescription>
+                                                    Enter your current password to remove admin password protection. This will make sensitive actions accessible to anyone.
+                                                </AlertDialogDescription>
+                                                <div className="space-y-2 pt-2">
+                                                    <Label htmlFor="currentPasswordRemove">Current Password</Label>
+                                                    <Input 
+                                                        id="currentPasswordRemove" 
+                                                        type="password" 
+                                                        value={currentPassword}
+                                                        onChange={(e) => setCurrentPassword(e.target.value)}
+                                                        placeholder="Enter current password" 
+                                                    />
+                                                </div>
+                                            </AlertDialogHeader>
+                                            <AlertDialogFooter>
+                                                <AlertDialogCancel>Cancel</AlertDialogCancel>
+                                                <AlertDialogAction onClick={handlePasswordRemove}>Remove</AlertDialogAction>
+                                            </AlertDialogFooter>
+                                        </AlertDialogContent>
+                                    </AlertDialog>
+                                )}
+                                 <ForgotPasswordDialog>
+                                    <Button variant="link">
+                                        Forgot Password?
+                                    </Button>
+                                </ForgotPasswordDialog>
+                            </div>
+                        </CardFooter>
+                    </Card>
+
+                    {adminPassword && (
+                        <Card className="mt-8">
+                            <CardHeader>
+                                <CardTitle>Protected Actions</CardTitle>
+                                <CardDescription>Choose which actions require the admin password.</CardDescription>
+                            </CardHeader>
+                            <CardContent className="space-y-1">
+                                {protectedActionsConfig.map(item => (
+                                    <div key={item.id} className="flex items-center justify-between p-3 border-b last:border-b-0">
+                                         <div>
+                                            <Label htmlFor={item.id} className="font-medium">{item.label}</Label>
+                                            <p className="text-xs text-muted-foreground">{item.description}</p>
+                                         </div>
+                                        <Checkbox
+                                            id={item.id}
+                                            checked={securitySettings[item.id] ?? false}
+                                            onCheckedChange={(checked) => handleProtectedActionChange(item.id, !!checked)}
+                                        />
+                                    </div>
+                                ))}
+                            </CardContent>
+                        </Card>
+                    )}
+                    
+                     <Card className="mt-8">
+                        <CardHeader>
+                            <CardTitle>Security Questions</CardTitle>
+                            <CardDescription>Set up security questions to recover your password if you forget it. You must set at least one.</CardDescription>
+                        </CardHeader>
+                        <CardContent className="space-y-4">
+                            {localSecurityQuestions.map((sq, index) => (
+                                <div key={index} className="space-y-2 p-3 border rounded-lg relative">
+                                    <div className="space-y-2">
+                                        <Label htmlFor={`question-${index}`}>Question {index + 1}</Label>
+                                        <select
+                                            id={`question-${index}`}
+                                            value={sq.question}
+                                            onChange={(e) => handleSecurityQuestionChange(index, 'question', e.target.value)}
+                                            className="flex h-9 w-full rounded-md border border-input bg-background px-2 py-1 text-sm ring-offset-background"
+                                        >
+                                            <option value="" disabled>Select a question</option>
+                                            {securityQuestionsList.map(q => <option key={q} value={q}>{q}</option>)}
+                                        </select>
+                                    </div>
+                                    <div className="space-y-2">
+                                        <Label htmlFor={`answer-${index}`}>Answer</Label>
+                                        <Input
+                                            id={`answer-${index}`}
+                                            type="password"
+                                            value={sq.answer}
+                                            onChange={(e) => handleSecurityQuestionChange(index, 'answer', e.target.value)}
+                                            placeholder="Your secret answer"
+                                        />
+                                    </div>
+                                    <Button variant="ghost" size="icon" className="absolute top-1 right-1 h-7 w-7 text-destructive hover:text-destructive" onClick={() => handleRemoveSecurityQuestion(index)}>
+                                        <Trash2 className="h-4 w-4"/>
+                                    </Button>
+                                </div>
+                            ))}
+                            {localSecurityQuestions.length < 3 && (
+                                <Button variant="outline" onClick={handleAddSecurityQuestion}>
+                                    <PlusCircle className="mr-2 h-4 w-4" />
+                                    Add Question
+                                </Button>
                             )}
+                        </CardContent>
+                        <CardFooter>
+                            <Button onClick={saveSecurityQuestions}>
+                                <Save className="mr-2 h-4 w-4"/>
+                                Save Security Questions
+                            </Button>
                         </CardFooter>
                     </Card>
                  </TabsContent>

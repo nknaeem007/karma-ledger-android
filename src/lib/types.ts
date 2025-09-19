@@ -6,6 +6,23 @@ import type { PaymentSlipData as IPaymentSlipData } from '@/components/PaymentSl
 // Re-exporting PaymentSlipData to avoid circular dependencies
 export type PaymentSlipData = IPaymentSlipData;
 
+export type ProtectedAction = 
+    | 'deleteEmployee'
+    | 'deleteTransaction'
+    | 'clearDebit'
+    | 'changeSlipStatus'
+    | 'deleteSlip'
+    | 'resetData';
+
+export type SecuritySettings = {
+    [key in ProtectedAction]?: boolean;
+};
+
+export type SecurityQuestion = {
+    question: string;
+    answer: string;
+};
+
 export type Employee = {
     id: string;
     name: string;
@@ -93,4 +110,3 @@ export type PendingInstallment = {
     nextCounterValue: number;
     totalInstallments?: number;
 };
-

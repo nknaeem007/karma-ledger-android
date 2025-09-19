@@ -139,6 +139,7 @@ const EmployeeTransactionList = memo(function EmployeeTransactionList({
                                     title="Delete Transaction?"
                                     description="This action will permanently delete this transaction. This cannot be undone."
                                     onConfirm={() => onDelete(transaction)}
+                                    action="deleteTransaction"
                                 >
                                     <DropdownMenuItem className="text-destructive" onSelect={(e) => e.preventDefault()}>
                                             {isBulkAdvance && <Lock className="mr-2 h-4 w-4" />}
@@ -307,6 +308,7 @@ export default function EmployeeDetailPage() {
                                                 title="Clear Debit Balance?"
                                                 description={`This will create a credit transaction of ₹${Math.abs(employee.balance).toLocaleString('en-IN')} for ${employee.name} to settle their outstanding debit. This action cannot be undone.`}
                                                 onConfirm={handleClearDebit}
+                                                action="clearDebit"
                                             >
                                                 <DropdownMenuItem onSelect={(e) => e.preventDefault()}>
                                                     <ShieldX className="mr-2 h-4 w-4" />
@@ -323,6 +325,7 @@ export default function EmployeeDetailPage() {
                                             title="Delete Employee?"
                                             description={`This will permanently delete ${employee.name} and all their transaction history. This action cannot be undone.`}
                                             onConfirm={handleEmployeeDelete}
+                                            action="deleteEmployee"
                                         >
                                             <DropdownMenuItem className="text-destructive" onSelect={(e) => e.preventDefault()}>
                                                 <Trash2 className="mr-2 h-4 w-4" />
