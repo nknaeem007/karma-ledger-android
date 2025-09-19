@@ -988,10 +988,26 @@ export default function SettingsPage() {
                                 {adminPassword ? 'Update Password' : 'Set Password'}
                             </Button>
                              {adminPassword && (
-                                <Button variant="destructive" onClick={handlePasswordRemove}>
-                                    <Trash2 className="mr-2 h-4 w-4" />
-                                    Remove Password
-                                </Button>
+                                <AlertDialog>
+                                    <AlertDialogTrigger asChild>
+                                        <Button variant="destructive">
+                                            <Trash2 className="mr-2 h-4 w-4" />
+                                            Remove Password
+                                        </Button>
+                                    </AlertDialogTrigger>
+                                    <AlertDialogContent>
+                                        <AlertDialogHeader>
+                                            <AlertDialogTitle>Remove Password?</AlertDialogTitle>
+                                            <AlertDialogDescription>
+                                                Are you sure you want to remove admin password protection? This will make sensitive actions accessible to anyone.
+                                            </AlertDialogDescription>
+                                        </AlertDialogHeader>
+                                        <AlertDialogFooter>
+                                            <AlertDialogCancel>Cancel</AlertDialogCancel>
+                                            <AlertDialogAction onClick={handlePasswordRemove}>Remove</AlertDialogAction>
+                                        </AlertDialogFooter>
+                                    </AlertDialogContent>
+                                </AlertDialog>
                             )}
                         </CardFooter>
                     </Card>

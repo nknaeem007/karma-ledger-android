@@ -29,6 +29,8 @@ interface EmployeeContextType {
     addCategory: (type: 'credit' | 'debit', category: NewCategoryData) => void;
     updateCategory: (type: 'credit' | 'debit', category: TransactionCategory) => void;
     deleteCategory: (type: 'credit' | 'debit', categoryId: string) => void;
+    adminPassword: string | null;
+    setAdminPassword: (password: string | null) => void;
 }
 
 export const EmployeeContext = createContext<EmployeeContextType>({
@@ -53,6 +55,8 @@ export const EmployeeContext = createContext<EmployeeContextType>({
     addCategory: () => {},
     updateCategory: () => {},
     deleteCategory: () => {},
+    adminPassword: null,
+    setAdminPassword: () => {},
 });
 
 const calculateBalances = (employees: Omit<Employee, 'balance' | 'isIgnored'>[], transactions: Transaction[]): Employee[] => {
@@ -86,6 +90,11 @@ export const EmployeeProvider = ({ children }: { children: React.ReactNode }) =>
         data: categories,
         setData: setCategories,
     } = useDataPersistence<{ credit: TransactionCategory[]; debit: TransactionCategory[] }>('transactionCategories', initialCategories);
+
+    const {
+        data: adminPassword,
+        setData: setAdminPassword,
+    } = useDataPersistence<string | null>('adminPassword', null);
 
     const [employees, setEmployees] = useState<Employee[]>([]);
     const [autoBackupSettings, setAutoBackupSettings] = useState<AutoBackupSettings | null>(null);
@@ -388,6 +397,8 @@ export const EmployeeProvider = ({ children }: { children: React.ReactNode }) =>
         const processTransactions = (attachmentDataUrl?: string, attachmentName?: string) => {
             const transactionsToAdd: Transaction[] = [];
             
+            if (!employeeIdList) return;
+
             employeeIdList.forEach(employeeId => {
                 let finalNote = finalRestData.note;
                 let counterValue: number | undefined = undefined;
@@ -606,10 +617,11 @@ export const EmployeeProvider = ({ children }: { children: React.ReactNode }) =>
         setRawEmployees([]);
         setTransactions([]);
         setCategories(initialCategories);
+        setAdminPassword(null);
         localStorage.removeItem('paymentSlips');
         localStorage.removeItem('lastAutoBackup');
         window.location.reload();
-    }, [backupData, setRawEmployees, setTransactions, setCategories]);
+    }, [backupData, setRawEmployees, setTransactions, setCategories, setAdminPassword]);
 
     const addCategory = useCallback((type: 'credit' | 'debit', category: NewCategoryData) => {
         const newCategory: TransactionCategory = {
@@ -673,7 +685,15 @@ export const EmployeeProvider = ({ children }: { children: React.ReactNode }) =>
         addCategory,
         updateCategory,
         deleteCategory,
-    }), [employees, addEmployee, updateEmployee, deleteEmployee, toggleIgnoreEmployee, transactions, addTransaction, updateTransaction, deleteTransaction, clearEmployeeDebit, clearMultipleEmployeeDebits, updateAndSplitTransaction, getPendingInstallments, restoreData, backupData, resetAllData, creditCategories, debitCategories, addCategory, updateCategory, deleteCategory]);
+        adminPassword,
+        setAdminPassword,
+    }), [
+        employees, addEmployee, updateEmployee, deleteEmployee, toggleIgnoreEmployee, 
+        transactions, addTransaction, updateTransaction, deleteTransaction, clearEmployeeDebit, 
+        clearMultipleEmployeeDebits, updateAndSplitTransaction, getPendingInstallments, 
+        restoreData, backupData, resetAllData, creditCategories, debitCategories, 
+        addCategory, updateCategory, deleteCategory, adminPassword, setAdminPassword
+    ]);
 
 
     return (
