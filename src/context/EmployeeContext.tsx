@@ -30,8 +30,8 @@ interface EmployeeContextType {
     updateCategory: (type: 'credit' | 'debit', category: TransactionCategory) => void;
     deleteCategory: (type: 'credit' | 'debit', categoryId: string) => void;
     reminders: Reminder[];
-    addReminder: (reminderData: NewReminderData) => void;
-    updateReminder: (reminderData: UpdateReminderData) => void;
+    addReminder: (reminderData: NewReminderData) => Promise<void>;
+    updateReminder: (reminderData: UpdateReminderData) => Promise<void>;
     deleteReminder: (reminderId: string) => void;
 }
 
@@ -58,8 +58,8 @@ export const EmployeeContext = createContext<EmployeeContextType>({
     updateCategory: () => {},
     deleteCategory: () => {},
     reminders: [],
-    addReminder: () => {},
-    updateReminder: () => {},
+    addReminder: async () => {},
+    updateReminder: async () => {},
     deleteReminder: () => {},
 });
 
@@ -605,20 +605,77 @@ export const EmployeeProvider = ({ children }: { children: React.ReactNode }) =>
         });
     }, [setCategories]);
 
-    const addReminder = useCallback((reminderData: NewReminderData) => {
-        const newReminder: Reminder = {
-            ...reminderData,
-            id: 'r' + Date.now().toString(36),
-            createdAt: new Date().toISOString(),
-        };
-        setReminders(prev => [newReminder, ...prev]);
+    const addReminder = useCallback(async (reminderData: NewReminderData) => {
+        const { attachmentFile, ...restData } = reminderData;
+        const createReminder = (attachmentDataUrl?: string, attachmentName?: string) => {
+            const newReminder: Reminder = {
+                ...restData,
+                id: 'r' + Date.now().toString(36),
+                createdAt: new Date().toISOString(),
+                attachmentDataUrl,
+                attachmentName,
+            };
+            setReminders(prev => [newReminder, ...prev]);
+        }
+
+        if (attachmentFile) {
+            return new Promise<void>((resolve) => {
+                const reader = new FileReader();
+                reader.onload = (e) => {
+                    createReminder(e.target?.result as string, attachmentFile.name);
+                    resolve();
+                };
+                reader.readAsDataURL(attachmentFile);
+            });
+        } else {
+            createReminder();
+            return Promise.resolve();
+        }
     }, [setReminders]);
 
-    const updateReminder = useCallback((reminderData: UpdateReminderData) => {
-        setReminders(prev => 
-            prev.map(r => r.id === reminderData.id ? { ...r, ...reminderData } : r)
-        );
-    }, [setReminders]);
+    const updateReminder = useCallback(async (reminderData: UpdateReminderData) => {
+        const { attachmentFile, ...restData } = reminderData;
+
+        const applyUpdate = (attachmentDataUrl?: string, attachmentName?: string) => {
+            setReminders(prev => prev.map(r => {
+                if (r.id === restData.id) {
+                    const updatedReminder = { ...r, ...restData };
+                    if (attachmentFile) {
+                        updatedReminder.attachmentDataUrl = attachmentDataUrl;
+                        updatedReminder.attachmentName = attachmentName;
+                    } else if (attachmentDataUrl === undefined) {
+                        // This case handles removing an attachment
+                        delete updatedReminder.attachmentDataUrl;
+                        delete updatedReminder.attachmentName;
+                    }
+                    return updatedReminder;
+                }
+                return r;
+            }));
+        };
+
+        if (attachmentFile) {
+            return new Promise<void>((resolve) => {
+                const reader = new FileReader();
+                reader.onload = (e) => {
+                    applyUpdate(e.target?.result as string, attachmentFile.name);
+                    resolve();
+                };
+                reader.readAsDataURL(attachmentFile);
+            });
+        } else {
+            // Check if attachmentDataUrl is explicitly set to undefined to remove it
+             const existingReminder = reminders.find(r => r.id === reminderData.id);
+            if (existingReminder?.attachmentDataUrl && !reminderData.attachmentFile && !('attachmentDataUrl' in restData)) {
+                // No new file, and not explicitly removing, so keep existing
+                applyUpdate(existingReminder.attachmentDataUrl, existingReminder.attachmentName);
+            } else {
+                // Either no attachment existed, or it's being removed
+                applyUpdate(undefined, undefined);
+            }
+            return Promise.resolve();
+        }
+    }, [reminders, setReminders]);
 
     const deleteReminder = useCallback((reminderId: string) => {
         setReminders(prev => prev.filter(r => r.id !== reminderId));

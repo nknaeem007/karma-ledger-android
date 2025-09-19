@@ -98,7 +98,14 @@ export type Reminder = {
   content: string;
   dateTime: string; // ISO string
   createdAt: string; // ISO string
+  attachmentDataUrl?: string;
+  attachmentName?: string;
 };
 
-export type NewReminderData = Omit<Reminder, 'id' | 'createdAt'>;
-export type UpdateReminderData = Partial<NewReminderData> & { id: string };
+export type NewReminderData = Omit<Reminder, 'id' | 'createdAt' | 'attachmentDataUrl' | 'attachmentName'> & {
+    attachmentFile?: File;
+};
+export type UpdateReminderData = Partial<Omit<Reminder, 'id' | 'createdAt'>> & { 
+    id: string;
+    attachmentFile?: File;
+};

@@ -26,7 +26,7 @@ import {
 } from '@/components/ui/form';
 import { Textarea } from '@/components/ui/textarea';
 import { useToast } from '@/hooks/use-toast';
-import { Loader2, Save, Calendar as CalendarIcon, Clock } from 'lucide-react';
+import { Loader2, Save, Calendar as CalendarIcon, Clock, Paperclip, X } from 'lucide-react';
 import { EmployeeContext } from '@/context/EmployeeContext';
 import { Popover, PopoverContent, PopoverTrigger } from '../ui/popover';
 import { cn } from '@/lib/utils';
@@ -40,6 +40,7 @@ const formSchema = z.object({
   content: z.string().min(1, { message: 'Content is required.' }),
   date: z.date({ required_error: "Please select a date."}),
   time: z.string().regex(/^([0-1]?[0-9]|2[0-3]):[0-5][0-9]$/, { message: "Invalid time format (HH:MM)"}),
+  attachmentFile: z.any().optional(),
 });
 
 
@@ -53,6 +54,7 @@ function ReminderDialogComponent({ open, onOpenChange, reminder }: ReminderDialo
   const { toast } = useToast();
   const { addReminder, updateReminder } = useContext(EmployeeContext);
   const [isLoading, setIsLoading] = useState(false);
+  const [existingAttachmentName, setExistingAttachmentName] = useState<string | null>(null);
   
   const isEditMode = !!reminder;
 
@@ -63,6 +65,7 @@ function ReminderDialogComponent({ open, onOpenChange, reminder }: ReminderDialo
       content: '',
       date: new Date(),
       time: format(new Date(), "HH:mm"),
+      attachmentFile: undefined,
     },
   });
 
@@ -75,14 +78,18 @@ function ReminderDialogComponent({ open, onOpenChange, reminder }: ReminderDialo
           content: reminder.content,
           date: reminderDate,
           time: format(reminderDate, "HH:mm"),
+          attachmentFile: undefined,
         });
+        setExistingAttachmentName(reminder.attachmentName || null);
       } else {
         form.reset({
           title: '',
           content: '',
           date: new Date(),
           time: format(new Date(), "HH:mm"),
+          attachmentFile: undefined,
         });
+        setExistingAttachmentName(null);
       }
     }
   }, [open, form, isEditMode, reminder]);
@@ -96,21 +103,23 @@ function ReminderDialogComponent({ open, onOpenChange, reminder }: ReminderDialo
 
     try {
         if (isEditMode && reminder) {
-            updateReminder({
+            await updateReminder({
                 id: reminder.id,
                 title: values.title,
                 content: values.content,
                 dateTime: combinedDateTime.toISOString(),
+                attachmentFile: values.attachmentFile,
             });
             toast({
                 title: 'Reminder Updated',
                 description: 'Your reminder has been successfully updated.',
             });
         } else {
-            addReminder({
+            await addReminder({
                 title: values.title,
                 content: values.content,
                 dateTime: combinedDateTime.toISOString(),
+                attachmentFile: values.attachmentFile,
             });
             toast({
                 title: 'Reminder Created',
@@ -168,6 +177,38 @@ function ReminderDialogComponent({ open, onOpenChange, reminder }: ReminderDialo
                   </FormControl>
                   <FormMessage />
                 </FormItem>
+              )}
+            />
+            <FormField
+              control={form.control}
+              name="attachmentFile"
+              render={({ field: { onChange, value, ...rest }}) => (
+                  <FormItem>
+                  <FormLabel>Attachment (Optional)</FormLabel>
+                    {existingAttachmentName ? (
+                      <div className="flex items-center justify-between p-2 border rounded-md text-sm">
+                        <span className="truncate">{existingAttachmentName}</span>
+                        <Button variant="ghost" size="icon" className="h-6 w-6" onClick={() => {
+                            setExistingAttachmentName(null);
+                            if(reminder) reminder.attachmentDataUrl = undefined;
+                        }}>
+                            <X className="h-4 w-4"/>
+                        </Button>
+                      </div>
+                    ) : (
+                       <div className="relative">
+                        <Paperclip className="absolute left-2.5 top-2.5 h-4 w-4 text-muted-foreground" />
+                        <FormControl>
+                            <Input 
+                                type="file" 
+                                className="pl-8 file:text-foreground" 
+                                onChange={(e) => onChange(e.target.files?.[0])}
+                            />
+                        </FormControl>
+                      </div>
+                    )}
+                  <FormMessage />
+                  </FormItem>
               )}
             />
              <div className="grid grid-cols-2 gap-4">

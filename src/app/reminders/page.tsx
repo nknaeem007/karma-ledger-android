@@ -5,7 +5,7 @@ import * as React from 'react';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardDescription, CardFooter, CardHeader, CardTitle } from '@/components/ui/card';
 import { EmployeeContext } from '@/context/EmployeeContext';
-import { PlusCircle, Trash2, Edit, MoreVertical, Notebook, Clock, AlertTriangle } from 'lucide-react';
+import { PlusCircle, Trash2, Edit, MoreVertical, Notebook, Clock, AlertTriangle, Paperclip, Eye, Download } from 'lucide-react';
 import { format, isPast } from 'date-fns';
 import {
   AlertDialog,
@@ -18,11 +18,13 @@ import {
   AlertDialogTitle,
   AlertDialogTrigger,
 } from "@/components/ui/alert-dialog";
-import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from '@/components/ui/dropdown-menu';
+import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle, DialogTrigger } from '@/components/ui/dialog';
+import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger, DropdownMenuSeparator } from '@/components/ui/dropdown-menu';
 import { useToast } from '@/hooks/use-toast';
 import dynamic from 'next/dynamic';
 import { Reminder } from '@/lib/types';
 import { cn } from '@/lib/utils';
+import Image from 'next/image';
 
 const ReminderDialog = dynamic(() => import('@/components/client/ReminderDialog'), { ssr: false });
 
@@ -49,6 +51,16 @@ export default function RemindersPage() {
             description: 'The reminder has been successfully removed.',
         });
     };
+
+    const handleDownloadAttachment = (reminder: Reminder) => {
+      if (!reminder.attachmentDataUrl || !reminder.attachmentName) return;
+      const link = document.createElement('a');
+      link.href = reminder.attachmentDataUrl;
+      link.download = reminder.attachmentName;
+      document.body.appendChild(link);
+      link.click();
+      document.body.removeChild(link);
+    };
     
     const sortedReminders = React.useMemo(() => {
         return [...reminders].sort((a,b) => new Date(a.dateTime).getTime() - new Date(b.dateTime).getTime());
@@ -69,17 +81,17 @@ export default function RemindersPage() {
                 </div>
                 
                 {sortedReminders.length > 0 ? (
-                    <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
+                    <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-4">
                         {sortedReminders.map(reminder => {
                              const isReminderPast = isPast(new Date(reminder.dateTime));
                             return (
-                            <Card key={reminder.id} className={cn("flex flex-col", isReminderPast && "bg-muted/60")}>
+                            <Card key={reminder.id} className={cn("flex flex-col text-sm", isReminderPast && "bg-muted/60")}>
                                 <CardHeader className="flex-row items-start justify-between pb-2">
                                      <div>
-                                        <CardTitle className="text-base font-semibold">{reminder.title}</CardTitle>
+                                        <CardTitle className="text-base font-semibold leading-tight">{reminder.title}</CardTitle>
                                         <CardDescription className="text-xs flex items-center gap-1.5 pt-1">
                                             <Clock className="h-3 w-3" />
-                                            {format(new Date(reminder.dateTime), 'dd MMM, yyyy - hh:mm a')}
+                                            {format(new Date(reminder.dateTime), 'dd MMM, yy - hh:mm a')}
                                             {isReminderPast && <AlertTriangle className="h-3 w-3 text-amber-500" />}
                                         </CardDescription>
                                     </div>
@@ -90,6 +102,57 @@ export default function RemindersPage() {
                                             </Button>
                                         </DropdownMenuTrigger>
                                         <DropdownMenuContent align="end">
+                                            <Dialog>
+                                                <DialogTrigger asChild>
+                                                    <DropdownMenuItem onSelect={(e) => e.preventDefault()}>
+                                                        <Eye className="mr-2 h-4 w-4" />
+                                                        <span>View Note</span>
+                                                    </DropdownMenuItem>
+                                                </DialogTrigger>
+                                                <DialogContent>
+                                                    <DialogHeader>
+                                                        <DialogTitle>{reminder.title}</DialogTitle>
+                                                        <DialogDescription>
+                                                            {format(new Date(reminder.dateTime), 'PPPp')}
+                                                        </DialogDescription>
+                                                    </DialogHeader>
+                                                    <p className="text-sm text-muted-foreground whitespace-pre-wrap py-4">{reminder.content}</p>
+                                                </DialogContent>
+                                            </Dialog>
+                                            {reminder.attachmentDataUrl && (
+                                                <Dialog>
+                                                    <DialogTrigger asChild>
+                                                        <DropdownMenuItem onSelect={(e) => e.preventDefault()}>
+                                                            <Paperclip className="mr-2 h-4 w-4" />
+                                                            <span>View Attachment</span>
+                                                        </DropdownMenuItem>
+                                                    </DialogTrigger>
+                                                    <DialogContent className="max-w-3xl">
+                                                        <DialogHeader>
+                                                            <DialogTitle>Attachment: {reminder.attachmentName}</DialogTitle>
+                                                        </DialogHeader>
+                                                        <div className="py-4">
+                                                            <div className="relative h-96 bg-muted rounded-lg flex items-center justify-center">
+                                                                {reminder.attachmentDataUrl.startsWith('data:image') ? (
+                                                                    <Image src={reminder.attachmentDataUrl} alt={reminder.attachmentName || 'Attachment'} layout="fill" objectFit="contain" className="rounded-lg" />
+                                                                ) : (
+                                                                    <div className="text-center text-muted-foreground">
+                                                                        <p>Cannot preview this file type.</p>
+                                                                        <p className="text-xs">{reminder.attachmentName}</p>
+                                                                    </div>
+                                                                )}
+                                                            </div>
+                                                        </div>
+                                                        <DialogFooter>
+                                                             <Button onClick={() => handleDownloadAttachment(reminder)}>
+                                                                <Download className="mr-2 h-4 w-4" />
+                                                                Download
+                                                            </Button>
+                                                        </DialogFooter>
+                                                    </DialogContent>
+                                                </Dialog>
+                                            )}
+                                            <DropdownMenuSeparator/>
                                             <DropdownMenuItem onSelect={() => handleEdit(reminder)}>
                                                 <Edit className="mr-2 h-4 w-4" />
                                                 <span>Edit</span>
@@ -106,7 +169,7 @@ export default function RemindersPage() {
                                                         <AlertDialogTitle>Are you sure?</AlertDialogTitle>
                                                         <AlertDialogDescription>
                                                             This will permanently delete this reminder. This action cannot be undone.
-                                                        </AlertDialogDescription>
+                                                        </                         </AlertDialogDescription>
                                                     </AlertDialogHeader>
                                                     <AlertDialogFooter>
                                                         <AlertDialogCancel>Cancel</AlertDialogCancel>
@@ -117,11 +180,12 @@ export default function RemindersPage() {
                                         </DropdownMenuContent>
                                     </DropdownMenu>
                                 </CardHeader>
-                                <CardContent className="flex-grow">
-                                    <p className="text-sm text-muted-foreground whitespace-pre-wrap">{reminder.content}</p>
+                                <CardContent className="flex-grow py-2">
+                                    <p className="text-sm text-muted-foreground whitespace-pre-wrap line-clamp-4">{reminder.content}</p>
                                 </CardContent>
-                                <CardFooter className="text-xs text-muted-foreground/80 pt-4">
-                                    Created: {format(new Date(reminder.createdAt), 'dd MMM, yyyy')}
+                                <CardFooter className="text-xs text-muted-foreground/80 pt-2 pb-2 flex justify-between items-center">
+                                    <span>Created: {format(new Date(reminder.createdAt), 'dd MMM, yyyy')}</span>
+                                    {reminder.attachmentDataUrl && <Paperclip className="h-4 w-4" />}
                                 </CardFooter>
                             </Card>
                         )})}
