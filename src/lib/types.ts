@@ -92,3 +92,13 @@ export type PendingInstallment = {
     totalInstallments?: number;
 };
 
+export type Reminder = {
+  id: string;
+  title: string;
+  content: string;
+  dateTime: string; // ISO string
+  createdAt: string; // ISO string
+};
+
+export type NewReminderData = Omit<Reminder, 'id' | 'createdAt'>;
+export type UpdateReminderData = Partial<NewReminderData> & { id: string };
