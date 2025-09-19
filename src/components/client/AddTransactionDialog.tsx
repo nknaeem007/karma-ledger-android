@@ -36,7 +36,7 @@ import {
 } from '@/components/ui/form';
 import { Textarea } from '@/components/ui/textarea';
 import { useToast } from '@/hooks/use-toast';
-import { Loader2, Plus, Minus, IndianRupee, Calendar as CalendarIcon, Clock, Tag, icons, Hash } from 'lucide-react';
+import { Loader2, Plus, Minus, IndianRupee, Calendar as CalendarIcon, Clock, Tag, icons, Hash, Paperclip } from 'lucide-react';
 import { EmployeeContext, NewTransactionData } from '@/context/EmployeeContext';
 import { Popover, PopoverContent, PopoverTrigger } from '../ui/popover';
 import { cn } from '@/lib/utils';
@@ -59,6 +59,7 @@ const formSchema = z.object({
   note: z.string().optional(),
   categoryId: z.string().optional(),
   totalInstallments: z.coerce.number().optional(),
+  attachmentFile: z.any().optional(),
 });
 
 
@@ -218,6 +219,27 @@ const FormFields = ({ form, employeeOptions, categoryOptions }: { form: any, emp
                 </FormItem>
               )}
             />
+            <FormField
+                control={form.control}
+                name="attachmentFile"
+                render={({ field: { onChange, value, ...rest }}) => (
+                    <FormItem>
+                    <FormLabel>Attachment (Optional)</FormLabel>
+                        <div className="relative">
+                        <Paperclip className="absolute left-2.5 top-2.5 h-4 w-4 text-muted-foreground" />
+                        <FormControl>
+                            <Input 
+                                type="file" 
+                                className="pl-8 file:text-foreground" 
+                                accept="image/jpeg,image/png,application/pdf"
+                                onChange={(e) => onChange(e.target.files?.[0])}
+                            />
+                        </FormControl>
+                    </div>
+                    <FormMessage />
+                    </FormItem>
+                )}
+            />
              <div className="grid grid-cols-2 gap-4">
                <FormField
                 control={form.control}
@@ -320,6 +342,7 @@ function AddTransactionDialogComponent({ type, open: openProp, onOpenChange, tri
         time: format(new Date(), "HH:mm"),
         categoryId: prefill?.categoryId || 'uncategorized',
         totalInstallments: prefill?.totalInstallments || 0,
+        attachmentFile: undefined,
       });
     }
   }, [open, form, employeeId, type, prefill]);

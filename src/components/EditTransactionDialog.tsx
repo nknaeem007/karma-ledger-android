@@ -26,13 +26,14 @@ import {
 } from '@/components/ui/form';
 import { Textarea } from '@/components/ui/textarea';
 import { useToast } from '@/hooks/use-toast';
-import { Loader2, IndianRupee, Calendar as CalendarIcon, Clock, Edit, Tag, icons } from 'lucide-react';
+import { Loader2, IndianRupee, Calendar as CalendarIcon, Clock, Edit, Tag, icons, Paperclip, Upload } from 'lucide-react';
 import { EmployeeContext, Transaction, UpdateTransactionData } from '@/context/EmployeeContext';
 import { Popover, PopoverContent, PopoverTrigger } from './ui/popover';
 import { cn } from '@/lib/utils';
 import { format, parseISO } from 'date-fns';
 import { Calendar } from './ui/calendar';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from './ui/select';
+import Image from 'next/image';
 
 
 const formSchema = z.object({
@@ -42,6 +43,7 @@ const formSchema = z.object({
   time: z.string().regex(/^([0-1]?[0-9]|2[0-3]):[0-5][0-9]$/, { message: "Invalid time format (HH:MM)"}),
   note: z.string().min(2, { message: 'Note must be at least 2 characters.' }),
   categoryId: z.string().optional(),
+  attachmentFile: z.any().optional(),
 });
 
 
@@ -65,6 +67,7 @@ function EditTransactionDialogComponent({ transaction, open, onOpenChange }: Edi
         date: parseISO(transaction.date),
         time: format(parseISO(transaction.date), "HH:mm"),
         categoryId: transaction.categoryId || "uncategorized",
+        attachmentFile: undefined,
     },
   });
   
@@ -81,6 +84,7 @@ function EditTransactionDialogComponent({ transaction, open, onOpenChange }: Edi
         date: parseISO(transaction.date),
         time: format(parseISO(transaction.date), "HH:mm"),
         categoryId: transaction.categoryId || "uncategorized",
+        attachmentFile: undefined,
       });
     }
   }, [open, form, transaction]);
@@ -107,7 +111,7 @@ function EditTransactionDialogComponent({ transaction, open, onOpenChange }: Edi
         categoryColor: selectedCategory?.color,
     };
     
-    updateTransaction(updatedTransaction);
+    await updateTransaction(updatedTransaction);
     
     toast({
         title: `Transaction Updated`,
@@ -276,6 +280,40 @@ function EditTransactionDialogComponent({ transaction, open, onOpenChange }: Edi
                   <FormMessage />
                 </FormItem>
               )}
+            />
+            <FormField
+                control={form.control}
+                name="attachmentFile"
+                render={({ field: { onChange, value, ...rest }}) => (
+                    <FormItem>
+                    <FormLabel>Attachment</FormLabel>
+                        <div className="flex items-center gap-2">
+                            {transaction.attachmentDataUrl && !value && (
+                               <div className="flex items-center gap-2 text-sm text-muted-foreground p-2 border rounded-md">
+                                  <Paperclip className="h-4 w-4"/>
+                                  <span>{transaction.attachmentName || 'Current Attachment'}</span>
+                               </div>
+                            )}
+                            <div className="relative flex-grow">
+                                <Button asChild variant="outline" size="sm" className="w-full justify-start text-muted-foreground font-normal">
+                                    <Label className="flex items-center gap-2 cursor-pointer">
+                                        <Upload className="h-4 w-4" />
+                                        <span>{value ? value.name : 'Upload new file...'}</span>
+                                        <FormControl>
+                                            <Input 
+                                                type="file" 
+                                                className="sr-only" 
+                                                accept="image/jpeg,image/png,application/pdf"
+                                                onChange={(e) => onChange(e.target.files?.[0])}
+                                            />
+                                        </FormControl>
+                                    </Label>
+                                </Button>
+                            </div>
+                        </div>
+                    <FormMessage />
+                    </FormItem>
+                )}
             />
             <DialogFooter className="pt-4">
               <Button type="submit" disabled={isLoading} className="w-full">
