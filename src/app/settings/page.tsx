@@ -8,7 +8,7 @@ import { useForm, Controller } from 'react-hook-form';
 import { Card, CardHeader, CardTitle, CardDescription, CardContent, CardFooter } from "@/components/ui/card";
 import { Label } from "@/components/ui/label";
 import { RadioGroup, RadioGroupItem } from "@/components/ui/radio-group";
-import { Check, Upload, Download, Clock, Save, Building, Mail, Phone, MapPin, PlusCircle, Trash2, Edit, Tag, icons, Search, CaseSensitive, LockKeyhole, AlertTriangle, Smartphone } from 'lucide-react';
+import { Check, Upload, Download, Clock, Save, Building, Mail, Phone, MapPin, PlusCircle, Trash2, Edit, Tag, icons, Search, CaseSensitive, LockKeyhole, AlertTriangle, Smartphone, PenTool } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import { Button } from '@/components/ui/button';
 import { useToast } from '@/hooks/use-toast';
@@ -296,6 +296,7 @@ export default function SettingsPage() {
     const [appIcon, setAppIcon] = useState(DEFAULT_ICON);
     const [fontSize, setFontSize] = useState(16);
     const [isResetConfirmOpen, setIsResetConfirmOpen] = useState(false);
+    const [stylusMode, setStylusMode] = useState(false);
 
 
     const [companyDetails, setCompanyDetails] = useState<CompanyDetails>({
@@ -330,6 +331,8 @@ export default function SettingsPage() {
         if (savedFontSize) {
             setFontSize(parseInt(savedFontSize, 10));
         }
+        const savedStylusMode = localStorage.getItem('stylusMode') === 'true';
+        setStylusMode(savedStylusMode);
     }, []);
     
     useEffect(() => {
@@ -351,6 +354,16 @@ export default function SettingsPage() {
         setFontSize(newSize);
         document.documentElement.style.fontSize = `${newSize}px`;
         localStorage.setItem('fontSize', String(newSize));
+    };
+
+    const handleStylusModeChange = (checked: boolean) => {
+        setStylusMode(checked);
+        localStorage.setItem('stylusMode', String(checked));
+        window.dispatchEvent(new Event('storage'));
+        toast({
+            title: 'Stylus Mode Updated',
+            description: `Signature pad will now ${checked ? 'only accept stylus input' : 'accept all inputs'}.`,
+        });
     };
 
     const handleTemplateChange = (templateId: string) => {
@@ -602,6 +615,22 @@ export default function SettingsPage() {
                                         </Label>
                                         </Button>
                                     </div>
+                                </div>
+                            </div>
+                            <div className="space-y-2">
+                                <Label>Stylus Input</Label>
+                                <div className="p-4 border rounded-lg flex items-center justify-between">
+                                    <div className='flex items-center gap-3'>
+                                        <PenTool className="h-5 w-5 text-muted-foreground" />
+                                        <div>
+                                            <p className="font-medium">Stylus Only Mode</p>
+                                            <p className="text-xs text-muted-foreground">Force signatures to be drawn only with a stylus pen.</p>
+                                        </div>
+                                    </div>
+                                    <Switch
+                                        checked={stylusMode}
+                                        onCheckedChange={handleStylusModeChange}
+                                    />
                                 </div>
                             </div>
                         </CardContent>
