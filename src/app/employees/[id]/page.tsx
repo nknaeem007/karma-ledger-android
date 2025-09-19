@@ -41,7 +41,11 @@ const EmployeeTransactionList = memo(function EmployeeTransactionList({
         const newWindow = window.open();
         if (newWindow) {
             newWindow.document.body.style.margin = '0';
-            newWindow.document.body.innerHTML = `<img src="${dataUrl}" style="width: 100vw; height: 100vh; object-fit: contain;">`;
+            newWindow.document.body.style.display = 'flex';
+            newWindow.document.body.style.alignItems = 'center';
+            newWindow.document.body.style.justifyContent = 'center';
+            newWindow.document.body.style.backgroundColor = 'black';
+            newWindow.document.body.innerHTML = `<img src="${dataUrl}" style="max-width: 100%; max-height: 100%; object-fit: contain;">`;
             if (fileName) newWindow.document.title = fileName;
         }
     };
