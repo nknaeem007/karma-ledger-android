@@ -711,7 +711,7 @@ export default function SettingsPage() {
             </div>
 
             <Tabs defaultValue="appearance" className="w-full">
-                <TabsList className="grid w-full grid-cols-5">
+                <TabsList className="grid w-full grid-cols-2 sm:grid-cols-3 md:grid-cols-5">
                     <TabsTrigger value="appearance">Appearance</TabsTrigger>
                     <TabsTrigger value="company">Company</TabsTrigger>
                     <TabsTrigger value="categories">Categories</TabsTrigger>
@@ -1288,3 +1288,5 @@ export default function SettingsPage() {
         </div>
     );
 }
+
+    
