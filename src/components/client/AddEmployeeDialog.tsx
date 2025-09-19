@@ -40,6 +40,7 @@ import { Loader2, Plus, Users, Paperclip, Edit } from 'lucide-react';
 import { EmployeeContext, Employee, NewEmployeeData } from '@/context/EmployeeContext';
 import { useIsMobile } from '@/hooks/use-mobile';
 import { ScrollArea } from '../ui/scroll-area';
+import { Progress } from '../ui/progress';
 
 const formSchema = z.object({
   name: z.string().min(2, { message: 'Name must be at least 2 characters.' }),
@@ -57,7 +58,20 @@ type AddEmployeeDialogProps = {
   employee?: Employee;
 };
 
-const FormFields = ({ form }: { form: any }) => (
+const FormFields = ({ form, onUploadProgress }: { form: any, onUploadProgress: (progress: number | null) => void; }) => {
+    
+    const handleFileChange = (e: React.ChangeEvent<HTMLInputElement>, fieldOnChange: (file: File | undefined) => void) => {
+        const file = e.target.files?.[0];
+        if (file) {
+            onUploadProgress(0); // Reset progress
+            fieldOnChange(file);
+        } else {
+            onUploadProgress(null);
+            fieldOnChange(undefined);
+        }
+    };
+    
+    return (
     <div className="space-y-4">
         <FormField
         control={form.control}
@@ -98,7 +112,7 @@ const FormFields = ({ form }: { form: any }) => (
                         type="file" 
                         className="pl-8 file:text-foreground" 
                         accept="image/*"
-                        onChange={(e) => onChange(e.target.files?.[0])}
+                        onChange={(e) => handleFileChange(e, onChange)}
                     />
                 </FormControl>
             </div>
@@ -151,12 +165,14 @@ const FormFields = ({ form }: { form: any }) => (
         />
     </div>
 );
+}
 
 
 function AddEmployeeDialogComponent({ open: openProp, onOpenChange, trigger: triggerProp, employee }: AddEmployeeDialogProps) {
   const { toast } = useToast();
   const [internalOpen, setInternalOpen] = useState(false);
   const [isLoading, setIsLoading] = useState(false);
+  const [uploadProgress, setUploadProgress] = useState<number | null>(null);
   const { addEmployee, updateEmployee } = useContext(EmployeeContext);
   const isMobile = useIsMobile();
 
@@ -197,21 +213,26 @@ function AddEmployeeDialogComponent({ open: openProp, onOpenChange, trigger: tri
               avatarFile: undefined
             });
         }
+        setUploadProgress(null);
     }
   }, [open, form, isEditMode, employee]);
+
+  const onUploadProgress = (progress: number | null) => {
+    setUploadProgress(progress);
+  };
 
   async function onSubmit(values: z.infer<typeof formSchema>) {
     setIsLoading(true);
     
     try {
         if(isEditMode) {
-            updateEmployee(employee.id, values);
+            await updateEmployee(employee.id, values, onUploadProgress);
             toast({
                 title: 'Employee Updated',
                 description: `${values.name} has been successfully updated.`,
             });
         } else {
-            addEmployee(values);
+            await addEmployee(values, onUploadProgress);
             toast({
               title: 'Employee Added',
               description: `${values.name} has been successfully added.`,
@@ -226,6 +247,7 @@ function AddEmployeeDialogComponent({ open: openProp, onOpenChange, trigger: tri
         });
     } finally {
         setIsLoading(false);
+        setUploadProgress(null);
     }
   }
 
@@ -239,6 +261,19 @@ function AddEmployeeDialogComponent({ open: openProp, onOpenChange, trigger: tri
   const description = isEditMode ? `Update the details for ${employee.name}.` : 'Enter the details of the new employee below.';
   const buttonText = isEditMode ? 'Save Changes' : 'Save Employee';
   const ButtonIcon = isEditMode ? Edit : Users;
+
+  const formContent = (
+    <>
+      <FormFields form={form} onUploadProgress={setUploadProgress} />
+      {uploadProgress !== null && (
+        <div className="space-y-2 mt-4">
+          <Label>Upload Progress</Label>
+          <Progress value={uploadProgress} className="w-full" />
+          <p className="text-xs text-muted-foreground text-center">{Math.round(uploadProgress)}%</p>
+        </div>
+      )}
+    </>
+  );
 
   if (isMobile) {
      return (
@@ -255,7 +290,7 @@ function AddEmployeeDialogComponent({ open: openProp, onOpenChange, trigger: tri
                     <form onSubmit={form.handleSubmit(onSubmit)} className="flex flex-col flex-1 overflow-hidden">
                         <ScrollArea className="flex-1 px-4">
                             <div className="pb-4">
-                                <FormFields form={form} />
+                                {formContent}
                             </div>
                         </ScrollArea>
                         <SheetFooter className="p-4 bg-background border-t">
@@ -288,7 +323,7 @@ function AddEmployeeDialogComponent({ open: openProp, onOpenChange, trigger: tri
         <Form {...form}>
             <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-4">
                  <div className="py-4">
-                    <FormFields form={form} />
+                   {formContent}
                  </div>
                 <DialogFooter>
                     <Button type="submit" disabled={isLoading} className="w-full">

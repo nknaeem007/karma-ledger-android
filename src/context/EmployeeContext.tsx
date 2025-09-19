@@ -9,8 +9,8 @@ import { initialCategories, initialEmployeesRaw, initialTransactions } from '@/l
 
 interface EmployeeContextType {
     employees: Employee[];
-    addEmployee: (employeeData: NewEmployeeData) => void;
-    updateEmployee: (employeeId: string, employeeData: NewEmployeeData) => void;
+    addEmployee: (employeeData: NewEmployeeData, onUploadProgress?: (progress: number) => void) => Promise<void>;
+    updateEmployee: (employeeId: string, employeeData: NewEmployeeData, onUploadProgress?: (progress: number) => void) => Promise<void>;
     deleteEmployee: (employeeId: string) => void;
     toggleIgnoreEmployee: (employeeId: string) => void;
     transactions: Transaction[];
@@ -33,8 +33,8 @@ interface EmployeeContextType {
 
 export const EmployeeContext = createContext<EmployeeContextType>({
     employees: [],
-    addEmployee: () => {},
-    updateEmployee: () => {},
+    addEmployee: async () => {},
+    updateEmployee: async () => {},
     deleteEmployee: () => {},
     toggleIgnoreEmployee: () => {},
     transactions: [],
@@ -282,7 +282,7 @@ export const EmployeeProvider = ({ children }: { children: React.ReactNode }) =>
         return () => clearInterval(interval);
     }, [autoBackupSettings, backupData]);
 
-    const addEmployee = useCallback((newEmployeeData: NewEmployeeData) => {
+    const addEmployee = useCallback(async (newEmployeeData: NewEmployeeData, onUploadProgress?: (progress: number) => void) => {
         const { avatarFile, ...restData } = newEmployeeData;
         
         const createEmployee = (avatarDataUrl?: string) => {
@@ -298,19 +298,39 @@ export const EmployeeProvider = ({ children }: { children: React.ReactNode }) =>
             setRawEmployees(prev => [...prev, newEmployeeRaw]);
         };
 
-        if (avatarFile) {
-            const reader = new FileReader();
-            reader.onload = (e) => {
-                const dataUrl = e.target?.result as string;
-                createEmployee(dataUrl);
-            };
-            reader.readAsDataURL(avatarFile);
+        if (avatarFile && onUploadProgress) {
+            return new Promise<void>((resolve) => {
+                const reader = new FileReader();
+                reader.onprogress = (event) => {
+                    if (event.lengthComputable) {
+                        const progress = (event.loaded / event.total) * 100;
+                        onUploadProgress(progress);
+                    }
+                };
+                reader.onload = (e) => {
+                    const dataUrl = e.target?.result as string;
+                    createEmployee(dataUrl);
+                    resolve();
+                };
+                reader.readAsDataURL(avatarFile);
+            });
+        } else if (avatarFile) {
+            return new Promise<void>((resolve) => {
+                const reader = new FileReader();
+                reader.onload = (e) => {
+                    const dataUrl = e.target?.result as string;
+                    createEmployee(dataUrl);
+                    resolve();
+                };
+                reader.readAsDataURL(avatarFile);
+            });
         } else {
             createEmployee();
+            return Promise.resolve();
         }
     }, [rawEmployees.length, setRawEmployees]);
     
-    const updateEmployee = useCallback((employeeId: string, employeeData: NewEmployeeData) => {
+    const updateEmployee = useCallback(async (employeeId: string, employeeData: NewEmployeeData, onUploadProgress?: (progress: number) => void) => {
         const { avatarFile, ...restData } = employeeData;
         
         const applyUpdate = (avatarDataUrl?: string) => {
@@ -331,15 +351,35 @@ export const EmployeeProvider = ({ children }: { children: React.ReactNode }) =>
             }));
         }
 
-       if (avatarFile) {
-            const reader = new FileReader();
-            reader.onload = (e) => {
-                const dataUrl = e.target?.result as string;
-                applyUpdate(dataUrl);
-            };
-            reader.readAsDataURL(avatarFile);
+       if (avatarFile && onUploadProgress) {
+            return new Promise<void>((resolve) => {
+                const reader = new FileReader();
+                reader.onprogress = (event) => {
+                    if (event.lengthComputable) {
+                        const progress = (event.loaded / event.total) * 100;
+                        onUploadProgress(progress);
+                    }
+                };
+                reader.onload = (e) => {
+                    const dataUrl = e.target?.result as string;
+                    applyUpdate(dataUrl);
+                    resolve();
+                };
+                reader.readAsDataURL(avatarFile);
+            });
+        } else if (avatarFile) {
+            return new Promise<void>((resolve) => {
+                 const reader = new FileReader();
+                reader.onload = (e) => {
+                    const dataUrl = e.target?.result as string;
+                    applyUpdate(dataUrl);
+                    resolve();
+                };
+                reader.readAsDataURL(avatarFile);
+            });
         } else {
             applyUpdate();
+            return Promise.resolve();
         }
     }, [setRawEmployees]);
 
