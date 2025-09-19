@@ -14,7 +14,7 @@ interface EmployeeContextType {
     deleteEmployee: (employeeId: string) => void;
     toggleIgnoreEmployee: (employeeId: string) => void;
     transactions: Transaction[];
-    addTransaction: (transactionData: (Omit<NewTransactionData, 'attachmentFile'> & { attachmentFile?: File }), onUploadProgress?: (progress: number) => void) => Promise<void>;
+    addTransaction: (transactionData: (Omit<NewTransactionData, 'attachmentFile' | 'employeeId'> & { employeeIds: string[], attachmentFile?: File }), onUploadProgress?: (progress: number) => void) => Promise<void>;
     updateTransaction: (transactionData: UpdateTransactionData) => void;
     deleteTransaction: (transactionId: string) => void;
     clearEmployeeDebit: (employeeId: string) => boolean;
@@ -388,7 +388,9 @@ export const EmployeeProvider = ({ children }: { children: React.ReactNode }) =>
         const { attachmentFile, employeeIds, ...restData } = transactionData;
 
         const processTransactions = (attachmentDataUrl?: string) => {
-            const transactionsToAdd = employeeIds.flatMap(employeeId => {
+            const transactionsToAdd: Transaction[] = [];
+            
+            employeeIds.forEach(employeeId => {
                 let finalNote = restData.note;
                 let counterValue: number | undefined = undefined;
 
@@ -412,7 +414,7 @@ export const EmployeeProvider = ({ children }: { children: React.ReactNode }) =>
                     }
                 }
                 
-                return {
+                transactionsToAdd.push({
                     ...restData,
                     employeeId,
                     id: `t${Math.random().toString(36).substr(2, 9)}`,
@@ -421,7 +423,7 @@ export const EmployeeProvider = ({ children }: { children: React.ReactNode }) =>
                     counterValue: counterValue,
                     attachmentDataUrl: attachmentDataUrl,
                     attachmentFileName: attachmentFile?.name,
-                };
+                });
             });
             
              setTransactions(prev => [...transactionsToAdd, ...prev]);
@@ -499,20 +501,20 @@ export const EmployeeProvider = ({ children }: { children: React.ReactNode }) =>
             categoryColor: settlementCategory?.color || '#22c55e',
         };
 
-        addTransaction(settlementTransaction as any); // temp fix for type mismatch
+        addTransaction({...(settlementTransaction as any), employeeIds: [employeeId] });
         return true;
     }, [employees, creditCategories, addTransaction]);
     
     const clearMultipleEmployeeDebits = useCallback((employeeIds: string[]): number => {
         const settlementCategory = creditCategories.find(c => c.name.toLowerCase().includes('settlement'));
-        const transactionsToCreate: NewTransactionData[] = [];
+        const transactionsToCreate: (Omit<NewTransactionData, "employeeId"> & { employeeIds: string[] })[] = [];
         let clearedCount = 0;
 
         employeeIds.forEach(id => {
             const employee = employees.find(e => e.id === id);
             if(employee && employee.balance < 0) {
                 transactionsToCreate.push({
-                    employeeId: id,
+                    employeeIds: [id],
                     type: 'Credit',
                     amount: Math.abs(employee.balance),
                     date: new Date().toISOString(),

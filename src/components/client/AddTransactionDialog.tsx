@@ -36,7 +36,7 @@ import {
 } from '@/components/ui/form';
 import { Textarea } from '@/components/ui/textarea';
 import { useToast } from '@/hooks/use-toast';
-import { Loader2, Plus, Minus, IndianRupee, Calendar as CalendarIcon, Clock, Tag, icons, Hash, Paperclip } from 'lucide-react';
+import { Loader2, Plus, Minus, IndianRupee, Calendar as CalendarIcon, Clock, Tag, icons, Hash, Paperclip, Upload } from 'lucide-react';
 import { EmployeeContext, NewTransactionData } from '@/context/EmployeeContext';
 import { Popover, PopoverContent, PopoverTrigger } from '../ui/popover';
 import { cn } from '@/lib/utils';
@@ -84,6 +84,7 @@ const FormFields = ({ form, employeeOptions, categoryOptions, onUploadProgress }
     const watchedCategoryId = form.watch('categoryId');
     const selectedCategory = [...categoryOptions].find(c => c.id === watchedCategoryId);
     const showRecurringSection = selectedCategory?.hasCounter;
+    const fileInputRef = React.useRef<HTMLInputElement>(null);
 
     const handleFileChange = (e: React.ChangeEvent<HTMLInputElement>, fieldOnChange: (file: File | undefined) => void) => {
         const file = e.target.files?.[0];
@@ -293,18 +294,30 @@ const FormFields = ({ form, employeeOptions, categoryOptions, onUploadProgress }
                 name="attachmentFile"
                 render={({ field: { onChange, value, ...rest }}) => (
                     <FormItem>
-                    <FormLabel>Attachment (Optional)</FormLabel>
-                        <div className="relative">
-                        <Paperclip className="absolute left-2.5 top-2.5 h-4 w-4 text-muted-foreground" />
-                        <FormControl>
-                            <Input 
-                                type="file" 
-                                className="pl-8 file:text-foreground" 
-                                onChange={(e) => handleFileChange(e, onChange)}
-                            />
-                        </FormControl>
-                    </div>
-                    <FormMessage />
+                        <FormLabel>Attachment (Optional)</FormLabel>
+                        <div className="flex items-center gap-2">
+                            <div className="relative flex-grow">
+                                <Paperclip className="absolute left-2.5 top-2.5 h-4 w-4 text-muted-foreground" />
+                                <Input 
+                                    readOnly
+                                    className="pl-8"
+                                    placeholder={value?.name || "No file selected"}
+                                />
+                            </div>
+                            <Button type="button" variant="outline" size="sm" onClick={() => fileInputRef.current?.click()}>
+                                <Upload className="mr-2 h-4 w-4" />
+                                Upload
+                            </Button>
+                            <FormControl className="sr-only">
+                                <Input 
+                                    {...rest}
+                                    ref={fileInputRef}
+                                    type="file" 
+                                    onChange={(e) => handleFileChange(e, onChange)}
+                                />
+                            </FormControl>
+                        </div>
+                        <FormMessage />
                     </FormItem>
                 )}
             />
