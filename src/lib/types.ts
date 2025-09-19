@@ -45,9 +45,11 @@ export type Transaction = {
     remark?: string;
     counterValue?: number;
     totalInstallments?: number;
+    attachmentDataUrl?: string;
+    attachmentFileName?: string;
 };
 
-export type NewTransactionData = Omit<Transaction, 'id'>;
+export type NewTransactionData = Omit<Transaction, 'id'> & { attachmentFile?: File };
 export type UpdateTransactionData = Partial<Omit<Transaction, 'id'>> & { id: string };
 
 
@@ -91,5 +93,3 @@ export type PendingInstallment = {
     nextCounterValue: number;
     totalInstallments?: number;
 };
-
-    

@@ -7,7 +7,7 @@ import { useParams, useRouter } from 'next/navigation';
 import { EmployeeContext, Transaction } from '@/context/EmployeeContext';
 import { Card, CardHeader, CardTitle, CardDescription, CardContent } from "@/components/ui/card";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
-import { IndianRupee, ArrowUpRight, ArrowDownLeft, icons, Edit, Trash2, GitMerge, Lock, ShieldX, Signature, MoreVertical, EyeOff, RotateCw, Eye } from 'lucide-react';
+import { IndianRupee, ArrowUpRight, ArrowDownLeft, icons, Edit, Trash2, GitMerge, Lock, ShieldX, Signature, MoreVertical, EyeOff, RotateCw, Eye, Paperclip } from 'lucide-react';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { format } from 'date-fns';
@@ -36,6 +36,15 @@ const EmployeeTransactionList = memo(function EmployeeTransactionList({
     if (transactions.length === 0) {
         return <div className="text-center py-8 text-muted-foreground">No transactions yet.</div>;
     }
+    
+    const handleViewAttachment = (dataUrl: string, fileName?: string) => {
+        const newWindow = window.open();
+        if (newWindow) {
+            newWindow.document.write(`<iframe src="${dataUrl}" frameborder="0" style="border:0; top:0px; left:0px; bottom:0px; right:0px; width:100%; height:100%;" allowfullscreen></iframe>`);
+            if(fileName) newWindow.document.title = fileName;
+        }
+    };
+    
     return (
         <div className="space-y-0.5">
             {transactions.map((transaction) => {
@@ -53,6 +62,7 @@ const EmployeeTransactionList = memo(function EmployeeTransactionList({
                             {transaction.categoryName && <Badge variant="outline" className="py-0 px-1 text-[10px]">{transaction.categoryName}</Badge>}
                             <span>{format(new Date(transaction.date), 'dd/MM, h:mma')}</span>
                             {transaction.signatureData && <Signature className="h-3 w-3" />}
+                            {transaction.attachmentDataUrl && <Paperclip className="h-3 w-3" />}
                           </div>
                         </div>
                         <div className="text-right font-mono text-xs pr-2">
@@ -85,9 +95,15 @@ const EmployeeTransactionList = memo(function EmployeeTransactionList({
                                         </DialogContent>
                                     </Dialog>
                                 )}
+                                {transaction.attachmentDataUrl && (
+                                    <DropdownMenuItem onSelect={(e) => { e.preventDefault(); handleViewAttachment(transaction.attachmentDataUrl!, transaction.attachmentFileName); }}>
+                                        <Paperclip className="mr-2 h-4 w-4" />
+                                        <span>View Attachment</span>
+                                    </DropdownMenuItem>
+                                )}
                                 {!isBulkAdvance && (
                                     <>
-                                       {transaction.signatureData && <DropdownMenuSeparator />}
+                                       {(transaction.signatureData || transaction.attachmentDataUrl) && <DropdownMenuSeparator />}
                                         <DropdownMenuItem onSelect={() => onEdit(transaction)}>
                                             <Edit className="mr-2 h-4 w-4"/>
                                             <span>Edit</span>
@@ -360,13 +376,3 @@ export default function EmployeeDetailPage() {
         </div>
     )
 }
-
-    
-
-    
-
-
-
-
-    
-    
