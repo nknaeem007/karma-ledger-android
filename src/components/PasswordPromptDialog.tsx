@@ -1,7 +1,7 @@
 
 "use client";
 
-import { useState, useContext, cloneElement } from 'react';
+import { useState, useContext, cloneElement, Children } from 'react';
 import {
   AlertDialog,
   AlertDialogContent,
@@ -64,53 +64,49 @@ export function PasswordPromptDialog({
       e.preventDefault();
       return;
     }
-    if (!adminPassword) {
-      // If no password is set, we still show the confirmation but without a password field.
-      onOpenChange(true);
-    } else {
-      onOpenChange(true);
-    }
+    onOpenChange(true);
   };
-
-  const trigger = cloneElement(children, {
-    onClick: handleTriggerClick,
+  
+  const child = Children.only(children);
+  const trigger = cloneElement(child, {
+    ...child.props,
+    onClick: (e: React.MouseEvent) => {
+      handleTriggerClick(e);
+      child.props.onClick?.(e);
+    },
     disabled: triggerDisabled,
   });
 
-
   return (
     <>
-    {/* This is a workaround for DropdownMenuItem not working directly as a trigger */}
-    <div onClick={(e) => e.stopPropagation()}>
       {trigger}
-    </div>
-    <AlertDialog open={isOpen} onOpenChange={onOpenChange}>
-      <AlertDialogContent>
-        <AlertDialogHeader>
-          <AlertDialogTitle>{title}</AlertDialogTitle>
-          <AlertDialogDescription>{description}</AlertDialogDescription>
-           {adminPassword && (
-            <div className="space-y-2 pt-4 text-left">
+      <AlertDialog open={isOpen} onOpenChange={onOpenChange}>
+        <AlertDialogContent>
+          <AlertDialogHeader>
+            <AlertDialogTitle>{title}</AlertDialogTitle>
+            <AlertDialogDescription>{description}</AlertDialogDescription>
+            {adminPassword && (
+              <div className="space-y-2 pt-4 text-left">
                 <Label htmlFor="admin-password-prompt">Admin Password</Label>
                 <Input
-                    id="admin-password-prompt"
-                    type="password"
-                    value={password}
-                    onChange={(e) => setPassword(e.target.value)}
-                    placeholder="Enter admin password to confirm"
-                    onKeyDown={(e) => e.key === 'Enter' && handleAction()}
+                  id="admin-password-prompt"
+                  type="password"
+                  value={password}
+                  onChange={(e) => setPassword(e.target.value)}
+                  placeholder="Enter admin password to confirm"
+                  onKeyDown={(e) => { if (e.key === 'Enter') { e.preventDefault(); handleAction(); } }}
                 />
-            </div>
-           )}
-        </AlertDialogHeader>
-        <AlertDialogFooter>
-          <AlertDialogCancel onClick={() => setPassword('')}>Cancel</AlertDialogCancel>
-          <AlertDialogAction onClick={handleAction}>
-            Confirm
-          </AlertDialogAction>
-        </AlertDialogFooter>
-      </AlertDialogContent>
-    </AlertDialog>
+              </div>
+            )}
+          </AlertDialogHeader>
+          <AlertDialogFooter>
+            <AlertDialogCancel onClick={() => setPassword('')}>Cancel</AlertDialogCancel>
+            <AlertDialogAction onClick={handleAction}>
+              Confirm
+            </AlertDialogAction>
+          </AlertDialogFooter>
+        </AlertDialogContent>
+      </AlertDialog>
     </>
   );
 }

@@ -59,7 +59,6 @@ export default function GalleryPage() {
   const [selectedSlips, setSelectedSlips] = React.useState<string[]>([]);
   const { toast } = useToast();
 
-  const [statusChangeRequest, setStatusChangeRequest] = React.useState<{slipId: string, newStatus: SlipStatus} | null>(null);
   const [isShareSupported, setIsShareSupported] = React.useState(false);
   const [signatureRequest, setSignatureRequest] = React.useState<StoredSlip | null>(null);
 
@@ -97,22 +96,6 @@ export default function GalleryPage() {
       setFilteredSlips(results);
   }
   
-  const proceedWithStatusChange = () => {
-    if (!statusChangeRequest) return;
-    
-    const { slipId, newStatus } = statusChangeRequest;
-
-    const slipToUpdate = slips.find(s => s.id === slipId);
-    if (!slipToUpdate) return;
-
-    const updatedSlips = slips.map(s => s.id === slipId ? { ...s, status: newStatus } : s);
-    updateSlipsInStorage(updatedSlips);
-    toast({
-        title: 'Status Updated',
-        description: `Slip status changed to ${newStatus}.`,
-    });
-    setStatusChangeRequest(null);
-  };
 
   const handleSignatureSave = (slipId: string, signatureData: string, remark?: string, timestamp?: string) => {
       const slipToUpdate = slips.find(s => s.id === slipId);
@@ -172,19 +155,11 @@ export default function GalleryPage() {
     const slipToUpdate = slips.find(s => s.id === slipId);
     if (!slipToUpdate) return;
     
-    const isDowngrade = (slipToUpdate.status === 'Paid' || slipToUpdate.status === 'Partially Paid') && (newStatus === 'Pending' || newStatus === 'Hold');
-
-    if (isDowngrade) {
-        setStatusChangeRequest({ slipId, newStatus });
-        return;
-    }
-    
     if (newStatus === 'Paid' && (slipToUpdate.status === 'Partially Paid' || !slipToUpdate.signatureData)) {
         setSignatureRequest(slipToUpdate);
         return;
     }
     
-    // For other direct changes (e.g., Pending -> Hold)
     const updatedSlips = slips.map(s => s.id === slipId ? { ...s, status: newStatus } : s);
     updateSlipsInStorage(updatedSlips);
     toast({
@@ -565,13 +540,6 @@ export default function GalleryPage() {
             </div>
         </div>
     )}
-    <PasswordPromptDialog
-        open={!!statusChangeRequest}
-        onOpenChange={(isOpen) => !isOpen && setStatusChangeRequest(null)}
-        onConfirm={proceedWithStatusChange}
-        title="Confirm Status Change"
-        description={`Are you sure you want to change the status to "${statusChangeRequest?.newStatus}"? This action may be irreversible.`}
-    />
     </>
   );
 }
