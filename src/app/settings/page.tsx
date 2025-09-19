@@ -832,7 +832,7 @@ export default function SettingsPage() {
                             </div>
                              <div className="space-y-2">
                                 <Label>App Icon</Label>
-                                <div className="flex items-center gap-4">
+                                <div className="flex flex-col sm:flex-row items-start sm:items-center gap-4">
                                     <Image 
                                         src={appIcon}
                                         alt="Current App Icon"
@@ -855,7 +855,7 @@ export default function SettingsPage() {
                             </div>
                             <div className="space-y-2">
                                 <Label>Stylus Input</Label>
-                                <div className="p-4 border rounded-lg flex items-center justify-between">
+                                <div className="p-4 border rounded-lg flex flex-col sm:flex-row items-start sm:items-center justify-between gap-2">
                                     <div className='flex items-center gap-3'>
                                         <PenTool className="h-5 w-5 text-muted-foreground" />
                                         <div>
@@ -1165,7 +1165,7 @@ export default function SettingsPage() {
                                 </div>
                             </div>
                         </CardContent>
-                        <CardFooter className="flex flex-col sm:flex-row justify-between gap-2">
+                        <CardFooter className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-2">
                             <Button onClick={handlePasswordSave}>
                                 <Save className="mr-2 h-4 w-4" />
                                 {adminPassword ? 'Update Password' : 'Set Password'}
@@ -1220,7 +1220,7 @@ export default function SettingsPage() {
                             </CardHeader>
                             <CardContent className="space-y-1">
                                 {protectedActionsConfig.map(item => (
-                                    <div key={item.id} className="flex items-center justify-between p-3 border-b last:border-b-0">
+                                    <div key={item.id} className="flex items-center justify-between p-3 border-b last:border-b-0 -mx-6 px-6">
                                          <div>
                                             <Label htmlFor={item.id} className="font-medium">{item.label}</Label>
                                             <p className="text-xs text-muted-foreground">{item.description}</p>
