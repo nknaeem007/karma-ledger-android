@@ -9,40 +9,29 @@ const urlsToCache = [
   '/bulk-advance',
   '/settings',
   '/offline',
-  '/manifest.json',
-  '/icon-192x192.png',
-  '/icon-512x512.png'
+  '/globals.css'
 ];
 
-// Install a service worker
-self.addEventListener('install', event => {
-  // Perform install steps
+self.addEventListener('install', (event) => {
   event.waitUntil(
     caches.open(CACHE_NAME)
-      .then(cache => {
+      .then((cache) => {
         console.log('Opened cache');
         return cache.addAll(urlsToCache);
       })
   );
 });
 
-// Cache and return requests
-self.addEventListener('fetch', event => {
-    // We only want to cache GET requests
-    if (event.request.method !== 'GET') {
-        return;
-    }
-
+self.addEventListener('fetch', (event) => {
   event.respondWith(
     caches.match(event.request)
-      .then(response => {
-        // Cache hit - return response
+      .then((response) => {
         if (response) {
           return response;
         }
-
+        
         return fetch(event.request).then(
-          response => {
+          (response) => {
             // Check if we received a valid response
             if(!response || response.status !== 200 || response.type !== 'basic') {
               return response;
@@ -55,7 +44,7 @@ self.addEventListener('fetch', event => {
             const responseToCache = response.clone();
 
             caches.open(CACHE_NAME)
-              .then(cache => {
+              .then((cache) => {
                 cache.put(event.request, responseToCache);
               });
 
@@ -70,13 +59,13 @@ self.addEventListener('fetch', event => {
     );
 });
 
-// Update a service worker
-self.addEventListener('activate', event => {
+
+self.addEventListener('activate', (event) => {
   const cacheWhitelist = [CACHE_NAME];
   event.waitUntil(
-    caches.keys().then(cacheNames => {
+    caches.keys().then((cacheNames) => {
       return Promise.all(
-        cacheNames.map(cacheName => {
+        cacheNames.map((cacheName) => {
           if (cacheWhitelist.indexOf(cacheName) === -1) {
             return caches.delete(cacheName);
           }

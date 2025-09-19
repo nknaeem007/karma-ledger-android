@@ -9,12 +9,12 @@ import { initialCategories, initialEmployeesRaw, initialTransactions } from '@/l
 
 interface EmployeeContextType {
     employees: Employee[];
-    addEmployee: (employeeData: NewEmployeeData, onUploadProgress?: (progress: number) => void) => Promise<void>;
-    updateEmployee: (employeeId: string, employeeData: NewEmployeeData, onUploadProgress?: (progress: number) => void) => Promise<void>;
+    addEmployee: (employeeData: NewEmployeeData) => Promise<void>;
+    updateEmployee: (employeeId: string, employeeData: NewEmployeeData) => Promise<void>;
     deleteEmployee: (employeeId: string) => void;
     toggleIgnoreEmployee: (employeeId: string) => void;
     transactions: Transaction[];
-    addTransaction: (transactionData: (Omit<NewTransactionData, 'attachmentFile' | 'employeeId'> & { employeeIds: string[], attachmentFile?: File }), onUploadProgress?: (progress: number) => void) => Promise<void>;
+    addTransaction: (transactionData: (Omit<NewTransactionData, 'employeeId'> & { employeeIds: string[] })) => Promise<void>;
     updateTransaction: (transactionData: UpdateTransactionData) => void;
     deleteTransaction: (transactionId: string) => void;
     clearEmployeeDebit: (employeeId: string) => boolean;
@@ -282,7 +282,7 @@ export const EmployeeProvider = ({ children }: { children: React.ReactNode }) =>
         return () => clearInterval(interval);
     }, [autoBackupSettings, backupData]);
 
-    const addEmployee = useCallback(async (newEmployeeData: NewEmployeeData, onUploadProgress?: (progress: number) => void) => {
+    const addEmployee = useCallback(async (newEmployeeData: NewEmployeeData) => {
         const { avatarFile, ...restData } = newEmployeeData;
         
         const createEmployee = (avatarDataUrl?: string) => {
@@ -301,14 +301,6 @@ export const EmployeeProvider = ({ children }: { children: React.ReactNode }) =>
         if (avatarFile) {
             return new Promise<void>((resolve) => {
                 const reader = new FileReader();
-                if(onUploadProgress) {
-                    reader.onprogress = (event) => {
-                        if (event.lengthComputable) {
-                            const progress = (event.loaded / event.total) * 100;
-                            onUploadProgress(progress);
-                        }
-                    };
-                }
                 reader.onload = (e) => {
                     const dataUrl = e.target?.result as string;
                     createEmployee(dataUrl);
@@ -322,7 +314,7 @@ export const EmployeeProvider = ({ children }: { children: React.ReactNode }) =>
         }
     }, [rawEmployees.length, setRawEmployees]);
     
-    const updateEmployee = useCallback(async (employeeId: string, employeeData: NewEmployeeData, onUploadProgress?: (progress: number) => void) => {
+    const updateEmployee = useCallback(async (employeeId: string, employeeData: NewEmployeeData) => {
         const { avatarFile, ...restData } = employeeData;
         
         const applyUpdate = (avatarDataUrl?: string) => {
@@ -346,14 +338,6 @@ export const EmployeeProvider = ({ children }: { children: React.ReactNode }) =>
        if (avatarFile) {
             return new Promise<void>((resolve) => {
                 const reader = new FileReader();
-                if (onUploadProgress) {
-                    reader.onprogress = (event) => {
-                        if (event.lengthComputable) {
-                            const progress = (event.loaded / event.total) * 100;
-                            onUploadProgress(progress);
-                        }
-                    };
-                }
                 reader.onload = (e) => {
                     const dataUrl = e.target?.result as string;
                     applyUpdate(dataUrl);
@@ -381,13 +365,12 @@ export const EmployeeProvider = ({ children }: { children: React.ReactNode }) =>
     }, [setRawEmployees]);
 
     const addTransaction = useCallback(async (
-        transactionData: (Omit<NewTransactionData, 'attachmentFile' | 'employeeId'> & { employeeIds: string[], attachmentFile?: File }),
-        onUploadProgress?: (progress: number) => void
+        transactionData: (Omit<NewTransactionData, 'employeeId'> & { employeeIds: string[] })
     ) => {
         
-        const { attachmentFile, employeeIds, ...restData } = transactionData;
+        const { employeeIds, ...restData } = transactionData;
 
-        const processTransactions = (attachmentDataUrl?: string) => {
+        const processTransactions = () => {
             const transactionsToAdd: Transaction[] = [];
             
             employeeIds.forEach(employeeId => {
@@ -421,34 +404,14 @@ export const EmployeeProvider = ({ children }: { children: React.ReactNode }) =>
                     date: restData.date || new Date().toISOString(),
                     note: finalNote || "",
                     counterValue: counterValue,
-                    attachmentDataUrl: attachmentDataUrl,
-                    attachmentFileName: attachmentFile?.name,
                 });
             });
             
              setTransactions(prev => [...transactionsToAdd, ...prev]);
         }
         
-        if (attachmentFile) {
-            return new Promise<void>((resolve) => {
-                const reader = new FileReader();
-                if (onUploadProgress) {
-                    reader.onprogress = (event) => {
-                        if (event.lengthComputable) {
-                            onUploadProgress((event.loaded / event.total) * 100);
-                        }
-                    };
-                }
-                reader.onload = (e) => {
-                    processTransactions(e.target?.result as string);
-                    resolve();
-                };
-                reader.readAsDataURL(attachmentFile);
-            });
-        } else {
-            processTransactions();
-            return Promise.resolve();
-        }
+        processTransactions();
+        return Promise.resolve();
 
     }, [creditCategories, debitCategories, transactions, setTransactions]);
 

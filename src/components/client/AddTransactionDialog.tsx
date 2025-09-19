@@ -3,7 +3,7 @@
 "use client";
 
 import { useState, useContext, useEffect, memo } from 'react';
-import { useForm, Controller } from 'react-hook-form';
+import { useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { z } from 'zod';
 import { Button } from '@/components/ui/button';
@@ -36,7 +36,7 @@ import {
 } from '@/components/ui/form';
 import { Textarea } from '@/components/ui/textarea';
 import { useToast } from '@/hooks/use-toast';
-import { Loader2, Plus, Minus, IndianRupee, Calendar as CalendarIcon, Clock, Tag, icons, Hash, Paperclip, Upload } from 'lucide-react';
+import { Loader2, Plus, Minus, IndianRupee, Calendar as CalendarIcon, Clock, Tag, icons, Hash } from 'lucide-react';
 import { EmployeeContext, NewTransactionData } from '@/context/EmployeeContext';
 import { Popover, PopoverContent, PopoverTrigger } from '../ui/popover';
 import { cn } from '@/lib/utils';
@@ -46,8 +46,6 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '.
 import dynamic from 'next/dynamic';
 import { useIsMobile } from '@/hooks/use-mobile';
 import { ScrollArea } from '../ui/scroll-area';
-import { Progress } from '../ui/progress';
-import { Label } from '../ui/label';
 
 const MultiSelect = dynamic(() => import('@/components/ui/multi-select'), { ssr: false });
 
@@ -61,7 +59,6 @@ const formSchema = z.object({
   note: z.string().optional(),
   categoryId: z.string().optional(),
   totalInstallments: z.coerce.number().optional(),
-  attachmentFile: z.any().optional(),
 });
 
 
@@ -79,23 +76,11 @@ type AddTransactionDialogProps = {
   }
 };
 
-const FormFields = ({ form, employeeOptions, categoryOptions, onUploadProgress }: { form: any, employeeOptions: any[], categoryOptions: any[], onUploadProgress: (progress: number | null) => void; }) => {
+const FormFields = ({ form, employeeOptions, categoryOptions }: { form: any, employeeOptions: any[], categoryOptions: any[] }) => {
     const isCredit = form.watch('type') === 'Credit';
     const watchedCategoryId = form.watch('categoryId');
     const selectedCategory = [...categoryOptions].find(c => c.id === watchedCategoryId);
     const showRecurringSection = selectedCategory?.hasCounter;
-    const fileInputRef = React.useRef<HTMLInputElement>(null);
-
-    const handleFileChange = (e: React.ChangeEvent<HTMLInputElement>, fieldOnChange: (file: File | undefined) => void) => {
-        const file = e.target.files?.[0];
-        if (file) {
-            onUploadProgress(0); // Reset progress
-            fieldOnChange(file);
-        } else {
-            onUploadProgress(null);
-            fieldOnChange(undefined);
-        }
-    };
 
     return (
         <div className="space-y-4">
@@ -289,38 +274,6 @@ const FormFields = ({ form, employeeOptions, categoryOptions, onUploadProgress }
                   )}
                 />
             </div>
-             <FormField
-                control={form.control}
-                name="attachmentFile"
-                render={({ field: { onChange, value, ...rest }}) => (
-                    <FormItem>
-                        <FormLabel>Attachment (Optional)</FormLabel>
-                        <div className="flex items-center gap-2">
-                            <div className="relative flex-grow">
-                                <Paperclip className="absolute left-2.5 top-2.5 h-4 w-4 text-muted-foreground" />
-                                <Input 
-                                    readOnly
-                                    className="pl-8"
-                                    placeholder={value?.name || "No file selected"}
-                                />
-                            </div>
-                            <Button type="button" variant="outline" size="sm" onClick={() => fileInputRef.current?.click()}>
-                                <Upload className="mr-2 h-4 w-4" />
-                                Upload
-                            </Button>
-                            <FormControl className="sr-only">
-                                <Input 
-                                    {...rest}
-                                    ref={fileInputRef}
-                                    type="file" 
-                                    onChange={(e) => handleFileChange(e, onChange)}
-                                />
-                            </FormControl>
-                        </div>
-                        <FormMessage />
-                    </FormItem>
-                )}
-            />
         </div>
     );
 };
@@ -330,7 +283,6 @@ function AddTransactionDialogComponent({ type, open: openProp, onOpenChange, tri
   const { employees, addTransaction, creditCategories, debitCategories } = useContext(EmployeeContext);
   const [internalOpen, setInternalOpen] = useState(false);
   const [isLoading, setIsLoading] = useState(false);
-  const [uploadProgress, setUploadProgress] = useState<number | null>(null);
   const isMobile = useIsMobile();
 
   const open = openProp ?? internalOpen;
@@ -350,7 +302,6 @@ function AddTransactionDialogComponent({ type, open: openProp, onOpenChange, tri
       time: format(new Date(), "HH:mm"),
       categoryId: prefill?.categoryId || "uncategorized",
       totalInstallments: prefill?.totalInstallments || 0,
-      attachmentFile: undefined,
     },
   });
 
@@ -369,9 +320,7 @@ function AddTransactionDialogComponent({ type, open: openProp, onOpenChange, tri
         time: format(new Date(), "HH:mm"),
         categoryId: prefill?.categoryId || 'uncategorized',
         totalInstallments: prefill?.totalInstallments || 0,
-        attachmentFile: undefined,
       });
-      setUploadProgress(null);
     }
   }, [open, form, employeeId, type, prefill]);
 
@@ -382,15 +331,8 @@ function AddTransactionDialogComponent({ type, open: openProp, onOpenChange, tri
     const combinedDateTime = new Date(values.date);
     combinedDateTime.setHours(hours, minutes);
 
-    let finalCategoryId = values.categoryId;
-    if (values.type === 'Debit' && (!finalCategoryId || finalCategoryId === 'uncategorized')) {
-      const advanceCategory = debitCategories.find(c => c.name.toLowerCase().includes('advance'));
-      if (advanceCategory) {
-        finalCategoryId = advanceCategory.id;
-      }
-    }
-
     const currentCategoryOptions = values.type === 'Credit' ? creditCategories : debitCategories;
+    const finalCategoryId = values.categoryId === 'uncategorized' ? undefined : values.categoryId;
     const selectedCategory = currentCategoryOptions.find(c => c.id === finalCategoryId);
     
     try {
@@ -400,8 +342,6 @@ function AddTransactionDialogComponent({ type, open: openProp, onOpenChange, tri
             categoryName: selectedCategory?.name,
             categoryIcon: selectedCategory?.icon,
             categoryColor: selectedCategory?.color,
-        }, (progress) => {
-            setUploadProgress(progress);
         });
         
         toast({
@@ -417,13 +357,8 @@ function AddTransactionDialogComponent({ type, open: openProp, onOpenChange, tri
         });
     } finally {
         setIsLoading(false);
-        setUploadProgress(null);
     }
   }
-  
-  const onUploadProgress = (progress: number | null) => {
-    setUploadProgress(progress);
-  };
 
   const isCredit = form.watch('type') === 'Credit';
 
@@ -436,18 +371,7 @@ function AddTransactionDialogComponent({ type, open: openProp, onOpenChange, tri
       </Button>
   );
   
-  const formAndProgress = (
-    <>
-      <FormFields form={form} employeeOptions={employeeOptions} categoryOptions={categoryOptions} onUploadProgress={onUploadProgress} />
-      {uploadProgress !== null && (
-        <div className="space-y-2 mt-4">
-          <Label>Attachment Upload Progress</Label>
-          <Progress value={uploadProgress} className="w-full" />
-          <p className="text-xs text-muted-foreground text-center">{Math.round(uploadProgress)}%</p>
-        </div>
-      )}
-    </>
-  );
+  const formContent = <FormFields form={form} employeeOptions={employeeOptions} categoryOptions={categoryOptions} />;
 
   if(isMobile) {
       return (
@@ -466,7 +390,7 @@ function AddTransactionDialogComponent({ type, open: openProp, onOpenChange, tri
                     <form onSubmit={form.handleSubmit(onSubmit)} className="flex flex-col flex-1 overflow-hidden">
                         <ScrollArea className="flex-1 px-4">
                             <div className="pb-4">
-                                {formAndProgress}
+                                {formContent}
                             </div>
                         </ScrollArea>
                         <SheetFooter className="p-4 bg-background border-t">
@@ -498,7 +422,7 @@ function AddTransactionDialogComponent({ type, open: openProp, onOpenChange, tri
         </DialogHeader>
         <Form {...form}>
           <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-4">
-             {formAndProgress}
+             {formContent}
             <DialogFooter className="pt-4">
               <Button type="submit" disabled={isLoading} className="w-full">
                 {isLoading ? (
