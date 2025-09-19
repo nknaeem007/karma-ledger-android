@@ -7,7 +7,7 @@ import { useParams, useRouter } from 'next/navigation';
 import { EmployeeContext, Transaction } from '@/context/EmployeeContext';
 import { Card, CardHeader, CardTitle, CardDescription, CardContent } from "@/components/ui/card";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
-import { IndianRupee, ArrowUpRight, ArrowDownLeft, icons, Edit, Trash2, GitMerge, Lock, ShieldX, Signature, MoreVertical, EyeOff, RotateCw, Eye, Paperclip, Download } from 'lucide-react';
+import { IndianRupee, ArrowUpRight, ArrowDownLeft, icons, Edit, Trash2, GitMerge, Lock, ShieldX, Signature, MoreVertical, EyeOff, RotateCw, Eye, Paperclip, Download, FileText } from 'lucide-react';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { format } from 'date-fns';
@@ -55,6 +55,7 @@ const EmployeeTransactionList = memo(function EmployeeTransactionList({
                             <span>{format(new Date(transaction.date), 'dd/MM, h:mma')}</span>
                             {transaction.signatureData && <Signature className="h-3 w-3" />}
                             {transaction.attachmentDataUrl && <Paperclip className="h-3 w-3" />}
+                            {transaction.remark && <FileText className="h-3 w-3" />}
                           </div>
                         </div>
                         <div className="text-right font-mono text-xs pr-2">
@@ -394,5 +395,7 @@ export default function EmployeeDetailPage() {
         </div>
     )
 }
+
+    
 
     
