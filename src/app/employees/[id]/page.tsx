@@ -1,4 +1,5 @@
 
+
 "use client";
 
 import { useState, useContext, useMemo, memo } from 'react';
@@ -80,8 +81,14 @@ const EmployeeTransactionList = memo(function EmployeeTransactionList({
                                             <DialogHeader>
                                                 <DialogTitle>Transaction Signature</DialogTitle>
                                             </DialogHeader>
-                                            <div className="p-4 bg-muted rounded-lg">
-                                                <Image src={transaction.signatureData} alt="Signature" width={400} height={200} className="w-full h-auto" />
+                                            <div className="p-4 bg-muted rounded-lg space-y-2">
+                                                <Image src={transaction.signatureData} alt="Signature" width={400} height={200} className="w-full h-auto rounded-md bg-white" />
+                                                {transaction.remark && (
+                                                    <div className="pt-2">
+                                                        <p className="text-xs font-semibold text-muted-foreground">REMARK</p>
+                                                        <p className="text-sm bg-background/50 p-2 rounded-md">{transaction.remark}</p>
+                                                    </div>
+                                                )}
                                             </div>
                                         </DialogContent>
                                     </Dialog>
