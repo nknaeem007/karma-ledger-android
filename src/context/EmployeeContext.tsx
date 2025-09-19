@@ -208,7 +208,7 @@ export const EmployeeProvider = ({ children }: { children: React.ReactNode }) =>
                             const reader = new FileReader();
                             const imageData = await new Promise<string>((resolve) => {
                                 reader.onload = () => resolve(reader.result as string);
-                                reader.readAsDataURL(imgBlob);
+                                reader.readAsDataURL(blob);
                             });
                             restoredSlips.push({ ...meta, imageData });
                         }
@@ -298,25 +298,17 @@ export const EmployeeProvider = ({ children }: { children: React.ReactNode }) =>
             setRawEmployees(prev => [...prev, newEmployeeRaw]);
         };
 
-        if (avatarFile && onUploadProgress) {
+        if (avatarFile) {
             return new Promise<void>((resolve) => {
                 const reader = new FileReader();
-                reader.onprogress = (event) => {
-                    if (event.lengthComputable) {
-                        const progress = (event.loaded / event.total) * 100;
-                        onUploadProgress(progress);
-                    }
-                };
-                reader.onload = (e) => {
-                    const dataUrl = e.target?.result as string;
-                    createEmployee(dataUrl);
-                    resolve();
-                };
-                reader.readAsDataURL(avatarFile);
-            });
-        } else if (avatarFile) {
-            return new Promise<void>((resolve) => {
-                const reader = new FileReader();
+                if(onUploadProgress) {
+                    reader.onprogress = (event) => {
+                        if (event.lengthComputable) {
+                            const progress = (event.loaded / event.total) * 100;
+                            onUploadProgress(progress);
+                        }
+                    };
+                }
                 reader.onload = (e) => {
                     const dataUrl = e.target?.result as string;
                     createEmployee(dataUrl);
@@ -351,25 +343,17 @@ export const EmployeeProvider = ({ children }: { children: React.ReactNode }) =>
             }));
         }
 
-       if (avatarFile && onUploadProgress) {
+       if (avatarFile) {
             return new Promise<void>((resolve) => {
                 const reader = new FileReader();
-                reader.onprogress = (event) => {
-                    if (event.lengthComputable) {
-                        const progress = (event.loaded / event.total) * 100;
-                        onUploadProgress(progress);
-                    }
-                };
-                reader.onload = (e) => {
-                    const dataUrl = e.target?.result as string;
-                    applyUpdate(dataUrl);
-                    resolve();
-                };
-                reader.readAsDataURL(avatarFile);
-            });
-        } else if (avatarFile) {
-            return new Promise<void>((resolve) => {
-                 const reader = new FileReader();
+                if (onUploadProgress) {
+                    reader.onprogress = (event) => {
+                        if (event.lengthComputable) {
+                            const progress = (event.loaded / event.total) * 100;
+                            onUploadProgress(progress);
+                        }
+                    };
+                }
                 reader.onload = (e) => {
                     const dataUrl = e.target?.result as string;
                     applyUpdate(dataUrl);
@@ -443,14 +427,16 @@ export const EmployeeProvider = ({ children }: { children: React.ReactNode }) =>
              setTransactions(prev => [...transactionsToAdd, ...prev]);
         }
         
-        if (attachmentFile && onUploadProgress) {
+        if (attachmentFile) {
             return new Promise<void>((resolve) => {
                 const reader = new FileReader();
-                reader.onprogress = (event) => {
-                    if (event.lengthComputable) {
-                        onUploadProgress((event.loaded / event.total) * 100);
-                    }
-                };
+                if (onUploadProgress) {
+                    reader.onprogress = (event) => {
+                        if (event.lengthComputable) {
+                            onUploadProgress((event.loaded / event.total) * 100);
+                        }
+                    };
+                }
                 reader.onload = (e) => {
                     processTransactions(e.target?.result as string);
                     resolve();
