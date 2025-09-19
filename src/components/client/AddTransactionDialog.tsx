@@ -369,12 +369,25 @@ function AddTransactionDialogComponent({ type, open: openProp, onOpenChange, tri
     const combinedDateTime = new Date(values.date);
     combinedDateTime.setHours(hours, minutes);
 
+    let finalCategoryId = values.categoryId;
+    if (values.type === 'Debit' && (!finalCategoryId || finalCategoryId === 'uncategorized')) {
+      const advanceCategory = debitCategories.find(c => c.name.toLowerCase().includes('advance'));
+      if (advanceCategory) {
+        finalCategoryId = advanceCategory.id;
+      }
+    }
+
     const currentCategoryOptions = values.type === 'Credit' ? creditCategories : debitCategories;
-    const finalCategoryId = values.categoryId === 'uncategorized' ? undefined : values.categoryId;
     const selectedCategory = currentCategoryOptions.find(c => c.id === finalCategoryId);
     
     try {
-        await addTransaction(values, (progress) => {
+        await addTransaction({
+            ...values,
+            categoryId: selectedCategory?.id,
+            categoryName: selectedCategory?.name,
+            categoryIcon: selectedCategory?.icon,
+            categoryColor: selectedCategory?.color,
+        }, (progress) => {
             setUploadProgress(progress);
         });
         
