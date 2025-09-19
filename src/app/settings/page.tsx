@@ -288,7 +288,18 @@ function CategoryDialog({ type, category, onSave, children }: CategoryDialogProp
 
 export default function SettingsPage() {
     const { toast } = useToast();
-    const { restoreData, backupData, creditCategories, debitCategories, addCategory, updateCategory, deleteCategory, resetAllData } = useContext(EmployeeContext);
+    const { 
+        restoreData, 
+        backupData, 
+        creditCategories, 
+        debitCategories, 
+        addCategory, 
+        updateCategory, 
+        deleteCategory, 
+        resetAllData,
+        adminPassword,
+        setAdminPassword
+    } = useContext(EmployeeContext);
     const { theme, setTheme } = useTheme();
     const [accentColor, setAccentColor] = useState('195 90% 50%');
     const [slipTemplate, setSlipTemplate] = useState('template1');
@@ -297,6 +308,10 @@ export default function SettingsPage() {
     const [fontSize, setFontSize] = useState(16);
     const [isResetConfirmOpen, setIsResetConfirmOpen] = useState(false);
     const [stylusMode, setStylusMode] = useState(false);
+    
+    const [currentPassword, setCurrentPassword] = useState('');
+    const [newPassword, setNewPassword] = useState('');
+    const [confirmNewPassword, setConfirmNewPassword] = useState('');
 
 
     const [companyDetails, setCompanyDetails] = useState<CompanyDetails>({
@@ -462,16 +477,41 @@ export default function SettingsPage() {
 
     const handleDeleteCategory = (type: 'credit' | 'debit', categoryId: string) => {
         deleteCategory(type, categoryId);
-        toast({ title: 'Category Deleted', description: `The category has been removed.` });
     };
     
     const handleResetDataConfirm = async () => {
         await resetAllData();
-        toast({
-            title: 'Data Reset',
-            description: 'A backup has been automatically downloaded, and all application data has been cleared.'
-        });
         setIsResetConfirmOpen(false);
+    };
+
+    const handlePasswordSave = () => {
+        if (adminPassword && currentPassword !== adminPassword) {
+            toast({ variant: 'destructive', title: 'Incorrect Password', description: 'The current password you entered is incorrect.' });
+            return;
+        }
+        if (newPassword !== confirmNewPassword) {
+            toast({ variant: 'destructive', title: 'Passwords Do Not Match', description: 'The new password and confirmation do not match.' });
+            return;
+        }
+        if (!newPassword) {
+            toast({ variant: 'destructive', title: 'Password Required', description: 'New password cannot be empty.' });
+            return;
+        }
+        setAdminPassword(newPassword);
+        toast({ title: 'Password Updated', description: 'Your admin password has been successfully updated.' });
+        setCurrentPassword('');
+        setNewPassword('');
+        setConfirmNewPassword('');
+    };
+
+    const handlePasswordRemove = () => {
+        if (adminPassword && currentPassword !== adminPassword) {
+             toast({ variant: 'destructive', title: 'Incorrect Password', description: 'The current password you entered is incorrect.' });
+            return;
+        }
+        setAdminPassword(null);
+        toast({ title: 'Password Removed', description: 'Admin password protection has been disabled.' });
+        setCurrentPassword('');
     };
 
     const filteredTemplates = slipTemplates.filter(t => t.format === printFormat);
@@ -483,8 +523,15 @@ export default function SettingsPage() {
                 <p className="text-muted-foreground">Manage your account, theme, and application settings.</p>
             </div>
 
-            <Tabs defaultValue="appearance" className="w-full flex flex-col-reverse">
-                <TabsContent value="appearance" className="mt-0">
+            <Tabs defaultValue="appearance" className="w-full">
+                <TabsList className="grid w-full grid-cols-5">
+                    <TabsTrigger value="appearance">Appearance</TabsTrigger>
+                    <TabsTrigger value="company">Company</TabsTrigger>
+                    <TabsTrigger value="categories">Categories</TabsTrigger>
+                    <TabsTrigger value="data">Data</TabsTrigger>
+                    <TabsTrigger value="security">Security</TabsTrigger>
+                </TabsList>
+                <TabsContent value="appearance">
                      <Card>
                         <CardHeader>
                             <CardTitle>Appearance</CardTitle>
@@ -636,7 +683,7 @@ export default function SettingsPage() {
                         </CardContent>
                     </Card>
                 </TabsContent>
-                 <TabsContent value="company" className="mt-0">
+                 <TabsContent value="company">
                     <Card>
                         <CardHeader>
                             <CardTitle>Company Information</CardTitle>
@@ -733,7 +780,7 @@ export default function SettingsPage() {
                         </CardContent>
                     </Card>
                  </TabsContent>
-                 <TabsContent value="categories" className="mt-0">
+                 <TabsContent value="categories">
                      <Card>
                         <CardHeader>
                             <CardTitle>Transaction Categories</CardTitle>
@@ -781,7 +828,7 @@ export default function SettingsPage() {
                         </CardContent>
                     </Card>
                  </TabsContent>
-                 <TabsContent value="data" className="mt-0">
+                 <TabsContent value="data">
                      <Card>
                         <CardHeader>
                             <CardTitle>Data Management</CardTitle>
@@ -866,12 +913,10 @@ export default function SettingsPage() {
                                 <p className="text-xs text-muted-foreground">
                                     This action is irreversible. A backup will be automatically downloaded before deleting data.
                                 </p>
+                                <Button variant="destructive" size="sm" onClick={() => setIsResetConfirmOpen(true)}>
+                                    Reset All Data
+                                </Button>
                                 <AlertDialog open={isResetConfirmOpen} onOpenChange={setIsResetConfirmOpen}>
-                                    <AlertDialogTrigger asChild>
-                                         <Button variant="destructive" size="sm">
-                                            Reset All Data
-                                        </Button>
-                                    </AlertDialogTrigger>
                                     <AlertDialogContent>
                                         <AlertDialogHeader>
                                             <AlertDialogTitle>Are you absolutely sure?</AlertDialogTitle>
@@ -891,12 +936,66 @@ export default function SettingsPage() {
                         </CardFooter>
                     </Card>
                  </TabsContent>
-                <TabsList className="flex justify-center mt-4">
-                    <TabsTrigger value="appearance">Appearance</TabsTrigger>
-                    <TabsTrigger value="company">Company</TabsTrigger>
-                    <TabsTrigger value="categories">Categories</TabsTrigger>
-                    <TabsTrigger value="data">Data</TabsTrigger>
-                </TabsList>
+                 <TabsContent value="security">
+                    <Card>
+                        <CardHeader>
+                            <CardTitle>Security Settings</CardTitle>
+                            <CardDescription>Manage application security, such as setting an admin password.</CardDescription>
+                        </CardHeader>
+                        <CardContent className="space-y-4">
+                            <div className="space-y-2">
+                                <Label>Admin Password</Label>
+                                <p className="text-xs text-muted-foreground">
+                                    Set a password to protect sensitive actions like deleting data or changing payment slip statuses.
+                                </p>
+                                {adminPassword && (
+                                     <div className="space-y-2">
+                                        <Label htmlFor="currentPassword">Current Password</Label>
+                                        <Input 
+                                            id="currentPassword" 
+                                            type="password" 
+                                            value={currentPassword}
+                                            onChange={(e) => setCurrentPassword(e.target.value)}
+                                            placeholder="Enter current password" 
+                                        />
+                                    </div>
+                                )}
+                                <div className="space-y-2">
+                                    <Label htmlFor="newPassword">New Password</Label>
+                                    <Input 
+                                        id="newPassword" 
+                                        type="password" 
+                                        value={newPassword}
+                                        onChange={(e) => setNewPassword(e.target.value)}
+                                        placeholder={adminPassword ? "Enter new password" : "Enter password"} 
+                                    />
+                                </div>
+                                <div className="space-y-2">
+                                    <Label htmlFor="confirmNewPassword">Confirm New Password</Label>
+                                    <Input 
+                                        id="confirmNewPassword" 
+                                        type="password"
+                                        value={confirmNewPassword}
+                                        onChange={(e) => setConfirmNewPassword(e.target.value)}
+                                        placeholder="Confirm new password"
+                                    />
+                                </div>
+                            </div>
+                        </CardContent>
+                        <CardFooter className="flex justify-between">
+                            <Button onClick={handlePasswordSave}>
+                                <Save className="mr-2 h-4 w-4" />
+                                {adminPassword ? 'Update Password' : 'Set Password'}
+                            </Button>
+                             {adminPassword && (
+                                <Button variant="destructive" onClick={handlePasswordRemove}>
+                                    <Trash2 className="mr-2 h-4 w-4" />
+                                    Remove Password
+                                </Button>
+                            )}
+                        </CardFooter>
+                    </Card>
+                 </TabsContent>
             </Tabs>
         </div>
     );
