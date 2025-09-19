@@ -14,7 +14,7 @@ interface EmployeeContextType {
     deleteEmployee: (employeeId: string) => void;
     toggleIgnoreEmployee: (employeeId: string) => void;
     transactions: Transaction[];
-    addTransaction: (transactionData: (Omit<NewTransactionData, 'employeeId'> & { employeeIds: string[] })) => Promise<void>;
+    addTransaction: (transactionData: (Omit<NewTransactionData, 'employeeId'> & { employeeIds: string[] }) | NewTransactionData) => Promise<void>;
     updateTransaction: (transactionData: UpdateTransactionData) => void;
     deleteTransaction: (transactionId: string) => void;
     clearEmployeeDebit: (employeeId: string) => boolean;
@@ -366,33 +366,47 @@ export const EmployeeProvider = ({ children }: { children: React.ReactNode }) =>
     }, [setRawEmployees]);
 
     const addTransaction = useCallback(async (
-        transactionData: (Omit<NewTransactionData, 'employeeId'> & { employeeIds: string[] })
+        transactionData: (Omit<NewTransactionData, 'employeeId'> & { employeeIds: string[] }) | NewTransactionData
     ) => {
         
-        const { employeeIds, attachmentFile, ...restData } = transactionData as any;
+        let employeeIdList: string[];
+        let restData: Omit<NewTransactionData, 'employeeId' | 'employeeIds'>;
+
+        if ('employeeIds' in transactionData) {
+            const { employeeIds, ...rData } = transactionData;
+            employeeIdList = employeeIds;
+            restData = rData;
+        } else {
+             const { employeeId, ...rData } = transactionData;
+            employeeIdList = [employeeId];
+            restData = rData;
+        }
+
+        const { attachmentFile, ...finalRestData } = restData as (Omit<NewTransactionData, 'employeeId'|'employeeIds'|'attachmentFile'> & {attachmentFile?: File});
+
 
         const processTransactions = (attachmentDataUrl?: string, attachmentName?: string) => {
             const transactionsToAdd: Transaction[] = [];
             
-            employeeIds.forEach(employeeId => {
-                let finalNote = restData.note;
+            employeeIdList.forEach(employeeId => {
+                let finalNote = finalRestData.note;
                 let counterValue: number | undefined = undefined;
 
-                const category = restData.type === 'Credit' 
-                    ? creditCategories.find(c => c.id === restData.categoryId) 
-                    : debitCategories.find(c => c.id === restData.categoryId) 
-                    || (restData.type === 'Debit' ? debitCategories.find(c => c.name.toLowerCase().includes('advance')) : undefined);
+                const category = finalRestData.type === 'Credit' 
+                    ? creditCategories.find(c => c.id === finalRestData.categoryId) 
+                    : debitCategories.find(c => c.id === finalRestData.categoryId) 
+                    || (finalRestData.type === 'Debit' ? debitCategories.find(c => c.name.toLowerCase().includes('advance')) : undefined);
                 
                 if (category?.hasCounter) {
                     const existingCount = transactions
-                        .filter(pt => pt.employeeId === employeeId && pt.categoryId === restData.categoryId)
+                        .filter(pt => pt.employeeId === employeeId && pt.categoryId === finalRestData.categoryId)
                         .reduce((max, curr) => Math.max(max, curr.counterValue || 0), 0);
                     
                     counterValue = existingCount + 1;
 
-                    if (!restData.note) { // Only auto-generate note if one isn't provided
-                        if (restData.totalInstallments) {
-                            finalNote = `${category.name} (${counterValue} of ${restData.totalInstallments})`;
+                    if (!finalRestData.note) { // Only auto-generate note if one isn't provided
+                        if (finalRestData.totalInstallments) {
+                            finalNote = `${category.name} (${counterValue} of ${finalRestData.totalInstallments})`;
                         } else {
                             finalNote = `${category.name} #${counterValue}`;
                         }
@@ -400,10 +414,10 @@ export const EmployeeProvider = ({ children }: { children: React.ReactNode }) =>
                 }
                 
                 transactionsToAdd.push({
-                    ...restData,
+                    ...finalRestData,
                     employeeId,
                     id: `t${Math.random().toString(36).substr(2, 9)}`,
-                    date: restData.date || new Date().toISOString(),
+                    date: finalRestData.date || new Date().toISOString(),
                     note: finalNote || "",
                     counterValue: counterValue,
                     categoryId: category?.id,
