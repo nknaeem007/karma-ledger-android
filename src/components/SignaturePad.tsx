@@ -32,6 +32,7 @@ const SignaturePadComponent = forwardRef<SignaturePadHandle, SignaturePadProps>(
     const [isDrawing, setIsDrawing] = useState(false);
     const [context, setContext] = useState<CanvasRenderingContext2D | null>(null);
     const [stylusMode, setStylusMode] = useState(false);
+    const activePointerId = useRef<number | null>(null);
 
     useEffect(() => {
       const canvas = canvasRef.current;
@@ -70,13 +71,16 @@ const SignaturePadComponent = forwardRef<SignaturePadHandle, SignaturePadProps>(
     };
 
     const startDrawing = (e: PointerEvent) => {
-      if (e.button !== 0) return; // Only main button
+      if (e.button !== 0 || !context) return; // Only main button
       
+      // If stylus mode is on, only accept pen input. This is our palm rejection.
       if (stylusMode && e.pointerType !== 'pen') {
-          return; // In stylus mode, only allow pen input
+          return;
       }
-
-      if (context) {
+      // If not in stylus mode, or if it's a pen, start drawing.
+      // We only track one pointer at a time to avoid multi-touch issues.
+      if (activePointerId.current === null) {
+        activePointerId.current = e.pointerId;
         setIsDrawing(true);
         onSignStart?.();
         const [x, y] = getCoords(e);
@@ -86,9 +90,10 @@ const SignaturePadComponent = forwardRef<SignaturePadHandle, SignaturePadProps>(
     };
 
     const draw = (e: PointerEvent) => {
-      if (!isDrawing || !context) return;
+      if (!isDrawing || !context || e.pointerId !== activePointerId.current) return;
       
-       if (stylusMode && e.pointerType !== 'pen') {
+      // Additional check for palm rejection during movement.
+      if (stylusMode && e.pointerType !== 'pen') {
           return;
       }
       
@@ -97,11 +102,12 @@ const SignaturePadComponent = forwardRef<SignaturePadHandle, SignaturePadProps>(
       context.stroke();
     };
 
-    const stopDrawing = () => {
-      if (context) {
+    const stopDrawing = (e: PointerEvent) => {
+      if (e.pointerId === activePointerId.current && context) {
         context.closePath();
+        setIsDrawing(false);
+        activePointerId.current = null;
       }
-      setIsDrawing(false);
     };
 
     useImperativeHandle(ref, () => ({
