@@ -359,16 +359,7 @@ export const EmployeeProvider = ({ children }: { children: React.ReactNode }) =>
     const addTransaction = useCallback((transactionData: NewTransactionData | NewTransactionData[]) => {
         const transactionsToAdd = Array.isArray(transactionData) ? transactionData : [transactionData];
 
-        const processTransaction = async (t: NewTransactionData) => {
-            let attachmentDataUrl: string | undefined;
-            if (t.attachment instanceof File) {
-                attachmentDataUrl = await new Promise((resolve) => {
-                    const reader = new FileReader();
-                    reader.onload = (e) => resolve(e.target?.result as string);
-                    reader.readAsDataURL(t.attachment);
-                });
-            }
-
+        const newFullTransactions = transactionsToAdd.map(t => {
             let finalNote = t.note;
             let counterValue: number | undefined = undefined;
 
@@ -391,20 +382,17 @@ export const EmployeeProvider = ({ children }: { children: React.ReactNode }) =>
                     }
                 }
             }
-
+            
             return {
                 ...t,
                 id: `t${Math.random().toString(36).substr(2, 9)}`,
                 date: t.date || new Date().toISOString(),
                 note: finalNote || "",
-                attachment: attachmentDataUrl,
                 counterValue: counterValue,
             };
-        };
-
-        Promise.all(transactionsToAdd.map(processTransaction)).then(newFullTransactions => {
-            setTransactions(prev => [...newFullTransactions, ...prev]);
         });
+
+        setTransactions(prev => [...newFullTransactions, ...prev]);
     }, [creditCategories, debitCategories, transactions, setTransactions]);
 
     const updateTransaction = useCallback((transactionData: UpdateTransactionData) => {
@@ -605,3 +593,5 @@ export const EmployeeProvider = ({ children }: { children: React.ReactNode }) =>
         </EmployeeContext.Provider>
     );
 };
+
+    

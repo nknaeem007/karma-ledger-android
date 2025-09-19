@@ -37,7 +37,6 @@ export type Transaction = {
     amount: number;
     date: string;
     note: string;
-    attachment?: any;
     categoryId?: string;
     categoryName?: string;
     categoryIcon?: keyof typeof icons;
@@ -92,3 +91,5 @@ export type PendingInstallment = {
     nextCounterValue: number;
     totalInstallments?: number;
 };
+
+    

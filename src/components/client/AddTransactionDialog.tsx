@@ -36,7 +36,7 @@ import {
 } from '@/components/ui/form';
 import { Textarea } from '@/components/ui/textarea';
 import { useToast } from '@/hooks/use-toast';
-import { Loader2, Plus, Minus, Paperclip, IndianRupee, Calendar as CalendarIcon, Clock, Tag, icons, Hash } from 'lucide-react';
+import { Loader2, Plus, Minus, IndianRupee, Calendar as CalendarIcon, Clock, Tag, icons, Hash } from 'lucide-react';
 import { EmployeeContext, NewTransactionData } from '@/context/EmployeeContext';
 import { Popover, PopoverContent, PopoverTrigger } from '../ui/popover';
 import { cn } from '@/lib/utils';
@@ -46,7 +46,6 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '.
 import dynamic from 'next/dynamic';
 import { useIsMobile } from '@/hooks/use-mobile';
 import { ScrollArea } from '../ui/scroll-area';
-import { Separator } from '../ui/separator';
 
 const MultiSelect = dynamic(() => import('@/components/ui/multi-select'), { ssr: false });
 
@@ -58,7 +57,6 @@ const formSchema = z.object({
   date: z.date({ required_error: "Please select a date."}),
   time: z.string().regex(/^([0-1]?[0-9]|2[0-3]):[0-5][0-9]$/, { message: "Invalid time format (HH:MM)"}),
   note: z.string().optional(),
-  attachment: z.instanceof(File).optional(),
   categoryId: z.string().optional(),
   totalInstallments: z.coerce.number().optional(),
 });
@@ -276,22 +274,6 @@ const FormFields = ({ form, employeeOptions, categoryOptions }: { form: any, emp
                   )}
                 />
             </div>
-             <FormField
-              control={form.control}
-              name="attachment"
-              render={({ field: { onChange, value, ...rest } }) => (
-                <FormItem>
-                  <FormLabel>Attachment (Optional)</FormLabel>
-                   <div className="relative">
-                     <Paperclip className="absolute left-2.5 top-2.5 h-4 w-4 text-muted-foreground" />
-                     <FormControl>
-                        <Input type="file" className="pl-8 file:text-foreground" onChange={(e) => onChange(e.target.files?.[0])} {...rest} />
-                    </FormControl>
-                   </div>
-                  <FormMessage />
-                </FormItem>
-              )}
-            />
         </div>
     );
 };
@@ -338,7 +320,6 @@ function AddTransactionDialogComponent({ type, open: openProp, onOpenChange, tri
         time: format(new Date(), "HH:mm"),
         categoryId: prefill?.categoryId || 'uncategorized',
         totalInstallments: prefill?.totalInstallments || 0,
-        attachment: undefined,
       });
     }
   }, [open, form, employeeId, type, prefill]);
@@ -359,7 +340,6 @@ function AddTransactionDialogComponent({ type, open: openProp, onOpenChange, tri
         type: values.type,
         amount: values.amount,
         note: values.note,
-        attachment: values.attachment,
         date: combinedDateTime.toISOString(),
         categoryId: selectedCategory?.id,
         categoryName: selectedCategory?.name,
@@ -465,3 +445,5 @@ function AddTransactionDialogComponent({ type, open: openProp, onOpenChange, tri
 }
 
 export default memo(AddTransactionDialogComponent);
+
+    
