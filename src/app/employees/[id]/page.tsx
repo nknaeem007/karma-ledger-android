@@ -4,7 +4,7 @@
 
 import { useState, useContext, useMemo, memo } from 'react';
 import { useParams, useRouter } from 'next/navigation';
-import { EmployeeContext, Transaction } from '@/context/EmployeeContext';
+import { EmployeeContext, Transaction, Employee } from '@/context/EmployeeContext';
 import { Card, CardHeader, CardTitle, CardDescription, CardContent } from "@/components/ui/card";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { IndianRupee, ArrowUpRight, ArrowDownLeft, icons, Edit, Trash2, GitMerge, Lock, ShieldX, Signature, MoreVertical, EyeOff, RotateCw, Eye, Paperclip, Download, FileText } from 'lucide-react';
@@ -20,6 +20,7 @@ import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger, Dialog
 
 const AddTransactionDialog = dynamic(() => import('@/components/client/AddTransactionDialog'), { ssr: false });
 const EditTransactionDialog = dynamic(() => import('@/components/EditTransactionDialog'), { ssr: false });
+const AddEmployeeDialog = dynamic(() => import('@/components/client/AddEmployeeDialog'), { ssr: false });
 
 
 const EmployeeTransactionList = memo(function EmployeeTransactionList({ 
@@ -172,6 +173,7 @@ export default function EmployeeDetailPage() {
     const { toast } = useToast();
     const [addDialogType, setAddDialogType] = useState<'Credit' | 'Debit' | null>(null);
     const [editingTransaction, setEditingTransaction] = useState<Transaction | null>(null);
+    const [isEditingEmployee, setIsEditingEmployee] = useState(false);
 
     const employee = useMemo(() => employees.find(e => e.id === id), [employees, id]);
 
@@ -187,6 +189,7 @@ export default function EmployeeDetailPage() {
     const closeDialogs = () => {
         setAddDialogType(null);
         setEditingTransaction(null);
+        setIsEditingEmployee(false);
     }
 
     const handleDeleteRequest = (transaction: Transaction) => {
@@ -304,6 +307,11 @@ export default function EmployeeDetailPage() {
                                         </Button>
                                     </DropdownMenuTrigger>
                                     <DropdownMenuContent>
+                                        <DropdownMenuItem onSelect={() => setIsEditingEmployee(true)}>
+                                            <Edit className="mr-2 h-4 w-4" />
+                                            <span>Edit Profile</span>
+                                        </DropdownMenuItem>
+                                        <DropdownMenuSeparator />
                                         {employee.balance < 0 && (
                                             <AlertDialog>
                                                 <AlertDialogTrigger asChild>
@@ -388,6 +396,14 @@ export default function EmployeeDetailPage() {
               <EditTransactionDialog
                 transaction={editingTransaction}
                 open={!!editingTransaction}
+                onOpenChange={(isOpen) => !isOpen && closeDialogs()}
+              />
+            )}
+            
+            {isEditingEmployee && (
+              <AddEmployeeDialog
+                employee={employee}
+                open={isEditingEmployee}
                 onOpenChange={(isOpen) => !isOpen && closeDialogs()}
               />
             )}
