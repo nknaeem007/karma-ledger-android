@@ -7,7 +7,7 @@ import { useParams, useRouter } from 'next/navigation';
 import { EmployeeContext, Transaction } from '@/context/EmployeeContext';
 import { Card, CardHeader, CardTitle, CardDescription, CardContent } from "@/components/ui/card";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
-import { IndianRupee, ArrowUpRight, ArrowDownLeft, icons, Edit, Trash2, GitMerge, Lock, ShieldX, Signature, MoreVertical, EyeOff, RotateCw, Eye, Paperclip } from 'lucide-react';
+import { IndianRupee, ArrowUpRight, ArrowDownLeft, icons, Edit, Trash2, GitMerge, Lock, ShieldX, Signature, MoreVertical, EyeOff, RotateCw, Eye, Paperclip, Download } from 'lucide-react';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { format } from 'date-fns';
@@ -40,13 +40,26 @@ const EmployeeTransactionList = memo(function EmployeeTransactionList({
     const handleViewAttachment = (dataUrl: string, fileName?: string) => {
         const newWindow = window.open();
         if (newWindow) {
+            newWindow.document.title = fileName || 'Attachment';
             newWindow.document.body.style.margin = '0';
+            newWindow.document.body.style.backgroundColor = '#111';
+            newWindow.document.body.style.color = 'white';
             newWindow.document.body.style.display = 'flex';
-            newWindow.document.body.style.alignItems = 'center';
-            newWindow.document.body.style.justifyContent = 'center';
-            newWindow.document.body.style.backgroundColor = 'black';
-            newWindow.document.body.innerHTML = `<img src="${dataUrl}" style="max-width: 100%; max-height: 100%; object-fit: contain;">`;
-            if (fileName) newWindow.document.title = fileName;
+            newWindow.document.body.style.flexDirection = 'column';
+            newWindow.document.body.style.height = '100vh';
+
+            newWindow.document.body.innerHTML = `
+                <div style="background-color: #222; padding: 10px; display: flex; justify-content: space-between; align-items: center; border-bottom: 1px solid #444;">
+                    <span style="font-family: sans-serif; font-size: 14px;">${fileName || 'Attachment'}</span>
+                    <a href="${dataUrl}" download="${fileName || 'attachment'}" style="background-color: #007bff; color: white; padding: 8px 12px; border-radius: 5px; text-decoration: none; font-family: sans-serif; font-size: 14px; display: inline-flex; align-items: center; gap: 8px;">
+                        <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
+                        Download
+                    </a>
+                </div>
+                <div style="flex-grow: 1; display: flex; align-items: center; justify-content: center; overflow: auto; padding: 10px;">
+                    <img src="${dataUrl}" style="max-width: 100%; max-height: 100%; object-fit: contain;">
+                </div>
+            `;
         }
     };
     
@@ -381,3 +394,5 @@ export default function EmployeeDetailPage() {
         </div>
     )
 }
+
+    
