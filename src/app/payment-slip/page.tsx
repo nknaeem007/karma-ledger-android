@@ -178,11 +178,10 @@ const PaymentSlipPageComponent = () => {
   }, [watch, getValues]);
 
    React.useEffect(() => {
-    if (!watchedEmployeeId) {
+    if (!watchedEmployeeId || !watchedPayPeriod) {
         replace([]);
         return;
     };
-    if (!watchedPayPeriod) return;
 
     const [year, month] = watchedPayPeriod.split('-').map(Number);
     const periodStart = startOfMonth(new Date(year, month - 1));
@@ -191,6 +190,7 @@ const PaymentSlipPageComponent = () => {
     const employeeDebits = transactions.filter(t => 
         t.employeeId === watchedEmployeeId && 
         t.type === 'Debit' &&
+        t.amount > 0 &&
         parseISO(t.date) >= periodStart &&
         parseISO(t.date) <= periodEnd
     );
@@ -262,7 +262,8 @@ const PaymentSlipPageComponent = () => {
     }
 
     const earnings = data.hoursWorked * data.hourlyRate;
-    const deductionsTotal = data.deductions.reduce((sum, d) => sum + d.amount, 0);
+    const filteredDeductions = data.deductions.filter(d => d.amount > 0);
+    const deductionsTotal = filteredDeductions.reduce((sum, d) => sum + d.amount, 0);
     const net = earnings - deductionsTotal;
 
     const finalData: PaymentSlipData = {
@@ -275,7 +276,7 @@ const PaymentSlipPageComponent = () => {
             rate: data.hourlyRate,
             total: earnings,
         },
-        deductions: data.deductions.map(d => ({
+        deductions: filteredDeductions.map(d => ({
             name: d.name,
             amount: d.amount,
             counterValue: d.counterValue,

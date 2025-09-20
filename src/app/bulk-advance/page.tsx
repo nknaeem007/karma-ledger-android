@@ -48,7 +48,7 @@ const BulkAdvancePageComponent = () => {
         }));
     }, []);
 
-    const handleSignatureSave = useCallback((employeeId: string, signatureData: string, remark?: string) => {
+    const handleSignatureSave = useCallback(async (employeeId: string, signatureData: string, remark?: string) => {
          const entry = entries[employeeId];
         const employee = employees.find(e => e.id === employeeId);
 
@@ -80,7 +80,7 @@ const BulkAdvancePageComponent = () => {
         };
 
         try {
-            addTransaction(newTransaction as any);
+            await addTransaction(newTransaction as any);
 
             setEntries(prev => ({
                 ...prev,
@@ -151,7 +151,7 @@ const BulkAdvancePageComponent = () => {
                             key={employee.id} 
                             className={cn(
                                 "flex items-center gap-2 p-2 border rounded-lg transition-colors",
-                                isSubmitted ? "bg-red-100 dark:bg-red-900/30 border-red-500/50" : "bg-green-100 dark:bg-green-900/20 border-green-500/30"
+                                isSubmitted ? "bg-green-100 dark:bg-green-900/30 border-green-500/50" : "bg-card"
                             )}
                         >
                            <Avatar className="h-8 w-8 border">
@@ -187,7 +187,7 @@ const BulkAdvancePageComponent = () => {
                                  isSubmitted ? <Check className="h-4 w-4"/> :
                                  (
                                      <>
-                                        <Signature className="h-4 w-4"/>
+                                        <Signature className="h-4 w-4 mr-1"/>
                                         <span>Sign</span>
                                      </>
                                  )

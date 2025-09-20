@@ -153,7 +153,14 @@ const EarningDetails = ({ earnings }: { earnings: PaymentSlipData['earnings']}) 
     const formattedRate8hr = currencyFormatter.format(rate8hr);
     const formattedRate12hr = currencyFormatter.format(rate12hr);
     
-    return `Salary (${earnings.hours} hrs @ ${formattedRate}/hr) - (8-hr Day: ${formattedRate8hr}, 12-hr Day: ${formattedRate12hr})`;
+    return (
+      <span>
+        Salary ({earnings.hours} hrs @ {formattedRate}/hr)
+        <span className="text-gray-500 text-[10px] ml-1">
+          (8hr: {formattedRate8hr}, 12hr: {formattedRate12hr})
+        </span>
+      </span>
+    );
 }
 
 // --- Signature Footer ---

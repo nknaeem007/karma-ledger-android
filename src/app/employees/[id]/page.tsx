@@ -53,7 +53,7 @@ const EmployeeTransactionList = React.memo(({
                           <p className="font-medium text-xs leading-tight">{transaction.note}</p>
                           <div className="text-xs text-muted-foreground flex items-center gap-1.5">
                             {transaction.categoryName && <Badge variant="outline" className="py-0 px-1 text-[10px] bg-yellow-500/20 text-yellow-800 border-yellow-500/50">{transaction.categoryName}</Badge>}
-                            <span>{format(new Date(transaction.date), 'dd/MM, h:mma')}</span>
+                            <span>{format(new Date(transaction.date), 'dd/MM/yyyy, h:mm a')}</span>
                             {transaction.signatureData && <Signature className="h-3 w-3" />}
                             {transaction.attachmentDataUrl && <Paperclip className="h-3 w-3" />}
                             {transaction.remark && <FileText className="h-3 w-3" />}
