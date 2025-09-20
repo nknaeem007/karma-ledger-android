@@ -288,12 +288,12 @@ function CategoryDialog({ type, category, onSave, children }: CategoryDialogProp
 }
 
 const navItems = [
-    { id: 'appearance', label: 'Appearance', icon: Palette },
-    { id: 'company', label: 'Company', icon: Building },
-    { id: 'templates', label: 'Templates', icon: LayoutTemplate },
-    { id: 'categories', label: 'Categories', icon: Tags },
-    { id: 'security', label: 'Security', icon: Shield },
-    { id: 'data', label: 'Data', icon: Database },
+    { id: 'appearance', label: 'Appearance', shortLabel: 'Look', icon: Palette },
+    { id: 'company', label: 'Company', shortLabel: 'Info', icon: Building },
+    { id: 'templates', label: 'Templates', shortLabel: 'Layouts', icon: LayoutTemplate },
+    { id: 'categories', label: 'Categories', shortLabel: 'Tags', icon: Tags },
+    { id: 'security', label: 'Security', shortLabel: 'Security', icon: Shield },
+    { id: 'data', label: 'Data', shortLabel: 'Data', icon: Database },
 ] as const;
 
 type NavItem = typeof navItems[number]['id'];
@@ -334,9 +334,6 @@ export default function SettingsPage() {
 
     const [activeTab, setActiveTab] = useState<NavItem>('appearance');
     const isMobile = useIsMobile();
-    const tabsRef = React.useRef<(HTMLButtonElement | null)[]>([]);
-    const [indicatorStyle, setIndicatorStyle] = React.useState({});
-
 
     const [companyDetails, setCompanyDetails] = useState<CompanyDetails>({
         name: '',
@@ -384,17 +381,6 @@ export default function SettingsPage() {
         root.style.setProperty('--ring', accentColor);
 
     }, [accentColor]);
-
-    useEffect(() => {
-        const activeTabIndex = navItems.findIndex(item => item.id === activeTab);
-        const activeTabElem = tabsRef.current[activeTabIndex];
-        if (activeTabElem) {
-            setIndicatorStyle({
-                left: activeTabElem.offsetLeft,
-                width: activeTabElem.offsetWidth,
-            });
-        }
-    }, [activeTab]);
 
     const handleAccentColorChange = (newColor: string) => {
         setAccentColor(newColor);
@@ -1134,54 +1120,48 @@ export default function SettingsPage() {
 
     return (
         <div className="flex flex-col gap-4">
-            <div>
+            <div className="hidden md:block">
                 <h1 className="text-2xl md:text-3xl font-bold font-headline">Settings</h1>
                 <p className="text-sm md:text-base text-muted-foreground">Manage your account and application settings.</p>
             </div>
 
             <div className="grid md:grid-cols-[200px_1fr] gap-6 md:gap-10 items-start">
-                <nav className="md:flex flex-col gap-1 md:sticky md:top-20">
-                     {isMobile ? (
-                        <div className="relative border-b">
-                            <div className="flex space-x-4 overflow-x-auto pb-px">
-                                {navItems.map((item, index) => (
-                                    <button
-                                        key={item.id}
-                                        ref={el => tabsRef.current[index] = el}
-                                        onClick={() => setActiveTab(item.id)}
-                                        className={cn(
-                                            "relative whitespace-nowrap py-3 px-1 text-sm font-medium transition-colors",
-                                            activeTab === item.id ? "text-primary" : "text-muted-foreground hover:text-foreground"
-                                        )}
-                                    >
-                                        {item.label}
-                                    </button>
-                                ))}
-                            </div>
-                             <div 
-                                className="absolute bottom-0 h-0.5 bg-primary transition-all duration-300"
-                                style={indicatorStyle}
-                            />
-                        </div>
-                    ) : (
-                        navItems.map(item => (
-                            <Button
-                                key={item.id}
-                                variant={activeTab === item.id ? 'secondary' : 'ghost'}
-                                onClick={() => setActiveTab(item.id)}
-                                className="justify-start gap-3 px-3 text-base h-10"
-                            >
-                                <item.icon className="h-4 w-4" />
-                                {item.label}
-                            </Button>
-                        ))
-                    )}
+                 <nav className="hidden md:flex flex-col gap-1 md:sticky md:top-20">
+                    {navItems.map(item => (
+                        <Button
+                            key={item.id}
+                            variant={activeTab === item.id ? 'secondary' : 'ghost'}
+                            onClick={() => setActiveTab(item.id)}
+                            className="justify-start gap-3 px-3 text-base h-10"
+                        >
+                            <item.icon className="h-4 w-4" />
+                            {item.label}
+                        </Button>
+                    ))}
                 </nav>
                 
-                <div className={cn(!isMobile && "md:col-start-2")}>
+                <div className="md:col-start-2 pb-16 md:pb-0">
                    {renderContent()}
                 </div>
             </div>
+
+            {isMobile && (
+                <div className="fixed bottom-0 left-0 right-0 h-16 bg-background/95 backdrop-blur-sm border-t z-40 flex justify-around items-center">
+                    {navItems.map(item => (
+                        <button
+                            key={item.id}
+                            onClick={() => setActiveTab(item.id)}
+                            className={cn(
+                                "flex flex-col items-center justify-center gap-1 w-full h-full text-muted-foreground transition-colors",
+                                activeTab === item.id && "text-primary font-medium"
+                            )}
+                        >
+                            <item.icon className="h-5 w-5" />
+                            <span className="text-xs">{item.shortLabel}</span>
+                        </button>
+                    ))}
+                </div>
+            )}
         </div>
     );
 }
