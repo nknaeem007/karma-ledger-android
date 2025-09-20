@@ -34,7 +34,7 @@ const backupToDriveFlow = ai.defineFlow(
   async ({ accessToken, backupData }) => {
     const zip = new JSZip();
 
-    // Add main data.json
+    // Add main data (employees, transactions, categories, reminders)
     zip.file('data.json', JSON.stringify(backupData.main, null, 2));
 
     // Add slips metadata and images
@@ -46,11 +46,34 @@ const backupToDriveFlow = ai.defineFlow(
       const slipsFolder = zip.folder('slips');
       if (slipsFolder) {
         backupData.slips.forEach((slip: any) => {
-          const imageData = slip.imageData.split(',')[1];
-          slipsFolder.file(`${slip.id}.jpg`, imageData, { base64: true });
+          if (slip.imageData) {
+            const imageData = slip.imageData.split(',')[1];
+            slipsFolder.file(`${slip.id}.jpg`, imageData, { base64: true });
+          }
         });
       }
     }
+
+    const attachmentsFolder = zip.folder('attachments');
+    if (attachmentsFolder) {
+        // Add transaction attachments
+        backupData.main.transactions?.forEach((transaction: any) => {
+            if (transaction.attachmentDataUrl && transaction.attachmentName) {
+                const fileData = transaction.attachmentDataUrl.split(',')[1];
+                attachmentsFolder.file(`transaction-${transaction.id}-${transaction.attachmentName}`, fileData, { base64: true });
+            }
+        });
+
+        // Add reminder attachments
+        backupData.main.reminders?.forEach((reminder: any) => {
+            if (reminder.attachmentDataUrl && reminder.attachmentName) {
+                const fileData = reminder.attachmentDataUrl.split(',')[1];
+                attachmentsFolder.file(`reminder-${reminder.id}-${reminder.attachmentName}`, fileData, { base64: true });
+            }
+        });
+    }
+
+
     const zipBlob = await zip.generateAsync({ type: 'blob' });
 
     const date = new Date().toISOString().split('T')[0];

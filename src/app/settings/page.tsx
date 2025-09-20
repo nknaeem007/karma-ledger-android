@@ -640,7 +640,7 @@ export default function SettingsPage() {
                 employees: rawEmployees,
                 transactions,
                 categories: { credit: creditCategories, debit: debitCategories },
-                reminders: reminders,
+                reminders,
             };
             const slipsJSON = localStorage.getItem('paymentSlips');
             const slips: StoredSlip[] = slipsJSON ? JSON.parse(slipsJSON) : [];
@@ -1183,7 +1183,7 @@ export default function SettingsPage() {
                                         <div>
                                             <div className="flex items-center gap-3 mb-4">
                                                 <Avatar>
-                                                    <AvatarImage src={googleUser.picture} alt={googleUser.name} />
+                                                    <AvatarImage src={googleUser.picture} alt={googleUser.name} data-ai-hint="person photo"/>
                                                     <AvatarFallback>{googleUser.name?.charAt(0)}</AvatarFallback>
                                                 </Avatar>
                                                 <div className="flex-1">
