@@ -608,14 +608,16 @@ export const EmployeeProvider = ({ children }: { children: React.ReactNode }) =>
     
     const clearMultipleEmployeeDebits = useCallback((employeeIds: string[]): number => {
         const settlementCategory = creditCategories.find(c => c.name.toLowerCase().includes('settlement'));
-        const transactionsToCreate: (Omit<NewTransactionData, "employeeId"> & { employeeIds: string[] })[] = [];
         let clearedCount = 0;
+
+        const transactionsToCreate: Transaction[] = [];
 
         employeeIds.forEach(id => {
             const employee = employees.find(e => e.id === id);
             if(employee && employee.balance < 0) {
                 transactionsToCreate.push({
-                    employeeIds: [id],
+                    id: `t${Math.random().toString(36).substr(2, 9)}`,
+                    employeeId: id,
                     type: 'Credit',
                     amount: Math.abs(employee.balance),
                     date: new Date().toISOString(),
@@ -630,10 +632,10 @@ export const EmployeeProvider = ({ children }: { children: React.ReactNode }) =>
         });
 
         if (transactionsToCreate.length > 0) {
-            transactionsToCreate.forEach(t => addTransaction(t as any)) // temp fix
+            setTransactions(prev => [...transactionsToCreate, ...prev]);
         }
         return clearedCount;
-    }, [employees, creditCategories, addTransaction]);
+    }, [employees, creditCategories, setTransactions]);
 
     const getPendingInstallments = useCallback((): PendingInstallment[] => {
         const counterCategories = [...creditCategories, ...debitCategories].filter(c => c.hasCounter);
@@ -844,5 +846,3 @@ export const EmployeeProvider = ({ children }: { children: React.ReactNode }) =>
         </EmployeeContext.Provider>
     );
 };
-
-    

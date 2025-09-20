@@ -154,7 +154,7 @@ const FormFields = React.memo(({ form }: { form: any }) => (
 FormFields.displayName = 'FormFields';
 
 
-const AddEmployeeDialog = ({ open: openProp, onOpenChange, trigger: triggerProp, employee }: AddEmployeeDialogProps) => {
+const AddEmployeeDialog = ({ open: openProp, onOpenChange: onOpenChangeProp, trigger: triggerProp, employee }: AddEmployeeDialogProps) => {
   const { toast } = useToast();
   const [internalOpen, setInternalOpen] = useState(false);
   const [isLoading, setIsLoading] = useState(false);
@@ -164,7 +164,7 @@ const AddEmployeeDialog = ({ open: openProp, onOpenChange, trigger: triggerProp,
   const isEditMode = !!employee;
 
   const open = openProp ?? internalOpen;
-  const setOpen = onOpenChange ?? setInternalOpen;
+  const onOpenChange = onOpenChangeProp ?? setInternalOpen;
   
   const form = useForm<z.infer<typeof formSchema>>({
     resolver: zodResolver(formSchema),
@@ -218,7 +218,7 @@ const AddEmployeeDialog = ({ open: openProp, onOpenChange, trigger: triggerProp,
               description: `${values.name} has been successfully added.`,
             });
         }
-        setOpen(false);
+        onOpenChange(false);
     } catch (error) {
         toast({
             variant: 'destructive',
@@ -228,7 +228,7 @@ const AddEmployeeDialog = ({ open: openProp, onOpenChange, trigger: triggerProp,
     } finally {
         setIsLoading(false);
     }
-  }, [isEditMode, employee, updateEmployee, addEmployee, setOpen, toast]);
+  }, [isEditMode, employee, updateEmployee, addEmployee, onOpenChange, toast]);
 
   const trigger = triggerProp ?? (
       <Button>
@@ -245,7 +245,7 @@ const AddEmployeeDialog = ({ open: openProp, onOpenChange, trigger: triggerProp,
 
   if (isMobile) {
      return (
-        <Sheet open={open} onOpenChange={setOpen}>
+        <Sheet open={open} onOpenChange={onOpenChange}>
            {triggerProp ? (
              <SheetTrigger asChild>{trigger}</SheetTrigger>
            ) : (
@@ -281,7 +281,7 @@ const AddEmployeeDialog = ({ open: openProp, onOpenChange, trigger: triggerProp,
   }
 
   return (
-    <Dialog open={open} onOpenChange={setOpen}>
+    <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogTrigger asChild>
         {trigger}
       </DialogTrigger>
@@ -313,5 +313,3 @@ const AddEmployeeDialog = ({ open: openProp, onOpenChange, trigger: triggerProp,
 }
 
 export default React.memo(AddEmployeeDialog);
-
-    
