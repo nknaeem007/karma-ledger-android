@@ -113,7 +113,7 @@ export function SignatureDialog({
             </div>
         </div>
 
-        <DialogFooter className="grid grid-cols-2 gap-2">
+        <DialogFooter className="grid grid-cols-2 gap-2 sm:flex sm:flex-row sm:justify-end sm:space-x-2">
            <Button variant="outline" onClick={handleClear}>
                <RotateCcw className="mr-2 h-4 w-4"/>
                Clear

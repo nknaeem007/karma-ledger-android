@@ -106,6 +106,7 @@ const EmployeesPage = () => {
 
   const handleDeleteRequest = useCallback((employeeId: string) => {
     const employee = employees.find(e => e.id === employeeId);
+    if (!employee) return;
     deleteEmployee(employeeId);
     toast({
         title: 'Employee Deleted',
@@ -178,9 +179,8 @@ const EmployeesPage = () => {
                   description={`This will settle the outstanding debit for ${selectedWithDebit} selected employee(s) by creating a credit transaction for each. This action cannot be undone.`}
                   onConfirm={handleClearDebits}
                   action="clearDebit"
-                  triggerDisabled={selectedWithDebit === 0}
                 >
-                    <Button variant="destructive" size="sm" className="h-9 w-full sm:w-auto shrink-0">
+                    <Button variant="destructive" size="sm" className="h-9 w-full sm:w-auto shrink-0" disabled={selectedWithDebit === 0}>
                         <ShieldX className="mr-2 h-4 w-4" />
                         Clear Debits ({selectedWithDebit})
                     </Button>

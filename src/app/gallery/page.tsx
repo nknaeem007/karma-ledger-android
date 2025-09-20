@@ -309,7 +309,7 @@ export default function GalleryPage() {
 
       <Card>
         <CardHeader className="p-4">
-          <div className="flex flex-col md:flex-row gap-2 justify-between md:items-center">
+          <div className="flex flex-col md:flex-row gap-2 justify-between items-center">
             <div className="relative w-full md:max-w-sm">
             <Search className="absolute left-2.5 top-3 h-4 w-4 text-muted-foreground" />
             <Input
@@ -354,10 +354,9 @@ export default function GalleryPage() {
                 title="Are you absolutely sure?"
                 description={`This action cannot be undone. This will permanently delete ${selectedSlips.length} payment slip(s).`}
                 onConfirm={handleBulkDelete}
-                triggerDisabled={selectedSlips.length === 0}
                 action="deleteSlip"
             >
-                <Button variant="destructive" size="sm">
+                <Button variant="destructive" size="sm" disabled={selectedSlips.length === 0}>
                     <Trash2 className="mr-2 h-4 w-4" />
                     Delete ({selectedSlips.length})
                 </Button>

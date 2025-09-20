@@ -500,10 +500,6 @@ export default function SettingsPage() {
     };
 
     const handlePasswordRemove = () => {
-        if (adminPassword && currentPassword !== adminPassword) {
-             toast({ variant: 'destructive', title: 'Incorrect Password', description: 'The current password you entered is incorrect.' });
-            return;
-        }
         setAdminPassword(null);
         toast({ title: 'Password Removed', description: 'Admin password protection has been disabled.' });
         setCurrentPassword('');
@@ -931,7 +927,7 @@ export default function SettingsPage() {
                                     </div>
                                 </div>
                             </CardContent>
-                            <CardFooter className="flex-col sm:flex-row justify-between gap-2">
+                            <CardFooter className="flex-col sm:flex-row justify-between items-center gap-2">
                                 <Button onClick={handlePasswordSave}>
                                     <Save className="mr-2 h-4 w-4" />
                                     {adminPassword ? 'Update Password' : 'Set Password'}

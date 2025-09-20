@@ -34,7 +34,6 @@ interface PasswordPromptDialogProps {
   description: string;
   children: React.ReactElement;
   action: ProtectedAction | null;
-  triggerDisabled?: boolean;
 }
 
 export function PasswordPromptDialog({
@@ -43,7 +42,6 @@ export function PasswordPromptDialog({
   description,
   children,
   action,
-  triggerDisabled = false,
 }: PasswordPromptDialogProps) {
   const [isOpen, setIsOpen] = useState(false);
   const [password, setPassword] = useState('');
@@ -111,19 +109,16 @@ export function PasswordPromptDialog({
 
 
   const handleTriggerClick = (e: React.MouseEvent) => {
-    // We prevent the default action and open our dialog.
-    // The confirmation will be handled by the dialog's action button.
     e.preventDefault();
-    if (triggerDisabled) return;
+    const trigger = children as React.ReactElement;
+    if (trigger.props.disabled) return;
     setIsOpen(true);
   };
   
   // Clone the trigger and attach our onClick handler.
   const trigger = cloneElement(children, {
+      ...children.props,
       onClick: handleTriggerClick,
-      disabled: triggerDisabled,
-      // For DropdownMenuItem, we need to stop the default onSelect action
-      onSelect: (e: Event) => e.preventDefault(),
   });
 
   return (
