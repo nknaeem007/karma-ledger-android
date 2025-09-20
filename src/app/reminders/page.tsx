@@ -225,7 +225,7 @@ const ReminderDialog: React.FC<{
 };
 
 
-export default function RemindersPage() {
+const RemindersPage = () => {
     const { reminders, addReminder, updateReminder, deleteReminder, toggleReminderCompletion } = useContext(EmployeeContext);
     const [showCompleted, setShowCompleted] = useState(false);
 
@@ -356,3 +356,5 @@ export default function RemindersPage() {
         </div>
     )
 }
+
+export default React.memo(RemindersPage);

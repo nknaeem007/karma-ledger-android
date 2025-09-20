@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from 'react';
+import { useState, useCallback } from 'react';
 import { useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { z } from 'zod';
@@ -29,6 +29,7 @@ import {
 } from '@/components/ui/form';
 import { useToast } from '@/hooks/use-toast';
 import { Loader2, Send, MessageSquareText } from 'lucide-react';
+import React from 'react';
 
 const formSchema = z.object({
   employeeName: z.string().min(2, { message: 'Employee name must be at least 2 characters.' }),
@@ -37,7 +38,7 @@ const formSchema = z.object({
   phoneNumber: z.string().min(10, { message: 'Please enter a valid phone number.' }),
 });
 
-export default function SendSmsPage() {
+const SendSmsPage = () => {
   const { toast } = useToast();
   const [isLoading, setIsLoading] = useState(false);
   const [result, setResult] = useState<SendAdvancePaymentSmsOutput | null>(null);
@@ -52,7 +53,7 @@ export default function SendSmsPage() {
     },
   });
 
-  async function onSubmit(values: z.infer<typeof formSchema>) {
+  const onSubmit = useCallback(async (values: z.infer<typeof formSchema>) => {
     setIsLoading(true);
     setResult(null);
     try {
@@ -76,7 +77,7 @@ export default function SendSmsPage() {
     } finally {
       setIsLoading(false);
     }
-  }
+  }, [toast]);
 
   return (
     <div className="flex flex-col gap-6">
@@ -198,3 +199,5 @@ export default function SendSmsPage() {
     </div>
   );
 }
+
+export default React.memo(SendSmsPage);

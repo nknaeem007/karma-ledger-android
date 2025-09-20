@@ -119,7 +119,7 @@ const EmployeeSelector: React.FC<{
 };
 
 
-export default function PaymentSlipPageComponent() {
+const PaymentSlipPageComponent = () => {
   const { employees, debitCategories, transactions } = React.useContext(EmployeeContext);
   const { toast } = useToast();
   const [calculatedTotals, setCalculatedTotals] = React.useState<CalculatedTotals>({
@@ -241,7 +241,7 @@ export default function PaymentSlipPageComponent() {
     }
   }, [loadSettings]);
 
-    const handleRateChange = (source: 'hourly' | '8-hour' | '12-hour', value: number) => {
+    const handleRateChange = React.useCallback((source: 'hourly' | '8-hour' | '12-hour', value: number) => {
         if (isNaN(value) || value < 0) value = 0;
         let newHourlyRate = 0;
         if (source === 'hourly') {
@@ -252,9 +252,9 @@ export default function PaymentSlipPageComponent() {
             newHourlyRate = value / 12;
         }
         setValue('hourlyRate', newHourlyRate);
-    };
+    }, [setValue]);
 
-  const onSubmit = (data: PaymentSlipFormValues) => {
+  const onSubmit = React.useCallback((data: PaymentSlipFormValues) => {
     const employee = employees.find(e => e.id === data.employeeId);
     if (!employee) {
         toast({ variant: 'destructive', title: 'Error', description: 'Selected employee not found.' });
@@ -302,26 +302,26 @@ export default function PaymentSlipPageComponent() {
     } else {
         setSlipDataForCapture(finalData);
     }
-  };
+  }, [employees, companyDetails, toast]);
   
-  const handleOverwrite = () => {
+  const handleOverwrite = React.useCallback(() => {
     if (pendingSlipData) {
         setSlipDataForCapture(pendingSlipData);
     }
     setOverwriteAlertOpen(false);
     setPendingSlipData(null);
-  };
+  }, [pendingSlipData]);
 
-  const handleSaveAsNew = () => {
+  const handleSaveAsNew = React.useCallback(() => {
     if (pendingSlipData) {
         setExistingSlipId(null);
         setSlipDataForCapture(pendingSlipData);
     }
     setOverwriteAlertOpen(false);
     setPendingSlipData(null);
-  };
+  }, [pendingSlipData]);
 
-  const saveSlipToGallery = (imageData: string, data: PaymentSlipData) => {
+  const saveSlipToGallery = React.useCallback((imageData: string, data: PaymentSlipData) => {
       let existingSlips: StoredSlip[] = JSON.parse(localStorage.getItem('paymentSlips') || '[]');
       
       const newSlip: StoredSlip = {
@@ -349,7 +349,7 @@ export default function PaymentSlipPageComponent() {
           title: "Saved to Gallery",
           description: `The payment slip for ${data.employee.name} has been saved.`,
       });
-  }
+  }, [existingSlipId, toast]);
 
   React.useEffect(() => {
     const generateImage = async () => {
@@ -393,7 +393,7 @@ export default function PaymentSlipPageComponent() {
         const timer = setTimeout(generateImage, 100);
         return () => clearTimeout(timer);
     }
-  }, [slipDataForCapture, toast, existingSlipId]);
+  }, [slipDataForCapture, toast, saveSlipToGallery]);
 
   return (
     <>
@@ -651,3 +651,4 @@ export default function PaymentSlipPageComponent() {
     </>
   );
 }
+export default React.memo(PaymentSlipPageComponent);
