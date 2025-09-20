@@ -8,7 +8,7 @@ import { useForm } from 'react-hook-form';
 import { Card, CardHeader, CardTitle, CardDescription, CardContent, CardFooter } from "@/components/ui/card";
 import { Label } from "@/components/ui/label";
 import { RadioGroup, RadioGroupItem } from "@/components/ui/radio-group";
-import { Check, Upload, Download, Clock, Save, Building, Mail, Phone, MapPin, PlusCircle, Trash2, Edit, Tag, icons, Search, AlertTriangle, Smartphone, Palette, LayoutTemplate, Shield, Database, Tags, Eye, KeyRound, HelpCircle, FileUp } from 'lucide-react';
+import { Check, Upload, Download, Clock, Save, Building, Mail, Phone, MapPin, PlusCircle, Trash2, Edit, Tag, icons, Search, AlertTriangle, Smartphone, Palette, LayoutTemplate, Shield, Database, Tags, Eye, KeyRound, HelpCircle, FileUp, LogOut, Link as LinkIcon } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import { Button } from '@/components/ui/button';
 import { useToast } from '@/hooks/use-toast';
@@ -30,9 +30,10 @@ import { PasswordPromptDialog } from '@/components/PasswordPromptDialog';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { useIsMobile } from '@/hooks/use-mobile';
 import { Checkbox } from '@/components/ui/checkbox';
-import { useGoogleLogin, hasGrantedAllScopesGoogle } from '@react-oauth/google';
+import { useGoogleLogin, googleLogout, TokenResponse } from '@react-oauth/google';
 import { Separator } from '@/components/ui/separator';
 import { FcGoogle } from 'react-icons/fc';
+import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
 
 
 const accentColors = [
@@ -338,6 +339,15 @@ export default function SettingsPage() {
 
     const [activeTab, setActiveTab] = useState<NavItem>('appearance');
     const isMobile = useIsMobile();
+    
+    type GoogleUser = {
+        email: string;
+        name: string;
+        picture: string;
+    }
+    const [googleUser, setGoogleUser] = useState<GoogleUser | null>(null);
+    const [token, setToken] = useState<Omit<TokenResponse, "error" | "error_uri" | "error_description"> | null>(null);
+
 
     const [companyDetails, setCompanyDetails] = useState<CompanyDetails>({
         name: '',
@@ -376,7 +386,30 @@ export default function SettingsPage() {
         const savedIcon = localStorage.getItem('pwa-icon-192');
         if (savedIcon) setAppIcon(savedIcon);
         else setAppIcon(DEFAULT_ICON);
+        
+        const savedToken = localStorage.getItem('googleToken');
+        if (savedToken) {
+            setToken(JSON.parse(savedToken));
+        }
+
     }, []);
+
+    useEffect(() => {
+        if (token) {
+            fetch(`https://www.googleapis.com/oauth2/v1/userinfo?access_token=${token.access_token}`, {
+                headers: {
+                    Authorization: `Bearer ${token.access_token}`,
+                    Accept: 'application/json'
+                }
+            })
+            .then(res => res.json())
+            .then(profile => {
+                setGoogleUser(profile);
+                localStorage.setItem('googleUser', JSON.stringify(profile));
+            })
+            .catch(err => console.error(err));
+        }
+    }, [token]);
 
     
     useEffect(() => {
@@ -571,7 +604,8 @@ export default function SettingsPage() {
     
     const googleLogin = useGoogleLogin({
       onSuccess: tokenResponse => {
-        console.log(tokenResponse);
+        setToken(tokenResponse);
+        localStorage.setItem('googleToken', JSON.stringify(tokenResponse));
         toast({ title: 'Login Successful', description: 'You have successfully logged in with Google.' });
       },
       onError: () => {
@@ -579,6 +613,15 @@ export default function SettingsPage() {
       },
       scope: 'https://www.googleapis.com/auth/drive.file',
     });
+    
+    const googleLogOut = () => {
+        googleLogout();
+        setToken(null);
+        setGoogleUser(null);
+        localStorage.removeItem('googleToken');
+        localStorage.removeItem('googleUser');
+        toast({ title: 'Logged Out', description: 'You have been signed out from Google.' });
+    }
 
     const renderContent = () => {
         switch (activeTab) {
@@ -1073,7 +1116,7 @@ export default function SettingsPage() {
                         </CardHeader>
                         <CardContent className="space-y-6">
                             <div className="space-y-2">
-                                <Label>Manual Backup & Restore</Label>
+                                <Label>Manual Local Backup</Label>
                                 <div className="flex gap-2">
                                     <Button onClick={handleBackup} className="w-full">
                                         <Download className="mr-2 h-4 w-4" />
@@ -1091,17 +1134,48 @@ export default function SettingsPage() {
                              <Separator />
                              <div className="space-y-4">
                                 <Label>Cloud Backup & Sync</Label>
-                                <p className="text-xs text-muted-foreground">
-                                    Connect your Google account to back up and sync your data to Google Drive. This allows you to access your data across multiple devices.
-                                </p>
-                                <Button onClick={() => googleLogin()} className="w-full">
-                                    <FcGoogle className="mr-2 h-5 w-5" />
-                                    Sign in with Google
-                                </Button>
-                                 <Button variant="outline" className="w-full">
-                                    <FileUp className="mr-2 h-4 w-4" />
-                                    Backup to Google Drive
-                                </Button>
+                                 <div className="p-4 border rounded-lg space-y-4">
+                                    {googleUser ? (
+                                        <div>
+                                            <div className="flex items-center gap-3 mb-4">
+                                                <Avatar>
+                                                    <AvatarImage src={googleUser.picture} alt={googleUser.name} />
+                                                    <AvatarFallback>{googleUser.name?.charAt(0)}</AvatarFallback>
+                                                </Avatar>
+                                                <div className="flex-1">
+                                                    <p className="text-sm font-semibold">{googleUser.name}</p>
+                                                    <p className="text-xs text-muted-foreground">{googleUser.email}</p>
+                                                </div>
+                                                <Button variant="ghost" size="icon" onClick={googleLogOut}>
+                                                    <LogOut className="h-4 w-4" />
+                                                </Button>
+                                            </div>
+                                            <div className="space-y-2">
+                                                <p className="text-xs text-muted-foreground">Last Backup: Not backed up yet</p>
+                                                <div className="flex gap-2">
+                                                    <Button variant="outline" className="w-full" disabled>
+                                                        <Upload className="mr-2 h-4 w-4" />
+                                                        Backup to Drive
+                                                    </Button>
+                                                     <Button variant="outline" className="w-full" disabled>
+                                                        <Download className="mr-2 h-4 w-4" />
+                                                        Restore from Drive
+                                                    </Button>
+                                                </div>
+                                            </div>
+                                        </div>
+                                    ) : (
+                                        <div>
+                                             <p className="text-xs text-muted-foreground mb-2">
+                                                Connect your Google account to back up and sync your data to Google Drive. This allows you to access your data across multiple devices.
+                                            </p>
+                                            <Button onClick={() => googleLogin()} className="w-full">
+                                                <FcGoogle className="mr-2 h-5 w-5" />
+                                                Sign in with Google
+                                            </Button>
+                                        </div>
+                                    )}
+                                </div>
                              </div>
                              <Separator />
                              <div className="space-y-2">
