@@ -56,7 +56,17 @@ While your app is new, it's in "testing" mode. You must explicitly grant your ow
   NEXT_PUBLIC_GOOGLE_CLIENT_ID=123456...apps.googleusercontent.com
   ```
 
-### 6. Restart Your App
+### 6. Publish Your App (Fix for Publishing Errors)
+
+Before your app can be used by the public, you must take it out of "testing" mode.
+
+1. Go back to the **APIs & Services -> OAuth consent screen** page.
+2. Under "Publishing status", you will see it is set to "Testing". Click the **PUBLISH APP** button.
+3. A pop-up will ask you to confirm. Click **CONFIRM**.
+
+Your app is now technically in production. However, because it requests sensitive data (like Google Drive access), Google may show an "unverified app" warning to your users until you complete their official verification process. This is normal.
+
+### 7. Restart Your App
 
 *   This step is crucial. Find a "Restart", "Rebuild", or "Stop/Start" button in your development environment to restart the server.
 
