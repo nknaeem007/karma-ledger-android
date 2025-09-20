@@ -2,7 +2,7 @@
 
 "use client";
 
-import { useState, useContext, cloneElement, Children } from 'react';
+import { useState, useContext, cloneElement, Children, useEffect } from 'react';
 import {
   AlertDialog,
   AlertDialogContent,
@@ -19,13 +19,21 @@ import { EmployeeContext } from '@/context/EmployeeContext';
 import { useToast } from '@/hooks/use-toast';
 import { Button } from './ui/button';
 import type { ProtectedAction } from '@/lib/types';
+import {
+  Dialog,
+  DialogContent,
+  DialogHeader,
+  DialogTitle,
+  DialogDescription,
+  DialogFooter,
+} from '@/components/ui/dialog';
 
 interface PasswordPromptDialogProps {
   onConfirm: () => void;
   title: string;
   description: string;
   children: React.ReactElement;
-  action: ProtectedAction;
+  action: ProtectedAction | null;
   triggerDisabled?: boolean;
 }
 
@@ -39,10 +47,22 @@ export function PasswordPromptDialog({
 }: PasswordPromptDialogProps) {
   const [isOpen, setIsOpen] = useState(false);
   const [password, setPassword] = useState('');
-  const { adminPassword } = useContext(EmployeeContext);
+  const { adminPassword, passwordSettings, setAdminPassword } = useContext(EmployeeContext);
   const { toast } = useToast();
+  const [isForgotPasswordOpen, setIsForgotPasswordOpen] = useState(false);
+  const [securityAnswers, setSecurityAnswers] = useState<string[]>([]);
+  const [newPassword, setNewPassword] = useState('');
+  const [confirmNewPassword, setConfirmNewPassword] = useState('');
   
-  const isProtected = !!adminPassword;
+  const isActionProtected = action ? passwordSettings.protectedActions.includes(action) : false;
+  const isProtected = !!adminPassword && isActionProtected;
+
+  useEffect(() => {
+    if (isForgotPasswordOpen) {
+      setSecurityAnswers(new Array(passwordSettings.securityQuestions.length).fill(''));
+    }
+  }, [isForgotPasswordOpen, passwordSettings.securityQuestions.length]);
+
 
   const handleAction = () => {
     if (isProtected && password !== adminPassword) {
@@ -57,6 +77,38 @@ export function PasswordPromptDialog({
     setIsOpen(false);
     setPassword('');
   };
+  
+  const handleForgotPassword = () => {
+    setIsOpen(false);
+    setIsForgotPasswordOpen(true);
+  };
+
+  const handlePasswordReset = () => {
+    const correctAnswers = passwordSettings.securityQuestions.every(
+      (q, i) => q.answer.toLowerCase() === securityAnswers[i].toLowerCase()
+    );
+
+    if (!correctAnswers) {
+        toast({ variant: 'destructive', title: 'Incorrect Answers', description: 'One or more security answers are incorrect.' });
+        return;
+    }
+
+    if (newPassword !== confirmNewPassword) {
+        toast({ variant: 'destructive', title: 'Passwords Do Not Match', description: 'The new password and confirmation do not match.' });
+        return;
+    }
+     if (!newPassword) {
+        toast({ variant: 'destructive', title: 'Password Required', description: 'New password cannot be empty.' });
+        return;
+    }
+
+    setAdminPassword(newPassword);
+    toast({ title: 'Password Reset Successful', description: 'Your admin password has been updated.' });
+    setIsForgotPasswordOpen(false);
+    setNewPassword('');
+    setConfirmNewPassword('');
+  };
+
 
   const handleTriggerClick = (e: React.MouseEvent) => {
     if (triggerDisabled) {
@@ -68,7 +120,9 @@ export function PasswordPromptDialog({
       e.preventDefault(); // Prevent default action if password is required
       setIsOpen(true);
     } else {
-      onConfirm(); // If not protected, just run the confirm action
+      // If not protected, we may still need confirmation for dangerous actions.
+      // We will use an AlertDialog for this.
+      setIsOpen(true);
     }
   };
   
@@ -78,12 +132,8 @@ export function PasswordPromptDialog({
           e.preventDefault();
           return;
       }
-      if(isProtected) {
-         e.preventDefault();
-         setIsOpen(true);
-      } else {
-         onConfirm();
-      }
+      e.preventDefault();
+      setIsOpen(true);
   };
 
   const child = Children.only(children);
@@ -103,12 +153,12 @@ export function PasswordPromptDialog({
   return (
     <>
       {trigger}
-      {isProtected && (
-        <AlertDialog open={isOpen} onOpenChange={setIsOpen}>
-            <AlertDialogContent>
-              <AlertDialogHeader>
-                <AlertDialogTitle>{title}</AlertDialogTitle>
-                <AlertDialogDescription>{description}</AlertDialogDescription>
+      <AlertDialog open={isOpen} onOpenChange={setIsOpen}>
+          <AlertDialogContent>
+            <AlertDialogHeader>
+              <AlertDialogTitle>{title}</AlertDialogTitle>
+              <AlertDialogDescription>{description}</AlertDialogDescription>
+              {isProtected && (
                 <div className="space-y-2 pt-4 text-left">
                     <Label htmlFor="admin-password-prompt">Admin Password</Label>
                     <Input
@@ -119,17 +169,63 @@ export function PasswordPromptDialog({
                       placeholder="Enter admin password to confirm"
                       onKeyDown={(e) => { if (e.key === 'Enter') { e.preventDefault(); handleAction(); } }}
                     />
-                  </div>
-              </AlertDialogHeader>
-              <AlertDialogFooter>
-                <AlertDialogCancel onClick={() => setPassword('')}>Cancel</AlertDialogCancel>
-                <AlertDialogAction onClick={handleAction}>
-                  Confirm
-                </AlertDialogAction>
-              </AlertDialogFooter>
-            </AlertDialogContent>
-        </AlertDialog>
-      )}
+                </div>
+              )}
+            </AlertDialogHeader>
+            <AlertDialogFooter>
+              <AlertDialogCancel onClick={() => setPassword('')}>Cancel</AlertDialogCancel>
+              <AlertDialogAction onClick={handleAction}>
+                Confirm
+              </AlertDialogAction>
+            </AlertDialogFooter>
+             {isProtected && (
+                 <div className="mt-2 text-center">
+                    <Button variant="link" size="sm" onClick={handleForgotPassword}>
+                        Forgot Password?
+                    </Button>
+                </div>
+            )}
+          </AlertDialogContent>
+      </AlertDialog>
+      
+       <Dialog open={isForgotPasswordOpen} onOpenChange={setIsForgotPasswordOpen}>
+            <DialogContent>
+                <DialogHeader>
+                    <DialogTitle>Forgot Password</DialogTitle>
+                    <DialogDescription>Answer your security questions to reset your password.</DialogDescription>
+                </DialogHeader>
+                <div className="space-y-4 py-4">
+                    {passwordSettings.securityQuestions.map((q, i) => (
+                        <div key={i} className="space-y-2">
+                            <Label htmlFor={`sq-${i}`}>{q.question}</Label>
+                            <Input
+                                id={`sq-${i}`}
+                                value={securityAnswers[i] || ''}
+                                onChange={(e) => {
+                                    const newAnswers = [...securityAnswers];
+                                    newAnswers[i] = e.target.value;
+                                    setSecurityAnswers(newAnswers);
+                                }}
+                            />
+                        </div>
+                    ))}
+                    <div className="space-y-2">
+                        <Label htmlFor="new-password-recovery">New Password</Label>
+                        <Input id="new-password-recovery" type="password" value={newPassword} onChange={(e) => setNewPassword(e.target.value)} />
+                    </div>
+                     <div className="space-y-2">
+                        <Label htmlFor="confirm-new-password-recovery">Confirm New Password</Label>
+                        <Input id="confirm-new-password-recovery" type="password" value={confirmNewPassword} onChange={(e) => setConfirmNewPassword(e.target.value)} />
+                    </div>
+                </div>
+                <DialogFooter>
+                    <Button onClick={handlePasswordReset}>Reset Password</Button>
+                </DialogFooter>
+            </DialogContent>
+        </Dialog>
+
     </>
   );
 }
+
+    

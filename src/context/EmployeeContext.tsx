@@ -4,7 +4,7 @@
 
 import React, { createContext, useState, ReactNode, useEffect, useCallback, useMemo } from 'react';
 import { useDataPersistence } from '@/hooks/useDataPersistence';
-import type { Employee, NewEmployeeData, Transaction, NewTransactionData, UpdateTransactionData, TransactionCategory, NewCategoryData, TransactionSplit, AutoBackupSettings, StoredSlip, PendingInstallment, ProtectedAction } from '@/lib/types';
+import type { Employee, NewEmployeeData, Transaction, NewTransactionData, UpdateTransactionData, TransactionCategory, NewCategoryData, TransactionSplit, AutoBackupSettings, StoredSlip, PendingInstallment, ProtectedAction, PasswordSettings } from '@/lib/types';
 import { initialCategories, initialEmployeesRaw, initialTransactions } from '@/lib/initial-data';
 
 interface EmployeeContextType {
@@ -31,9 +31,16 @@ interface EmployeeContextType {
     deleteCategory: (type: 'credit' | 'debit', categoryId: string) => void;
     adminPassword: string | null;
     setAdminPassword: (password: string | null) => void;
+    passwordSettings: PasswordSettings;
+    setPasswordSettings: (settings: PasswordSettings) => void;
     showReminders: boolean;
     toggleReminders: () => void;
 }
+
+const defaultPasswordSettings: PasswordSettings = {
+    protectedActions: ['deleteEmployee', 'deleteTransaction', 'clearDebit', 'resetData', 'deleteSlip', 'changeSlipStatus'],
+    securityQuestions: [{ question: '', answer: '' }],
+};
 
 export const EmployeeContext = createContext<EmployeeContextType>({
     employees: [],
@@ -59,6 +66,8 @@ export const EmployeeContext = createContext<EmployeeContextType>({
     deleteCategory: () => {},
     adminPassword: null,
     setAdminPassword: () => {},
+    passwordSettings: defaultPasswordSettings,
+    setPasswordSettings: () => {},
     showReminders: false,
     toggleReminders: () => {},
 });
@@ -99,6 +108,11 @@ export const EmployeeProvider = ({ children }: { children: React.ReactNode }) =>
         data: adminPassword,
         setData: setAdminPassword,
     } = useDataPersistence<string | null>('adminPassword', null);
+    
+    const {
+        data: passwordSettings,
+        setData: setPasswordSettings,
+    } = useDataPersistence<PasswordSettings>('passwordSettings', defaultPasswordSettings);
 
     const [employees, setEmployees] = useState<Employee[]>([]);
     const [autoBackupSettings, setAutoBackupSettings] = useState<AutoBackupSettings | null>(null);
@@ -694,6 +708,8 @@ export const EmployeeProvider = ({ children }: { children: React.ReactNode }) =>
         deleteCategory,
         adminPassword,
         setAdminPassword,
+        passwordSettings,
+        setPasswordSettings,
         showReminders,
         toggleReminders,
     }), [
@@ -702,6 +718,7 @@ export const EmployeeProvider = ({ children }: { children: React.ReactNode }) =>
         clearMultipleEmployeeDebits, updateAndSplitTransaction, getPendingInstallments, 
         restoreData, backupData, resetAllData, creditCategories, debitCategories, 
         addCategory, updateCategory, deleteCategory, adminPassword, setAdminPassword,
+        passwordSettings, setPasswordSettings,
         showReminders, toggleReminders
     ]);
 
@@ -712,3 +729,5 @@ export const EmployeeProvider = ({ children }: { children: React.ReactNode }) =>
         </EmployeeContext.Provider>
     );
 };
+
+    

@@ -14,6 +14,16 @@ export type ProtectedAction =
     | 'deleteSlip'
     | 'resetData';
 
+export type SecurityQuestion = {
+    question: string;
+    answer: string;
+};
+
+export type PasswordSettings = {
+    protectedActions: ProtectedAction[];
+    securityQuestions: SecurityQuestion[];
+};
+
 
 export type Employee = {
     id: string;
@@ -102,3 +112,5 @@ export type PendingInstallment = {
     nextCounterValue: number;
     totalInstallments?: number;
 };
+
+    
