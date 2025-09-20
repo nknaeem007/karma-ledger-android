@@ -1,4 +1,5 @@
 
+
 "use client";
 
 import * as React from 'react';
@@ -7,7 +8,7 @@ import { useForm } from 'react-hook-form';
 import { Card, CardHeader, CardTitle, CardDescription, CardContent, CardFooter } from "@/components/ui/card";
 import { Label } from "@/components/ui/label";
 import { RadioGroup, RadioGroupItem } from "@/components/ui/radio-group";
-import { Check, Upload, Download, Clock, Save, Building, Mail, Phone, MapPin, PlusCircle, Trash2, Edit, Tag, icons, Search, AlertTriangle, Smartphone, Palette, LayoutTemplate, Shield, Database, Tags, Eye, KeyRound, HelpCircle } from 'lucide-react';
+import { Check, Upload, Download, Clock, Save, Building, Mail, Phone, MapPin, PlusCircle, Trash2, Edit, Tag, icons, Search, AlertTriangle, Smartphone, Palette, LayoutTemplate, Shield, Database, Tags, Eye, KeyRound, HelpCircle, FileUp } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import { Button } from '@/components/ui/button';
 import { useToast } from '@/hooks/use-toast';
@@ -29,6 +30,9 @@ import { PasswordPromptDialog } from '@/components/PasswordPromptDialog';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { useIsMobile } from '@/hooks/use-mobile';
 import { Checkbox } from '@/components/ui/checkbox';
+import { useGoogleLogin, hasGrantedAllScopesGoogle } from '@react-oauth/google';
+import { Separator } from '@/components/ui/separator';
+import { FcGoogle } from 'react-icons/fc';
 
 
 const accentColors = [
@@ -565,6 +569,17 @@ export default function SettingsPage() {
         setLocalPasswordSettings(prev => ({ ...prev, securityQuestions: prev.securityQuestions.filter((_, i) => i !== index) }));
     };
     
+    const googleLogin = useGoogleLogin({
+      onSuccess: tokenResponse => {
+        console.log(tokenResponse);
+        toast({ title: 'Login Successful', description: 'You have successfully logged in with Google.' });
+      },
+      onError: () => {
+        toast({ variant: 'destructive', title: 'Login Failed', description: 'An error occurred during Google sign-in.' });
+      },
+      scope: 'https://www.googleapis.com/auth/drive.file',
+    });
+
     const renderContent = () => {
         switch (activeTab) {
             case 'appearance':
@@ -1062,19 +1077,35 @@ export default function SettingsPage() {
                                 <div className="flex gap-2">
                                     <Button onClick={handleBackup} className="w-full">
                                         <Download className="mr-2 h-4 w-4" />
-                                        Backup
+                                        Backup Data
                                     </Button>
                                     <Button variant="outline" className="w-full" asChild>
                                     <Label>
                                         <Upload className="mr-2 h-4 w-4" />
-                                        Restore
+                                        Restore Data
                                         <input type="file" accept=".zip" className="sr-only" onChange={handleRestore} />
                                     </Label>
                                     </Button>
                                 </div>
                              </div>
+                             <Separator />
+                             <div className="space-y-4">
+                                <Label>Cloud Backup & Sync</Label>
+                                <p className="text-xs text-muted-foreground">
+                                    Connect your Google account to back up and sync your data to Google Drive. This allows you to access your data across multiple devices.
+                                </p>
+                                <Button onClick={() => googleLogin()} className="w-full">
+                                    <FcGoogle className="mr-2 h-5 w-5" />
+                                    Sign in with Google
+                                </Button>
+                                 <Button variant="outline" className="w-full">
+                                    <FileUp className="mr-2 h-4 w-4" />
+                                    Backup to Google Drive
+                                </Button>
+                             </div>
+                             <Separator />
                              <div className="space-y-2">
-                                <Label>Automatic Backup</Label>
+                                <Label>Automatic Local Backup</Label>
                                  <div className="space-y-4 p-4 border rounded-lg">
                                     <div className="flex items-center space-x-2">
                                         <Switch id="auto-backup-enabled" checked={autoBackupSettings.enabled} onCheckedChange={(checked) => handleAutoBackupSettingsChange('enabled', checked)} />
@@ -1133,7 +1164,7 @@ export default function SettingsPage() {
                                     Danger Zone
                                 </Label>
                                 <p className="text-xs text-muted-foreground">
-                                    This action is irreversible. A backup will be automatically downloaded before deleting data.
+                                    This action is irreversible. A local backup will be automatically downloaded before deleting data.
                                 </p>
                                 <PasswordPromptDialog
                                     title="Are you absolutely sure?"
