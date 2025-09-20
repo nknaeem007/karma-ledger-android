@@ -288,12 +288,12 @@ function CategoryDialog({ type, category, onSave, children }: CategoryDialogProp
 }
 
 const navItems = [
-    { id: 'appearance', label: 'Appearance', shortLabel: 'Look', icon: Palette },
-    { id: 'company', label: 'Company', shortLabel: 'Info', icon: Building },
-    { id: 'templates', label: 'Templates', shortLabel: 'Layouts', icon: LayoutTemplate },
-    { id: 'categories', label: 'Categories', shortLabel: 'Tags', icon: Tags },
-    { id: 'security', label: 'Security', shortLabel: 'Security', icon: Shield },
-    { id: 'data', label: 'Data', shortLabel: 'Data', icon: Database },
+    { id: 'appearance', label: 'Appearance', icon: Palette },
+    { id: 'company', label: 'Company', icon: Building },
+    { id: 'templates', label: 'Templates', icon: LayoutTemplate },
+    { id: 'categories', label: 'Categories', icon: Tags },
+    { id: 'security', label: 'Security', icon: Shield },
+    { id: 'data', label: 'Data', icon: Database },
 ] as const;
 
 type NavItem = typeof navItems[number]['id'];
@@ -1118,15 +1118,43 @@ export default function SettingsPage() {
     };
 
 
+    if (isMobile) {
+        return (
+            <div className="flex flex-col gap-4">
+                <div className="flex justify-between items-center">
+                    <h1 className="text-xl font-bold font-headline">Settings</h1>
+                </div>
+                 <div className="grid grid-cols-[auto,1fr] gap-4 items-start">
+                    <nav className="flex flex-col gap-1 sticky top-4">
+                        {navItems.map(item => (
+                            <Button
+                                key={item.id}
+                                variant={activeTab === item.id ? 'secondary' : 'ghost'}
+                                size="icon"
+                                onClick={() => setActiveTab(item.id)}
+                                className="justify-center h-12 w-12"
+                                aria-label={item.label}
+                            >
+                                <item.icon className="h-5 w-5" />
+                            </Button>
+                        ))}
+                    </nav>
+                    <div className="min-w-0">
+                       {renderContent()}
+                    </div>
+                </div>
+            </div>
+        )
+    }
+
     return (
         <div className="flex flex-col gap-4">
-            <div className="hidden md:block">
+            <div>
                 <h1 className="text-2xl md:text-3xl font-bold font-headline">Settings</h1>
                 <p className="text-sm md:text-base text-muted-foreground">Manage your account and application settings.</p>
             </div>
-
             <div className="grid md:grid-cols-[200px_1fr] gap-6 md:gap-10 items-start">
-                 <nav className="hidden md:flex flex-col gap-1 md:sticky md:top-20">
+                 <nav className="hidden md:flex flex-col gap-1 md:sticky md:top-4">
                     {navItems.map(item => (
                         <Button
                             key={item.id}
@@ -1139,29 +1167,12 @@ export default function SettingsPage() {
                         </Button>
                     ))}
                 </nav>
-                
-                <div className="md:col-start-2 pb-16 md:pb-0">
+                <div>
                    {renderContent()}
                 </div>
             </div>
-
-            {isMobile && (
-                <div className="fixed bottom-0 left-0 right-0 h-16 bg-background/95 backdrop-blur-sm border-t z-40 flex justify-around items-center">
-                    {navItems.map(item => (
-                        <button
-                            key={item.id}
-                            onClick={() => setActiveTab(item.id)}
-                            className={cn(
-                                "flex flex-col items-center justify-center gap-1 w-full h-full text-muted-foreground transition-colors",
-                                activeTab === item.id && "text-primary font-medium"
-                            )}
-                        >
-                            <item.icon className="h-5 w-5" />
-                            <span className="text-xs">{item.shortLabel}</span>
-                        </button>
-                    ))}
-                </div>
-            )}
         </div>
     );
 }
+
+    
