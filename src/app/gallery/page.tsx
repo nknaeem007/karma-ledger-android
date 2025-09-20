@@ -382,6 +382,7 @@ export default function GalleryPage() {
               {filteredSlips.map((slip) => {
                 const StatusIcon = statusConfig[slip.status].icon;
                 const statusColor = statusConfig[slip.status].color;
+                const isInitialState = slip.status === 'Pending';
 
                 return (
                   <Card key={slip.id} className={cn(
@@ -474,13 +475,14 @@ export default function GalleryPage() {
                                 {Object.keys(statusConfig).map(status => {
                                     if (slip.status === status) return null;
                                     const Icon = statusConfig[status as SlipStatus].icon;
+                                    const promptAction = isInitialState ? null : 'changeSlipStatus';
                                     return (
                                         <PasswordPromptDialog
                                             key={status}
                                             title="Confirm Status Change"
                                             description={`Are you sure you want to change the status to "${status}"?`}
                                             onConfirm={() => handleChangeStatus(slip.id, status as SlipStatus)}
-                                            action="changeSlipStatus"
+                                            action={promptAction}
                                         >
                                             <DropdownMenuItem onSelect={(e) => e.preventDefault()}>
                                                 <Icon className="mr-2 h-4 w-4" />
@@ -533,7 +535,7 @@ export default function GalleryPage() {
                                 title="Confirm Payment"
                                 description={`Are you sure you want to mark this slip as Paid? This will require a signature.`}
                                 onConfirm={() => handleChangeStatus(slip.id, 'Paid')}
-                                action="changeSlipStatus"
+                                action={isInitialState ? null : 'changeSlipStatus'}
                             >
                                <Button variant="secondary" size="icon" className="m-1 h-8 w-8 sm:h-9 sm:w-9">
                                    <Signature className="h-4 w-4" />
