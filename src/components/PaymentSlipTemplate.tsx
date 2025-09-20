@@ -36,9 +36,9 @@ export type PaymentSlipData = {
     };
     deductions: DeductionItem[];
     totals: {
-        earnings: number;
-        deductions: number;
-        net: number;
+          earnings: number;
+          deductions: number;
+          net: number;
     };
     generationDate?: string;
     signatureData?: string;
@@ -392,7 +392,7 @@ const CorporateTemplate = ({ data }: { data: PaymentSlipData }) => {
                            </tbody>
                            <tfoot>
                                <tr className="border-t">
-                                   <td className="p-2 font-bold">Total Earnings</td>
+                                   <td className="p-2 font-bold text-right">Total Earnings</td>
                                    <td className="p-2 text-right font-bold font-mono">{currencyFormatter.format(totals.earnings)}</td>
                                </tr>
                            </tfoot>
@@ -411,7 +411,7 @@ const CorporateTemplate = ({ data }: { data: PaymentSlipData }) => {
                            </tbody>
                            <tfoot>
                                <tr className="border-t">
-                                   <td className="p-2 font-bold">Total Deductions</td>
+                                   <td className="p-2 font-bold text-right">Total Deductions</td>
                                    <td className="p-2 text-right font-bold font-mono">{currencyFormatter.format(totals.deductions)}</td>
                                </tr>
                            </tfoot>
@@ -490,3 +490,5 @@ const CompactTemplate = ({ data }: { data: PaymentSlipData }) => {
         </div>
     );
 };
+
+    

@@ -246,9 +246,11 @@ const AddEmployeeDialog = ({ open: openProp, onOpenChange, trigger: triggerProp,
   if (isMobile) {
      return (
         <Sheet open={open} onOpenChange={setOpen}>
-           <SheetTrigger asChild>
-                {triggerProp ? <div className="w-full">{trigger}</div> : trigger}
-            </SheetTrigger>
+           {triggerProp ? (
+             <SheetTrigger asChild>{trigger}</SheetTrigger>
+           ) : (
+             <SheetTrigger asChild>{trigger}</SheetTrigger>
+           )}
            <SheetContent side="bottom" className="flex h-svh flex-col p-0">
                 <SheetHeader className="text-left p-4">
                     <SheetTitle>{title}</SheetTitle>
@@ -281,7 +283,7 @@ const AddEmployeeDialog = ({ open: openProp, onOpenChange, trigger: triggerProp,
   return (
     <Dialog open={open} onOpenChange={setOpen}>
       <DialogTrigger asChild>
-        {triggerProp ? <div>{trigger}</div> : trigger}
+        {trigger}
       </DialogTrigger>
       <DialogContent className="max-w-sm">
         <DialogHeader>
@@ -311,3 +313,5 @@ const AddEmployeeDialog = ({ open: openProp, onOpenChange, trigger: triggerProp,
 }
 
 export default React.memo(AddEmployeeDialog);
+
+    

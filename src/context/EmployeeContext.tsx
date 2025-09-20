@@ -15,7 +15,7 @@ interface EmployeeContextType {
     toggleIgnoreEmployee: (employeeId: string) => void;
     transactions: Transaction[];
     addTransaction: (transactionData: (Omit<NewTransactionData, 'employeeId'> & { employeeIds: string[] }) | NewTransactionData) => Promise<void>;
-    updateTransaction: (transactionData: UpdateTransactionData) => void;
+    updateTransaction: (transactionData: UpdateTransactionData) => Promise<void>;
     deleteTransaction: (transactionId: string) => void;
     clearEmployeeDebit: (employeeId: string) => boolean;
     clearMultipleEmployeeDebits: (employeeIds: string[]) => number;
@@ -55,7 +55,7 @@ export const EmployeeContext = createContext<EmployeeContextType>({
     toggleIgnoreEmployee: () => {},
     transactions: [],
     addTransaction: async () => {},
-    updateTransaction: () => {},
+    updateTransaction: async () => {},
     deleteTransaction: () => {},
     clearEmployeeDebit: () => false,
     clearMultipleEmployeeDebits: () => 0,
@@ -170,7 +170,7 @@ export const EmployeeProvider = ({ children }: { children: React.ReactNode }) =>
             employees: rawEmployees,
             transactions,
             categories: { credit: creditCategories, debit: debitCategories },
-            reminders: reminders,
+            reminders,
         };
         zip.file("data.json", JSON.stringify(dataToBackup, null, 2));
         
@@ -498,16 +498,33 @@ export const EmployeeProvider = ({ children }: { children: React.ReactNode }) =>
     }, [creditCategories, debitCategories, transactions, setTransactions]);
 
     const updateTransaction = useCallback(async (transactionData: UpdateTransactionData) => {
-        const { attachmentFile, ...restData } = transactionData as any;
+        const { attachmentFile, ...restData } = transactionData as (UpdateTransactionData & { attachmentFile?: File });
         
         const applyUpdate = (attachmentDataUrl?: string, attachmentName?: string) => {
             setTransactions(prev => prev.map(t => {
                 if (t.id === restData.id) {
-                    const updatedTransaction: Transaction = { ...t, ...restData };
+                    let finalNote = restData.note;
+
+                    // Re-calculate counter note if category supports it
+                    const category = restData.type === 'Credit' 
+                        ? creditCategories.find(c => c.id === restData.categoryId) 
+                        : debitCategories.find(c => c.id === restData.categoryId);
+
+                    if (category?.hasCounter && t.counterValue) {
+                         if (!restData.note) { // Only auto-generate note if one isn't provided
+                            if (t.totalInstallments) {
+                                finalNote = `${category.name} (${t.counterValue} of ${t.totalInstallments})`;
+                            } else {
+                                finalNote = `${category.name} #${t.counterValue}`;
+                            }
+                        }
+                    }
+
+                    const updatedTransaction: Transaction = { ...t, ...restData, note: finalNote || t.note };
                      if (attachmentFile) {
                         updatedTransaction.attachmentDataUrl = attachmentDataUrl;
                         updatedTransaction.attachmentName = attachmentName;
-                    } else if (attachmentDataUrl === undefined) {
+                    } else if (attachmentDataUrl === null) { // Explicitly remove attachment
                         delete updatedTransaction.attachmentDataUrl;
                         delete updatedTransaction.attachmentName;
                     }
@@ -528,15 +545,19 @@ export const EmployeeProvider = ({ children }: { children: React.ReactNode }) =>
                 reader.readAsDataURL(attachmentFile);
             });
         } else {
-            const existingTransaction = transactions.find(t => t.id === transactionData.id);
-            if (existingTransaction?.attachmentDataUrl && !('attachmentFile' in transactionData)) {
-                 applyUpdate(existingTransaction.attachmentDataUrl, existingTransaction.attachmentName);
-            } else {
-                applyUpdate(undefined, undefined);
-            }
+             // If no new file is provided, attachmentFile will be undefined.
+             // We need to differentiate between "no change" and "remove existing".
+             // We'll use a `null` value for attachmentDataUrl to signal removal.
+             if (!('attachmentFile' in transactionData)) {
+                 // No change, attachmentFile field was not in the form data
+                 applyUpdate();
+             } else {
+                 // The field was present but empty, meaning user wants to remove it.
+                 applyUpdate(null as any);
+             }
             return Promise.resolve();
         }
-    }, [setTransactions, transactions]);
+    }, [setTransactions, creditCategories, debitCategories]);
 
     const deleteTransaction = useCallback((transactionId: string) => {
         setTransactions(prev => prev.filter(t => t.id !== transactionId));
@@ -823,3 +844,5 @@ export const EmployeeProvider = ({ children }: { children: React.ReactNode }) =>
         </EmployeeContext.Provider>
     );
 };
+
+    

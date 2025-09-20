@@ -4,7 +4,7 @@
 import { unstable_noStore as noStore } from 'next/cache';
 import Link from 'next/link';
 import * as React from 'react';
-import { addDays, format, subDays, startOfWeek, endOfWeek, startOfMonth, endOfYear } from "date-fns";
+import { addDays, format, subDays, startOfWeek, endOfWeek, startOfMonth, endOfYear, endOfDay } from "date-fns";
 import { DateRange } from "react-day-picker";
 import {
   Calendar as CalendarIcon,
@@ -84,13 +84,13 @@ const DashboardPage = () => {
 
   const filteredTransactions = React.useMemo(() => {
     if (!date?.from) return [];
-    // If 'to' is not provided, it's a single day selection.
+    
     const fromDate = date.from;
-    const toDate = date.to ? addDays(date.to, 1) : addDays(date.from, 1);
+    const toDate = date.to ? endOfDay(date.to) : endOfDay(date.from);
     
     return transactions.filter(t => {
       const transactionDate = new Date(t.date);
-      return transactionDate >= fromDate && transactionDate < toDate;
+      return transactionDate >= fromDate && transactionDate <= toDate;
     })
   }, [date, transactions]);
 
@@ -286,3 +286,5 @@ const DashboardPage = () => {
   );
 };
 export default DashboardPage;
+
+    
