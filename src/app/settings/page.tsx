@@ -289,12 +289,12 @@ function CategoryDialog({ type, category, onSave, children }: CategoryDialogProp
 }
 
 const navItems = [
-    { id: 'appearance', label: 'Appearance', icon: Palette },
-    { id: 'company', label: 'Company', icon: Building },
-    { id: 'templates', label: 'Templates', icon: LayoutTemplate },
-    { id: 'categories', label: 'Categories', icon: Tags },
-    { id: 'security', label: 'Security', icon: Shield },
-    { id: 'data', label: 'Data', icon: Database },
+    { id: 'appearance', label: 'Appearance', icon: Palette, color: 'bg-sky-500/80' },
+    { id: 'company', label: 'Company', icon: Building, color: 'bg-orange-500/80' },
+    { id: 'templates', label: 'Templates', icon: LayoutTemplate, color: 'bg-blue-500/80' },
+    { id: 'categories', label: 'Categories', icon: Tags, color: 'bg-purple-500/80' },
+    { id: 'security', label: 'Security', icon: Shield, color: 'bg-green-500/80' },
+    { id: 'data', label: 'Data', icon: Database, color: 'bg-red-500/80' },
 ] as const;
 
 type NavItem = typeof navItems[number]['id'];
@@ -1130,18 +1130,22 @@ export default function SettingsPage() {
             <div className="grid md:grid-cols-[200px_1fr] gap-6 md:gap-10 items-start">
                 <nav className="md:flex flex-col gap-1 sticky top-20">
                      {isMobile ? (
-                        <ScrollArea className="w-full bg-background -mx-4 px-4">
-                             <div className="flex gap-2 pb-2">
+                        <ScrollArea className="w-full -mx-4 px-4">
+                            <div className="flex gap-2 pb-2">
                                 {navItems.map(item => (
                                     <Button
                                         key={item.id}
-                                        variant={activeTab === item.id ? 'secondary' : 'ghost'}
-                                        size="icon"
+                                        variant={activeTab === item.id ? 'default' : 'outline'}
                                         onClick={() => setActiveTab(item.id)}
-                                        className="justify-start gap-3 p-2 text-base h-12 w-12 shrink-0"
+                                        className={cn(
+                                            "flex flex-col h-20 w-20 shrink-0 gap-1 p-2 text-xs",
+                                            activeTab !== item.id && 'bg-background text-foreground',
+                                            activeTab === item.id && `${item.color} text-white`
+                                        )}
                                         aria-label={item.label}
                                     >
                                         <item.icon className="h-5 w-5" />
+                                        <span>{item.label}</span>
                                     </Button>
                                 ))}
                             </div>
