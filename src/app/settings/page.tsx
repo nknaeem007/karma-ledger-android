@@ -1,4 +1,5 @@
 
+
 "use client";
 
 import * as React from 'react';
@@ -1127,23 +1128,25 @@ export default function SettingsPage() {
             </div>
 
             <div className="grid md:grid-cols-[200px_1fr] gap-6 md:gap-10 items-start">
-                <nav className="flex flex-col gap-1 sticky top-20">
-                    {isMobile ? (
-                        <Select value={activeTab} onValueChange={(value) => setActiveTab(value as NavItem)}>
-                            <SelectTrigger>
-                                <SelectValue placeholder="Select a category..." />
-                            </SelectTrigger>
-                            <SelectContent>
+                <nav className="md:flex flex-col gap-1 sticky top-20">
+                     {isMobile ? (
+                        <ScrollArea className="w-full">
+                             <div className="flex gap-2 pb-2">
                                 {navItems.map(item => (
-                                    <SelectItem key={item.id} value={item.id}>
-                                        <div className="flex items-center gap-3">
-                                            <item.icon className="h-4 w-4" />
-                                            {item.label}
-                                        </div>
-                                    </SelectItem>
+                                    <Button
+                                        key={item.id}
+                                        variant={activeTab === item.id ? 'secondary' : 'ghost'}
+                                        size="icon"
+                                        onClick={() => setActiveTab(item.id)}
+                                        className="justify-start gap-3 p-2 text-base h-12 w-12 shrink-0"
+                                        aria-label={item.label}
+                                    >
+                                        <item.icon className="h-5 w-5" />
+                                    </Button>
                                 ))}
-                            </SelectContent>
-                        </Select>
+                            </div>
+                            <div className="w-20"></div>{/* Dummy div for scrollbar */}
+                        </ScrollArea>
                     ) : (
                         navItems.map(item => (
                             <Button
