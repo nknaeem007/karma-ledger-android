@@ -114,9 +114,9 @@ export function PasswordPromptDialog({
                 </div>
               )}
             </AlertDialogHeader>
-            <AlertDialogFooter className="sm:justify-between items-center">
+            <AlertDialogFooter className="sm:justify-between items-center flex-row">
                  {isProtected && passwordSettings.securityQuestions.some(q => q.question && q.answer) ? (
-                    <Button variant="link" size="sm" className="p-0 h-auto order-last sm:order-first" onClick={handleForgotPassword}>
+                    <Button variant="link" size="sm" className="p-0 h-auto" onClick={handleForgotPassword}>
                         Forgot Password?
                     </Button>
                 ) : <div />}

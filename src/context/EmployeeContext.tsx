@@ -375,6 +375,7 @@ export const EmployeeProvider = ({ children }: { children: React.ReactNode }) =>
                     };
                     if (avatarDataUrl !== undefined) {
                         updatedEmp.avatarDataUrl = avatarDataUrl;
+                        // Also update the main avatar to the new data URL if it exists, otherwise keep old or generate new
                         updatedEmp.avatar = avatarDataUrl || `https://picsum.photos/seed/${prev.findIndex(e => e.id === emp.id) + 1}/100/100`;
                     }
                     return updatedEmp;
@@ -538,19 +539,14 @@ export const EmployeeProvider = ({ children }: { children: React.ReactNode }) =>
     }, [setTransactions]);
 
     const updateAndSplitTransaction = useCallback((originalTransactionId: string, masterData: Omit<NewTransactionData, 'employeeId' | 'amount'>, splits: TransactionSplit[]) => {
-        const newTransactionsForSplits: NewTransactionData[] = splits.map(split => ({
-            ...masterData,
-            employeeId: split.employeeId,
-            amount: split.amount,
-        }));
-
-        const newFullTransactions = newTransactionsForSplits.map(t => ({
-            ...t,
-            id: `t${Math.random().toString(36).substr(2, 9)}`,
-            date: t.date || new Date().toISOString(),
-        } as Transaction));
-
         setTransactions(prev => {
+            const newFullTransactions: Transaction[] = splits.map(split => ({
+                ...(masterData as Transaction),
+                employeeId: split.employeeId,
+                amount: split.amount,
+                id: `t${Math.random().toString(36).substr(2, 9)}`,
+                date: masterData.date || new Date().toISOString(),
+            }));
             const filtered = prev.filter(t => t.id !== originalTransactionId);
             return [...newFullTransactions, ...filtered];
         });
@@ -581,34 +577,39 @@ export const EmployeeProvider = ({ children }: { children: React.ReactNode }) =>
     }, [employees, creditCategories, addTransaction]);
     
     const clearMultipleEmployeeDebits = useCallback((employeeIds: string[]): number => {
-        const settlementCategory = creditCategories.find(c => c.name.toLowerCase().includes('settlement'));
-        let clearedCount = 0;
+        setTransactions(prev => {
+            const settlementCategory = creditCategories.find(c => c.name.toLowerCase().includes('settlement'));
+            let clearedCount = 0;
 
-        const transactionsToCreate: Transaction[] = [];
+            const transactionsToCreate: Transaction[] = [];
 
-        employeeIds.forEach(id => {
-            const employee = employees.find(e => e.id === id);
-            if(employee && employee.balance < 0) {
-                transactionsToCreate.push({
-                    id: `t${Math.random().toString(36).substr(2, 9)}`,
-                    employeeId: id,
-                    type: 'Credit',
-                    amount: Math.abs(employee.balance),
-                    date: new Date().toISOString(),
-                    note: 'Bulk Debit Cleared',
-                    categoryId: settlementCategory?.id,
-                    categoryName: settlementCategory?.name || 'Settlement',
-                    categoryIcon: settlementCategory?.icon || 'ShieldCheck',
-                    categoryColor: settlementCategory?.color || '#22c55e',
-                });
-                clearedCount++;
+            employeeIds.forEach(id => {
+                const employee = employees.find(e => e.id === id);
+                if(employee && employee.balance < 0) {
+                    transactionsToCreate.push({
+                        id: `t${Math.random().toString(36).substr(2, 9)}`,
+                        employeeId: id,
+                        type: 'Credit',
+                        amount: Math.abs(employee.balance),
+                        date: new Date().toISOString(),
+                        note: 'Bulk Debit Cleared',
+                        categoryId: settlementCategory?.id,
+                        categoryName: settlementCategory?.name || 'Settlement',
+                        categoryIcon: settlementCategory?.icon || 'ShieldCheck',
+                        categoryColor: settlementCategory?.color || '#22c55e',
+                    });
+                    clearedCount++;
+                }
+            });
+
+            if (transactionsToCreate.length > 0) {
+                return [...transactionsToCreate, ...prev];
             }
+            return prev;
         });
-
-        if (transactionsToCreate.length > 0) {
-            setTransactions(prev => [...transactionsToCreate, ...prev]);
-        }
-        return clearedCount;
+        // This count is not perfectly accurate as it doesn't know if the state update succeeded, but it's a reasonable UX approximation.
+        const count = employeeIds.filter(id => (employees.find(e => e.id === id)?.balance ?? 0) < 0).length;
+        return count;
     }, [employees, creditCategories, setTransactions]);
 
     const getPendingInstallments = useCallback((): PendingInstallment[] => {
@@ -803,5 +804,3 @@ export const EmployeeProvider = ({ children }: { children: React.ReactNode }) =>
         </EmployeeContext.Provider>
     );
 };
-
-    

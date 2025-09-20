@@ -1092,7 +1092,7 @@ export default function SettingsPage() {
                                 </div>
                             </div>
                         </CardContent>
-                        <CardFooter className="border-t p-4 flex-col items-start gap-4">
+                        <CardFooter className="border-t p-4">
                            <div className="space-y-2">
                                 <Label className="flex items-center gap-2 text-destructive">
                                     <AlertTriangle className="h-4 w-4"/>
@@ -1177,5 +1177,3 @@ export default function SettingsPage() {
         </div>
     );
 }
-
-    
