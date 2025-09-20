@@ -51,6 +51,8 @@ const slipTemplates = [
     { id: 'template1', name: 'Modern', preview: 'https://i.ibb.co/k5pT9r5/template-modern.png' },
     { id: 'template2', name: 'Classic', preview: 'https://i.ibb.co/SQ7bBjb/template-classic.png' },
     { id: 'template3', name: 'Minimal', preview: 'https://i.ibb.co/kQtY8pS/template-minimal.png' },
+    { id: 'template4', name: 'Corporate', preview: 'https://i.ibb.co/tCg9z5g/template-corporate.png'},
+    { id: 'template5', name: 'Thermal (80mm)', preview: 'https://i.ibb.co/C0W2kC5/template-thermal.png' },
 ]
 
 const DEFAULT_ICON = "/icon-192x192.png";
@@ -661,7 +663,7 @@ export default function SettingsPage() {
                             <RadioGroup
                                 value={slipTemplate}
                                 onValueChange={handleTemplateChange}
-                                className="grid grid-cols-1 sm:grid-cols-3 gap-4 pt-2"
+                                className="grid grid-cols-2 sm:grid-cols-3 gap-4 pt-2"
                             >
                                 {slipTemplates.map((template) => (
                                     <Label 
@@ -675,7 +677,7 @@ export default function SettingsPage() {
                                             alt={`${template.name} Template Preview`} 
                                             width={150} 
                                             height={210}
-                                            className="rounded-md object-cover w-full"
+                                            className="rounded-md object-cover w-full aspect-[3/4]"
                                             data-ai-hint="payment slip"
                                         />
                                         <span className="mt-2 block text-center text-sm font-medium">{template.name}</span>
@@ -978,5 +980,7 @@ export default function SettingsPage() {
         </div>
     );
 }
+
+    
 
     
