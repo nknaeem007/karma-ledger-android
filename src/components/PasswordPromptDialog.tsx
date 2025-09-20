@@ -48,19 +48,9 @@ export function PasswordPromptDialog({
   const { adminPassword, passwordSettings, setAdminPassword } = useContext(EmployeeContext);
   const { toast } = useToast();
   const [isForgotPasswordOpen, setIsForgotPasswordOpen] = useState(false);
-  const [securityAnswers, setSecurityAnswers] = useState<string[]>([]);
-  const [newPassword, setNewPassword] = useState('');
-  const [confirmNewPassword, setConfirmNewPassword] = useState('');
   
   const isActionProtected = action ? passwordSettings.protectedActions.includes(action) : false;
   const isProtected = !!adminPassword && isActionProtected;
-
-  useEffect(() => {
-    if (isForgotPasswordOpen) {
-      setSecurityAnswers(new Array(passwordSettings.securityQuestions.length).fill(''));
-    }
-  }, [isForgotPasswordOpen, passwordSettings.securityQuestions.length]);
-
 
   const handleAction = () => {
     if (isProtected && password !== adminPassword) {
@@ -81,32 +71,13 @@ export function PasswordPromptDialog({
     setIsForgotPasswordOpen(true);
   };
 
-  const handlePasswordReset = () => {
-    const correctAnswers = passwordSettings.securityQuestions.every(
-      (q, i) => q.answer.toLowerCase() === securityAnswers[i].toLowerCase()
-    );
-
-    if (!correctAnswers) {
-        toast({ variant: 'destructive', title: 'Incorrect Answers', description: 'One or more security answers are incorrect.' });
-        return;
+   const handlePasswordReset = (newPasswordValue: string | null) => {
+    if (newPasswordValue) {
+        setAdminPassword(newPasswordValue);
+        toast({ title: 'Password Reset Successful', description: 'Your admin password has been updated.' });
     }
-
-    if (newPassword !== confirmNewPassword) {
-        toast({ variant: 'destructive', title: 'Passwords Do Not Match', description: 'The new password and confirmation do not match.' });
-        return;
-    }
-     if (!newPassword) {
-        toast({ variant: 'destructive', title: 'Password Required', description: 'New password cannot be empty.' });
-        return;
-    }
-
-    setAdminPassword(newPassword);
-    toast({ title: 'Password Reset Successful', description: 'Your admin password has been updated.' });
     setIsForgotPasswordOpen(false);
-    setNewPassword('');
-    setConfirmNewPassword('');
   };
-
 
   const handleTriggerClick = (e: React.MouseEvent) => {
     e.preventDefault();
@@ -144,7 +115,7 @@ export function PasswordPromptDialog({
               )}
             </AlertDialogHeader>
             <AlertDialogFooter className="sm:justify-between items-center">
-                 {isProtected ? (
+                 {isProtected && passwordSettings.securityQuestions.some(q => q.question && q.answer) ? (
                     <Button variant="link" size="sm" className="p-0 h-auto order-last sm:order-first" onClick={handleForgotPassword}>
                         Forgot Password?
                     </Button>
@@ -159,7 +130,61 @@ export function PasswordPromptDialog({
           </AlertDialogContent>
       </AlertDialog>
       
-       <Dialog open={isForgotPasswordOpen} onOpenChange={setIsForgotPasswordOpen}>
+       <ForgotPasswordDialog 
+            open={isForgotPasswordOpen}
+            onOpenChange={setIsForgotPasswordOpen}
+            onReset={handlePasswordReset}
+        />
+
+    </>
+  );
+}
+
+
+interface ForgotPasswordDialogProps {
+  open: boolean;
+  onOpenChange: (open: boolean) => void;
+  onReset: (newPassword: string | null) => void;
+}
+
+function ForgotPasswordDialog({ open, onOpenChange, onReset }: ForgotPasswordDialogProps) {
+    const { passwordSettings } = useContext(EmployeeContext);
+    const { toast } = useToast();
+    const [securityAnswers, setSecurityAnswers] = useState<string[]>([]);
+    const [newPassword, setNewPassword] = useState('');
+    const [confirmNewPassword, setConfirmNewPassword] = useState('');
+
+    useEffect(() => {
+        if (open) {
+            setSecurityAnswers(new Array(passwordSettings.securityQuestions.length).fill(''));
+            setNewPassword('');
+            setConfirmNewPassword('');
+        }
+    }, [open, passwordSettings.securityQuestions.length]);
+
+    const handleReset = () => {
+        const correctAnswers = passwordSettings.securityQuestions.every(
+            (q, i) => q.answer.toLowerCase() === (securityAnswers[i] || '').toLowerCase()
+        );
+
+        if (!correctAnswers) {
+            toast({ variant: 'destructive', title: 'Incorrect Answers', description: 'One or more security answers are incorrect.' });
+            return;
+        }
+
+        if (newPassword !== confirmNewPassword) {
+            toast({ variant: 'destructive', title: 'Passwords Do Not Match', description: 'The new password and confirmation do not match.' });
+            return;
+        }
+        if (!newPassword) {
+            toast({ variant: 'destructive', title: 'Password Required', description: 'New password cannot be empty.' });
+            return;
+        }
+        onReset(newPassword);
+    };
+
+    return (
+         <Dialog open={open} onOpenChange={onOpenChange}>
             <DialogContent>
                 <DialogHeader>
                     <DialogTitle>Forgot Password</DialogTitle>
@@ -190,11 +215,9 @@ export function PasswordPromptDialog({
                     </div>
                 </div>
                 <DialogFooter>
-                    <Button onClick={handlePasswordReset}>Reset Password</Button>
+                    <Button onClick={handleReset}>Reset Password</Button>
                 </DialogFooter>
             </DialogContent>
         </Dialog>
-
-    </>
-  );
+    );
 }

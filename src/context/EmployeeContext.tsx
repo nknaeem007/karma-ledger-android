@@ -333,16 +333,18 @@ export const EmployeeProvider = ({ children }: { children: React.ReactNode }) =>
         const { avatarFile, ...restData } = newEmployeeData;
         
         const createEmployee = (avatarDataUrl?: string) => {
-            const newEmployeeRaw: Omit<Employee, 'balance'> = {
-                ...restData,
-                id: 'e' + (Math.random().toString(36).substr(2, 9)),
-                lastPayment: new Date().toISOString().split('T')[0],
-                avatar: avatarDataUrl || `https://picsum.photos/seed/${rawEmployees.length + 1}/100/100`,
-                avatarDataUrl: avatarDataUrl,
-                initials: newEmployeeData.name.split(' ').map(n => n[0]).join('').toUpperCase(),
-                isIgnored: false,
-            };
-            setRawEmployees(prev => [...prev, newEmployeeRaw]);
+            setRawEmployees(prev => {
+                const newEmployeeRaw: Omit<Employee, 'balance'> = {
+                    ...restData,
+                    id: 'e' + (Math.random().toString(36).substr(2, 9)),
+                    lastPayment: new Date().toISOString().split('T')[0],
+                    avatar: avatarDataUrl || `https://picsum.photos/seed/${prev.length + 1}/100/100`,
+                    avatarDataUrl: avatarDataUrl,
+                    initials: newEmployeeData.name.split(' ').map(n => n[0]).join('').toUpperCase(),
+                    isIgnored: false,
+                };
+                return [...prev, newEmployeeRaw];
+            });
         };
 
         if (avatarFile) {
@@ -359,7 +361,7 @@ export const EmployeeProvider = ({ children }: { children: React.ReactNode }) =>
             createEmployee();
             return Promise.resolve();
         }
-    }, [rawEmployees.length, setRawEmployees]);
+    }, [setRawEmployees]);
     
     const updateEmployee = useCallback(async (employeeId: string, employeeData: NewEmployeeData) => {
         const { avatarFile, ...restData } = employeeData;
@@ -374,7 +376,9 @@ export const EmployeeProvider = ({ children }: { children: React.ReactNode }) =>
                     };
                     if (avatarDataUrl !== undefined) {
                         updatedEmp.avatarDataUrl = avatarDataUrl;
-                        updatedEmp.avatar = avatarDataUrl;
+                        // Also update the primary avatar to ensure consistency.
+                        // If avatarDataUrl is an empty string (e.g. photo removed), fall back to picsum.
+                        updatedEmp.avatar = avatarDataUrl || `https://picsum.photos/seed/${prev.findIndex(e => e.id === emp.id) + 1}/100/100`;
                     }
                     return updatedEmp;
                 }
@@ -393,6 +397,9 @@ export const EmployeeProvider = ({ children }: { children: React.ReactNode }) =>
                 reader.readAsDataURL(avatarFile);
             });
         } else {
+            // Handle case where user might want to remove a photo without uploading a new one.
+            // A truly robust implementation might need a dedicated "remove photo" flag.
+            // For now, if avatarFile is not present, we just update text fields.
             applyUpdate();
             return Promise.resolve();
         }
@@ -411,153 +418,126 @@ export const EmployeeProvider = ({ children }: { children: React.ReactNode }) =>
         );
     }, [setRawEmployees]);
 
-    const addTransaction = useCallback(async (
+    const addTransaction = useCallback((
         transactionData: (Omit<NewTransactionData, 'employeeId'> & { employeeIds: string[] }) | NewTransactionData
     ) => {
         
-        let employeeIdList: string[];
-        let restData: Omit<NewTransactionData, 'employeeId' | 'employeeIds'>;
+        return new Promise<void>((resolve, reject) => {
+            let employeeIdList: string[];
+            let restData: Omit<NewTransactionData, 'employeeId' | 'employeeIds'>;
 
-        if ('employeeIds' in transactionData) {
-            const { employeeIds, ...rData } = transactionData;
-            employeeIdList = employeeIds;
-            restData = rData;
-        } else {
-             const { employeeId, ...rData } = transactionData;
-            employeeIdList = [employeeId];
-            restData = rData;
-        }
+            if ('employeeIds' in transactionData) {
+                const { employeeIds, ...rData } = transactionData;
+                employeeIdList = employeeIds;
+                restData = rData;
+            } else {
+                const { employeeId, ...rData } = transactionData;
+                employeeIdList = [employeeId];
+                restData = rData;
+            }
 
-        const { attachmentFile, ...finalRestData } = restData as (Omit<NewTransactionData, 'employeeId'|'employeeIds'|'attachmentFile'> & {attachmentFile?: File});
+            const { attachmentFile, ...finalRestData } = restData as (Omit<NewTransactionData, 'employeeId'|'employeeIds'|'attachmentFile'> & {attachmentFile?: File});
 
-
-        const processTransactions = (attachmentDataUrl?: string, attachmentName?: string) => {
-            const transactionsToAdd: Transaction[] = [];
-            
-            if (!employeeIdList) return;
-
-            employeeIdList.forEach(employeeId => {
-                let finalNote = finalRestData.note;
-                let counterValue: number | undefined = undefined;
-
-                const category = finalRestData.type === 'Credit' 
-                    ? creditCategories.find(c => c.id === finalRestData.categoryId) 
-                    : debitCategories.find(c => c.id === finalRestData.categoryId) 
-                    || (finalRestData.type === 'Debit' ? debitCategories.find(c => c.name.toLowerCase().includes('advance')) : undefined);
-                
-                if (category?.hasCounter) {
-                    const existingCount = transactions
-                        .filter(pt => pt.employeeId === employeeId && pt.categoryId === finalRestData.categoryId)
-                        .reduce((max, curr) => Math.max(max, curr.counterValue || 0), 0);
+            const processTransactions = (attachmentDataUrl?: string, attachmentName?: string) => {
+                setTransactions(prevTransactions => {
+                    const transactionsToAdd: Transaction[] = [];
                     
-                    counterValue = existingCount + 1;
+                    if (!employeeIdList) return prevTransactions;
 
-                    if (!finalRestData.note) { // Only auto-generate note if one isn't provided
-                        if (finalRestData.totalInstallments) {
-                            finalNote = `${category.name} (${counterValue} of ${finalRestData.totalInstallments})`;
-                        } else {
-                            finalNote = `${category.name} #${counterValue}`;
+                    employeeIdList.forEach(employeeId => {
+                        let finalNote = finalRestData.note;
+                        let counterValue: number | undefined = undefined;
+
+                        const category = finalRestData.type === 'Credit' 
+                            ? creditCategories.find(c => c.id === finalRestData.categoryId) 
+                            : debitCategories.find(c => c.id === finalRestData.categoryId);
+                        
+                        if (category?.hasCounter) {
+                            const existingCount = prevTransactions
+                                .filter(pt => pt.employeeId === employeeId && pt.categoryId === finalRestData.categoryId)
+                                .reduce((max, curr) => Math.max(max, curr.counterValue || 0), 0);
+                            
+                            counterValue = existingCount + 1;
+
+                            if (!finalRestData.note) {
+                                if (finalRestData.totalInstallments) {
+                                    finalNote = `${category.name} (${counterValue} of ${finalRestData.totalInstallments})`;
+                                } else {
+                                    finalNote = `${category.name} #${counterValue}`;
+                                }
+                            }
                         }
-                    }
-                }
-                
-                transactionsToAdd.push({
-                    ...finalRestData,
-                    employeeId,
-                    id: `t${Math.random().toString(36).substr(2, 9)}`,
-                    date: finalRestData.date || new Date().toISOString(),
-                    note: finalNote || "",
-                    counterValue: counterValue,
-                    categoryId: category?.id,
-                    categoryName: category?.name,
-                    categoryIcon: category?.icon,
-                    categoryColor: category?.color,
-                    attachmentDataUrl,
-                    attachmentName,
+                        
+                        transactionsToAdd.push({
+                            ...finalRestData,
+                            employeeId,
+                            id: `t${Math.random().toString(36).substr(2, 9)}`,
+                            date: finalRestData.date || new Date().toISOString(),
+                            note: finalNote || "",
+                            counterValue: counterValue,
+                            categoryId: category?.id,
+                            categoryName: category?.name,
+                            categoryIcon: category?.icon,
+                            categoryColor: category?.color,
+                            attachmentDataUrl,
+                            attachmentName,
+                        });
+                    });
+                    
+                    return [...transactionsToAdd, ...prevTransactions];
                 });
-            });
+                resolve();
+            }
             
-             setTransactions(prev => [...transactionsToAdd, ...prev]);
-        }
-        
-       if (attachmentFile) {
-            return new Promise<void>((resolve, reject) => {
+            if (attachmentFile) {
                 const reader = new FileReader();
                 reader.onload = (e) => {
                     processTransactions(e.target?.result as string, attachmentFile.name);
-                    resolve();
                 };
                 reader.onerror = (error) => reject(error);
                 reader.readAsDataURL(attachmentFile);
-            });
-        } else {
-            processTransactions();
-            return Promise.resolve();
-        }
+            } else {
+                processTransactions();
+            }
+        });
+    }, [creditCategories, debitCategories, setTransactions]);
 
-    }, [creditCategories, debitCategories, transactions, setTransactions]);
-
-    const updateTransaction = useCallback(async (transactionData: UpdateTransactionData) => {
-        const { attachmentFile, ...restData } = transactionData as (UpdateTransactionData & { attachmentFile?: File });
-        
-        const applyUpdate = (attachmentDataUrl?: string, attachmentName?: string) => {
-            setTransactions(prev => prev.map(t => {
-                if (t.id === restData.id) {
-                    let finalNote = restData.note;
-
-                    // Re-calculate counter note if category supports it
-                    const category = restData.type === 'Credit' 
-                        ? creditCategories.find(c => c.id === restData.categoryId) 
-                        : debitCategories.find(c => c.id === restData.categoryId);
-
-                    if (category?.hasCounter && t.counterValue) {
-                         if (!restData.note) { // Only auto-generate note if one isn't provided
-                            if (t.totalInstallments) {
-                                finalNote = `${category.name} (${t.counterValue} of ${t.totalInstallments})`;
-                            } else {
-                                finalNote = `${category.name} #${t.counterValue}`;
-                            }
+    const updateTransaction = useCallback((transactionData: UpdateTransactionData) => {
+        return new Promise<void>((resolve, reject) => {
+            const { attachmentFile, ...restData } = transactionData as (UpdateTransactionData & { attachmentFile?: File });
+            
+            const applyUpdate = (attachmentDataUrl?: string, attachmentName?: string) => {
+                setTransactions(prev => prev.map(t => {
+                    if (t.id === restData.id) {
+                        const updatedTransaction: Transaction = { ...t, ...restData };
+                        
+                        if (attachmentFile) {
+                            updatedTransaction.attachmentDataUrl = attachmentDataUrl;
+                            updatedTransaction.attachmentName = attachmentName;
+                        } else if ('attachmentFile' in transactionData && !attachmentFile) {
+                            delete updatedTransaction.attachmentDataUrl;
+                            delete updatedTransaction.attachmentName;
                         }
+                        
+                        return updatedTransaction;
                     }
+                    return t;
+                }));
+                resolve();
+            };
 
-                    const updatedTransaction: Transaction = { ...t, ...restData, note: finalNote || t.note };
-                     if (attachmentFile) {
-                        updatedTransaction.attachmentDataUrl = attachmentDataUrl;
-                        updatedTransaction.attachmentName = attachmentName;
-                    } else if (attachmentDataUrl === null) { // Explicitly remove attachment
-                        delete updatedTransaction.attachmentDataUrl;
-                        delete updatedTransaction.attachmentName;
-                    }
-                    return updatedTransaction;
-                }
-                return t;
-            }));
-        };
-
-        if (attachmentFile) {
-            return new Promise<void>((resolve, reject) => {
+            if (attachmentFile) {
                 const reader = new FileReader();
                 reader.onload = (e) => {
                     applyUpdate(e.target?.result as string, attachmentFile.name);
-                    resolve();
                 };
-                 reader.onerror = (error) => reject(error);
+                reader.onerror = (error) => reject(error);
                 reader.readAsDataURL(attachmentFile);
-            });
-        } else {
-             // If no new file is provided, attachmentFile will be undefined.
-             // We need to differentiate between "no change" and "remove existing".
-             // We'll use a `null` value for attachmentDataUrl to signal removal.
-             if (!('attachmentFile' in transactionData)) {
-                 // No change, attachmentFile field was not in the form data
-                 applyUpdate();
-             } else {
-                 // The field was present but empty, meaning user wants to remove it.
-                 applyUpdate(null as any);
-             }
-            return Promise.resolve();
-        }
-    }, [setTransactions, creditCategories, debitCategories]);
+            } else {
+                applyUpdate();
+            }
+        });
+    }, [setTransactions]);
 
     const deleteTransaction = useCallback((transactionId: string) => {
         setTransactions(prev => prev.filter(t => t.id !== transactionId));
@@ -685,67 +665,65 @@ export const EmployeeProvider = ({ children }: { children: React.ReactNode }) =>
     }, [backupData, setRawEmployees, setTransactions, setCategories, setReminders, setAdminPassword]);
 
 
-    const addReminder = useCallback(async (reminderData: NewReminderData): Promise<void> => {
+    const addReminder = useCallback((reminderData: NewReminderData): Promise<void> => {
         const { attachmentFile, ...restData } = reminderData;
         
-        const createReminder = (attachmentDataUrl?: string, attachmentName?: string) => {
-             const newReminder: Reminder = {
-                id: 'r' + (Math.random().toString(36).substr(2, 9)),
-                ...restData,
-                isCompleted: false,
-                attachmentDataUrl,
-                attachmentName,
+        return new Promise<void>((resolve, reject) => {
+            const createReminder = (attachmentDataUrl?: string, attachmentName?: string) => {
+                const newReminder: Reminder = {
+                    id: 'r' + (Math.random().toString(36).substr(2, 9)),
+                    ...restData,
+                    isCompleted: false,
+                    attachmentDataUrl,
+                    attachmentName,
+                };
+                setReminders(prev => [...prev, newReminder]);
+                resolve();
             };
-            setReminders(prev => [...prev, newReminder]);
-        };
 
-        if (attachmentFile) {
-            return new Promise<void>((resolve, reject) => {
+            if (attachmentFile) {
                 const reader = new FileReader();
                 reader.onload = (e) => {
                     createReminder(e.target?.result as string, attachmentFile.name);
-                    resolve();
                 };
                 reader.onerror = reject;
                 reader.readAsDataURL(attachmentFile);
-            });
-        } else {
-            createReminder();
-            return Promise.resolve();
-        }
+            } else {
+                createReminder();
+            }
+        });
     }, [setReminders]);
 
-    const updateReminder = useCallback(async (reminderData: UpdateReminderData): Promise<void> => {
+    const updateReminder = useCallback((reminderData: UpdateReminderData): Promise<void> => {
         const { attachmentFile, ...restData } = reminderData;
-
-        const applyUpdate = (attachmentDataUrl?: string, attachmentName?: string) => {
-            setReminders(prev => prev.map(r => {
-                if (r.id === restData.id) {
-                    const updatedReminder: Reminder = { ...r, ...restData };
-                     if (attachmentFile) {
-                        updatedReminder.attachmentDataUrl = attachmentDataUrl;
-                        updatedReminder.attachmentName = attachmentName;
+        
+        return new Promise<void>((resolve, reject) => {
+            const applyUpdate = (attachmentDataUrl?: string, attachmentName?: string) => {
+                setReminders(prev => prev.map(r => {
+                    if (r.id === restData.id) {
+                        const updatedReminder: Reminder = { ...r, ...restData };
+                        if (attachmentFile) {
+                            updatedReminder.attachmentDataUrl = attachmentDataUrl;
+                            updatedReminder.attachmentName = attachmentName;
+                        }
+                        return updatedReminder;
                     }
-                    return updatedReminder;
-                }
-                return r;
-            }));
-        };
+                    return r;
+                }));
+                resolve();
+            };
 
-         if (attachmentFile) {
-            return new Promise<void>((resolve, reject) => {
+            if (attachmentFile) {
                 const reader = new FileReader();
                 reader.onload = (e) => {
                     applyUpdate(e.target?.result as string, attachmentFile.name);
-                    resolve();
                 };
-                 reader.onerror = reject;
+                reader.onerror = reject;
                 reader.readAsDataURL(attachmentFile);
-            });
-        } else {
-            applyUpdate();
-            return Promise.resolve();
-        }
+            } else {
+                applyUpdate();
+            }
+        });
     }, [setReminders]);
 
     const deleteReminder = useCallback((reminderId: string) => {
@@ -761,39 +739,24 @@ export const EmployeeProvider = ({ children }: { children: React.ReactNode }) =>
             ...category,
             id: 'c' + (Math.random().toString(36).substr(2, 9)),
         };
-        setCategories(prev => {
-            const newCategories = {...prev};
-            if (type === 'credit') {
-                newCategories.credit.push(newCategory);
-            } else {
-                newCategories.debit.push(newCategory);
-            }
-            return newCategories;
-        });
+        setCategories(prev => ({
+            ...prev,
+            [type]: [...prev[type], newCategory],
+        }));
     }, [setCategories]);
 
     const updateCategory = useCallback((type: 'credit' | 'debit', category: TransactionCategory) => {
-       setCategories(prev => {
-           const newCategories = {...prev};
-           if (type === 'credit') {
-               newCategories.credit = newCategories.credit.map(c => c.id === category.id ? category : c);
-           } else {
-               newCategories.debit = newCategories.debit.map(c => c.id === category.id ? category : c);
-           }
-           return newCategories;
-       })
+       setCategories(prev => ({
+           ...prev,
+           [type]: prev[type].map(c => c.id === category.id ? category : c),
+       }));
     }, [setCategories]);
 
     const deleteCategory = useCallback((type: 'credit' | 'debit', categoryId: string) => {
-        setCategories(prev => {
-            const newCategories = {...prev};
-            if (type === 'credit') {
-                newCategories.credit = newCategories.credit.filter(c => c.id !== categoryId);
-            } else {
-                newCategories.debit = newCategories.debit.filter(c => c.id !== categoryId);
-            }
-            return newCategories;
-        });
+        setCategories(prev => ({
+            ...prev,
+            [type]: prev[type].filter(c => c.id !== categoryId),
+        }));
     }, [setCategories]);
 
     const contextValue = useMemo(() => ({
@@ -846,3 +809,4 @@ export const EmployeeProvider = ({ children }: { children: React.ReactNode }) =>
         </EmployeeContext.Provider>
     );
 };
+
