@@ -933,35 +933,36 @@ export default function SettingsPage() {
     return (
         <div className="flex flex-col gap-4">
             <div>
-                <h1 className="text-3xl font-bold font-headline">Settings</h1>
-                <p className="text-muted-foreground">Manage your account and application settings.</p>
+                <h1 className="text-2xl md:text-3xl font-bold font-headline">Settings</h1>
+                <p className="text-sm md:text-base text-muted-foreground">Manage your account and application settings.</p>
             </div>
 
-            <div className="grid md:grid-cols-[180px_1fr] gap-8 items-start">
+            <div className="grid md:grid-cols-[200px_1fr] gap-6 md:gap-10 items-start">
                 {isMobile ? (
-                     <Select value={activeTab} onValueChange={(value) => setActiveTab(value as NavItem)}>
-                        <SelectTrigger className="w-full">
-                            <SelectValue placeholder="Select a category" />
-                        </SelectTrigger>
-                        <SelectContent>
-                            {navItems.map(item => (
-                                <SelectItem key={item.id} value={item.id}>
-                                    <div className="flex items-center gap-2">
-                                        <item.icon className="h-4 w-4"/>
-                                        <span>{item.label}</span>
-                                    </div>
-                                </SelectItem>
-                            ))}
-                        </SelectContent>
-                    </Select>
-                ) : (
-                    <nav className="flex flex-col gap-2 sticky top-20">
+                     <div className="w-full overflow-x-auto pb-2 -mx-4 px-4">
+                        <div className="flex gap-2">
                         {navItems.map(item => (
                             <Button
                                 key={item.id}
                                 variant={activeTab === item.id ? 'secondary' : 'ghost'}
                                 onClick={() => setActiveTab(item.id)}
-                                className="justify-start gap-2"
+                                className="justify-start gap-2 px-3"
+                                size="sm"
+                            >
+                                <item.icon className="h-4 w-4" />
+                                {item.label}
+                            </Button>
+                        ))}
+                        </div>
+                    </div>
+                ) : (
+                    <nav className="flex flex-col gap-1 sticky top-20">
+                        {navItems.map(item => (
+                            <Button
+                                key={item.id}
+                                variant={activeTab === item.id ? 'secondary' : 'ghost'}
+                                onClick={() => setActiveTab(item.id)}
+                                className="justify-start gap-3 px-3 text-base h-10"
                             >
                                 <item.icon className="h-4 w-4" />
                                 {item.label}
