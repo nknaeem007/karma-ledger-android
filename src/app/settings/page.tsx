@@ -31,6 +31,8 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@
 import { useIsMobile } from '@/hooks/use-mobile';
 import { Checkbox } from '@/components/ui/checkbox';
 
+export const dynamic = 'force-dynamic';
+
 const accentColors = [
   { name: 'Cyan', hsl: '195 90% 50%' },
   { name: 'Blue', hsl: '221 83% 53%' },
