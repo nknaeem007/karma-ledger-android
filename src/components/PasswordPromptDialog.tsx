@@ -111,44 +111,20 @@ export function PasswordPromptDialog({
 
 
   const handleTriggerClick = (e: React.MouseEvent) => {
-    if (triggerDisabled) {
-      e.preventDefault();
-      return;
-    }
-
-    if(isProtected) {
-      e.preventDefault(); // Prevent default action if password is required
-      setIsOpen(true);
-    } else {
-      // If not protected, we may still need confirmation for dangerous actions.
-      // We will use an AlertDialog for this.
-      setIsOpen(true);
-    }
+    // We prevent the default action and open our dialog.
+    // The confirmation will be handled by the dialog's action button.
+    e.preventDefault();
+    if (triggerDisabled) return;
+    setIsOpen(true);
   };
   
-  // A special case for DropdownMenuItems which use onSelect instead of onClick
-  const handleSelect = (e: Event) => {
-      if (triggerDisabled) {
-          e.preventDefault();
-          return;
-      }
-      e.preventDefault();
-      setIsOpen(true);
-  };
-
-  const child = Children.only(children);
-  const triggerProps: any = {
+  // Clone the trigger and attach our onClick handler.
+  const trigger = cloneElement(children, {
+      onClick: handleTriggerClick,
       disabled: triggerDisabled,
-  };
-  
-  // DropdownMenuItem uses onSelect, most others use onClick
-  if (child.type.displayName?.includes('DropdownMenuItem')) {
-      triggerProps.onSelect = handleSelect;
-  } else {
-      triggerProps.onClick = handleTriggerClick;
-  }
-
-  const trigger = cloneElement(child, triggerProps);
+      // For DropdownMenuItem, we need to stop the default onSelect action
+      onSelect: (e: Event) => e.preventDefault(),
+  });
 
   return (
     <>
@@ -229,5 +205,3 @@ export function PasswordPromptDialog({
     </>
   );
 }
-
-    

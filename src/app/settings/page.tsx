@@ -939,9 +939,9 @@ export default function SettingsPage() {
                                 {adminPassword && (
                                     <PasswordPromptDialog
                                         title="Remove Password?"
-                                        description="This will disable password protection for all actions."
+                                        description="This will disable password protection for all actions. You must enter your current password to confirm."
                                         onConfirm={handlePasswordRemove}
-                                        action={null}
+                                        action={null} 
                                     >
                                         <Button variant="destructive">
                                             <Trash2 className="mr-2 h-4 w-4" />
