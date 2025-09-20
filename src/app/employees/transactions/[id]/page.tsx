@@ -2,7 +2,7 @@
 
 "use client";
 
-import { useState, useContext, useEffect, memo, useCallback } from 'react';
+import { useState, useContext, useEffect } from 'react';
 import { useForm, Controller, useFieldArray } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { z } from 'zod';
@@ -57,7 +57,7 @@ const formSchema = z.object({
 type EditTransactionFormValues = z.infer<typeof formSchema>;
 
 
-function SplitTransactionPageComponent() {
+export default function SplitTransactionPage() {
     const { id: transactionId } = useParams();
     const router = useRouter();
     const { toast } = useToast();
@@ -109,7 +109,7 @@ function SplitTransactionPageComponent() {
     const masterAmount = watch('amount');
     const amountMismatch = masterAmount.toFixed(2) !== totalSplitAmount.toFixed(2);
     
-    const distributeAmountEqually = useCallback(() => {
+    const distributeAmountEqually = () => {
         const totalAmount = getValues('amount');
         const splits = getValues('splits');
         if (splits.length === 0) return;
@@ -120,7 +120,7 @@ function SplitTransactionPageComponent() {
             setValue(`splits.${index}.amount`, amountPerPerson);
         });
 
-    }, [getValues, setValue]);
+    };
 
     const addEmployeeSplits = (employeeIds: string[]) => {
         const existingEmployeeIds = fields.map(f => f.employeeId);
@@ -141,7 +141,7 @@ function SplitTransactionPageComponent() {
             }
         });
         return () => subscription.unsubscribe();
-    }, [watch, distributeAmountEqually]);
+    }, [watch]);
 
 
     async function onSubmit(values: EditTransactionFormValues) {
@@ -466,7 +466,4 @@ function SplitTransactionPageComponent() {
     </div>
   );
 }
-
-export default memo(SplitTransactionPageComponent);
-
     

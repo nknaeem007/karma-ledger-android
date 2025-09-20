@@ -1,7 +1,7 @@
 
 "use client";
 
-import React, { useState, useContext, useMemo, useCallback } from 'react';
+import React, { useState, useContext, useMemo } from 'react';
 import { useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { z } from 'zod';
@@ -75,7 +75,7 @@ const ReminderDialog: React.FC<{
         }
     }, [isOpen, reminder, form]);
 
-    const onSubmit = useCallback(async (values: ReminderFormValues) => {
+    const onSubmit = async (values: ReminderFormValues) => {
         setIsLoading(true);
         const [hours, minutes] = values.time.split(':').map(Number);
         const combinedDateTime = new Date(values.date);
@@ -105,7 +105,7 @@ const ReminderDialog: React.FC<{
         } finally {
             setIsLoading(false);
         }
-    }, [form, onSave, reminder, toast]);
+    };
 
     return (
         <Dialog open={isOpen} onOpenChange={setIsOpen}>
@@ -236,13 +236,13 @@ export default function RemindersPage() {
         return sortedReminders.filter(r => showCompleted || !r.isCompleted);
     }, [sortedReminders, showCompleted]);
 
-    const handleSave = useCallback((data: NewReminderData | UpdateReminderData) => {
+    const handleSave = (data: NewReminderData | UpdateReminderData) => {
         if ('id' in data) {
             return updateReminder(data as UpdateReminderData);
         } else {
             return addReminder(data as NewReminderData);
         }
-    }, [addReminder, updateReminder]);
+    };
     
     return (
         <div className="flex flex-col gap-4">

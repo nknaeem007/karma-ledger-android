@@ -2,7 +2,7 @@
 
 "use client";
 
-import { useState, useContext, useEffect, memo } from 'react';
+import { useState, useContext, useEffect } from 'react';
 import { useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { z } from 'zod';
@@ -53,7 +53,7 @@ type EditTransactionDialogProps = {
   onOpenChange?: (open: boolean) => void;
 };
 
-function EditTransactionDialogComponent({ transaction, open, onOpenChange }: EditTransactionDialogProps) {
+export default function EditTransactionDialog({ transaction, open, onOpenChange }: EditTransactionDialogProps) {
   const { toast } = useToast();
   const { updateTransaction, creditCategories, debitCategories } = useContext(EmployeeContext);
   const [isLoading, setIsLoading] = useState(false);
@@ -331,8 +331,3 @@ function EditTransactionDialogComponent({ transaction, open, onOpenChange }: Edi
     </Dialog>
   );
 }
-
-const MemoizedEditTransactionDialog = memo(EditTransactionDialogComponent);
-MemoizedEditTransactionDialog.displayName = "EditTransactionDialog";
-
-export default MemoizedEditTransactionDialog;

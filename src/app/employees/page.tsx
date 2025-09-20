@@ -2,7 +2,7 @@
 
 "use client";
 
-import { memo, useContext, useState, useMemo } from 'react';
+import { useContext, useState, useMemo } from 'react';
 import { unstable_noStore as noStore } from 'next/cache';
 import { Search, Plus, ShieldX, EyeOff, Trash2, MoreVertical, RotateCw, Filter, Edit } from 'lucide-react';
 import {
@@ -45,7 +45,7 @@ import { PasswordPromptDialog } from '@/components/PasswordPromptDialog';
 const AddEmployeeDialog = dynamic(() => import('@/components/client/AddEmployeeDialog'), { ssr: false });
 
 
-function EmployeesPageComponent() {
+export default function EmployeesPage() {
   noStore();
   const { employees, clearMultipleEmployeeDebits, deleteEmployee, toggleIgnoreEmployee } = useContext(EmployeeContext);
   const { toast } = useToast();
@@ -288,5 +288,3 @@ function EmployeesPageComponent() {
     </>
   )
 }
-
-export default memo(EmployeesPageComponent);

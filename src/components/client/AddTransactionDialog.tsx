@@ -2,7 +2,7 @@
 
 "use client";
 
-import { useState, useContext, useEffect, memo } from 'react';
+import { useState, useContext, useEffect } from 'react';
 import { useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { z } from 'zod';
@@ -300,7 +300,7 @@ const FormFields = ({ form, employeeOptions, categoryOptions }: { form: any, emp
     );
 };
 
-function AddTransactionDialogComponent({ type, open: openProp, onOpenChange, trigger: triggerProp, employeeId, prefill }: AddTransactionDialogProps) {
+export default function AddTransactionDialog({ type, open: openProp, onOpenChange, trigger: triggerProp, employeeId, prefill }: AddTransactionDialogProps) {
   const { toast } = useToast();
   const { employees, addTransaction, creditCategories, debitCategories } = useContext(EmployeeContext);
   const [internalOpen, setInternalOpen] = useState(false);
@@ -462,5 +462,3 @@ function AddTransactionDialogComponent({ type, open: openProp, onOpenChange, tri
     </Dialog>
   );
 }
-
-export default memo(AddTransactionDialogComponent);

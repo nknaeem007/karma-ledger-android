@@ -2,7 +2,7 @@
 
 "use client";
 
-import { useState, useContext, useMemo, memo } from 'react';
+import { useState, useContext, useMemo } from 'react';
 import { useParams, useRouter } from 'next/navigation';
 import { EmployeeContext, Transaction, Employee } from '@/context/EmployeeContext';
 import { Card, CardHeader, CardTitle, CardDescription, CardContent } from "@/components/ui/card";
@@ -23,7 +23,7 @@ const EditTransactionDialog = dynamic(() => import('@/components/EditTransaction
 const AddEmployeeDialog = dynamic(() => import('@/components/client/AddEmployeeDialog'), { ssr: false });
 
 
-const EmployeeTransactionList = memo(function EmployeeTransactionList({ 
+const EmployeeTransactionList = ({ 
     transactions,
     onEdit,
     onDelete,
@@ -33,7 +33,7 @@ const EmployeeTransactionList = memo(function EmployeeTransactionList({
     onEdit: (transaction: Transaction) => void;
     onDelete: (transaction: Transaction) => void;
     onSplit: (transaction: Transaction) => void;
-}) {
+}) => {
     if (transactions.length === 0) {
         return <div className="text-center py-8 text-muted-foreground">No transactions yet.</div>;
     }
@@ -154,7 +154,7 @@ const EmployeeTransactionList = memo(function EmployeeTransactionList({
             })}
         </div>
     );
-});
+};
 
 
 export default function EmployeeDetailPage() {

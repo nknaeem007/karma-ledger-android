@@ -1,7 +1,7 @@
 
 "use client";
 
-import { useState, useContext, memo, useCallback } from 'react';
+import { useState, useContext } from 'react';
 import { Button } from '@/components/ui/button';
 import {
   Card,
@@ -17,6 +17,7 @@ import { Loader2, IndianRupee, Check, User, Users, Search, Save, Signature } fro
 import { EmployeeContext, NewTransactionData } from '@/context/EmployeeContext';
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
 import { cn } from '@/lib/utils';
+import * as React from 'react';
 import { SignatureDialog } from '@/components/SignatureDialog';
 
 type AdvanceEntry = {
@@ -28,7 +29,7 @@ type AdvanceEntry = {
     remark?: string;
 }
 
-function BulkAdvancePageComponent() {
+export default function BulkAdvancePageComponent() {
     const { toast } = useToast();
     const { employees, addTransaction, debitCategories } = useContext(EmployeeContext);
     const [entries, setEntries] = useState<Record<string, AdvanceEntry>>({});
@@ -36,7 +37,7 @@ function BulkAdvancePageComponent() {
     const [signatureRequest, setSignatureRequest] = useState<string | null>(null);
 
 
-    const handleAmountChange = useCallback((employeeId: string, amount: number) => {
+    const handleAmountChange = (employeeId: string, amount: number) => {
         setEntries(prev => ({
             ...prev,
             [employeeId]: {
@@ -45,9 +46,9 @@ function BulkAdvancePageComponent() {
                 amount: amount,
             }
         }));
-    }, []);
+    };
 
-    const handleSignatureSave = useCallback((employeeId: string, signatureData: string, remark?: string) => {
+    const handleSignatureSave = (employeeId: string, signatureData: string, remark?: string) => {
          const entry = entries[employeeId];
         const employee = employees.find(e => e.id === employeeId);
 
@@ -103,11 +104,11 @@ function BulkAdvancePageComponent() {
              setEntries(prev => ({ ...prev, [employeeId]: { ...prev[employeeId], isSubmitting: false } }));
         }
         setSignatureRequest(null);
-    }, [addTransaction, debitCategories, employees, entries, toast]);
+    };
     
-    const filteredEmployees = React.useMemo(() => employees.filter(employee =>
+    const filteredEmployees = employees.filter(employee =>
         employee.name.toLowerCase().includes(searchTerm.toLowerCase())
-    ), [employees, searchTerm]);
+    );
 
 
     return (
@@ -218,5 +219,3 @@ function BulkAdvancePageComponent() {
     </>
   );
 }
-
-export default memo(BulkAdvancePageComponent);

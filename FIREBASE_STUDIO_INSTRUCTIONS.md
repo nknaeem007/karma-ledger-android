@@ -3,9 +3,9 @@
 To enable Google Sign-In and fix common errors, you need to create and correctly configure an OAuth 2.0 Client ID. Follow these steps carefully.
 
 **Common Errors & Solutions:**
-- `400: malformed_request`: Your Client ID is missing or not set in the `.env` file. (See Step 5)
-- `400: redirect_uri_mismatch`: Your app's URL is not in the "Authorized redirect URIs". (See Step 3)
-- `403: access_denied`: Your email is not added as a "Test User" while the app is in testing mode. (See Step 4)
+- `400: malformed_request`: Your Client ID is missing or not set in the `.env` file. (See Step 3)
+- `400: redirect_uri_mismatch`: Your app's URL is not in the "Authorized redirect URIs". (See Step 2)
+- `403: access_denied`: The Google consent screen is in "testing" mode and your email is not added as a "Test User". (This is a less common initial setup error)
 
 ---
 
@@ -19,9 +19,9 @@ To enable Google Sign-In and fix common errors, you need to create and correctly
 *   Look for an existing "Web application" Client ID in your list. If you have one, click the pencil icon to edit it.
 *   If you don't have one, click **+ CREATE CREDENTIALS** at the top and select **OAuth client ID**.
 
-### 3. Configure the Client ID (Fix for `redirect_uri_mismatch`)
+### 3. Configure the Client ID (Fix for `malformed_request` and `redirect_uri_mismatch`)
 
-This is the **most important step** for fixing redirect errors.
+This is the **most important step** for fixing both common errors.
 
 1.  **Application type:** Select **Web application**.
 2.  **Name:** Give it a descriptive name, like `Karma Ledger Web App`.
@@ -35,17 +35,7 @@ This is the **most important step** for fixing redirect errors.
     *   **IMPORTANT:** Add the exact same application URL from the step above here as well (e.g., `https://studio--karma-ledger-2e96h.us-central1.hosted.app`).
 5.  Click **SAVE**.
 
-### 4. Add Yourself as a Test User (Fix for `access_denied`)
-
-While your app is new, it's in "testing" mode. You must explicitly grant your own email address access.
-
-1.  In the left-hand menu of the Google Cloud Console, go to **APIs & Services -> OAuth consent screen**.
-2.  Look for the "Test users" section.
-3.  Click **+ ADD USERS**.
-4.  Enter your email address (`nknaeem007@gmail.com`).
-5.  Click **SAVE**.
-
-### 5. Get and Set Your Client ID (Fix for `malformed_request`)
+### 4. Get and Set Your Client ID
 
 *   Go back to the [Credentials page](https://console.cloud.google.com/apis/credentials).
 *   Find your Client ID in the "OAuth 2.0 Client IDs" section. It will look like `123456...apps.googleusercontent.com`.
@@ -56,18 +46,8 @@ While your app is new, it's in "testing" mode. You must explicitly grant your ow
   NEXT_PUBLIC_GOOGLE_CLIENT_ID=123456...apps.googleusercontent.com
   ```
 
-### 6. Publish Your App (Fix for Publishing Errors)
-
-Before your app can be used by the public, you must take it out of "testing" mode.
-
-1. Go back to the **APIs & Services -> OAuth consent screen** page.
-2. Under "Publishing status", you will see it is set to "Testing". Click the **PUBLISH APP** button.
-3. A pop-up will ask you to confirm. Click **CONFIRM**.
-
-Your app is now technically in production. However, because it requests sensitive data (like Google Drive access), Google may show an "unverified app" warning to your users until you complete their official verification process. This is normal.
-
-### 7. Restart Your App
+### 5. Restart Your App
 
 *   This step is crucial. Find a "Restart", "Rebuild", or "Stop/Start" button in your development environment to restart the server.
 
-After following all these steps, Google Sign-In should work without any errors.
+After following all these steps, Google Sign-In should work without any errors. If you still encounter a `403: access_denied` error, you may need to add yourself as a test user in the "OAuth consent screen" page in the Google Cloud Console.

@@ -119,7 +119,7 @@ const EmployeeSelector: React.FC<{
 };
 
 
-function PaymentSlipPageComponent() {
+export default function PaymentSlipPageComponent() {
   const { employees, debitCategories, transactions } = React.useContext(EmployeeContext);
   const { toast } = useToast();
   const [calculatedTotals, setCalculatedTotals] = React.useState<CalculatedTotals>({
@@ -651,8 +651,3 @@ function PaymentSlipPageComponent() {
     </>
   );
 }
-
-const MemoizedPaymentSlipPageComponent = React.memo(PaymentSlipPageComponent);
-MemoizedPaymentSlipPageComponent.displayName = "PaymentSlipPageComponent";
-
-export default MemoizedPaymentSlipPageComponent;

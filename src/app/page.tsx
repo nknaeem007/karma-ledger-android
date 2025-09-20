@@ -36,11 +36,12 @@ import type { PendingInstallment } from '@/lib/types';
 import dynamic from 'next/dynamic';
 import { Progress } from '@/components/ui/progress';
 import { ClientOnly } from '@/components/client/ClientOnly';
+import { HeaderStats } from '@/components/HeaderStats';
 
 const AddTransactionDialog = dynamic(() => import('@/components/client/AddTransactionDialog'), { ssr: false });
 
 
-function DashboardPage() {
+export default function DashboardPage() {
   noStore();
   const { transactions, employees, getPendingInstallments } = React.useContext(EmployeeContext);
   const [date, setDate] = React.useState<DateRange | undefined>(undefined);
@@ -64,11 +65,9 @@ function DashboardPage() {
 
   React.useEffect(() => {
     setPendingInstallments(getPendingInstallments());
-  }, [getPendingInstallments]);
+  }, [getPendingInstallments, transactions]); // Re-run when transactions change
   
-   const visibleReminders = React.useMemo(() => {
-    return pendingInstallments.filter(p => !dismissedReminders.includes(`${p.employee.id}-${p.category.id}`));
-  }, [pendingInstallments, dismissedReminders]);
+   const visibleReminders = pendingInstallments.filter(p => !dismissedReminders.includes(`${p.employee.id}-${p.category.id}`));
 
   const handleDismissReminder = (reminderId: string) => {
     setDismissedReminders(prev => [...prev, reminderId]);
@@ -283,5 +282,3 @@ function DashboardPage() {
     </div>
   );
 }
-
-export default DashboardPage;
