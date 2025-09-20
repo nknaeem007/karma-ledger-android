@@ -663,66 +663,18 @@ export const EmployeeProvider = ({ children }: { children: React.ReactNode }) =>
 
 
     const addReminder = useCallback(async (reminderData: NewReminderData): Promise<void> => {
-        const { attachmentFile, ...restData } = reminderData;
-
-        const createReminder = (attachmentDataUrl?: string, attachmentName?: string) => {
-            const newReminder: Reminder = {
-                id: 'r' + (Math.random().toString(36).substr(2, 9)),
-                ...restData,
-                attachmentDataUrl,
-                attachmentName,
-                isCompleted: false,
-            };
-            setReminders(prev => [...prev, newReminder]);
+        const newReminder: Reminder = {
+            id: 'r' + (Math.random().toString(36).substr(2, 9)),
+            ...reminderData,
+            isCompleted: false,
         };
-
-        if (attachmentFile) {
-            return new Promise<void>((resolve, reject) => {
-                const reader = new FileReader();
-                reader.onload = (e) => {
-                    createReminder(e.target?.result as string, attachmentFile.name);
-                    resolve();
-                };
-                reader.onerror = (error) => reject(error);
-                reader.readAsDataURL(attachmentFile);
-            });
-        } else {
-            createReminder();
-            return Promise.resolve();
-        }
+        setReminders(prev => [...prev, newReminder]);
+        return Promise.resolve();
     }, [setReminders]);
 
     const updateReminder = useCallback(async (reminderData: UpdateReminderData): Promise<void> => {
-        const { id, attachmentFile, ...restData } = reminderData;
-
-        const applyUpdate = (attachmentDataUrl?: string, attachmentName?: string) => {
-            setReminders(prev => prev.map(r => {
-                if (r.id === id) {
-                    const updatedReminder = { ...r, ...restData };
-                    if (attachmentFile) {
-                        updatedReminder.attachmentDataUrl = attachmentDataUrl;
-                        updatedReminder.attachmentName = attachmentName;
-                    }
-                    return updatedReminder;
-                }
-                return r;
-            }));
-        };
-
-        if (attachmentFile) {
-            return new Promise<void>((resolve, reject) => {
-                const reader = new FileReader();
-                reader.onload = (e) => {
-                    applyUpdate(e.target?.result as string, attachmentFile.name);
-                    resolve();
-                };
-                reader.onerror = (error) => reject(error);
-                reader.readAsDataURL(attachmentFile);
-            });
-        } else {
-            applyUpdate();
-            return Promise.resolve();
-        }
+        setReminders(prev => prev.map(r => r.id === reminderData.id ? { ...r, ...reminderData } : r));
+        return Promise.resolve();
     }, [setReminders]);
 
     const deleteReminder = useCallback((reminderId: string) => {

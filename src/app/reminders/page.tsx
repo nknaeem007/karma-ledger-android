@@ -15,19 +15,17 @@ import { Form, FormControl, FormField, FormItem, FormLabel, FormMessage } from '
 import { Input } from '@/components/ui/input';
 import { Textarea } from '@/components/ui/textarea';
 import { useToast } from '@/hooks/use-toast';
-import { Bell, Plus, Edit, Trash2, Calendar as CalendarIcon, Clock, Paperclip, Upload, Loader2, Download, Eye } from 'lucide-react';
+import { Bell, Plus, Edit, Trash2, Calendar as CalendarIcon, Clock, Loader2 } from 'lucide-react';
 import type { Reminder, NewReminderData, UpdateReminderData } from '@/lib/types';
 import { cn } from '@/lib/utils';
 import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover';
 import { Calendar } from '@/components/ui/calendar';
-import Image from 'next/image';
 
 const reminderSchema = z.object({
   title: z.string().min(1, "Title is required."),
   note: z.string().optional(),
   date: z.date({ required_error: "Please select a date." }),
   time: z.string().regex(/^([0-1]?[0-9]|2[0-3]):[0-5][0-9]$/, { message: "Invalid time format (HH:MM)" }),
-  attachmentFile: z.any().optional(),
 });
 
 type ReminderFormValues = z.infer<typeof reminderSchema>;
@@ -48,7 +46,6 @@ const ReminderDialog: React.FC<{
             note: '',
             date: new Date(),
             time: format(new Date(), "HH:mm"),
-            attachmentFile: undefined,
         }
     });
 
@@ -61,7 +58,6 @@ const ReminderDialog: React.FC<{
                     note: reminder.note,
                     date: reminderDate,
                     time: format(reminderDate, "HH:mm"),
-                    attachmentFile: undefined,
                 });
             } else {
                 form.reset({
@@ -69,7 +65,6 @@ const ReminderDialog: React.FC<{
                     note: '',
                     date: new Date(),
                     time: format(new Date(), "HH:mm"),
-                    attachmentFile: undefined,
                 });
             }
         }
@@ -86,7 +81,6 @@ const ReminderDialog: React.FC<{
             title: values.title,
             note: values.note || '',
             date: combinedDateTime.toISOString(),
-            attachmentFile: values.attachmentFile,
         };
 
         try {
@@ -173,35 +167,6 @@ const ReminderDialog: React.FC<{
                                 <FormItem>
                                     <FormLabel>Note</FormLabel>
                                     <FormControl><Textarea {...field} placeholder="Add any details here..." /></FormControl>
-                                    <FormMessage />
-                                </FormItem>
-                            )}
-                        />
-                         <FormField
-                            control={form.control}
-                            name="attachmentFile"
-                            render={({ field: { onChange, value, ...rest } }) => (
-                                <FormItem>
-                                    <FormLabel>Attachment</FormLabel>
-                                    <div className="flex items-center gap-2">
-                                        {reminder?.attachmentDataUrl && !value && (
-                                            <div className="flex items-center gap-2 text-sm text-muted-foreground p-2 border rounded-md">
-                                                <Paperclip className="h-4 w-4" />
-                                                <span>{reminder.attachmentName || 'Current Attachment'}</span>
-                                            </div>
-                                        )}
-                                        <div className="relative flex-grow">
-                                            <Button asChild variant="outline" size="sm" className="w-full justify-start text-muted-foreground font-normal">
-                                                <label className="flex items-center gap-2 cursor-pointer">
-                                                    <Upload className="h-4 w-4" />
-                                                    <span>{value ? value.name : 'Upload new file...'}</span>
-                                                    <FormControl>
-                                                        <Input type="file" className="sr-only" onChange={(e) => onChange(e.target.files?.[0])} />
-                                                    </FormControl>
-                                                </label>
-                                            </Button>
-                                        </div>
-                                    </div>
                                     <FormMessage />
                                 </FormItem>
                             )}
@@ -295,30 +260,6 @@ export default function RemindersPage() {
                                         {reminder.note && <p className="text-sm mt-2 pt-2 border-t whitespace-pre-wrap">{reminder.note}</p>}
                                     </div>
                                     <div className="flex items-center gap-1">
-                                       {reminder.attachmentDataUrl && (
-                                            <Dialog>
-                                                <DialogTrigger asChild>
-                                                    <Button variant="outline" size="icon" className="h-8 w-8">
-                                                        <Paperclip />
-                                                    </Button>
-                                                </DialogTrigger>
-                                                <DialogContent>
-                                                    <DialogHeader>
-                                                        <DialogTitle>{reminder.attachmentName || "Attachment"}</DialogTitle>
-                                                    </DialogHeader>
-                                                    <div className="p-4 bg-muted rounded-lg">
-                                                        <Image src={reminder.attachmentDataUrl} alt="Attachment" width={500} height={700} className="w-full h-auto max-h-[70vh] object-contain" />
-                                                    </div>
-                                                    <DialogFooter>
-                                                        <Button asChild variant="outline">
-                                                            <a href={reminder.attachmentDataUrl} download={reminder.attachmentName || 'attachment'}>
-                                                                <Download className="mr-2 h-4 w-4" /> Download
-                                                            </a>
-                                                        </Button>
-                                                    </DialogFooter>
-                                                </DialogContent>
-                                            </Dialog>
-                                       )}
                                         <ReminderDialog reminder={reminder} onSave={handleSave}>
                                             <Button variant="ghost" size="icon" className="h-8 w-8"><Edit /></Button>
                                         </ReminderDialog>
