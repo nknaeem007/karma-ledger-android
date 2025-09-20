@@ -5,7 +5,6 @@ import { Toaster } from "@/components/ui/toaster";
 import { ThemeProvider } from 'next-themes';
 import React from 'react';
 import { AppLayout } from '@/components/AppLayout';
-import { GoogleOAuthProvider } from '@react-oauth/google';
 
 
 export default function RootLayout({
@@ -24,7 +23,6 @@ export default function RootLayout({
         <link href="https://fonts.googleapis.com/css2?family=Source+Code+Pro&display=swap" rel="stylesheet" />
       </head>
       <body>
-        <GoogleOAuthProvider clientId={process.env.NEXT_PUBLIC_GOOGLE_CLIENT_ID || ''}>
           <ThemeProvider
             attribute="class"
             defaultTheme="system"
@@ -35,7 +33,6 @@ export default function RootLayout({
               {children}
             </AppLayout>
           </ThemeProvider>
-        </GoogleOAuthProvider>
         <Toaster />
       </body>
     </html>
