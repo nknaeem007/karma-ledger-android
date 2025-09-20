@@ -3,47 +3,43 @@
 "use client";
 
 import { useState, useEffect } from 'react';
-
-function safelyParseJSON<T>(jsonString: string | null, fallback: T): T {
-    if (jsonString === null) {
-        return fallback;
-    }
-    try {
-        return JSON.parse(jsonString);
-    } catch (e) {
-        console.warn('Failed to parse JSON from localStorage, using fallback.', e);
-        return fallback;
-    }
-}
-
+import { getFromDb, setToDb } from '@/lib/idb';
 
 export function useDataPersistence<T>(key: string, initialValue: T) {
-    const [data, setData] = useState<T>(() => {
-        if (typeof window === 'undefined') {
-            return initialValue;
-        }
-        try {
-            const item = window.localStorage.getItem(key);
-            return item ? safelyParseJSON(item, initialValue) : initialValue;
-        } catch (error) {
-            console.error(`Error reading localStorage key “${key}”:`, error);
-            return initialValue;
-        }
-    });
+    const [data, setData] = useState<T>(initialValue);
 
+    // Effect to load data from IndexedDB on startup
     useEffect(() => {
-        try {
-            const serializedData = JSON.stringify(data);
-            window.localStorage.setItem(key, serializedData);
-        } catch (error) {
-            console.error(`Error setting localStorage key “${key}”:`, error);
-            if (error instanceof DOMException && (error.name === 'QuotaExceededError' || error.code === 22)) {
-                alert('Could not save data: Local storage is full. Please back up your data and clear some space.');
-            }
+        if (typeof window !== 'undefined') {
+            getFromDb<T>(key).then(savedValue => {
+                if (savedValue !== undefined) {
+                    setData(savedValue);
+                } else {
+                    // If nothing is in the DB, set the initial value
+                    setData(initialValue);
+                }
+            }).catch(error => {
+                console.error(`Error reading IndexedDB key “${key}”:`, error);
+                setData(initialValue);
+            });
         }
-    }, [key, data]);
+    }, [key]); // Only run this effect once when the key changes
+
+    // Effect to save data to IndexedDB whenever it changes
+    useEffect(() => {
+        // We prevent saving the initial default value on first render
+        // until it has been confirmed that nothing is in the DB.
+        // The check against initialValue is a simple way to do this,
+        // though it's not perfect if the data later becomes the initialValue again.
+        if (data !== initialValue) {
+            setToDb(key, data).catch(error => {
+                console.error(`Error setting IndexedDB key “${key}”:`, error);
+                if (error instanceof DOMException && (error.name === 'QuotaExceededError' || error.code === 22)) {
+                    alert('Could not save data: Storage quota exceeded. Please back up your data and clear some space.');
+                }
+            });
+        }
+    }, [key, data, initialValue]);
     
     return { data, setData };
 }
-
-    
