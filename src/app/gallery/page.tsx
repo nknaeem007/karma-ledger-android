@@ -158,11 +158,13 @@ export default function GalleryPage() {
     const slipToUpdate = slips.find(s => s.id === slipId);
     if (!slipToUpdate) return;
     
-    if ((newStatus === 'Paid' || newStatus === 'Partially Paid') && !slipToUpdate.signatureData) {
+    // Always require signature for Paid or Partially Paid, regardless of current state
+    if (newStatus === 'Paid' || newStatus === 'Partially Paid') {
         setSignatureRequest({slip: slipToUpdate, targetStatus: newStatus});
         return;
     }
     
+    // For other status changes (e.g., to Hold), use password protection logic
     const updatedSlips = slips.map(s => s.id === slipId ? { ...s, status: newStatus } : s);
     updateSlipsInStorage(updatedSlips);
     toast({
@@ -358,7 +360,7 @@ export default function GalleryPage() {
                 onConfirm={handleBulkDelete}
                 action="deleteSlip"
             >
-                <Button variant="destructive" size="sm" disabled={selectedSlips.length === 0}>
+                <Button variant="destructive" size="sm" disabled={selectedSlips.length === 0} className="w-full sm:w-auto shrink-0">
                     <Trash2 className="mr-2 h-4 w-4" />
                     Delete ({selectedSlips.length})
                 </Button>
@@ -478,6 +480,17 @@ export default function GalleryPage() {
                                     if (slip.status === status) return null;
                                     const Icon = statusConfig[status as SlipStatus].icon;
                                     const promptAction = isInitialState ? null : 'changeSlipStatus';
+                                    const isPaymentAction = status === 'Paid' || status === 'Partially Paid';
+                                    
+                                    if(isPaymentAction) {
+                                       return (
+                                           <DropdownMenuItem key={status} onSelect={() => handleChangeStatus(slip.id, status as SlipStatus)}>
+                                                <Icon className="mr-2 h-4 w-4" />
+                                                <span>Mark as {statusConfig[status as SlipStatus].label}</span>
+                                            </DropdownMenuItem>
+                                       )
+                                    }
+
                                     return (
                                         <PasswordPromptDialog
                                             key={status}
@@ -532,18 +545,9 @@ export default function GalleryPage() {
                         <Button variant="secondary" size="icon" className="m-1 h-8 w-8 sm:h-9 sm:w-9" onClick={() => handleDownloadPdf(slip)}>
                            <FileDown className="h-4 w-4" />
                         </Button>
-                         {!slip.signatureData && (
-                            <PasswordPromptDialog
-                                title="Confirm Payment"
-                                description={`Are you sure you want to mark this slip as Paid? This will require a signature.`}
-                                onConfirm={() => handleChangeStatus(slip.id, 'Paid')}
-                                action={isInitialState ? null : 'changeSlipStatus'}
-                            >
-                               <Button variant="secondary" size="icon" className="m-1 h-8 w-8 sm:h-9 sm:w-9">
-                                   <Signature className="h-4 w-4" />
-                                </Button>
-                            </PasswordPromptDialog>
-                         )}
+                        <Button variant="secondary" size="icon" className="m-1 h-8 w-8 sm:h-9 sm:w-9" onClick={() => handleChangeStatus(slip.id, 'Paid')}>
+                           <Signature className="h-4 w-4" />
+                        </Button>
                       </div>
 
                        <div className={cn(
@@ -603,5 +607,3 @@ export default function GalleryPage() {
     </>
   );
 }
-
-    
