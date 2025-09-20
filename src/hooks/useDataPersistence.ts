@@ -7,6 +7,7 @@ import { getFromDb, setToDb } from '@/lib/idb';
 
 export function useDataPersistence<T>(key: string, initialValue: T) {
     const [data, setData] = useState<T>(initialValue);
+    const [isLoaded, setIsLoaded] = useState(false);
 
     // Effect to load data from IndexedDB on startup
     useEffect(() => {
@@ -21,17 +22,17 @@ export function useDataPersistence<T>(key: string, initialValue: T) {
             }).catch(error => {
                 console.error(`Error reading IndexedDB key “${key}”:`, error);
                 setData(initialValue);
+            }).finally(() => {
+                setIsLoaded(true);
             });
         }
-    }, [key]); // Only run this effect once when the key changes
+    }, [key]); // Only run this effect once on mount
 
     // Effect to save data to IndexedDB whenever it changes
     useEffect(() => {
         // We prevent saving the initial default value on first render
         // until it has been confirmed that nothing is in the DB.
-        // The check against initialValue is a simple way to do this,
-        // though it's not perfect if the data later becomes the initialValue again.
-        if (data !== initialValue) {
+        if (isLoaded) {
             setToDb(key, data).catch(error => {
                 console.error(`Error setting IndexedDB key “${key}”:`, error);
                 if (error instanceof DOMException && (error.name === 'QuotaExceededError' || error.code === 22)) {
@@ -39,7 +40,7 @@ export function useDataPersistence<T>(key: string, initialValue: T) {
                 }
             });
         }
-    }, [key, data, initialValue]);
+    }, [key, data, isLoaded]);
     
     return { data, setData };
 }
