@@ -231,8 +231,8 @@ const DashboardPage = () => {
 
 
         <Card className={cn(showReminders && "md:col-start-2")}>
-          <CardHeader className="p-4">
-            <CardTitle>Recent Transactions</CardTitle>
+          <CardHeader className="p-3 pb-2">
+            <CardTitle className="text-base">Recent Transactions</CardTitle>
           </CardHeader>
           <CardContent className="p-2">
               <div className="space-y-1">
@@ -286,5 +286,3 @@ const DashboardPage = () => {
   );
 };
 export default DashboardPage;
-
-    
