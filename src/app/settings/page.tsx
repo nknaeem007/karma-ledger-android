@@ -335,28 +335,9 @@ export default function SettingsPage() {
     const [activeTab, setActiveTab] = useState<NavItem>('appearance');
     const isMobile = useIsMobile();
 
-
-    const [companyDetails, setCompanyDetails] = useState<CompanyDetails>({
-        name: '',
-        email: '',
-        mobile1: '',
-        mobile2: '',
-        address: '',
-        logo: '',
-    });
-
-    const [autoBackupSettings, setAutoBackupSettings] = useState<AutoBackupSettings>({
-        enabled: false,
-        frequency: 'weekly',
-        time: '09:00',
-    });
-    
+    const [companyDetails, setCompanyDetails] = useState<CompanyDetails>({ name: '', email: '', mobile1: '', mobile2: '', address: '', logo: '', });
+    const [autoBackupSettings, setAutoBackupSettings] = useState<AutoBackupSettings>({ enabled: false, frequency: 'weekly', time: '09:00', });
     const [localPasswordSettings, setLocalPasswordSettings] = useState<PasswordSettings>(passwordSettings);
-
-    useEffect(() => {
-        setLocalPasswordSettings(passwordSettings);
-    }, [passwordSettings]);
-
 
     useEffect(() => {
         const savedColor = localStorage.getItem('accentColor') || '195 90% 50%';
@@ -370,28 +351,16 @@ export default function SettingsPage() {
         const savedIcon = localStorage.getItem('pwa-icon-192');
         if (savedIcon) setAppIcon(savedIcon);
         else setAppIcon(DEFAULT_ICON);
-    }, []);
+
+        setLocalPasswordSettings(passwordSettings);
+    }, [passwordSettings]);
     
     useEffect(() => {
         const root = window.document.documentElement;
         root.style.setProperty('--primary', accentColor);
         root.style.setProperty('--accent', accentColor);
         root.style.setProperty('--ring', accentColor);
-
     }, [accentColor]);
-    
-    // Effect for Company Details
-    useEffect(() => {
-        localStorage.setItem('companyDetails', JSON.stringify(companyDetails));
-        window.dispatchEvent(new Event('storage')); // Notify payment slip page of changes
-    }, [companyDetails]);
-
-    // Effect for Auto Backup Settings
-    useEffect(() => {
-        localStorage.setItem('autoBackupSettings', JSON.stringify(autoBackupSettings));
-        window.dispatchEvent(new Event('storage'));
-    }, [autoBackupSettings]);
-
 
     const handleAccentColorChange = (newColor: string) => {
         setAccentColor(newColor);
@@ -410,6 +379,10 @@ export default function SettingsPage() {
         setCompanyDetails(prev => ({...prev, [name]: value}));
     };
     
+    useEffect(() => {
+        localStorage.setItem('companyDetails', JSON.stringify(companyDetails));
+    }, [companyDetails]);
+
 
     const handleLogoUpload = (event: React.ChangeEvent<HTMLInputElement>) => {
         const file = event.target.files?.[0];
@@ -446,6 +419,10 @@ export default function SettingsPage() {
     const handleAutoBackupSettingsChange = <K extends keyof AutoBackupSettings>(key: K, value: AutoBackupSettings[K]) => {
         setAutoBackupSettings(prev => ({ ...prev, [key]: value }));
     };
+    
+    useEffect(() => {
+        localStorage.setItem('autoBackupSettings', JSON.stringify(autoBackupSettings));
+    }, [autoBackupSettings]);
 
 
     const handleIconUpload = (event: React.ChangeEvent<HTMLInputElement>) => {
@@ -974,76 +951,74 @@ export default function SettingsPage() {
                                 )}
                             </CardFooter>
                         </Card>
-                        {adminPassword && (
-                             <Card>
-                                <CardHeader>
-                                    <CardTitle className="flex items-center gap-2"><Shield /> Protected Actions</CardTitle>
-                                    <CardDescription>Choose which actions require the admin password. If none are selected, the password will not be prompted.</CardDescription>
-                                </CardHeader>
-                                <CardContent className="space-y-2">
-                                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
-                                        {protectedActionOptions.map(item => (
-                                            <div key={item.id} className="flex items-center space-x-2 p-2 rounded-md hover:bg-muted/50">
-                                                <Checkbox
-                                                    id={`pa-${item.id}`}
-                                                    checked={localPasswordSettings.protectedActions.includes(item.id)}
-                                                    onCheckedChange={(checked) => handleProtectedActionToggle(item.id, Boolean(checked))}
-                                                />
-                                                <Label htmlFor={`pa-${item.id}`} className="text-sm font-normal cursor-pointer">{item.label}</Label>
-                                            </div>
-                                        ))}
-                                    </div>
-                                </CardContent>
-                                <CardFooter>
-                                    <Button onClick={handlePasswordSettingsSave}><Save className="mr-2 h-4 w-4" /> Save Protection Settings</Button>
-                                </CardFooter>
-                            </Card>
-                        )}
-                        {adminPassword && (
-                            <Card>
-                                <CardHeader>
-                                    <CardTitle className="flex items-center gap-2"><HelpCircle/> Security Questions</CardTitle>
-                                    <CardDescription>Set up security questions to recover your password if you forget it.</CardDescription>
-                                </CardHeader>
-                                <CardContent className="space-y-4">
-                                     {localPasswordSettings.securityQuestions.map((qa, index) => (
-                                        <div key={index} className="space-y-2 border p-4 rounded-lg relative">
-                                            <Label htmlFor={`question-${index}`}>Question {index + 1}</Label>
-                                            <Input
-                                                id={`question-${index}`}
-                                                value={qa.question}
-                                                onChange={(e) => handleSecurityQuestionChange(index, 'question', e.target.value)}
-                                                placeholder="e.g., What is your mother's maiden name?"
+                        
+                        <Card>
+                            <CardHeader>
+                                <CardTitle className="flex items-center gap-2"><Shield /> Protected Actions</CardTitle>
+                                <CardDescription>Choose which actions require the admin password. Protection is only active if a password is set.</CardDescription>
+                            </CardHeader>
+                            <CardContent className="space-y-2">
+                                <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
+                                    {protectedActionOptions.map(item => (
+                                        <div key={item.id} className="flex items-center space-x-2 p-2 rounded-md hover:bg-muted/50">
+                                            <Checkbox
+                                                id={`pa-${item.id}`}
+                                                checked={localPasswordSettings.protectedActions.includes(item.id)}
+                                                onCheckedChange={(checked) => handleProtectedActionToggle(item.id, Boolean(checked))}
                                             />
-                                            <Label htmlFor={`answer-${index}`}>Answer {index + 1}</Label>
-                                            <Input
-                                                id={`answer-${index}`}
-                                                type="password"
-                                                value={qa.answer}
-                                                onChange={(e) => handleSecurityQuestionChange(index, 'answer', e.target.value)}
-                                                placeholder="Enter your answer"
-                                            />
-                                            {localPasswordSettings.securityQuestions.length > 1 && (
-                                                <Button
-                                                    variant="ghost"
-                                                    size="icon"
-                                                    className="absolute top-2 right-2 h-7 w-7"
-                                                    onClick={() => removeSecurityQuestion(index)}
-                                                >
-                                                    <Trash2 className="h-4 w-4 text-destructive" />
-                                                </Button>
-                                            )}
+                                            <Label htmlFor={`pa-${item.id}`} className="text-sm font-normal cursor-pointer">{item.label}</Label>
                                         </div>
                                     ))}
-                                    <Button variant="outline" size="sm" onClick={addSecurityQuestion}>
-                                        <PlusCircle className="mr-2 h-4 w-4" /> Add Question
-                                    </Button>
-                                </CardContent>
-                                <CardFooter>
-                                     <Button onClick={handlePasswordSettingsSave}><Save className="mr-2 h-4 w-4" /> Save Security Questions</Button>
-                                </CardFooter>
-                            </Card>
-                        )}
+                                </div>
+                            </CardContent>
+                            <CardFooter>
+                                <Button onClick={handlePasswordSettingsSave}><Save className="mr-2 h-4 w-4" /> Save Protection Settings</Button>
+                            </CardFooter>
+                        </Card>
+                        
+                        <Card>
+                            <CardHeader>
+                                <CardTitle className="flex items-center gap-2"><HelpCircle/> Security Questions</CardTitle>
+                                <CardDescription>Set up security questions to recover your password if you forget it. This is required if a password is set.</CardDescription>
+                            </CardHeader>
+                            <CardContent className="space-y-4">
+                                 {localPasswordSettings.securityQuestions.map((qa, index) => (
+                                    <div key={index} className="space-y-2 border p-4 rounded-lg relative">
+                                        <Label htmlFor={`question-${index}`}>Question {index + 1}</Label>
+                                        <Input
+                                            id={`question-${index}`}
+                                            value={qa.question}
+                                            onChange={(e) => handleSecurityQuestionChange(index, 'question', e.target.value)}
+                                            placeholder="e.g., What is your mother's maiden name?"
+                                        />
+                                        <Label htmlFor={`answer-${index}`}>Answer {index + 1}</Label>
+                                        <Input
+                                            id={`answer-${index}`}
+                                            type="password"
+                                            value={qa.answer}
+                                            onChange={(e) => handleSecurityQuestionChange(index, 'answer', e.target.value)}
+                                            placeholder="Enter your answer"
+                                        />
+                                        {localPasswordSettings.securityQuestions.length > 1 && (
+                                            <Button
+                                                variant="ghost"
+                                                size="icon"
+                                                className="absolute top-2 right-2 h-7 w-7"
+                                                onClick={() => removeSecurityQuestion(index)}
+                                            >
+                                                <Trash2 className="h-4 w-4 text-destructive" />
+                                            </Button>
+                                        )}
+                                    </div>
+                                ))}
+                                <Button variant="outline" size="sm" onClick={addSecurityQuestion}>
+                                    <PlusCircle className="mr-2 h-4 w-4" /> Add Question
+                                </Button>
+                            </CardContent>
+                            <CardFooter>
+                                 <Button onClick={handlePasswordSettingsSave}><Save className="mr-2 h-4 w-4" /> Save Security Questions</Button>
+                            </CardFooter>
+                        </Card>
                     </div>
                  );
              case 'data':
@@ -1204,3 +1179,5 @@ export default function SettingsPage() {
         </div>
     );
 }
+
+    
