@@ -608,6 +608,7 @@ export default function SettingsPage() {
     };
     
     const googleLogin = useGoogleLogin({
+      flow: 'auth-code',
       onSuccess: tokenResponse => {
         setToken(tokenResponse);
         localStorage.setItem('googleToken', JSON.stringify(tokenResponse));
