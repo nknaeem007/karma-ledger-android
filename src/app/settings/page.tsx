@@ -3,11 +3,11 @@
 
 import * as React from 'react';
 import { useState, useEffect, useContext } from 'react';
-import { useForm, Controller } from 'react-hook-form';
+import { useForm } from 'react-hook-form';
 import { Card, CardHeader, CardTitle, CardDescription, CardContent, CardFooter } from "@/components/ui/card";
 import { Label } from "@/components/ui/label";
 import { RadioGroup, RadioGroupItem } from "@/components/ui/radio-group";
-import { Check, Upload, Download, Clock, Save, Building, Mail, Phone, MapPin, PlusCircle, Trash2, Edit, Tag, icons, Search, AlertTriangle, Smartphone } from 'lucide-react';
+import { Check, Upload, Download, Clock, Save, Building, Mail, Phone, MapPin, PlusCircle, Trash2, Edit, Tag, icons, Search, AlertTriangle, Smartphone, Palette, LayoutTemplate, Shield, Database, Tags } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import { Button } from '@/components/ui/button';
 import { useToast } from '@/hooks/use-toast';
@@ -16,7 +16,7 @@ import { Input } from '@/components/ui/input';
 import { useTheme } from 'next-themes';
 import Image from 'next/image';
 import { Textarea } from '@/components/ui/textarea';
-import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription, DialogFooter, DialogTrigger } from '@/components/ui/dialog';
+import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription, DialogFooter, DialogTrigger } from "@/components/ui/dialog";
 import { Form, FormControl, FormField, FormItem, FormLabel, FormMessage } from "@/components/ui/form";
 import { zodResolver } from '@hookform/resolvers/zod';
 import { z } from 'zod';
@@ -26,6 +26,8 @@ import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, 
 import type { AutoBackupSettings, CompanyDetails, TransactionCategory, NewCategoryData } from '@/lib/types';
 import { Switch } from '@/components/ui/switch';
 import { PasswordPromptDialog } from '@/components/PasswordPromptDialog';
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
+import { useIsMobile } from '@/hooks/use-mobile';
 
 
 const accentColors = [
@@ -279,6 +281,17 @@ function CategoryDialog({ type, category, onSave, children }: CategoryDialogProp
     );
 }
 
+const navItems = [
+    { id: 'appearance', label: 'Appearance', icon: Palette },
+    { id: 'company', label: 'Company', icon: Building },
+    { id: 'templates', label: 'Templates', icon: LayoutTemplate },
+    { id: 'categories', label: 'Categories', icon: Tags },
+    { id: 'security', label: 'Security', icon: Shield },
+    { id: 'data', label: 'Data', icon: Database },
+] as const;
+
+type NavItem = typeof navItems[number]['id'];
+
 export default function SettingsPage() {
     const { toast } = useToast();
     const { 
@@ -301,6 +314,9 @@ export default function SettingsPage() {
     const [currentPassword, setCurrentPassword] = useState('');
     const [newPassword, setNewPassword] = useState('');
     const [confirmNewPassword, setConfirmNewPassword] = useState('');
+
+    const [activeTab, setActiveTab] = useState<NavItem>('appearance');
+    const isMobile = useIsMobile();
 
 
     const [companyDetails, setCompanyDetails] = useState<CompanyDetails>({
@@ -472,19 +488,12 @@ export default function SettingsPage() {
         toast({ title: 'Password Removed', description: 'Admin password protection has been disabled.' });
         setCurrentPassword('');
     };
-
-
-    return (
-        <div className="flex flex-col gap-8">
-            <div>
-                <h1 className="text-3xl font-bold font-headline">Settings</h1>
-                <p className="text-muted-foreground">Manage your account and application settings.</p>
-            </div>
-
-            <div className="grid grid-cols-1 lg:grid-cols-5 gap-8">
-
-                <div className="lg:col-span-3 space-y-8">
-                     <Card>
+    
+    const renderContent = () => {
+        switch (activeTab) {
+            case 'appearance':
+                return (
+                    <Card>
                         <CardHeader>
                             <CardTitle>Appearance</CardTitle>
                             <CardDescription>Customize the look and feel of the application.</CardDescription>
@@ -557,7 +566,7 @@ export default function SettingsPage() {
 
                             <div className="space-y-2">
                                 <Label>Accent Color</Label>
-                                <div className="grid grid-cols-8 gap-2 pt-2">
+                                <div className="grid grid-cols-4 sm:grid-cols-8 gap-2 pt-2">
                                     {accentColors.map((color) => (
                                         <Button
                                             key={color.hsl}
@@ -599,7 +608,10 @@ export default function SettingsPage() {
                             </div>
                         </CardContent>
                     </Card>
-                     <Card>
+                );
+            case 'company':
+                return (
+                    <Card>
                         <CardHeader>
                             <CardTitle>Company Information</CardTitle>
                             <CardDescription>This information will be displayed on payment slips.</CardDescription>
@@ -609,7 +621,7 @@ export default function SettingsPage() {
                                 <Label htmlFor="name">Company Name</Label>
                                 <Input id="name" name="name" value={companyDetails.name} onChange={handleCompanyDetailsChange} placeholder="Your Company Inc." />
                             </div>
-                             <div className="grid grid-cols-2 gap-4">
+                             <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                                 <div className="space-y-2">
                                     <Label htmlFor="email">Email ID</Label>
                                     <Input id="email" name="email" type="email" value={companyDetails.email} onChange={handleCompanyDetailsChange} placeholder="contact@company.com" />
@@ -619,7 +631,7 @@ export default function SettingsPage() {
                                     <Input id="mobile1" name="mobile1" value={companyDetails.mobile1} onChange={handleCompanyDetailsChange} placeholder="e.g. +91 98765 43210" />
                                 </div>
                              </div>
-                              <div className="grid grid-cols-2 gap-4">
+                              <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                                 <div className="space-y-2">
                                      <Label htmlFor="mobile2">Mobile Number 2</Label>
                                      <Input id="mobile2" name="mobile2" value={companyDetails.mobile2} onChange={handleCompanyDetailsChange} placeholder="Optional secondary number" />
@@ -637,6 +649,9 @@ export default function SettingsPage() {
                             </Button>
                         </CardFooter>
                     </Card>
+                );
+            case 'templates':
+                return (
                      <Card>
                         <CardHeader>
                             <CardTitle>Payment Slip Templates</CardTitle>
@@ -646,7 +661,7 @@ export default function SettingsPage() {
                             <RadioGroup
                                 value={slipTemplate}
                                 onValueChange={handleTemplateChange}
-                                className="grid grid-cols-3 gap-4 pt-2"
+                                className="grid grid-cols-1 sm:grid-cols-3 gap-4 pt-2"
                             >
                                 {slipTemplates.map((template) => (
                                     <Label 
@@ -660,7 +675,7 @@ export default function SettingsPage() {
                                             alt={`${template.name} Template Preview`} 
                                             width={150} 
                                             height={210}
-                                            className="rounded-md object-cover"
+                                            className="rounded-md object-cover w-full"
                                             data-ai-hint="payment slip"
                                         />
                                         <span className="mt-2 block text-center text-sm font-medium">{template.name}</span>
@@ -669,15 +684,15 @@ export default function SettingsPage() {
                             </RadioGroup>
                         </CardContent>
                     </Card>
-                </div>
-
-                <div className="lg:col-span-2 space-y-8">
-                     <Card>
+                );
+            case 'categories':
+                return (
+                    <Card>
                         <CardHeader>
                             <CardTitle>Transaction Categories</CardTitle>
                             <CardDescription>Customize categories for credits and debits.</CardDescription>
                         </CardHeader>
-                        <CardContent className="grid grid-cols-1 gap-6">
+                        <CardContent className="grid grid-cols-1 md:grid-cols-2 gap-6">
                             { (['credit', 'debit'] as const).map(type => (
                                 <div key={type} className="space-y-2">
                                      <div className="flex justify-between items-center">
@@ -725,6 +740,92 @@ export default function SettingsPage() {
                             ))}
                         </CardContent>
                     </Card>
+                );
+            case 'security':
+                 return (
+                    <Card>
+                        <CardHeader>
+                            <CardTitle>Admin Password</CardTitle>
+                            <CardDescription>Set a password to protect sensitive actions.</CardDescription>
+                        </CardHeader>
+                        <CardContent className="space-y-4">
+                             <div className="space-y-2">
+                                {adminPassword && (
+                                     <div className="space-y-2">
+                                        <Label htmlFor="currentPassword">Current Password</Label>
+                                        <Input 
+                                            id="currentPassword" 
+                                            type="password" 
+                                            value={currentPassword}
+                                            onChange={(e) => setCurrentPassword(e.target.value)}
+                                            placeholder="Enter current password" 
+                                        />
+                                    </div>
+                                )}
+                                <div className="space-y-2">
+                                    <Label htmlFor="newPassword">New Password</Label>
+                                    <Input 
+                                        id="newPassword" 
+                                        type="password" 
+                                        value={newPassword}
+                                        onChange={(e) => setNewPassword(e.target.value)}
+                                        placeholder={adminPassword ? "Enter new password" : "Enter password"} 
+                                    />
+                                </div>
+                                <div className="space-y-2">
+                                    <Label htmlFor="confirmNewPassword">Confirm New Password</Label>
+                                    <Input 
+                                        id="confirmNewPassword" 
+                                        type="password"
+                                        value={confirmNewPassword}
+                                        onChange={(e) => setConfirmNewPassword(e.target.value)}
+                                        placeholder="Confirm new password"
+                                    />
+                                </div>
+                            </div>
+                        </CardContent>
+                        <CardFooter className="flex-col sm:flex-row justify-between gap-2">
+                            <Button onClick={handlePasswordSave}>
+                                <Save className="mr-2 h-4 w-4" />
+                                {adminPassword ? 'Update Password' : 'Set Password'}
+                            </Button>
+                            {adminPassword && (
+                                 <AlertDialog>
+                                    <AlertDialogTrigger asChild>
+                                        <Button variant="destructive">
+                                            <Trash2 className="mr-2 h-4 w-4" />
+                                            Remove Password
+                                        </Button>
+                                    </AlertDialogTrigger>
+                                    <AlertDialogContent>
+                                        <AlertDialogHeader>
+                                            <AlertDialogTitle>Remove Password?</AlertDialogTitle>
+                                            <AlertDialogDescription>
+                                                Enter your current password to remove admin password protection. This will make sensitive actions accessible to anyone.
+                                            </AlertDialogDescription>
+                                            <div className="space-y-2 pt-2">
+                                                <Label htmlFor="currentPasswordRemove">Current Password</Label>
+                                                <Input 
+                                                    id="currentPasswordRemove" 
+                                                    type="password" 
+                                                    value={currentPassword}
+                                                    onChange={(e) => setCurrentPassword(e.target.value)}
+                                                    placeholder="Enter current password" 
+                                                />
+                                            </div>
+                                        </AlertDialogHeader>
+                                        <AlertDialogFooter>
+                                            <AlertDialogCancel>Cancel</AlertDialogCancel>
+                                            <AlertDialogAction onClick={handlePasswordRemove}>Remove</AlertDialogAction>
+                                        </AlertDialogFooter>
+                                    </AlertDialogContent>
+                                </AlertDialog>
+                            )}
+                        </CardFooter>
+                    </Card>
+                 );
+             case 'data':
+                return (
                      <Card>
                         <CardHeader>
                             <CardTitle>Data Management</CardTitle>
@@ -822,88 +923,59 @@ export default function SettingsPage() {
                             </div>
                         </CardFooter>
                     </Card>
-                    <Card>
-                        <CardHeader>
-                            <CardTitle>Admin Password</CardTitle>
-                            <CardDescription>Set a password to protect sensitive actions.</CardDescription>
-                        </CardHeader>
-                        <CardContent className="space-y-4">
-                             <div className="space-y-2">
-                                {adminPassword && (
-                                     <div className="space-y-2">
-                                        <Label htmlFor="currentPassword">Current Password</Label>
-                                        <Input 
-                                            id="currentPassword" 
-                                            type="password" 
-                                            value={currentPassword}
-                                            onChange={(e) => setCurrentPassword(e.target.value)}
-                                            placeholder="Enter current password" 
-                                        />
+                );
+            default:
+                return null;
+        }
+    };
+
+
+    return (
+        <div className="flex flex-col gap-4">
+            <div>
+                <h1 className="text-3xl font-bold font-headline">Settings</h1>
+                <p className="text-muted-foreground">Manage your account and application settings.</p>
+            </div>
+
+            <div className="grid md:grid-cols-[180px_1fr] gap-8 items-start">
+                {isMobile ? (
+                     <Select value={activeTab} onValueChange={(value) => setActiveTab(value as NavItem)}>
+                        <SelectTrigger className="w-full">
+                            <SelectValue placeholder="Select a category" />
+                        </SelectTrigger>
+                        <SelectContent>
+                            {navItems.map(item => (
+                                <SelectItem key={item.id} value={item.id}>
+                                    <div className="flex items-center gap-2">
+                                        <item.icon className="h-4 w-4"/>
+                                        <span>{item.label}</span>
                                     </div>
-                                )}
-                                <div className="space-y-2">
-                                    <Label htmlFor="newPassword">New Password</Label>
-                                    <Input 
-                                        id="newPassword" 
-                                        type="password" 
-                                        value={newPassword}
-                                        onChange={(e) => setNewPassword(e.target.value)}
-                                        placeholder={adminPassword ? "Enter new password" : "Enter password"} 
-                                    />
-                                </div>
-                                <div className="space-y-2">
-                                    <Label htmlFor="confirmNewPassword">Confirm New Password</Label>
-                                    <Input 
-                                        id="confirmNewPassword" 
-                                        type="password"
-                                        value={confirmNewPassword}
-                                        onChange={(e) => setConfirmNewPassword(e.target.value)}
-                                        placeholder="Confirm new password"
-                                    />
-                                </div>
-                            </div>
-                        </CardContent>
-                        <CardFooter className="flex justify-between">
-                            <Button onClick={handlePasswordSave}>
-                                <Save className="mr-2 h-4 w-4" />
-                                {adminPassword ? 'Update Password' : 'Set Password'}
+                                </SelectItem>
+                            ))}
+                        </SelectContent>
+                    </Select>
+                ) : (
+                    <nav className="flex flex-col gap-2 sticky top-20">
+                        {navItems.map(item => (
+                            <Button
+                                key={item.id}
+                                variant={activeTab === item.id ? 'secondary' : 'ghost'}
+                                onClick={() => setActiveTab(item.id)}
+                                className="justify-start gap-2"
+                            >
+                                <item.icon className="h-4 w-4" />
+                                {item.label}
                             </Button>
-                            {adminPassword && (
-                                 <AlertDialog>
-                                    <AlertDialogTrigger asChild>
-                                        <Button variant="destructive">
-                                            <Trash2 className="mr-2 h-4 w-4" />
-                                            Remove Password
-                                        </Button>
-                                    </AlertDialogTrigger>
-                                    <AlertDialogContent>
-                                        <AlertDialogHeader>
-                                            <AlertDialogTitle>Remove Password?</AlertDialogTitle>
-                                            <AlertDialogDescription>
-                                                Enter your current password to remove admin password protection. This will make sensitive actions accessible to anyone.
-                                            </AlertDialogDescription>
-                                            <div className="space-y-2 pt-2">
-                                                <Label htmlFor="currentPasswordRemove">Current Password</Label>
-                                                <Input 
-                                                    id="currentPasswordRemove" 
-                                                    type="password" 
-                                                    value={currentPassword}
-                                                    onChange={(e) => setCurrentPassword(e.target.value)}
-                                                    placeholder="Enter current password" 
-                                                />
-                                            </div>
-                                        </AlertDialogHeader>
-                                        <AlertDialogFooter>
-                                            <AlertDialogCancel>Cancel</AlertDialogCancel>
-                                            <AlertDialogAction onClick={handlePasswordRemove}>Remove</AlertDialogAction>
-                                        </AlertDialogFooter>
-                                    </AlertDialogContent>
-                                </AlertDialog>
-                            )}
-                        </CardFooter>
-                    </Card>
+                        ))}
+                    </nav>
+                )}
+                
+                <div className="md:col-start-2 space-y-8">
+                   {renderContent()}
                 </div>
             </div>
         </div>
     );
 }
+
+    
