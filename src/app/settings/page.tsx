@@ -351,10 +351,7 @@ export default function SettingsPage() {
         time: '09:00',
     });
     
-    const [localPasswordSettings, setLocalPasswordSettings] = useState<PasswordSettings>({
-        protectedActions: [],
-        securityQuestions: [{ question: '', answer: '' }],
-    });
+    const [localPasswordSettings, setLocalPasswordSettings] = useState<PasswordSettings>(() => passwordSettings);
     
     useEffect(() => {
         setLocalPasswordSettings(passwordSettings);
@@ -1212,3 +1209,4 @@ export default function SettingsPage() {
         </div>
     );
 }
+
