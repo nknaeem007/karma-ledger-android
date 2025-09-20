@@ -351,8 +351,8 @@ export default function SettingsPage() {
         time: '09:00',
     });
     
-    const [localPasswordSettings, setLocalPasswordSettings] = useState<PasswordSettings>(() => passwordSettings);
-    
+    const [localPasswordSettings, setLocalPasswordSettings] = useState<PasswordSettings>(passwordSettings);
+
     useEffect(() => {
         setLocalPasswordSettings(passwordSettings);
     }, [passwordSettings]);
@@ -379,6 +379,19 @@ export default function SettingsPage() {
         root.style.setProperty('--ring', accentColor);
 
     }, [accentColor]);
+    
+    // Effect for Company Details
+    useEffect(() => {
+        localStorage.setItem('companyDetails', JSON.stringify(companyDetails));
+        window.dispatchEvent(new Event('storage')); // Notify payment slip page of changes
+    }, [companyDetails]);
+
+    // Effect for Auto Backup Settings
+    useEffect(() => {
+        localStorage.setItem('autoBackupSettings', JSON.stringify(autoBackupSettings));
+        window.dispatchEvent(new Event('storage'));
+    }, [autoBackupSettings]);
+
 
     const handleAccentColorChange = (newColor: string) => {
         setAccentColor(newColor);
@@ -397,10 +410,6 @@ export default function SettingsPage() {
         setCompanyDetails(prev => ({...prev, [name]: value}));
     };
     
-    const saveCompanyDetails = () => {
-        localStorage.setItem('companyDetails', JSON.stringify(companyDetails));
-        toast({ title: 'Company Details Saved', description: 'Your company information has been updated.' });
-    };
 
     const handleLogoUpload = (event: React.ChangeEvent<HTMLInputElement>) => {
         const file = event.target.files?.[0];
@@ -409,6 +418,7 @@ export default function SettingsPage() {
             reader.onload = (e) => {
                 const dataUrl = e.target?.result as string;
                 setCompanyDetails(prev => ({...prev, logo: dataUrl}));
+                 toast({ title: 'Company Logo Updated', description: 'Your company logo has been changed.' });
             };
             reader.readAsDataURL(file);
         } else {
@@ -437,11 +447,6 @@ export default function SettingsPage() {
         setAutoBackupSettings(prev => ({ ...prev, [key]: value }));
     };
 
-    const saveAutoBackupSettings = () => {
-        localStorage.setItem('autoBackupSettings', JSON.stringify(autoBackupSettings));
-        toast({ title: 'Settings Saved', description: 'Automatic backup settings updated.' });
-        window.dispatchEvent(new Event('storage'));
-    };
 
     const handleIconUpload = (event: React.ChangeEvent<HTMLInputElement>) => {
         const file = event.target.files?.[0];
@@ -738,12 +743,6 @@ export default function SettingsPage() {
                                 <Textarea id="address" name="address" value={companyDetails.address} onChange={handleCompanyDetailsChange} placeholder="123 Business Rd, Suite 456, City, State, 789012" />
                             </div>
                         </CardContent>
-                        <CardFooter>
-                            <Button onClick={saveCompanyDetails}>
-                                <Save className="mr-2 h-4 w-4" />
-                                Save Company Details
-                            </Button>
-                        </CardFooter>
                     </Card>
                 );
             case 'templates':
@@ -1115,10 +1114,6 @@ export default function SettingsPage() {
                                                     />
                                                 </div>
                                             </div>
-                                            <Button onClick={saveAutoBackupSettings} size="sm">
-                                                <Save className="mr-2 h-4 w-4" />
-                                                Save Schedule
-                                            </Button>
                                         </div>
                                     )}
                                 </div>
@@ -1209,4 +1204,3 @@ export default function SettingsPage() {
         </div>
     );
 }
-
