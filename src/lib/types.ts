@@ -114,3 +114,17 @@ export type PendingInstallment = {
     nextCounterValue: number;
     totalInstallments?: number;
 };
+
+
+export type Reminder = {
+  id: string;
+  title: string;
+  note: string;
+  date: string; // ISO string for date and time
+  attachmentDataUrl?: string;
+  attachmentName?: string;
+  isCompleted: boolean;
+};
+
+export type NewReminderData = Omit<Reminder, 'id' | 'isCompleted'> & { attachmentFile?: File };
+export type UpdateReminderData = Partial<Omit<Reminder, 'id' | 'isCompleted'>> & { id: string, attachmentFile?: File };

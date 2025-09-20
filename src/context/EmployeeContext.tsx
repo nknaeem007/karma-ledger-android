@@ -4,7 +4,7 @@
 
 import React, { createContext, useState, ReactNode, useEffect, useCallback, useMemo } from 'react';
 import { useDataPersistence } from '@/hooks/useDataPersistence';
-import type { Employee, NewEmployeeData, Transaction, NewTransactionData, UpdateTransactionData, TransactionCategory, NewCategoryData, TransactionSplit, AutoBackupSettings, StoredSlip, PendingInstallment, ProtectedAction, PasswordSettings } from '@/lib/types';
+import type { Employee, NewEmployeeData, Transaction, NewTransactionData, UpdateTransactionData, TransactionCategory, NewCategoryData, TransactionSplit, AutoBackupSettings, StoredSlip, PendingInstallment, ProtectedAction, PasswordSettings, Reminder, NewReminderData, UpdateReminderData } from '@/lib/types';
 import { initialCategories, initialEmployeesRaw, initialTransactions } from '@/lib/initial-data';
 
 interface EmployeeContextType {
@@ -21,6 +21,11 @@ interface EmployeeContextType {
     clearMultipleEmployeeDebits: (employeeIds: string[]) => number;
     updateAndSplitTransaction: (originalTransactionId: string, masterData: Omit<NewTransactionData, 'employeeId' | 'amount'>, splits: TransactionSplit[]) => void;
     getPendingInstallments: () => PendingInstallment[];
+    reminders: Reminder[];
+    addReminder: (reminderData: NewReminderData) => Promise<void>;
+    updateReminder: (reminderData: UpdateReminderData) => Promise<void>;
+    deleteReminder: (reminderId: string) => void;
+    toggleReminderCompletion: (reminderId: string) => void;
     restoreData: (file: File) => Promise<boolean>;
     backupData: () => Promise<void>;
     resetAllData: () => Promise<void>;
@@ -56,6 +61,11 @@ export const EmployeeContext = createContext<EmployeeContextType>({
     clearMultipleEmployeeDebits: () => 0,
     updateAndSplitTransaction: () => {},
     getPendingInstallments: () => [],
+    reminders: [],
+    addReminder: async () => {},
+    updateReminder: async () => {},
+    deleteReminder: () => {},
+    toggleReminderCompletion: () => {},
     restoreData: async () => false,
     backupData: async () => {},
     resetAllData: async () => {},
@@ -114,6 +124,11 @@ export const EmployeeProvider = ({ children }: { children: React.ReactNode }) =>
         setData: setPasswordSettings,
     } = useDataPersistence<PasswordSettings>('passwordSettings', defaultPasswordSettings);
 
+    const {
+        data: reminders,
+        setData: setReminders,
+    } = useDataPersistence<Reminder[]>('reminders', []);
+
     const [employees, setEmployees] = useState<Employee[]>([]);
     const [autoBackupSettings, setAutoBackupSettings] = useState<AutoBackupSettings | null>(null);
     const [showReminders, setShowReminders] = useState(false);
@@ -155,7 +170,7 @@ export const EmployeeProvider = ({ children }: { children: React.ReactNode }) =>
             employees: rawEmployees,
             transactions,
             categories: { credit: creditCategories, debit: debitCategories },
-            reminders: [],
+            reminders: reminders,
         };
         zip.file("data.json", JSON.stringify(dataToBackup, null, 2));
         
@@ -198,7 +213,7 @@ export const EmployeeProvider = ({ children }: { children: React.ReactNode }) =>
         document.body.removeChild(link);
         URL.revokeObjectURL(url);
 
-    }, [rawEmployees, transactions, creditCategories, debitCategories]);
+    }, [rawEmployees, transactions, creditCategories, debitCategories, reminders]);
 
     const restoreData = useCallback(async (file: File): Promise<boolean> => {
         const JSZip = (await import('jszip')).default;
@@ -218,6 +233,7 @@ export const EmployeeProvider = ({ children }: { children: React.ReactNode }) =>
 
             setRawEmployees(data.employees);
             setTransactions(data.transactions);
+             setReminders(data.reminders || []);
             if (data.categories) {
                 setCategories({credit: data.categories.credit || [], debit: data.categories.debit || []})
             } else {
@@ -255,7 +271,7 @@ export const EmployeeProvider = ({ children }: { children: React.ReactNode }) =>
             console.error('Restore error:', error);
             return false;
         }
-    }, [setRawEmployees, setTransactions, setCategories]);
+    }, [setRawEmployees, setTransactions, setCategories, setReminders]);
 
 
     // Auto backup logic
@@ -638,11 +654,84 @@ export const EmployeeProvider = ({ children }: { children: React.ReactNode }) =>
         setRawEmployees([]);
         setTransactions([]);
         setCategories(initialCategories);
+        setReminders([]);
         setAdminPassword(null);
         localStorage.removeItem('paymentSlips');
         localStorage.removeItem('lastAutoBackup');
         window.location.reload();
-    }, [backupData, setRawEmployees, setTransactions, setCategories, setAdminPassword]);
+    }, [backupData, setRawEmployees, setTransactions, setCategories, setAdminPassword, setReminders]);
+
+
+    const addReminder = useCallback(async (reminderData: NewReminderData): Promise<void> => {
+        const { attachmentFile, ...restData } = reminderData;
+
+        const createReminder = (attachmentDataUrl?: string, attachmentName?: string) => {
+            const newReminder: Reminder = {
+                id: 'r' + (Math.random().toString(36).substr(2, 9)),
+                ...restData,
+                attachmentDataUrl,
+                attachmentName,
+                isCompleted: false,
+            };
+            setReminders(prev => [...prev, newReminder]);
+        };
+
+        if (attachmentFile) {
+            return new Promise<void>((resolve, reject) => {
+                const reader = new FileReader();
+                reader.onload = (e) => {
+                    createReminder(e.target?.result as string, attachmentFile.name);
+                    resolve();
+                };
+                reader.onerror = (error) => reject(error);
+                reader.readAsDataURL(attachmentFile);
+            });
+        } else {
+            createReminder();
+            return Promise.resolve();
+        }
+    }, [setReminders]);
+
+    const updateReminder = useCallback(async (reminderData: UpdateReminderData): Promise<void> => {
+        const { id, attachmentFile, ...restData } = reminderData;
+
+        const applyUpdate = (attachmentDataUrl?: string, attachmentName?: string) => {
+            setReminders(prev => prev.map(r => {
+                if (r.id === id) {
+                    const updatedReminder = { ...r, ...restData };
+                    if (attachmentFile) {
+                        updatedReminder.attachmentDataUrl = attachmentDataUrl;
+                        updatedReminder.attachmentName = attachmentName;
+                    }
+                    return updatedReminder;
+                }
+                return r;
+            }));
+        };
+
+        if (attachmentFile) {
+            return new Promise<void>((resolve, reject) => {
+                const reader = new FileReader();
+                reader.onload = (e) => {
+                    applyUpdate(e.target?.result as string, attachmentFile.name);
+                    resolve();
+                };
+                reader.onerror = (error) => reject(error);
+                reader.readAsDataURL(attachmentFile);
+            });
+        } else {
+            applyUpdate();
+            return Promise.resolve();
+        }
+    }, [setReminders]);
+
+    const deleteReminder = useCallback((reminderId: string) => {
+        setReminders(prev => prev.filter(r => r.id !== reminderId));
+    }, [setReminders]);
+
+    const toggleReminderCompletion = useCallback((reminderId: string) => {
+        setReminders(prev => prev.map(r => r.id === reminderId ? { ...r, isCompleted: !r.isCompleted } : r));
+    }, [setReminders]);
 
     const addCategory = useCallback((type: 'credit' | 'debit', category: NewCategoryData) => {
         const newCategory: TransactionCategory = {
@@ -698,6 +787,11 @@ export const EmployeeProvider = ({ children }: { children: React.ReactNode }) =>
         clearMultipleEmployeeDebits,
         updateAndSplitTransaction,
         getPendingInstallments,
+        reminders,
+        addReminder,
+        updateReminder,
+        deleteReminder,
+        toggleReminderCompletion,
         restoreData, 
         backupData,
         resetAllData,
@@ -716,6 +810,7 @@ export const EmployeeProvider = ({ children }: { children: React.ReactNode }) =>
         employees, addEmployee, updateEmployee, deleteEmployee, toggleIgnoreEmployee, 
         transactions, addTransaction, updateTransaction, deleteTransaction, clearEmployeeDebit, 
         clearMultipleEmployeeDebits, updateAndSplitTransaction, getPendingInstallments, 
+        reminders, addReminder, updateReminder, deleteReminder, toggleReminderCompletion,
         restoreData, backupData, resetAllData, creditCategories, debitCategories, 
         addCategory, updateCategory, deleteCategory, adminPassword, setAdminPassword,
         passwordSettings, setPasswordSettings,
@@ -729,5 +824,3 @@ export const EmployeeProvider = ({ children }: { children: React.ReactNode }) =>
         </EmployeeContext.Provider>
     );
 };
-
-    
