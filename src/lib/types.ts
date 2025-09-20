@@ -122,7 +122,11 @@ export type Reminder = {
   note: string;
   date: string; // ISO string for date and time
   isCompleted: boolean;
+  attachmentDataUrl?: string;
+  attachmentName?: string;
 };
 
-export type NewReminderData = Omit<Reminder, 'id' | 'isCompleted'>;
-export type UpdateReminderData = Partial<Omit<Reminder, 'id' | 'isCompleted'>> & { id: string };
+export type NewReminderData = Omit<Reminder, 'id' | 'isCompleted'> & { attachmentFile?: File };
+export type UpdateReminderData = Partial<Omit<Reminder, 'id' | 'isCompleted'>> & { id: string, attachmentFile?: File };
+
+    
