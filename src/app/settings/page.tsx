@@ -1130,7 +1130,7 @@ export default function SettingsPage() {
             <div className="grid md:grid-cols-[200px_1fr] gap-6 md:gap-10 items-start">
                 <nav className="md:flex flex-col gap-1 sticky top-20">
                      {isMobile ? (
-                        <ScrollArea className="w-full">
+                        <ScrollArea className="w-full bg-background -mx-4 px-4">
                              <div className="flex gap-2 pb-2">
                                 {navItems.map(item => (
                                     <Button
@@ -1145,7 +1145,6 @@ export default function SettingsPage() {
                                     </Button>
                                 ))}
                             </div>
-                            <div className="w-20"></div>{/* Dummy div for scrollbar */}
                         </ScrollArea>
                     ) : (
                         navItems.map(item => (
