@@ -341,6 +341,7 @@ export default function SettingsPage() {
         mobile1: '',
         mobile2: '',
         address: '',
+        logo: '',
     });
 
     const [autoBackupSettings, setAutoBackupSettings] = useState<AutoBackupSettings>({
@@ -402,6 +403,20 @@ export default function SettingsPage() {
     const saveCompanyDetails = () => {
         localStorage.setItem('companyDetails', JSON.stringify(companyDetails));
         toast({ title: 'Company Details Saved', description: 'Your company information has been updated.' });
+    };
+
+    const handleLogoUpload = (event: React.ChangeEvent<HTMLInputElement>) => {
+        const file = event.target.files?.[0];
+        if (file && (file.type === 'image/jpeg' || file.type === 'image/png')) {
+            const reader = new FileReader();
+            reader.onload = (e) => {
+                const dataUrl = e.target?.result as string;
+                setCompanyDetails(prev => ({...prev, logo: dataUrl}));
+            };
+            reader.readAsDataURL(file);
+        } else {
+            toast({ variant: 'destructive', title: 'Invalid File Type', description: 'Please upload a JPG or PNG file.' });
+        }
     };
     
     const handleBackup = async () => {
@@ -681,6 +696,28 @@ export default function SettingsPage() {
                             <div className="space-y-2">
                                 <Label htmlFor="name">Company Name</Label>
                                 <Input id="name" name="name" value={companyDetails.name} onChange={handleCompanyDetailsChange} placeholder="Your Company Inc." />
+                            </div>
+                             <div className="space-y-2">
+                                <Label>Company Logo</Label>
+                                <div className="flex items-center gap-4">
+                                    {companyDetails.logo ? (
+                                        <Image src={companyDetails.logo} alt="Company Logo" width={64} height={64} className="rounded-lg bg-muted p-1" />
+                                    ) : (
+                                        <div className="w-16 h-16 rounded-lg bg-muted flex items-center justify-center">
+                                            <Building className="h-8 w-8 text-muted-foreground" />
+                                        </div>
+                                    )}
+                                    <div className="flex-1">
+                                        <p className="text-xs text-muted-foreground">Upload a JPG or PNG to use as company logo on payment slips.</p>
+                                        <Button variant="outline" size="sm" asChild className="mt-2">
+                                            <Label>
+                                                <Upload className="mr-2 h-4 w-4" />
+                                                Upload Logo
+                                                <input type="file" accept="image/jpeg, image/png" className="sr-only" onChange={handleLogoUpload} />
+                                            </Label>
+                                        </Button>
+                                    </div>
+                                </div>
                             </div>
                              <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                                 <div className="space-y-2">
@@ -1120,7 +1157,7 @@ export default function SettingsPage() {
 
     if (isMobile) {
         return (
-            <div className="flex flex-col gap-4">
+             <div className="flex flex-col gap-4">
                 <div className="flex justify-between items-center">
                     <h1 className="text-xl font-bold font-headline">Settings</h1>
                 </div>
@@ -1174,5 +1211,3 @@ export default function SettingsPage() {
         </div>
     );
 }
-
-    

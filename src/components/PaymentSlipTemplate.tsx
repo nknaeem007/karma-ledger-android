@@ -14,6 +14,7 @@ export type CompanyDetails = {
     mobile1: string;
     mobile2: string;
     address: string;
+    logo?: string;
 }
 
 export type DeductionItem = {
@@ -128,15 +129,18 @@ export function PaymentSlipTemplate({ data, templateId }: PaymentSlipTemplatePro
 const CompanyHeader = ({ company, className }: { company: CompanyDetails | null, className?: string }) => {
     if (!company) return null;
     return (
-        <div className={className}>
-            <h1 className="text-2xl font-bold">{company.name || 'Your Company'}</h1>
-            <p className="text-xs">{company.address}</p>
-            <div className="text-xs">
-                <span>{company.email}</span>
-                {(company.email && (company.mobile1 || company.mobile2)) && <span className="mx-1">|</span>}
-                <span>{company.mobile1}</span>
-                {(company.mobile1 && company.mobile2) && <span className="mx-1">|</span>}
-                <span>{company.mobile2}</span>
+        <div className={cn("flex items-center gap-4", className)}>
+            {company.logo && <Image src={company.logo} alt="Company Logo" width={60} height={60} className="object-contain" />}
+            <div>
+                <h1 className="text-2xl font-bold">{company.name || 'Your Company'}</h1>
+                <p className="text-xs">{company.address}</p>
+                <div className="text-xs">
+                    <span>{company.email}</span>
+                    {(company.email && (company.mobile1 || company.mobile2)) && <span className="mx-1">|</span>}
+                    <span>{company.mobile1}</span>
+                    {(company.mobile1 && company.mobile2) && <span className="mx-1">|</span>}
+                    <span>{company.mobile2}</span>
+                </div>
             </div>
         </div>
     )
@@ -246,7 +250,7 @@ const ClassicTemplate = ({ data }: { data: PaymentSlipData }) => {
     return (
         <div className="p-10 border-4 border-double border-gray-700 h-full flex flex-col">
             <header className="text-center mb-10">
-                <CompanyHeader company={company} className="mb-4" />
+                <CompanyHeader company={company} className="mb-4 justify-center"/>
                 <h1 className="text-3xl font-serif font-bold tracking-widest text-gray-800">PAYMENT ADVICE</h1>
             </header>
             <section className="mb-6 border-y border-gray-400 py-4">
@@ -299,9 +303,12 @@ const MinimalTemplate = ({ data }: { data: PaymentSlipData }) => {
     return (
         <div className="p-12 bg-white space-y-8 font-sans h-full flex flex-col">
             <header className="flex justify-between items-start">
-                <div>
-                    <h1 className="text-xl font-semibold">Payment Slip</h1>
-                    <p className="text-sm text-gray-500">{formatDate(payPeriod)}</p>
+                 <div className="flex items-center gap-4">
+                    {company?.logo && <Image src={company.logo} alt="Company Logo" width={40} height={40} className="object-contain" />}
+                    <div>
+                        <h1 className="text-xl font-semibold">{company?.name || 'Payment Slip'}</h1>
+                        <p className="text-sm text-gray-500">{formatDate(payPeriod)}</p>
+                    </div>
                 </div>
                 <CompanyHeader company={company} className="text-right text-xs" />
             </header>
@@ -433,7 +440,7 @@ const CompactTemplate = ({ data }: { data: PaymentSlipData }) => {
     const { company, employee, payPeriod, earnings, deductions, totals, generationDate } = data;
     return (
         <div className="p-2 font-mono text-xs">
-            <CompanyHeader company={company} className="text-center" />
+            <CompanyHeader company={company} className="text-center justify-center" />
             <p className="text-center mb-2">Pay Slip</p>
             <hr className="border-dashed my-2" />
             <p><strong>Date:</strong> {format(new Date(), 'dd/MM/yy hh:mm a')}</p>
@@ -483,6 +490,3 @@ const CompactTemplate = ({ data }: { data: PaymentSlipData }) => {
         </div>
     );
 };
-
-
-    
