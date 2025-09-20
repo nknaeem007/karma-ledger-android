@@ -77,9 +77,9 @@ const DashboardPage = () => {
   }, []);
 
   const handleClearAllReminders = React.useCallback(() => {
-    const allReminderIds = pendingInstallments.map(p => `${p.employee.id}-${p.category.id}`);
-    setDismissedReminders(allReminderIds);
-  }, [pendingInstallments]);
+    const allVisibleReminderIds = visibleReminders.map(p => `${p.employee.id}-${p.category.id}`);
+    setDismissedReminders(prev => [...new Set([...prev, ...allVisibleReminderIds])]);
+  }, [visibleReminders]);
 
 
   const filteredTransactions = React.useMemo(() => {
@@ -91,7 +91,7 @@ const DashboardPage = () => {
     return transactions.filter(t => {
       const transactionDate = new Date(t.date);
       return transactionDate >= fromDate && transactionDate <= toDate;
-    })
+    }).sort((a, b) => new Date(b.date).getTime() - new Date(a.date).getTime());
   }, [date, transactions]);
 
 
@@ -286,3 +286,5 @@ const DashboardPage = () => {
   );
 };
 export default DashboardPage;
+
+    

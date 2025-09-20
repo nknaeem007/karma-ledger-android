@@ -312,9 +312,7 @@ const AddTransactionDialog = ({ type, open: openProp, onOpenChange, trigger: tri
   
   const employeeOptions = useMemo(() => employees.map(e => ({ value: e.id, label: e.name })), [employees]);
   
-  const form = useForm<z.infer<typeof formSchema>>({
-    resolver: zodResolver(formSchema),
-    defaultValues: {
+  const defaultFormValues = {
       employeeIds: employeeId ? [employeeId] : [],
       type: type,
       amount: prefill?.amount || undefined,
@@ -323,7 +321,12 @@ const AddTransactionDialog = ({ type, open: openProp, onOpenChange, trigger: tri
       time: format(new Date(), "HH:mm"),
       categoryId: prefill?.categoryId || "uncategorized",
       totalInstallments: prefill?.totalInstallments || undefined,
-    },
+      attachmentFile: undefined,
+  }
+
+  const form = useForm<z.infer<typeof formSchema>>({
+    resolver: zodResolver(formSchema),
+    defaultValues: defaultFormValues,
   });
 
   const watchedType = form.watch('type');
@@ -343,6 +346,9 @@ const AddTransactionDialog = ({ type, open: openProp, onOpenChange, trigger: tri
         totalInstallments: prefill?.totalInstallments || undefined,
         attachmentFile: undefined,
       });
+    } else {
+        // Ensure form is reset when dialog is closed, not just on open
+        form.reset(defaultFormValues);
     }
   }, [open, form, employeeId, type, prefill]);
 
@@ -462,3 +468,5 @@ const AddTransactionDialog = ({ type, open: openProp, onOpenChange, trigger: tri
   );
 };
 export default React.memo(AddTransactionDialog);
+
+    

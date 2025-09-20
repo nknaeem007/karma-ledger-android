@@ -1,5 +1,4 @@
 
-
 "use client";
 
 import React, { createContext, useState, ReactNode, useEffect, useCallback, useMemo } from 'react';
@@ -376,8 +375,6 @@ export const EmployeeProvider = ({ children }: { children: React.ReactNode }) =>
                     };
                     if (avatarDataUrl !== undefined) {
                         updatedEmp.avatarDataUrl = avatarDataUrl;
-                        // Also update the primary avatar to ensure consistency.
-                        // If avatarDataUrl is an empty string (e.g. photo removed), fall back to picsum.
                         updatedEmp.avatar = avatarDataUrl || `https://picsum.photos/seed/${prev.findIndex(e => e.id === emp.id) + 1}/100/100`;
                     }
                     return updatedEmp;
@@ -397,9 +394,6 @@ export const EmployeeProvider = ({ children }: { children: React.ReactNode }) =>
                 reader.readAsDataURL(avatarFile);
             });
         } else {
-            // Handle case where user might want to remove a photo without uploading a new one.
-            // A truly robust implementation might need a dedicated "remove photo" flag.
-            // For now, if avatarFile is not present, we just update text fields.
             applyUpdate();
             return Promise.resolve();
         }
@@ -810,3 +804,4 @@ export const EmployeeProvider = ({ children }: { children: React.ReactNode }) =>
     );
 };
 
+    
