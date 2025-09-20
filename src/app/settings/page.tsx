@@ -7,7 +7,7 @@ import { useForm } from 'react-hook-form';
 import { Card, CardHeader, CardTitle, CardDescription, CardContent, CardFooter } from "@/components/ui/card";
 import { Label } from "@/components/ui/label";
 import { RadioGroup, RadioGroupItem } from "@/components/ui/radio-group";
-import { Check, Upload, Download, Clock, Save, Building, Mail, Phone, MapPin, PlusCircle, Trash2, Edit, Tag, icons, Search, AlertTriangle, Smartphone, Palette, LayoutTemplate, Shield, Database, Tags } from 'lucide-react';
+import { Check, Upload, Download, Clock, Save, Building, Mail, Phone, MapPin, PlusCircle, Trash2, Edit, Tag, icons, Search, AlertTriangle, Smartphone, Palette, LayoutTemplate, Shield, Database, Tags, Eye } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import { Button } from '@/components/ui/button';
 import { useToast } from '@/hooks/use-toast';
@@ -47,13 +47,16 @@ const categoryColors = [
     '#ef4444', '#64748b', '#7c3aed', '#d946ef'
 ];
 
-const slipTemplates = [
+const a4Templates = [
     { id: 'template1', name: 'Modern', preview: 'https://i.ibb.co/k5pT9r5/template-modern.png' },
     { id: 'template2', name: 'Classic', preview: 'https://i.ibb.co/SQ7bBjb/template-classic.png' },
     { id: 'template3', name: 'Minimal', preview: 'https://i.ibb.co/kQtY8pS/template-minimal.png' },
     { id: 'template4', name: 'Corporate', preview: 'https://i.ibb.co/tCg9z5g/template-corporate.png'},
-    { id: 'template5', name: 'Thermal (80mm)', preview: 'https://i.ibb.co/C0W2kC5/template-thermal.png' },
-]
+];
+
+const thermalTemplates = [
+    { id: 'template5', name: 'Standard 80mm', preview: 'https://i.ibb.co/C0W2kC5/template-thermal.png' },
+];
 
 const DEFAULT_ICON = "/icon-192x192.png";
 
@@ -367,7 +370,7 @@ export default function SettingsPage() {
     const handleTemplateChange = (templateId: string) => {
         setSlipTemplate(templateId);
         localStorage.setItem('paymentSlipTemplate', templateId);
-         toast({ title: 'Template Updated', description: `Payment slips will now use the "${slipTemplates.find(t => t.id === templateId)?.name}" template.`});
+         toast({ title: 'Template Updated', description: `Payment slip template has been changed.`});
     };
 
     const handleCompanyDetailsChange = (e: React.ChangeEvent<HTMLInputElement | HTMLTextAreaElement>) => {
@@ -659,31 +662,105 @@ export default function SettingsPage() {
                             <CardTitle>Payment Slip Templates</CardTitle>
                             <CardDescription>Choose a template for generating slips.</CardDescription>
                         </CardHeader>
-                        <CardContent>
-                            <RadioGroup
-                                value={slipTemplate}
-                                onValueChange={handleTemplateChange}
-                                className="grid grid-cols-2 sm:grid-cols-3 gap-4 pt-2"
-                            >
-                                {slipTemplates.map((template) => (
-                                    <Label 
-                                        key={template.id} 
-                                        htmlFor={template.id}
-                                        className="block cursor-pointer rounded-lg border-2 border-muted bg-popover p-2 hover:border-accent has-[[data-state=checked]]:border-primary"
-                                    >
-                                        <RadioGroupItem value={template.id} id={template.id} className="sr-only" />
-                                        <Image 
-                                            src={template.preview} 
-                                            alt={`${template.name} Template Preview`} 
-                                            width={150} 
-                                            height={210}
-                                            className="rounded-md object-cover w-full aspect-[3/4]"
-                                            data-ai-hint="payment slip"
-                                        />
-                                        <span className="mt-2 block text-center text-sm font-medium">{template.name}</span>
-                                    </Label>
-                                ))}
-                            </RadioGroup>
+                        <CardContent className="space-y-6">
+                            <div>
+                                <h3 className="font-medium mb-2">A4 Page Templates</h3>
+                                <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-4">
+                                    {a4Templates.map((template) => (
+                                        <div key={template.id} className="space-y-2">
+                                            <Card 
+                                                onClick={() => handleTemplateChange(template.id)}
+                                                className={cn(
+                                                    "cursor-pointer transition-all hover:shadow-lg",
+                                                    slipTemplate === template.id && "ring-2 ring-primary ring-offset-2"
+                                                )}
+                                            >
+                                                <CardContent className="p-0 aspect-[3/4] relative">
+                                                    <Image 
+                                                        src={template.preview} 
+                                                        alt={`${template.name} Template Preview`} 
+                                                        fill
+                                                        className="rounded-t-lg object-cover"
+                                                        data-ai-hint="payment slip"
+                                                    />
+                                                     {slipTemplate === template.id && (
+                                                        <div className="absolute top-2 right-2 bg-primary rounded-full p-1.5 text-primary-foreground">
+                                                            <Check className="h-4 w-4"/>
+                                                        </div>
+                                                    )}
+                                                </CardContent>
+                                                <CardFooter className="p-2">
+                                                    <p className="text-sm font-medium text-center w-full">{template.name}</p>
+                                                </CardFooter>
+                                            </Card>
+                                             <Dialog>
+                                                <DialogTrigger asChild>
+                                                    <Button variant="outline" size="sm" className="w-full">
+                                                        <Eye className="mr-2 h-4 w-4" /> Preview
+                                                    </Button>
+                                                </DialogTrigger>
+                                                <DialogContent className="max-w-4xl h-[90vh]">
+                                                    <DialogHeader>
+                                                        <DialogTitle>{template.name} - Preview</DialogTitle>
+                                                    </DialogHeader>
+                                                    <ScrollArea className="h-full">
+                                                        <Image src={template.preview} alt={`${template.name} Template Preview`} width={800} height={1130} className="w-full h-auto" />
+                                                    </ScrollArea>
+                                                </DialogContent>
+                                            </Dialog>
+                                        </div>
+                                    ))}
+                                </div>
+                            </div>
+                             <div>
+                                <h3 className="font-medium mb-2">80mm Thermal Printer Templates</h3>
+                                <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-4">
+                                     {thermalTemplates.map((template) => (
+                                        <div key={template.id} className="space-y-2">
+                                            <Card 
+                                                onClick={() => handleTemplateChange(template.id)}
+                                                className={cn(
+                                                    "cursor-pointer transition-all hover:shadow-lg",
+                                                    slipTemplate === template.id && "ring-2 ring-primary ring-offset-2"
+                                                )}
+                                            >
+                                                <CardContent className="p-0 aspect-[9/16] relative">
+                                                    <Image 
+                                                        src={template.preview} 
+                                                        alt={`${template.name} Template Preview`} 
+                                                        fill
+                                                        className="rounded-t-lg object-contain p-2 bg-gray-100"
+                                                        data-ai-hint="payment slip"
+                                                    />
+                                                     {slipTemplate === template.id && (
+                                                        <div className="absolute top-2 right-2 bg-primary rounded-full p-1.5 text-primary-foreground">
+                                                            <Check className="h-4 w-4"/>
+                                                        </div>
+                                                    )}
+                                                </CardContent>
+                                                <CardFooter className="p-2">
+                                                    <p className="text-sm font-medium text-center w-full">{template.name}</p>
+                                                </CardFooter>
+                                            </Card>
+                                            <Dialog>
+                                                <DialogTrigger asChild>
+                                                    <Button variant="outline" size="sm" className="w-full">
+                                                        <Eye className="mr-2 h-4 w-4" /> Preview
+                                                    </Button>
+                                                </DialogTrigger>
+                                                <DialogContent className="max-w-sm">
+                                                    <DialogHeader>
+                                                        <DialogTitle>{template.name} - Preview</DialogTitle>
+                                                    </DialogHeader>
+                                                    <div className="bg-gray-100 p-2 rounded-lg">
+                                                        <Image src={template.preview} alt={`${template.name} Template Preview`} width={300} height={533} className="w-full h-auto" />
+                                                    </div>
+                                                </DialogContent>
+                                            </Dialog>
+                                        </div>
+                                    ))}
+                                </div>
+                            </div>
                         </CardContent>
                     </Card>
                 );
@@ -980,7 +1057,5 @@ export default function SettingsPage() {
         </div>
     );
 }
-
-    
 
     
