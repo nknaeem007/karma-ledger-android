@@ -144,19 +144,15 @@ export function PasswordPromptDialog({
               )}
             </AlertDialogHeader>
             <AlertDialogFooter>
-                <div className="flex justify-between w-full items-center">
-                    {isProtected ? (
-                        <Button variant="link" size="sm" className="p-0 h-auto" onClick={handleForgotPassword}>
-                            Forgot Password?
-                        </Button>
-                    ) : <div />}
-                    <div className="flex gap-2">
-                        <AlertDialogCancel onClick={() => setPassword('')}>Cancel</AlertDialogCancel>
-                        <AlertDialogAction onClick={handleAction}>
-                            Confirm
-                        </AlertDialogAction>
-                    </div>
-                </div>
+                 {isProtected && (
+                    <Button variant="link" size="sm" className="p-0 h-auto sm:mr-auto" onClick={handleForgotPassword}>
+                        Forgot Password?
+                    </Button>
+                )}
+                <AlertDialogCancel onClick={() => setPassword('')}>Cancel</AlertDialogCancel>
+                <AlertDialogAction onClick={handleAction}>
+                    Confirm
+                </AlertDialogAction>
             </AlertDialogFooter>
           </AlertDialogContent>
       </AlertDialog>
