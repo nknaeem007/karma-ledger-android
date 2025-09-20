@@ -156,7 +156,7 @@ export default function GalleryPage() {
     const slipToUpdate = slips.find(s => s.id === slipId);
     if (!slipToUpdate) return;
     
-    if (newStatus === 'Paid' && (slipToUpdate.status === 'Partially Paid' || !slipToUpdate.signatureData)) {
+    if (newStatus === 'Paid' && !slipToUpdate.signatureData) {
         setSignatureRequest(slipToUpdate);
         return;
     }
@@ -475,15 +475,13 @@ export default function GalleryPage() {
                                 {Object.keys(statusConfig).map(status => {
                                     if (slip.status === status) return null;
                                     const Icon = statusConfig[status as SlipStatus].icon;
-                                    const action = slip.status === 'Pending' ? null : 'changeSlipStatus';
-                                    
                                     return (
                                         <PasswordPromptDialog
                                             key={status}
                                             title="Confirm Status Change"
                                             description={`Are you sure you want to change the status to "${status}"?`}
                                             onConfirm={() => handleChangeStatus(slip.id, status as SlipStatus)}
-                                            action={action}
+                                            action="changeSlipStatus"
                                         >
                                             <DropdownMenuItem onSelect={(e) => e.preventDefault()}>
                                                 <Icon className="mr-2 h-4 w-4" />
@@ -531,12 +529,12 @@ export default function GalleryPage() {
                         <Button variant="secondary" size="icon" className="m-1 h-8 w-8 sm:h-9 sm:w-9" onClick={() => handleDownloadPdf(slip)}>
                            <FileDown className="h-4 w-4" />
                         </Button>
-                         {!slip.signatureData && slip.status !== 'Paid' && (
+                         {!slip.signatureData && (
                             <PasswordPromptDialog
-                                title="Confirm Status Change"
-                                description={`Are you sure you want to change the status to "Paid"?`}
+                                title="Confirm Payment"
+                                description={`Are you sure you want to mark this slip as Paid? This will require a signature.`}
                                 onConfirm={() => handleChangeStatus(slip.id, 'Paid')}
-                                action={slip.status === 'Pending' ? null : 'changeSlipStatus'}
+                                action="changeSlipStatus"
                             >
                                <Button variant="secondary" size="icon" className="m-1 h-8 w-8 sm:h-9 sm:w-9">
                                    <Signature className="h-4 w-4" />
@@ -602,3 +600,5 @@ export default function GalleryPage() {
     </>
   );
 }
+
+    
