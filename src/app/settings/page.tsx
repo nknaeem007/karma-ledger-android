@@ -334,6 +334,8 @@ export default function SettingsPage() {
 
     const [activeTab, setActiveTab] = useState<NavItem>('appearance');
     const isMobile = useIsMobile();
+    const tabsRef = React.useRef<(HTMLButtonElement | null)[]>([]);
+    const [indicatorStyle, setIndicatorStyle] = React.useState({});
 
 
     const [companyDetails, setCompanyDetails] = useState<CompanyDetails>({
@@ -382,6 +384,17 @@ export default function SettingsPage() {
         root.style.setProperty('--ring', accentColor);
 
     }, [accentColor]);
+
+    useEffect(() => {
+        const activeTabIndex = navItems.findIndex(item => item.id === activeTab);
+        const activeTabElem = tabsRef.current[activeTabIndex];
+        if (activeTabElem) {
+            setIndicatorStyle({
+                left: activeTabElem.offsetLeft,
+                width: activeTabElem.offsetWidth,
+            });
+        }
+    }, [activeTab]);
 
     const handleAccentColorChange = (newColor: string) => {
         setAccentColor(newColor);
@@ -1129,20 +1142,26 @@ export default function SettingsPage() {
             <div className="grid md:grid-cols-[200px_1fr] gap-6 md:gap-10 items-start">
                 <nav className="md:flex flex-col gap-1 md:sticky md:top-20">
                      {isMobile ? (
-                         <div className="w-full overflow-x-auto pb-2">
-                           <div className="flex gap-2">
-                                {navItems.map(item => (
-                                    <Button
+                        <div className="relative border-b">
+                            <div className="flex space-x-4 overflow-x-auto pb-px">
+                                {navItems.map((item, index) => (
+                                    <button
                                         key={item.id}
-                                        variant={activeTab === item.id ? 'secondary' : 'ghost'}
+                                        ref={el => tabsRef.current[index] = el}
                                         onClick={() => setActiveTab(item.id)}
-                                        className="justify-start gap-2 px-3 text-sm h-10 flex-shrink-0"
+                                        className={cn(
+                                            "relative whitespace-nowrap py-3 px-1 text-sm font-medium transition-colors",
+                                            activeTab === item.id ? "text-primary" : "text-muted-foreground hover:text-foreground"
+                                        )}
                                     >
-                                        <item.icon className="h-4 w-4" />
                                         {item.label}
-                                    </Button>
+                                    </button>
                                 ))}
                             </div>
+                             <div 
+                                className="absolute bottom-0 h-0.5 bg-primary transition-all duration-300"
+                                style={indicatorStyle}
+                            />
                         </div>
                     ) : (
                         navItems.map(item => (
@@ -1166,5 +1185,3 @@ export default function SettingsPage() {
         </div>
     );
 }
-
-    
