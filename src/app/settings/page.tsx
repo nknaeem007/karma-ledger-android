@@ -29,6 +29,7 @@ import { PasswordPromptDialog } from '@/components/PasswordPromptDialog';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { useIsMobile } from '@/hooks/use-mobile';
 import { Checkbox } from '@/components/ui/checkbox';
+import { Tabs, TabsList, TabsTrigger } from '@/components/ui/tabs';
 
 
 const accentColors = [
@@ -1127,27 +1128,27 @@ export default function SettingsPage() {
             </div>
 
             <div className="grid md:grid-cols-[200px_1fr] gap-6 md:gap-10 items-start">
-                <nav className="md:flex flex-col gap-1 sticky top-20">
+                <nav className="md:flex flex-col gap-1 md:sticky md:top-20">
                      {isMobile ? (
-                        <div className="w-full overflow-x-auto pb-2">
-                            <div className="flex gap-2">
-                                {navItems.map(item => (
-                                    <Button
-                                        key={item.id}
-                                        variant={activeTab === item.id ? 'default' : 'secondary'}
-                                        onClick={() => setActiveTab(item.id)}
-                                        className={cn(
-                                            "flex flex-col h-20 w-20 shrink-0 gap-1 p-2 text-xs",
-                                            activeTab !== item.id && 'bg-background text-foreground',
-                                            activeTab === item.id && `${item.color} text-white`
-                                        )}
-                                        aria-label={item.label}
-                                    >
-                                        <item.icon className="h-5 w-5" />
-                                        <span>{item.label}</span>
-                                    </Button>
-                                ))}
-                            </div>
+                        <div className="w-full">
+                           <Tabs value={activeTab} onValueChange={(value) => setActiveTab(value as NavItem)} className="w-full">
+                                <TabsList className="grid w-full grid-cols-3">
+                                    {navItems.slice(0, 3).map(item => (
+                                        <TabsTrigger key={item.id} value={item.id} className="text-xs p-2 h-auto gap-1.5">
+                                            <item.icon className="h-4 w-4" />
+                                            {item.label}
+                                        </TabsTrigger>
+                                    ))}
+                                </TabsList>
+                                <TabsList className="grid w-full grid-cols-3">
+                                     {navItems.slice(3, 6).map(item => (
+                                        <TabsTrigger key={item.id} value={item.id} className="text-xs p-2 h-auto gap-1.5">
+                                            <item.icon className="h-4 w-4" />
+                                            {item.label}
+                                        </TabsTrigger>
+                                    ))}
+                                </TabsList>
+                            </Tabs>
                         </div>
                     ) : (
                         navItems.map(item => (
@@ -1171,3 +1172,5 @@ export default function SettingsPage() {
         </div>
     );
 }
+
+    
