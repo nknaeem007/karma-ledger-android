@@ -577,20 +577,24 @@ export const EmployeeProvider = ({ children }: { children: React.ReactNode }) =>
     }, [employees, creditCategories, addTransaction]);
     
     const clearMultipleEmployeeDebits = useCallback((employeeIds: string[]): number => {
+        let clearedCount = 0;
         setTransactions(prev => {
             const settlementCategory = creditCategories.find(c => c.name.toLowerCase().includes('settlement'));
-            let clearedCount = 0;
 
             const transactionsToCreate: Transaction[] = [];
+            const currentBalances = calculateBalances(rawEmployees, prev).reduce((acc, emp) => {
+                acc.set(emp.id, emp.balance);
+                return acc;
+            }, new Map<string, number>());
 
             employeeIds.forEach(id => {
-                const employee = employees.find(e => e.id === id);
-                if(employee && employee.balance < 0) {
+                const balance = currentBalances.get(id);
+                if(balance !== undefined && balance < 0) {
                     transactionsToCreate.push({
                         id: `t${Math.random().toString(36).substr(2, 9)}`,
                         employeeId: id,
                         type: 'Credit',
-                        amount: Math.abs(employee.balance),
+                        amount: Math.abs(balance),
                         date: new Date().toISOString(),
                         note: 'Bulk Debit Cleared',
                         categoryId: settlementCategory?.id,
@@ -598,19 +602,18 @@ export const EmployeeProvider = ({ children }: { children: React.ReactNode }) =>
                         categoryIcon: settlementCategory?.icon || 'ShieldCheck',
                         categoryColor: settlementCategory?.color || '#22c55e',
                     });
-                    clearedCount++;
                 }
             });
+            
+            clearedCount = transactionsToCreate.length;
 
             if (transactionsToCreate.length > 0) {
                 return [...transactionsToCreate, ...prev];
             }
             return prev;
         });
-        // This count is not perfectly accurate as it doesn't know if the state update succeeded, but it's a reasonable UX approximation.
-        const count = employeeIds.filter(id => (employees.find(e => e.id === id)?.balance ?? 0) < 0).length;
-        return count;
-    }, [employees, creditCategories, setTransactions]);
+        return clearedCount;
+    }, [creditCategories, rawEmployees, setTransactions]);
 
     const getPendingInstallments = useCallback((): PendingInstallment[] => {
         const counterCategories = [...creditCategories, ...debitCategories].filter(c => c.hasCounter);

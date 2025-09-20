@@ -38,27 +38,19 @@ export function SignatureDialog({
   const signaturePadRef = useRef<SignaturePadHandle>(null);
   const [hasSigned, setHasSigned] = useState(false);
   const [remark, setRemark] = useState('');
-  const [currentTime, setCurrentTime] = useState(new Date());
+  const [timestamp, setTimestamp] = useState(new Date());
 
   useEffect(() => {
-    let timer: NodeJS.Timeout;
     if (open) {
-      setCurrentTime(new Date());
-      // Update time every second for live clock effect
-      timer = setInterval(() => setCurrentTime(new Date()), 1000);
+      setTimestamp(new Date());
     }
-    return () => {
-      if (timer) {
-        clearInterval(timer);
-      }
-    };
   }, [open]);
 
   const handleSave = () => {
     if (signaturePadRef.current) {
       const dataUrl = signaturePadRef.current.toDataURL();
-      const timestamp = new Date().toISOString();
-      onSave(employeeId, dataUrl, remark, timestamp);
+      const timestampIso = new Date().toISOString();
+      onSave(employeeId, dataUrl, remark, timestampIso);
       // Clear fields after saving
       signaturePadRef.current.clear();
       setHasSigned(false);
@@ -99,7 +91,7 @@ export function SignatureDialog({
                 <SignaturePad ref={signaturePadRef} onSignStart={handleSignStart}/>
             </div>
              <p className="text-center text-xs text-muted-foreground">
-                {format(currentTime, 'dd MMM, yyyy - hh:mm:ss a')}
+                {format(timestamp, 'dd MMM, yyyy - hh:mm:ss a')}
             </p>
             <div>
                 <Label htmlFor="remark">Remark (Optional)</Label>

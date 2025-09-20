@@ -286,7 +286,7 @@ const ClassicTemplate = ({ data }: { data: PaymentSlipData }) => {
                     ))}
                 </div>
             </section>
-            <section className="mt-10 pt-4">
+            <section className="mt-auto pt-4">
                 <div className="flex justify-between items-end">
                     <div>
                         <div className="text-xs text-gray-500">
@@ -350,7 +350,7 @@ const MinimalTemplate = ({ data }: { data: PaymentSlipData }) => {
                 </div>
                  <SignatureFooter data={data} />
             </div>
-            <div className="flex justify-between items-center bg-gray-100 p-4 rounded-md">
+            <div className="flex justify-between items-center bg-gray-100 p-4 rounded-md mt-auto">
                 <h2 className="text-lg font-semibold">Net Pay</h2>
                 <p className="text-xl font-bold font-mono">{currencyFormatter.format(totals.net)}</p>
             </div>
@@ -369,7 +369,7 @@ const CorporateTemplate = ({ data }: { data: PaymentSlipData }) => {
                  <CompanyHeader company={company} className="text-white"/>
                 <p className="text-lg">Employee Payslip</p>
             </div>
-            <div className="border p-6 flex-grow">
+            <div className="border p-6 flex-grow flex flex-col">
                 <table className="w-full mb-6 text-sm">
                     <tbody>
                         <tr>
@@ -387,7 +387,7 @@ const CorporateTemplate = ({ data }: { data: PaymentSlipData }) => {
                     </tbody>
                 </table>
 
-                <div className="grid grid-cols-2 gap-8">
+                <div className="grid grid-cols-2 gap-8 flex-grow">
                     <div>
                         <h3 className="bg-gray-200 p-2 font-bold text-gray-700">Earnings</h3>
                         <table className="w-full text-sm">
