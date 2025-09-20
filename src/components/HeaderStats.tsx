@@ -8,7 +8,7 @@ import { EmployeeContext } from '@/context/EmployeeContext';
 import { Separator } from './ui/separator';
 import { Button } from './ui/button';
 
-export function HeaderStats() {
+export const HeaderStats = React.memo(() => {
     const { employees, transactions, showReminders, toggleReminders } = React.useContext(EmployeeContext);
 
     const totalDebit = React.useMemo(() => {
@@ -39,4 +39,6 @@ export function HeaderStats() {
             </Button>
         </div>
     );
-}
+});
+
+HeaderStats.displayName = 'HeaderStats';

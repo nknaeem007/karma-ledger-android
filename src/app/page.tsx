@@ -41,7 +41,7 @@ import { HeaderStats } from '@/components/HeaderStats';
 const AddTransactionDialog = dynamic(() => import('@/components/client/AddTransactionDialog'), { ssr: false });
 
 
-export default function DashboardPage() {
+const DashboardPage = () => {
   noStore();
   const { transactions, employees, getPendingInstallments } = React.useContext(EmployeeContext);
   const [date, setDate] = React.useState<DateRange | undefined>(undefined);
@@ -52,9 +52,9 @@ export default function DashboardPage() {
   const { showReminders } = React.useContext(EmployeeContext);
 
 
-  const getEmployeeInfo = (employeeId: string) => {
+  const getEmployeeInfo = React.useCallback((employeeId: string) => {
     return employees.find(e => e.id === employeeId);
-  }
+  }, [employees]);
 
   React.useEffect(() => {
     setDate({
@@ -67,16 +67,19 @@ export default function DashboardPage() {
     setPendingInstallments(getPendingInstallments());
   }, [getPendingInstallments, transactions]); // Re-run when transactions change
   
-   const visibleReminders = pendingInstallments.filter(p => !dismissedReminders.includes(`${p.employee.id}-${p.category.id}`));
+   const visibleReminders = React.useMemo(() => 
+    pendingInstallments.filter(p => !dismissedReminders.includes(`${p.employee.id}-${p.category.id}`)), 
+    [pendingInstallments, dismissedReminders]
+   );
 
-  const handleDismissReminder = (reminderId: string) => {
+  const handleDismissReminder = React.useCallback((reminderId: string) => {
     setDismissedReminders(prev => [...prev, reminderId]);
-  };
+  }, []);
 
-  const handleClearAllReminders = () => {
+  const handleClearAllReminders = React.useCallback(() => {
     const allReminderIds = pendingInstallments.map(p => `${p.employee.id}-${p.category.id}`);
     setDismissedReminders(allReminderIds);
-  };
+  }, [pendingInstallments]);
 
 
   const filteredTransactions = React.useMemo(() => {
@@ -92,28 +95,28 @@ export default function DashboardPage() {
   }, [date, transactions]);
 
 
-  const handlePreviousDay = () => {
+  const handlePreviousDay = React.useCallback(() => {
     setDate(prev => {
         if (!prev) return prev;
         const from = prev?.from ? subDays(prev.from, 1) : new Date();
         const to = prev?.to && prev.from === prev.to ? subDays(prev.to, 1) : from;
         return { from, to };
     });
-  };
+  }, []);
 
-  const handleNextDay = () => {
+  const handleNextDay = React.useCallback(() => {
     setDate(prev => {
         if (!prev) return prev;
         const from = prev?.from ? addDays(prev.from, 1) : new Date();
         const to = prev?.to && prev.from === prev.to ? addDays(prev.to, 1) : from;
         return { from, to };
     });
-  };
+  }, []);
 
-  const handleDateSelect = (newDate: DateRange | undefined) => {
+  const handleDateSelect = React.useCallback((newDate: DateRange | undefined) => {
     setDate(newDate);
     setIsCustomPopoverOpen(false);
-  }
+  }, []);
   
 
   return (
@@ -281,4 +284,5 @@ export default function DashboardPage() {
       )}
     </div>
   );
-}
+};
+export default React.memo(DashboardPage);

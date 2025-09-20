@@ -2,7 +2,7 @@
 
 "use client";
 
-import { useState, useContext, useEffect } from 'react';
+import React, { useState, useContext, useEffect, useCallback } from 'react';
 import { useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { z } from 'zod';
@@ -57,7 +57,7 @@ type AddEmployeeDialogProps = {
   employee?: Employee;
 };
 
-const FormFields = ({ form }: { form: any }) => (
+const FormFields = React.memo(({ form }: { form: any }) => (
     <div className="space-y-4">
         <FormField
         control={form.control}
@@ -150,10 +150,11 @@ const FormFields = ({ form }: { form: any }) => (
         )}
         />
     </div>
-);
+));
+FormFields.displayName = 'FormFields';
 
 
-export default function AddEmployeeDialog({ open: openProp, onOpenChange, trigger: triggerProp, employee }: AddEmployeeDialogProps) {
+const AddEmployeeDialog = ({ open: openProp, onOpenChange, trigger: triggerProp, employee }: AddEmployeeDialogProps) => {
   const { toast } = useToast();
   const [internalOpen, setInternalOpen] = useState(false);
   const [isLoading, setIsLoading] = useState(false);
@@ -200,11 +201,11 @@ export default function AddEmployeeDialog({ open: openProp, onOpenChange, trigge
     }
   }, [open, form, isEditMode, employee]);
 
-  async function onSubmit(values: z.infer<typeof formSchema>) {
+  const onSubmit = useCallback(async (values: z.infer<typeof formSchema>) => {
     setIsLoading(true);
     
     try {
-        if(isEditMode) {
+        if(isEditMode && employee) {
             await updateEmployee(employee.id, values);
             toast({
                 title: 'Employee Updated',
@@ -227,7 +228,7 @@ export default function AddEmployeeDialog({ open: openProp, onOpenChange, trigge
     } finally {
         setIsLoading(false);
     }
-  }
+  }, [isEditMode, employee, updateEmployee, addEmployee, setOpen, toast]);
 
   const trigger = triggerProp ?? (
       <Button>
@@ -308,3 +309,5 @@ export default function AddEmployeeDialog({ open: openProp, onOpenChange, trigge
     </Dialog>
   );
 }
+
+export default React.memo(AddEmployeeDialog);

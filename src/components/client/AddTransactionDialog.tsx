@@ -2,7 +2,7 @@
 
 "use client";
 
-import { useState, useContext, useEffect } from 'react';
+import React, { useState, useContext, useEffect, useCallback } from 'react';
 import { useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { z } from 'zod';
@@ -77,7 +77,7 @@ type AddTransactionDialogProps = {
   }
 };
 
-const FormFields = ({ form, employeeOptions, categoryOptions }: { form: any, employeeOptions: any[], categoryOptions: any[] }) => {
+const FormFields = React.memo(({ form, employeeOptions, categoryOptions }: { form: any, employeeOptions: any[], categoryOptions: any[] }) => {
     const isCredit = form.watch('type') === 'Credit';
     const watchedCategoryId = form.watch('categoryId');
     const selectedCategory = [...categoryOptions].find(c => c.id === watchedCategoryId);
@@ -298,9 +298,10 @@ const FormFields = ({ form, employeeOptions, categoryOptions }: { form: any, emp
             </div>
         </div>
     );
-};
+});
+FormFields.displayName = 'FormFields';
 
-export default function AddTransactionDialog({ type, open: openProp, onOpenChange, trigger: triggerProp, employeeId, prefill }: AddTransactionDialogProps) {
+const AddTransactionDialog = ({ type, open: openProp, onOpenChange, trigger: triggerProp, employeeId, prefill }: AddTransactionDialogProps) => {
   const { toast } = useToast();
   const { employees, addTransaction, creditCategories, debitCategories } = useContext(EmployeeContext);
   const [internalOpen, setInternalOpen] = useState(false);
@@ -310,9 +311,8 @@ export default function AddTransactionDialog({ type, open: openProp, onOpenChang
   const open = openProp ?? internalOpen;
   const setOpen = onOpenChange ?? setInternalOpen;
   
-  const employeeOptions = employees.map(e => ({ value: e.id, label: e.name }));
+  const employeeOptions = useMemo(() => employees.map(e => ({ value: e.id, label: e.name })), [employees]);
   
-
   const form = useForm<z.infer<typeof formSchema>>({
     resolver: zodResolver(formSchema),
     defaultValues: {
@@ -328,7 +328,7 @@ export default function AddTransactionDialog({ type, open: openProp, onOpenChang
   });
 
   const watchedType = form.watch('type');
-  const categoryOptions = watchedType === 'Credit' ? creditCategories : debitCategories;
+  const categoryOptions = useMemo(() => watchedType === 'Credit' ? creditCategories : debitCategories, [watchedType, creditCategories, debitCategories]);
 
 
   useEffect(() => {
@@ -347,7 +347,7 @@ export default function AddTransactionDialog({ type, open: openProp, onOpenChang
     }
   }, [open, form, employeeId, type, prefill]);
 
-  async function onSubmit(values: z.infer<typeof formSchema>) {
+  const onSubmit = useCallback(async (values: z.infer<typeof formSchema>) => {
     setIsLoading(true);
 
     const [hours, minutes] = values.time.split(':').map(Number);
@@ -381,7 +381,7 @@ export default function AddTransactionDialog({ type, open: openProp, onOpenChang
     } finally {
         setIsLoading(false);
     }
-  }
+  }, [addTransaction, toast, setOpen, creditCategories, debitCategories]);
 
   const isCredit = form.watch('type') === 'Credit';
 
@@ -461,4 +461,5 @@ export default function AddTransactionDialog({ type, open: openProp, onOpenChang
       </DialogContent>
     </Dialog>
   );
-}
+};
+export default React.memo(AddTransactionDialog);

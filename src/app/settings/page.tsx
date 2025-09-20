@@ -3,12 +3,13 @@
 "use client";
 
 import * as React from 'react';
-import { useState, useEffect, useContext } from 'react';
+import { useState, useEffect, useContext, useCallback } from 'react';
 import { useForm } from 'react-hook-form';
+import { useGoogleLogin } from '@react-oauth/google';
 import { Card, CardHeader, CardTitle, CardDescription, CardContent, CardFooter } from "@/components/ui/card";
 import { Label } from "@/components/ui/label";
 import { RadioGroup, RadioGroupItem } from "@/components/ui/radio-group";
-import { Check, Upload, Download, Clock, Save, Building, Mail, Phone, MapPin, PlusCircle, Trash2, Edit, Tag, icons, Search, AlertTriangle, Smartphone, Palette, LayoutTemplate, Shield, Database, Tags, Eye, KeyRound, HelpCircle, FileUp } from 'lucide-react';
+import { Check, Upload, Download, Clock, Save, Building, Mail, Phone, MapPin, PlusCircle, Trash2, Edit, Tag, icons, Search, AlertTriangle, Smartphone, Palette, LayoutTemplate, Shield, Database, Tags, Eye, KeyRound, HelpCircle, FileUp, LogOut, Loader2 } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import { Button } from '@/components/ui/button';
 import { useToast } from '@/hooks/use-toast';
@@ -24,12 +25,16 @@ import { z } from 'zod';
 import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover';
 import { ScrollArea } from '@/components/ui/scroll-area';
 import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle, AlertDialogTrigger } from "@/components/ui/alert-dialog";
-import type { AutoBackupSettings, CompanyDetails, TransactionCategory, NewCategoryData, PasswordSettings, ProtectedAction } from '@/lib/types';
+import type { AutoBackupSettings, CompanyDetails, TransactionCategory, NewCategoryData, PasswordSettings, ProtectedAction, StoredSlip, Reminder, Transaction } from '@/lib/types';
 import { Switch } from '@/components/ui/switch';
 import { PasswordPromptDialog } from '@/components/PasswordPromptDialog';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { useIsMobile } from '@/hooks/use-mobile';
 import { Checkbox } from '@/components/ui/checkbox';
+import { backupToDrive, BackupData } from '@/ai/flows/drive-backup';
+import { Avatar, AvatarFallback, AvatarImage } from '../ui/avatar';
+import { Separator } from '../ui/separator';
+import { FcGoogle } from 'react-icons/fc';
 
 
 const accentColors = [
@@ -308,9 +313,18 @@ const protectedActionOptions: { id: ProtectedAction, label: string }[] = [
     { id: 'resetData', label: 'Reset All Data' },
 ];
 
+type UserProfile = {
+    email: string;
+    name: string;
+    picture: string;
+};
+
 export default function SettingsPage() {
     const { toast } = useToast();
     const { 
+        employees,
+        transactions,
+        reminders,
         restoreData, 
         backupData, 
         creditCategories, 
@@ -357,6 +371,106 @@ export default function SettingsPage() {
         securityQuestions: [{ question: '', answer: '' }],
     });
     
+    // Google Auth State
+    const [googleUser, setGoogleUser] = useState<UserProfile | null>(null);
+    const [googleToken, setGoogleToken] = useState<string | null>(null);
+    const [isBackupLoading, setIsBackupLoading] = useState(false);
+    const [lastBackupTime, setLastBackupTime] = useState<string | null>(null);
+
+    const login = useGoogleLogin({
+        flow: 'auth-code',
+        scope: 'https://www.googleapis.com/auth/drive.file',
+        onSuccess: async (tokenResponse) => {
+          setGoogleToken(tokenResponse.code);
+          const userInfo = await fetch('https://www.googleapis.com/oauth2/v3/userinfo', {
+              headers: { Authorization: `Bearer ${tokenResponse.access_token}` },
+          }).then(res => res.json());
+          setGoogleUser(userInfo);
+          localStorage.setItem('googleUser', JSON.stringify(userInfo));
+          localStorage.setItem('googleToken', tokenResponse.code);
+        },
+        onError: errorResponse => {
+            console.error('Google login error:', errorResponse);
+            toast({
+                variant: 'destructive',
+                title: 'Google Sign-In Failed',
+                description: 'Could not sign in with Google. Please try again.',
+            });
+        },
+    });
+
+    const handleLogout = () => {
+        setGoogleUser(null);
+        setGoogleToken(null);
+        localStorage.removeItem('googleUser');
+        localStorage.removeItem('googleToken');
+        toast({ title: 'Signed Out', description: 'You have been signed out from Google.' });
+    };
+
+    const handleBackupToDrive = async () => {
+        if (!googleToken) {
+            toast({ variant: 'destructive', title: 'Not Signed In', description: 'Please sign in with Google first.' });
+            return;
+        }
+
+        setIsBackupLoading(true);
+
+        try {
+            // 1. Gather all data for backup
+            const slips: StoredSlip[] = JSON.parse(localStorage.getItem('paymentSlips') || '[]');
+            const slipImages: Record<string, string> = {};
+            slips.forEach(slip => {
+                const parts = slip.imageData.split(',');
+                if (parts.length > 1) {
+                    slipImages[slip.id] = parts[1];
+                }
+            });
+
+            const attachments: Record<string, string> = {};
+            const allItems: (Transaction | Reminder)[] = [...transactions, ...reminders];
+            allItems.forEach(item => {
+                if (item.attachmentDataUrl && item.attachmentName) {
+                    attachments[item.attachmentName] = item.attachmentDataUrl;
+                }
+            });
+
+            const backupDataPayload: BackupData = {
+                employees,
+                transactions,
+                categories: { credit: creditCategories, debit: debitCategories },
+                reminders,
+                slips,
+                slipImages,
+                attachments,
+            };
+
+            // 2. Call the Genkit flow
+            const result = await backupToDrive({
+                accessToken: googleToken,
+                backupData: backupDataPayload
+            });
+
+            if (result.success) {
+                const now = new Date().toISOString();
+                setLastBackupTime(now);
+                localStorage.setItem('lastDriveBackupTime', now);
+                toast({ title: 'Backup Successful', description: 'Your data has been securely backed up to Google Drive.' });
+            } else {
+                throw new Error(result.error || 'Unknown backup error');
+            }
+        } catch (error: any) {
+            console.error('Backup failed:', error);
+            toast({
+                variant: 'destructive',
+                title: 'Backup Failed',
+                description: 'Could not back up data to Google Drive. The token might have expired. Please try signing out and in again.',
+            });
+        } finally {
+            setIsBackupLoading(false);
+        }
+    };
+
+
     useEffect(() => {
         setLocalPasswordSettings(passwordSettings);
     }, [passwordSettings]);
@@ -374,6 +488,18 @@ export default function SettingsPage() {
         const savedIcon = localStorage.getItem('pwa-icon-192');
         if (savedIcon) setAppIcon(savedIcon);
         else setAppIcon(DEFAULT_ICON);
+
+        // Check for saved Google user session
+        const savedUser = localStorage.getItem('googleUser');
+        const savedToken = localStorage.getItem('googleToken');
+        if (savedUser && savedToken) {
+            setGoogleUser(JSON.parse(savedUser));
+            setGoogleToken(savedToken);
+        }
+        const savedBackupTime = localStorage.getItem('lastDriveBackupTime');
+        if (savedBackupTime) {
+            setLastBackupTime(savedBackupTime);
+        }
 
     }, []);
     
@@ -1060,6 +1186,55 @@ export default function SettingsPage() {
                             <CardDescription>Manage backups and other data-related settings.</CardDescription>
                         </CardHeader>
                         <CardContent className="space-y-6">
+                            <div className="space-y-4 p-4 border rounded-lg">
+                                <h3 className="font-medium text-base">Google Drive Backup</h3>
+                                {googleUser ? (
+                                    <div className="space-y-4">
+                                        <div className="flex items-center justify-between">
+                                            <div className="flex items-center gap-3">
+                                                <Avatar>
+                                                    <AvatarImage src={googleUser.picture} alt={googleUser.name} />
+                                                    <AvatarFallback>{googleUser.name.charAt(0)}</AvatarFallback>
+                                                </Avatar>
+                                                <div>
+                                                    <p className="text-sm font-medium">{googleUser.name}</p>
+                                                    <p className="text-xs text-muted-foreground">{googleUser.email}</p>
+                                                </div>
+                                            </div>
+                                            <Button variant="ghost" size="sm" onClick={handleLogout}>
+                                                <LogOut className="mr-2 h-4 w-4" />
+                                                Sign Out
+                                            </Button>
+                                        </div>
+                                        <Separator />
+                                        {lastBackupTime && (
+                                            <p className="text-sm text-muted-foreground">
+                                                Last backup: {new Date(lastBackupTime).toLocaleString()}
+                                            </p>
+                                        )}
+                                        <div className="flex gap-2">
+                                             <Button onClick={handleBackupToDrive} disabled={isBackupLoading} className="w-full">
+                                                {isBackupLoading ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : <Upload className="mr-2 h-4 w-4" />}
+                                                {isBackupLoading ? 'Backing up...' : 'Backup to Drive'}
+                                            </Button>
+                                            <Button variant="outline" className="w-full" disabled>
+                                                <Download className="mr-2 h-4 w-4" />
+                                                Restore from Drive
+                                            </Button>
+                                        </div>
+                                    </div>
+                                ) : (
+                                    <div className="flex flex-col items-center justify-center text-center gap-3 p-4 bg-muted/50 rounded-lg">
+                                        <p className="text-sm text-muted-foreground">Sign in with Google to back up or restore your data from Google Drive.</p>
+                                        <Button onClick={() => login()}>
+                                            <FcGoogle className="mr-2 h-4 w-4" />
+                                            Sign in with Google
+                                        </Button>
+                                    </div>
+                                )}
+                            </div>
+
+
                              <div className="space-y-2">
                                 <Label>Manual Local Backup</Label>
                                 <div className="flex gap-2">

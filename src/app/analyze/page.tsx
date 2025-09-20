@@ -13,7 +13,7 @@ import { Separator } from '@/components/ui/separator';
 
 const COLORS = ['#0088FE', '#00C49F', '#FFBB28', '#FF8042', '#8884d8', '#82ca9d'];
 
-export default function AnalyzePageComponent() {
+const AnalyzePageComponent = () => {
     const { transactions, employees } = React.useContext(EmployeeContext);
     const { theme } = useTheme();
 
@@ -76,7 +76,7 @@ export default function AnalyzePageComponent() {
         })).filter(e => e.value > 0).sort((a, b) => b.value - a.value).slice(0, 6);
     }, [employees]);
     
-    const chartConfig: ChartConfig = {
+    const chartConfig: ChartConfig = React.useMemo(() => ({
         Credit: {
             label: 'Credit',
             color: 'hsl(var(--chart-2))',
@@ -85,7 +85,7 @@ export default function AnalyzePageComponent() {
             label: 'Debit',
             color: 'hsl(var(--chart-5))',
         }
-    };
+    }), []);
 
     return (
         <div className="flex flex-col gap-4">
@@ -202,4 +202,5 @@ export default function AnalyzePageComponent() {
             </div>
         </div>
     );
-}
+};
+export default React.memo(AnalyzePageComponent);

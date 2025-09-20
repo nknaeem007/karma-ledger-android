@@ -2,7 +2,7 @@
 
 "use client";
 
-import { useState, useContext, useMemo } from 'react';
+import React, { useState, useContext, useMemo, useCallback } from 'react';
 import { useParams, useRouter } from 'next/navigation';
 import { EmployeeContext, Transaction, Employee } from '@/context/EmployeeContext';
 import { Card, CardHeader, CardTitle, CardDescription, CardContent } from "@/components/ui/card";
@@ -23,7 +23,7 @@ const EditTransactionDialog = dynamic(() => import('@/components/EditTransaction
 const AddEmployeeDialog = dynamic(() => import('@/components/client/AddEmployeeDialog'), { ssr: false });
 
 
-const EmployeeTransactionList = ({ 
+const EmployeeTransactionList = React.memo(({ 
     transactions,
     onEdit,
     onDelete,
@@ -154,10 +154,11 @@ const EmployeeTransactionList = ({
             })}
         </div>
     );
-};
+});
+EmployeeTransactionList.displayName = 'EmployeeTransactionList';
 
 
-export default function EmployeeDetailPage() {
+const EmployeeDetailPage = () => {
     const { id } = useParams();
     const router = useRouter();
     const { employees, transactions, deleteTransaction, clearEmployeeDebit, toggleIgnoreEmployee, deleteEmployee, adminPassword } = useContext(EmployeeContext);
@@ -173,25 +174,25 @@ export default function EmployeeDetailPage() {
         return transactions.filter(t => t.employeeId === id).sort((a,b) => new Date(b.date).getTime() - new Date(a.date).getTime());
     }, [id, transactions]);
 
-    const openAddDialog = (type: 'Credit' | 'Debit') => {
+    const openAddDialog = useCallback((type: 'Credit' | 'Debit') => {
         setAddDialogType(type);
-    }
+    }, []);
     
-    const closeDialogs = () => {
+    const closeDialogs = useCallback(() => {
         setAddDialogType(null);
         setEditingTransaction(null);
         setIsEditingEmployee(false);
-    }
+    }, []);
 
-    const handleDeleteRequest = (transaction: Transaction) => {
+    const handleDeleteRequest = useCallback((transaction: Transaction) => {
         deleteTransaction(transaction.id);
         toast({
             title: 'Transaction Deleted',
             description: `The transaction has been successfully deleted.`,
         });
-    };
+    }, [deleteTransaction, toast]);
     
-    const handleEmployeeDelete = () => {
+    const handleEmployeeDelete = useCallback(() => {
          if (employee) {
             deleteEmployee(employee.id);
             toast({
@@ -200,9 +201,9 @@ export default function EmployeeDetailPage() {
             });
             router.push('/employees');
         }
-    };
+    }, [employee, deleteEmployee, toast, router]);
 
-    const handleToggleIgnore = () => {
+    const handleToggleIgnore = useCallback(() => {
         if (!employee) return;
         
         toggleIgnoreEmployee(employee.id);
@@ -210,10 +211,10 @@ export default function EmployeeDetailPage() {
             title: `Profile ${employee.isIgnored ? 'Restored' : 'Ignored'}`,
             description: `${employee.name}'s profile is now ${employee.isIgnored ? 'visible' : 'hidden'}.`,
         });
-    };
+    }, [employee, toggleIgnoreEmployee, toast]);
 
 
-    const handleClearDebit = () => {
+    const handleClearDebit = useCallback(() => {
         if (employee) {
             const success = clearEmployeeDebit(employee.id);
             if (success) {
@@ -229,11 +230,11 @@ export default function EmployeeDetailPage() {
                 });
             }
         }
-    }
+    }, [employee, clearEmployeeDebit, toast]);
     
-    const handleSplitRequest = (transaction: Transaction) => {
+    const handleSplitRequest = useCallback((transaction: Transaction) => {
         router.push(`/employees/transactions/${transaction.id}`);
-    }
+    }, [router]);
 
     if (!employee) {
         return (
@@ -383,4 +384,5 @@ export default function EmployeeDetailPage() {
 
         </div>
     )
-}
+};
+export default React.memo(EmployeeDetailPage);

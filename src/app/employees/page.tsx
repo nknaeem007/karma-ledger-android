@@ -2,7 +2,7 @@
 
 "use client";
 
-import { useContext, useState, useMemo } from 'react';
+import React, { useContext, useState, useMemo, useCallback } from 'react';
 import { unstable_noStore as noStore } from 'next/cache';
 import { Search, Plus, ShieldX, EyeOff, Trash2, MoreVertical, RotateCw, Filter, Edit } from 'lucide-react';
 import {
@@ -45,7 +45,7 @@ import { PasswordPromptDialog } from '@/components/PasswordPromptDialog';
 const AddEmployeeDialog = dynamic(() => import('@/components/client/AddEmployeeDialog'), { ssr: false });
 
 
-export default function EmployeesPage() {
+const EmployeesPage = () => {
   noStore();
   const { employees, clearMultipleEmployeeDebits, deleteEmployee, toggleIgnoreEmployee } = useContext(EmployeeContext);
   const { toast } = useToast();
@@ -72,25 +72,25 @@ export default function EmployeesPage() {
     }).length;
   }, [selectedEmployeeIds, employees]);
 
-  const handleSelectAll = (checked: boolean) => {
+  const handleSelectAll = useCallback((checked: boolean) => {
     if (checked) {
       setSelectedEmployeeIds(filteredEmployees.map(e => e.id));
     } else {
       setSelectedEmployeeIds([]);
     }
-  };
+  }, [filteredEmployees]);
 
-  const handleSelectEmployee = (id: string, checked: boolean) => {
+  const handleSelectEmployee = useCallback((id: string, checked: boolean) => {
     if (checked) {
       setSelectedEmployeeIds(prev => [...prev, id]);
     } else {
       setSelectedEmployeeIds(prev => prev.filter(empId => empId !== id));
     }
-  };
+  }, []);
 
   const isAllFilteredSelected = filteredEmployees.length > 0 && selectedEmployeeIds.length === filteredEmployees.length;
 
-  const handleClearDebits = () => {
+  const handleClearDebits = useCallback(() => {
     const clearedCount = clearMultipleEmployeeDebits(selectedEmployeeIds);
     if (clearedCount > 0) {
       toast({
@@ -104,18 +104,18 @@ export default function EmployeesPage() {
       });
     }
     setSelectedEmployeeIds([]);
-  }
+  }, [clearMultipleEmployeeDebits, selectedEmployeeIds, toast]);
 
-  const handleDeleteRequest = (employeeId: string) => {
+  const handleDeleteRequest = useCallback((employeeId: string) => {
     const employee = employees.find(e => e.id === employeeId);
     deleteEmployee(employeeId);
     toast({
         title: 'Employee Deleted',
         description: `${employee?.name || 'The employee'} has been permanently deleted.`,
     });
-  }
+  }, [employees, deleteEmployee, toast]);
 
-   const handleToggleIgnore = (employeeId: string) => {
+   const handleToggleIgnore = useCallback((employeeId: string) => {
         const employee = employees.find(e => e.id === employeeId);
         if (!employee) return;
         
@@ -124,11 +124,13 @@ export default function EmployeesPage() {
             title: `Profile ${employee.isIgnored ? 'Restored' : 'Ignored'}`,
             description: `${employee.name}'s profile is now ${employee.isIgnored ? 'visible' : 'hidden'}.`,
         });
-    };
+    }, [employees, toggleIgnoreEmployee, toast]);
     
-    const openEditDialog = (employee: Employee) => {
+    const openEditDialog = useCallback((employee: Employee) => {
       setEditingEmployee(employee);
-    };
+    }, []);
+    
+  const closeEditDialog = useCallback(() => setEditingEmployee(null), []);
 
   return (
     <>
@@ -194,7 +196,7 @@ export default function EmployeesPage() {
                 <TableHead className="py-2 w-10 text-center">
                    <Checkbox
                     checked={isAllFilteredSelected}
-                    onCheckedChange={handleSelectAll}
+                    onCheckedChange={(checked) => handleSelectAll(Boolean(checked))}
                     aria-label="Select all"
                   />
                 </TableHead>
@@ -280,11 +282,12 @@ export default function EmployeesPage() {
       {editingEmployee && (
         <AddEmployeeDialog
           open={!!editingEmployee}
-          onOpenChange={(isOpen) => !isOpen && setEditingEmployee(null)}
+          onOpenChange={(isOpen) => !isOpen && closeEditDialog()}
           employee={editingEmployee}
         />
       )}
     </div>
     </>
   )
-}
+};
+export default React.memo(EmployeesPage);
