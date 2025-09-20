@@ -29,7 +29,6 @@ import { PasswordPromptDialog } from '@/components/PasswordPromptDialog';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { useIsMobile } from '@/hooks/use-mobile';
 import { Checkbox } from '@/components/ui/checkbox';
-import { Tabs, TabsList, TabsTrigger } from '@/components/ui/tabs';
 
 
 const accentColors = [
@@ -289,12 +288,12 @@ function CategoryDialog({ type, category, onSave, children }: CategoryDialogProp
 }
 
 const navItems = [
-    { id: 'appearance', label: 'Appearance', icon: Palette, color: 'bg-sky-500/80' },
-    { id: 'company', label: 'Company', icon: Building, color: 'bg-orange-500/80' },
-    { id: 'templates', label: 'Templates', icon: LayoutTemplate, color: 'bg-blue-500/80' },
-    { id: 'categories', label: 'Categories', icon: Tags, color: 'bg-purple-500/80' },
-    { id: 'security', label: 'Security', icon: Shield, color: 'bg-green-500/80' },
-    { id: 'data', label: 'Data', icon: Database, color: 'bg-red-500/80' },
+    { id: 'appearance', label: 'Appearance', icon: Palette },
+    { id: 'company', label: 'Company', icon: Building },
+    { id: 'templates', label: 'Templates', icon: LayoutTemplate },
+    { id: 'categories', label: 'Categories', icon: Tags },
+    { id: 'security', label: 'Security', icon: Shield },
+    { id: 'data', label: 'Data', icon: Database },
 ] as const;
 
 type NavItem = typeof navItems[number]['id'];
@@ -1130,25 +1129,20 @@ export default function SettingsPage() {
             <div className="grid md:grid-cols-[200px_1fr] gap-6 md:gap-10 items-start">
                 <nav className="md:flex flex-col gap-1 md:sticky md:top-20">
                      {isMobile ? (
-                        <div className="w-full">
-                           <Tabs value={activeTab} onValueChange={(value) => setActiveTab(value as NavItem)} className="w-full">
-                                <TabsList className="grid w-full grid-cols-3">
-                                    {navItems.slice(0, 3).map(item => (
-                                        <TabsTrigger key={item.id} value={item.id} className="text-xs p-2 h-auto gap-1.5">
-                                            <item.icon className="h-4 w-4" />
-                                            {item.label}
-                                        </TabsTrigger>
-                                    ))}
-                                </TabsList>
-                                <TabsList className="grid w-full grid-cols-3">
-                                     {navItems.slice(3, 6).map(item => (
-                                        <TabsTrigger key={item.id} value={item.id} className="text-xs p-2 h-auto gap-1.5">
-                                            <item.icon className="h-4 w-4" />
-                                            {item.label}
-                                        </TabsTrigger>
-                                    ))}
-                                </TabsList>
-                            </Tabs>
+                         <div className="w-full overflow-x-auto pb-2">
+                           <div className="flex gap-2">
+                                {navItems.map(item => (
+                                    <Button
+                                        key={item.id}
+                                        variant={activeTab === item.id ? 'secondary' : 'ghost'}
+                                        onClick={() => setActiveTab(item.id)}
+                                        className="justify-start gap-2 px-3 text-sm h-10 flex-shrink-0"
+                                    >
+                                        <item.icon className="h-4 w-4" />
+                                        {item.label}
+                                    </Button>
+                                ))}
+                            </div>
                         </div>
                     ) : (
                         navItems.map(item => (
@@ -1165,7 +1159,7 @@ export default function SettingsPage() {
                     )}
                 </nav>
                 
-                <div className="md:col-start-2 space-y-8">
+                <div className={cn(!isMobile && "md:col-start-2")}>
                    {renderContent()}
                 </div>
             </div>
