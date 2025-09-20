@@ -8,7 +8,7 @@ import { useForm } from 'react-hook-form';
 import { Card, CardHeader, CardTitle, CardDescription, CardContent, CardFooter } from "@/components/ui/card";
 import { Label } from "@/components/ui/label";
 import { RadioGroup, RadioGroupItem } from "@/components/ui/radio-group";
-import { Check, Upload, Download, Clock, Save, Building, Mail, Phone, MapPin, PlusCircle, Trash2, Edit, Tag, icons, Search, AlertTriangle, Smartphone, Palette, LayoutTemplate, Shield, Database, Tags, Eye, KeyRound, HelpCircle, FileUp, LogOut, Link as LinkIcon } from 'lucide-react';
+import { Check, Upload, Download, Clock, Save, Building, Mail, Phone, MapPin, PlusCircle, Trash2, Edit, Tag, icons, Search, AlertTriangle, Smartphone, Palette, LayoutTemplate, Shield, Database, Tags, Eye, KeyRound, HelpCircle, FileUp, LogOut, Link as LinkIcon, Loader2 } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import { Button } from '@/components/ui/button';
 import { useToast } from '@/hooks/use-toast';
@@ -24,7 +24,7 @@ import { z } from 'zod';
 import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover';
 import { ScrollArea } from '@/components/ui/scroll-area';
 import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle, AlertDialogTrigger } from "@/components/ui/alert-dialog";
-import type { AutoBackupSettings, CompanyDetails, TransactionCategory, NewCategoryData, PasswordSettings, ProtectedAction } from '@/lib/types';
+import type { AutoBackupSettings, CompanyDetails, TransactionCategory, NewCategoryData, PasswordSettings, ProtectedAction, StoredSlip } from '@/lib/types';
 import { Switch } from '@/components/ui/switch';
 import { PasswordPromptDialog } from '@/components/PasswordPromptDialog';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
@@ -33,7 +33,8 @@ import { Checkbox } from '@/components/ui/checkbox';
 import { useGoogleLogin, googleLogout, TokenResponse } from '@react-oauth/google';
 import { Separator } from '@/components/ui/separator';
 import { FcGoogle } from 'react-icons/fc';
-import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
+import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
+import { backupToDrive } from '@/ai/flows/drive-backup';
 
 
 const accentColors = [
@@ -327,6 +328,9 @@ export default function SettingsPage() {
         setAdminPassword,
         passwordSettings,
         setPasswordSettings,
+        employees: rawEmployees, // Renaming to avoid conflict
+        transactions,
+        reminders,
     } = useContext(EmployeeContext);
     const { theme, setTheme } = useTheme();
     const [accentColor, setAccentColor] = useState('195 90% 50%');
@@ -347,6 +351,7 @@ export default function SettingsPage() {
     }
     const [googleUser, setGoogleUser] = useState<GoogleUser | null>(null);
     const [token, setToken] = useState<Omit<TokenResponse, "error" | "error_uri" | "error_description"> | null>(null);
+    const [isBackingUp, setIsBackingUp] = useState(false);
 
 
     const [companyDetails, setCompanyDetails] = useState<CompanyDetails>({
@@ -622,6 +627,45 @@ export default function SettingsPage() {
         localStorage.removeItem('googleUser');
         toast({ title: 'Logged Out', description: 'You have been signed out from Google.' });
     }
+
+    const handleBackupToDrive = async () => {
+        if (!token) {
+            toast({ variant: 'destructive', title: 'Not Logged In', description: 'Please sign in with Google first.' });
+            return;
+        }
+        setIsBackingUp(true);
+
+        try {
+            const mainData = {
+                employees: rawEmployees,
+                transactions,
+                categories: { credit: creditCategories, debit: debitCategories },
+                reminders: reminders,
+            };
+            const slipsJSON = localStorage.getItem('paymentSlips');
+            const slips: StoredSlip[] = slipsJSON ? JSON.parse(slipsJSON) : [];
+
+            const result = await backupToDrive({
+                accessToken: token.access_token,
+                backupData: { main: mainData, slips: slips },
+            });
+            
+            toast({
+                title: 'Backup Successful',
+                description: `File "${result.fileName}" uploaded to Google Drive.`,
+            });
+        } catch (error) {
+            console.error('Drive Backup Error:', error);
+            toast({
+                variant: 'destructive',
+                title: 'Backup Failed',
+                description: 'Could not back up data to Google Drive. The token might have expired. Please try signing out and in again.',
+            });
+        } finally {
+            setIsBackingUp(false);
+        }
+    };
+
 
     const renderContent = () => {
         switch (activeTab) {
@@ -1153,9 +1197,9 @@ export default function SettingsPage() {
                                             <div className="space-y-2">
                                                 <p className="text-xs text-muted-foreground">Last Backup: Not backed up yet</p>
                                                 <div className="flex gap-2">
-                                                    <Button variant="outline" className="w-full" disabled>
-                                                        <Upload className="mr-2 h-4 w-4" />
-                                                        Backup to Drive
+                                                    <Button variant="outline" className="w-full" onClick={handleBackupToDrive} disabled={isBackingUp}>
+                                                        {isBackingUp ? <Loader2 className="mr-2 h-4 w-4 animate-spin"/> : <Upload className="mr-2 h-4 w-4" />}
+                                                        {isBackingUp ? 'Backing up...' : 'Backup to Drive'}
                                                     </Button>
                                                      <Button variant="outline" className="w-full" disabled>
                                                         <Download className="mr-2 h-4 w-4" />
