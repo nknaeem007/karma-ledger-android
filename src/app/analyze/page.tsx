@@ -76,7 +76,7 @@ function AnalyzePageComponent() {
         })).filter(e => e.value > 0).sort((a, b) => b.value - a.value).slice(0, 6);
     }, [employees]);
     
-    const chartConfig: ChartConfig = {
+    const chartConfig: ChartConfig = React.useMemo(() => ({
         Credit: {
             label: 'Credit',
             color: 'hsl(var(--chart-2))',
@@ -85,7 +85,7 @@ function AnalyzePageComponent() {
             label: 'Debit',
             color: 'hsl(var(--chart-5))',
         }
-    } satisfies ChartConfig;
+    }), []);
 
     return (
         <div className="flex flex-col gap-4">
