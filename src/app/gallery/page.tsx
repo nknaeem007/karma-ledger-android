@@ -475,13 +475,15 @@ export default function GalleryPage() {
                                 {Object.keys(statusConfig).map(status => {
                                     if (slip.status === status) return null;
                                     const Icon = statusConfig[status as SlipStatus].icon;
+                                    const action = slip.status === 'Pending' ? null : 'changeSlipStatus';
+                                    
                                     return (
                                         <PasswordPromptDialog
                                             key={status}
                                             title="Confirm Status Change"
                                             description={`Are you sure you want to change the status to "${status}"?`}
                                             onConfirm={() => handleChangeStatus(slip.id, status as SlipStatus)}
-                                            action="changeSlipStatus"
+                                            action={action}
                                         >
                                             <DropdownMenuItem onSelect={(e) => e.preventDefault()}>
                                                 <Icon className="mr-2 h-4 w-4" />
@@ -534,7 +536,7 @@ export default function GalleryPage() {
                                 title="Confirm Status Change"
                                 description={`Are you sure you want to change the status to "Paid"?`}
                                 onConfirm={() => handleChangeStatus(slip.id, 'Paid')}
-                                action="changeSlipStatus"
+                                action={slip.status === 'Pending' ? null : 'changeSlipStatus'}
                             >
                                <Button variant="secondary" size="icon" className="m-1 h-8 w-8 sm:h-9 sm:w-9">
                                    <Signature className="h-4 w-4" />
