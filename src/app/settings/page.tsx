@@ -1,5 +1,4 @@
 
-
 "use client";
 
 import * as React from 'react';
@@ -1130,12 +1129,12 @@ export default function SettingsPage() {
             <div className="grid md:grid-cols-[200px_1fr] gap-6 md:gap-10 items-start">
                 <nav className="md:flex flex-col gap-1 sticky top-20">
                      {isMobile ? (
-                        <ScrollArea className="w-full -mx-4 px-4">
-                            <div className="flex gap-2 pb-2">
+                        <div className="w-full overflow-x-auto pb-2">
+                            <div className="flex gap-2">
                                 {navItems.map(item => (
                                     <Button
                                         key={item.id}
-                                        variant={activeTab === item.id ? 'default' : 'outline'}
+                                        variant={activeTab === item.id ? 'default' : 'secondary'}
                                         onClick={() => setActiveTab(item.id)}
                                         className={cn(
                                             "flex flex-col h-20 w-20 shrink-0 gap-1 p-2 text-xs",
@@ -1149,7 +1148,7 @@ export default function SettingsPage() {
                                     </Button>
                                 ))}
                             </div>
-                        </ScrollArea>
+                        </div>
                     ) : (
                         navItems.map(item => (
                             <Button
