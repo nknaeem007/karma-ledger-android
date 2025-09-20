@@ -63,9 +63,9 @@ export default function GalleryPage() {
   const { toast } = useToast();
 
   const [isShareSupported, setIsShareSupported] = React.useState(false);
-  const [signatureRequest, setSignatureRequest] = React.useState<StoredSlip | null>(null);
+  const [signatureRequest, setSignatureRequest] = React.useState<{slip: StoredSlip, targetStatus: SlipStatus} | null>(null);
 
-  const [slipForWatermark, setSlipForWatermark] = React.useState<{data: PaymentSlipData, id: string, signatureData: string, remark?: string, timestamp: string} | null>(null);
+  const [slipForWatermark, setSlipForWatermark] = React.useState<{data: PaymentSlipData, id: string, signatureData: string, remark?: string, timestamp: string, status: SlipStatus} | null>(null);
   const watermarkRef = React.useRef<HTMLDivElement>(null);
 
   const [statusFilter, setStatusFilter] = React.useState<SlipStatus | 'all'>('all');
@@ -100,10 +100,12 @@ export default function GalleryPage() {
 
   const handleSignatureSave = (slipId: string, signatureData: string, remark?: string, timestamp?: string) => {
       const slipToUpdate = slips.find(s => s.id === slipId);
-      if (!slipToUpdate || !timestamp) return;
+      if (!slipToUpdate || !timestamp || !signatureRequest) return;
+      
+      const newStatus = signatureRequest.targetStatus;
 
       // Pass the original data, not the slip object which might contain an old image
-      setSlipForWatermark({ data: slipToUpdate.data, id: slipToUpdate.id, signatureData, remark, timestamp });
+      setSlipForWatermark({ data: slipToUpdate.data, id: slipToUpdate.id, signatureData, remark, timestamp, status: newStatus });
 
       setSignatureRequest(null);
   };
@@ -121,16 +123,16 @@ export default function GalleryPage() {
             });
             const newImageData = canvas.toDataURL('image/jpeg', 0.9);
             
-            const { id, data, signatureData, remark, timestamp } = slipForWatermark;
+            const { id, data, signatureData, remark, timestamp, status } = slipForWatermark;
             
             const updatedSlips = slips.map(s =>
-                s.id === id ? { ...s, data, imageData: newImageData, signatureData, status: 'Paid' as SlipStatus, remark, signatureTimestamp: timestamp } : s
+                s.id === id ? { ...s, data, imageData: newImageData, signatureData, status, remark, signatureTimestamp: timestamp } : s
             );
             updateSlipsInStorage(updatedSlips);
 
             toast({
-                title: 'Slip Signed & Paid',
-                description: `The payment slip for ${data.employee.name} has been updated with a signature.`,
+                title: `Slip Marked as ${status}`,
+                description: `The payment slip for ${data.employee.name} has been updated.`,
             });
         } catch (error) {
             console.error("Error generating watermarked image:", error);
@@ -156,8 +158,8 @@ export default function GalleryPage() {
     const slipToUpdate = slips.find(s => s.id === slipId);
     if (!slipToUpdate) return;
     
-    if (newStatus === 'Paid' && !slipToUpdate.signatureData) {
-        setSignatureRequest(slipToUpdate);
+    if ((newStatus === 'Paid' || newStatus === 'Partially Paid') && !slipToUpdate.signatureData) {
+        setSignatureRequest({slip: slipToUpdate, targetStatus: newStatus});
         return;
     }
     
@@ -583,9 +585,9 @@ export default function GalleryPage() {
                 open={!!signatureRequest}
                 onOpenChange={(isOpen) => !isOpen && setSignatureRequest(null)}
                 onSave={handleSignatureSave}
-                employeeId={signatureRequest.id}
-                title="Confirm Payment"
-                description={`Please ask ${signatureRequest.data.employee.name} to sign to confirm receipt of payment.`}
+                employeeId={signatureRequest.slip.id}
+                title={`Confirm ${signatureRequest.targetStatus}`}
+                description={`Please ask ${signatureRequest.slip.data.employee.name} to sign to confirm receipt of payment.`}
             />
         )}
     {slipForWatermark && (
