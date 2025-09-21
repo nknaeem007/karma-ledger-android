@@ -10,6 +10,7 @@ import html2canvas from 'html2canvas';
 import { useTheme } from 'next-themes';
 import Select from 'react-select';
 import makeAnimated from 'react-select/animated';
+import dynamic from 'next/dynamic';
 
 import {
   Card,
@@ -117,6 +118,8 @@ const EmployeeSelector: React.FC<{
         />
     )
 };
+
+const DynamicEmployeeSelector = dynamic(() => Promise.resolve(EmployeeSelector), { ssr: false });
 
 
 const PaymentSlipPageComponent = () => {
@@ -393,7 +396,7 @@ const PaymentSlipPageComponent = () => {
                         control={control}
                         name="employeeId"
                         render={({ field }) => (
-                           <EmployeeSelector
+                           <DynamicEmployeeSelector
                                 employees={employees}
                                 value={field.value || ''}
                                 onChange={field.onChange}
@@ -589,4 +592,3 @@ const PaymentSlipPageComponent = () => {
 export default React.memo(PaymentSlipPageComponent);
 
 
-    
