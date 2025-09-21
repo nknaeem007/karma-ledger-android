@@ -159,6 +159,7 @@ const PaymentSlipPageComponent = () => {
   const watchedEmployeeId = watch('employeeId');
   const watchedPayPeriod = watch('payPeriod');
   const watchedHourlyRate = watch('hourlyRate');
+  const watchedDeductions = watch('deductions');
 
   React.useEffect(() => {
     const subscription = watch((values, { name, type }) => {
@@ -456,7 +457,7 @@ const PaymentSlipPageComponent = () => {
                       type="button"
                       variant="outline"
                       size="sm"
-                      onClick={() => append({ name: '', amount: 0 })}
+                      onClick={() => append({ name: '', amount: 0, categoryId: 'Other' })}
                     >
                       <PlusCircle className="mr-2 h-4 w-4" />
                       Add 
@@ -486,6 +487,8 @@ const PaymentSlipPageComponent = () => {
                                         const selectedCategory = debitCategories.find(c => c.id === value);
                                         if (selectedCategory) {
                                           setValue(`deductions.${index}.name`, selectedCategory.name);
+                                        } else {
+                                           setValue(`deductions.${index}.name`, '');
                                         }
                                       }}
                                       value={controllerField.value || ''}
@@ -502,7 +505,7 @@ const PaymentSlipPageComponent = () => {
                                     </ShadSelect>
                                   )}
                                 />
-                                {watch(`deductions.${index}.categoryId`) === 'Other' && (
+                                {watchedDeductions[index]?.categoryId === 'Other' && (
                                   <Input
                                     {...register(`deductions.${index}.name`)}
                                     placeholder="Deduction Name"
@@ -614,6 +617,7 @@ const PaymentSlipPageComponent = () => {
   );
 }
 export default React.memo(PaymentSlipPageComponent);
+
 
 
 
