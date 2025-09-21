@@ -26,7 +26,7 @@ import { Label } from '@/components/ui/label';
 import { Separator } from '@/components/ui/separator';
 import { EmployeeContext } from '@/context/EmployeeContext';
 import type { Employee } from '@/lib/types';
-import { PlusCircle, Trash2, IndianRupee, FileImage, Loader2, GalleryVertical, DownloadCloud } from 'lucide-react';
+import { PlusCircle, Trash2, IndianRupee, FileImage, Loader2, GalleryVertical, DownloadCloud, Coins } from 'lucide-react';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow, TableFooter as UiTableFooter } from '@/components/ui/table';
 import { PaymentSlipTemplate, type PaymentSlipData } from '@/components/PaymentSlipTemplate';
 import { useToast } from '@/hooks/use-toast';
@@ -108,6 +108,7 @@ const EmployeeSelector: React.FC<{
 
     return (
         <Select
+            instanceId="employee-select"
             options={options}
             value={selectedOption}
             onChange={(option) => onChange(option ? option.value : '')}
@@ -180,7 +181,12 @@ const PaymentSlipPageComponent = () => {
   }, [watch, getValues]);
 
     React.useEffect(() => {
-        if (!watchedEmployeeId || !watchedPayPeriod) return;
+        if (!watchedEmployeeId || !watchedPayPeriod) {
+            // Clear deductions if employee or period is cleared
+            const customDeductions = getValues('deductions').filter(d => !d.categoryId);
+            replace(customDeductions);
+            return;
+        };
 
         const [year, month] = watchedPayPeriod.split('-').map(Number);
         const periodStart = startOfMonth(new Date(year, month - 1));
@@ -195,35 +201,30 @@ const PaymentSlipPageComponent = () => {
                 transactionDate >= periodStart &&
                 transactionDate <= periodEnd;
         });
-
-        const newDeductions: z.infer<typeof deductionSchema>[] = [];
-        const advances = employeeDebits.filter(t => t.categoryName?.toLowerCase().includes('advance'));
-        const otherDebits = employeeDebits.filter(t => !t.categoryName?.toLowerCase().includes('advance'));
-
-        if (advances.length > 0) {
-            const advanceTotal = advances.reduce((sum, t) => sum + t.amount, 0);
-            newDeductions.push({
-                name: 'Advance',
-                amount: advanceTotal,
-                categoryId: debitCategories.find(c => c.name.toLowerCase().includes('advance'))?.id
-            });
-        }
         
-        otherDebits.forEach(debit => {
-            newDeductions.push({
-                name: debit.categoryName || 'Deduction',
-                amount: debit.amount,
-                categoryId: debit.categoryId,
-                counterValue: debit.counterValue,
-                totalInstallments: debit.totalInstallments,
-            });
+        const aggregatedDebits: { [key: string]: z.infer<typeof deductionSchema> } = {};
+
+        employeeDebits.forEach(debit => {
+            const categoryId = debit.categoryId || 'uncategorized';
+            if (!aggregatedDebits[categoryId]) {
+                 aggregatedDebits[categoryId] = {
+                    name: debit.categoryName || 'Deduction',
+                    amount: 0,
+                    categoryId: debit.categoryId,
+                    // We take the counter values from the latest transaction in the period for that category
+                    counterValue: debit.counterValue,
+                    totalInstallments: debit.totalInstallments,
+                 };
+            }
+            aggregatedDebits[categoryId].amount += debit.amount;
         });
 
-        // Smart replace: keep custom deductions, replace fetched ones
-        const customDeductions = watchedDeductions.filter(d => !d.categoryId || !debitCategories.some(c => c.id === d.categoryId));
+        const newDeductions = Object.values(aggregatedDebits);
+        
+        const customDeductions = getValues('deductions').filter(d => !d.categoryId);
         replace([...newDeductions, ...customDeductions]);
 
-    }, [watchedEmployeeId, watchedPayPeriod, transactions, debitCategories, replace]);
+    }, [watchedEmployeeId, watchedPayPeriod, transactions, replace, getValues]);
   
   const handleRateChange = React.useCallback((source: 'hourly' | '8-hour' | '12-hour', value: number) => {
       if (isNaN(value) || value < 0) value = 0;
@@ -484,6 +485,7 @@ const PaymentSlipPageComponent = () => {
                                     {...register(`deductions.${index}.name`)}
                                     placeholder="Deduction Name"
                                     className="h-9"
+                                    disabled={!!field.categoryId && field.categoryId.indexOf('custom') === -1}
                                   />
                               </TableCell>
                               <TableCell className="p-2">
@@ -590,5 +592,6 @@ const PaymentSlipPageComponent = () => {
   );
 }
 export default React.memo(PaymentSlipPageComponent);
+
 
 
