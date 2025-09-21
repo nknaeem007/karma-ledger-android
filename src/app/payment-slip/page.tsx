@@ -40,6 +40,9 @@ import {
 } from "@/components/ui/alert-dialog";
 import type { StoredSlip } from '@/lib/types';
 import { format, startOfMonth, endOfMonth, parseISO } from 'date-fns';
+import { useIsMobile } from '@/hooks/use-mobile';
+import { ScrollArea } from '@/components/ui/scroll-area';
+import { Sheet, SheetContent, SheetHeader, SheetTitle, SheetDescription, SheetFooter, SheetTrigger } from '@/components/ui/sheet';
 
 const DynamicEmployeeSelector = dynamic(() => import('@/components/client/EmployeeSelector'), { ssr: false });
 
@@ -84,6 +87,7 @@ const PaymentSlipPageComponent = () => {
   const [existingSlipId, setExistingSlipId] = React.useState<string | null>(null);
 
   const slipRef = React.useRef<HTMLDivElement>(null);
+  const isMobile = useIsMobile();
   const employeeSelectorId = React.useId();
 
   const form = useForm<PaymentSlipFormValues>({
@@ -107,35 +111,35 @@ const PaymentSlipPageComponent = () => {
   
   const watchedEmployeeId = watch('employeeId');
   const watchedPayPeriod = watch('payPeriod');
-  const watchedHourlyRate = watch('hourlyRate');
   const watchedDeductions = watch('deductions');
 
   React.useEffect(() => {
-    if (!watchedEmployeeId || !watchedPayPeriod) return;
+    if (!watchedEmployeeId || !watchedPayPeriod) {
+      // Clear deductions if no employee or pay period is selected
+      const customDeductions = getValues('deductions').filter(d => !d.categoryId || d.categoryId.startsWith('custom-'));
+      replace(customDeductions);
+      return;
+    }
 
     const [year, month] = watchedPayPeriod.split('-').map(Number);
     const periodStart = startOfMonth(new Date(year, month - 1));
     const periodEnd = endOfMonth(new Date(year, month - 1));
-  
+
     const employeeDebits = transactions.filter(t => {
-      if (typeof t.date !== 'string') return false;
-      const transactionDate = parseISO(t.date);
+      const transactionDate = new Date(t.date);
       return t.employeeId === watchedEmployeeId &&
-        t.type === 'Debit' &&
-        t.amount > 0 &&
-        transactionDate >= periodStart &&
-        transactionDate <= periodEnd;
+             t.type === 'Debit' &&
+             transactionDate >= periodStart &&
+             transactionDate <= periodEnd;
     });
-  
+
     const aggregatedDebits: { [key: string]: IDeductionItem } = {};
-  
+
     employeeDebits.forEach(debit => {
-      const category = debitCategories.find(c => c.id === debit.categoryId);
       const categoryId = debit.categoryId || 'uncategorized';
-      
       if (!aggregatedDebits[categoryId]) {
         aggregatedDebits[categoryId] = {
-          name: category?.name || debit.note || 'Uncategorized Debit',
+          name: debit.categoryName || debit.note || 'Uncategorized Debit',
           amount: 0,
           categoryId: debit.categoryId,
           counterValue: debit.counterValue,
@@ -144,13 +148,13 @@ const PaymentSlipPageComponent = () => {
       }
       aggregatedDebits[categoryId].amount += debit.amount;
     });
-  
+
     const fetchedDeductions = Object.values(aggregatedDebits);
     const customDeductions = getValues('deductions').filter(d => !d.categoryId || d.categoryId.startsWith('custom-'));
 
     replace([...fetchedDeductions, ...customDeductions]);
 
-  }, [watchedEmployeeId, watchedPayPeriod, transactions, debitCategories, replace, getValues]);
+  }, [watchedEmployeeId, watchedPayPeriod, transactions, replace, getValues]);
 
 
   React.useEffect(() => {
@@ -181,6 +185,8 @@ const PaymentSlipPageComponent = () => {
       }
       setValue('hourlyRate', newHourlyRate);
   }, [setValue]);
+  
+  const watchedHourlyRate = watch('hourlyRate');
 
   const onSubmit = React.useCallback((data: PaymentSlipFormValues) => {
     const employee = employees.find(e => e.id === data.employeeId);
@@ -310,6 +316,175 @@ const PaymentSlipPageComponent = () => {
     }
   }, [slipDataForCapture, toast, saveSlipToGallery]);
 
+  const formContent = (
+    <Card className="w-full shadow-none border-none">
+    <CardHeader className="p-0">
+        <CardTitle className="text-lg">New Payment Slip</CardTitle>
+        <CardDescription className="text-sm">Fill in the details to create a payment slip.</CardDescription>
+    </CardHeader>
+    <CardContent className="p-0 space-y-4 pt-4">
+      <div className={isMobile ? "space-y-4" : "grid grid-cols-1 md:grid-cols-2 gap-4"}>
+        <div className="space-y-1.5">
+          <Label htmlFor="employeeId">Employee</Label>
+            <Controller
+                control={control}
+                name="employeeId"
+                render={({ field }) => (
+                    <DynamicEmployeeSelector
+                        instanceId={employeeSelectorId}
+                        employees={employees}
+                        value={field.value || ''}
+                        onChange={field.onChange}
+                    />
+                )}
+            />
+          {errors.employeeId && <p className="text-sm font-medium text-destructive">{errors.employeeId.message}</p>}
+        </div>
+        <div className="space-y-1.5">
+          <Label htmlFor="payPeriod">Pay Period</Label>
+          <Input id="payPeriod" type="month" {...register('payPeriod')} />
+        </div>
+      </div>
+
+      <Separator />
+
+      <div className="space-y-4">
+          <h3 className="font-medium text-sm">Earnings</h3>
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                <div className="grid grid-cols-2 gap-2">
+                    <div className="space-y-1.5">
+                        <Label htmlFor="hourlyRate">Hourly Rate</Label>
+                        <div className="relative flex items-center">
+                            <IndianRupee className="absolute left-2.5 h-4 w-4 text-muted-foreground" />
+                            <Input id="hourlyRate" type="number" step="0.01" value={watchedHourlyRate > 0 ? watchedHourlyRate : ''} onChange={(e) => handleRateChange('hourly', parseFloat(e.target.value))} placeholder="" className="pl-8"/>
+                        </div>
+                    </div>
+                    <div className="space-y-1.5">
+                        <Label htmlFor="8-hour-rate">8-Hour Rate</Label>
+                        <div className="relative flex items-center">
+                            <IndianRupee className="absolute left-2.5 h-4 w-4 text-muted-foreground" />
+                            <Input id="8-hour-rate" type="number" step="0.01" value={watchedHourlyRate > 0 ? (watchedHourlyRate * 8) : ''} onChange={(e) => handleRateChange('8-hour', parseFloat(e.target.value))} placeholder="" className="pl-8"/>
+                        </div>
+                    </div>
+                </div>
+                <div className="grid grid-cols-2 gap-2">
+                    <div className="space-y-1.5">
+                        <Label htmlFor="12-hour-rate">12-Hour Rate</Label>
+                        <div className="relative flex items-center">
+                            <IndianRupee className="absolute left-2.5 h-4 w-4 text-muted-foreground" />
+                            <Input id="12-hour-rate" type="number" step="0.01" value={watchedHourlyRate > 0 ? (watchedHourlyRate * 12) : ''} onChange={(e) => handleRateChange('12-hour', parseFloat(e.target.value))} placeholder="" className="pl-8"/>
+                        </div>
+                    </div>
+                    <div className="space-y-1.5">
+                        <Label htmlFor="hoursWorked">Total Hours</Label>
+                        <Input id="hoursWorked" type="number" step="0.01" {...register('hoursWorked')} placeholder="e.g. 208" />
+                    </div>
+                </div>
+            </div>
+      </div>
+
+
+      <Separator />
+
+        <div className="space-y-2">
+          <div className="flex justify-between items-center">
+            <h3 className="font-medium text-sm">Deductions</h3>
+            <Button
+                type="button"
+                variant="outline"
+                size="sm"
+                onClick={() => append({ name: '', amount: 0, categoryId: `custom-${new Date().getTime()}` })}
+                >
+                <PlusCircle className="mr-2 h-4 w-4" />
+                Add Custom
+            </Button>
+          </div>
+          {fields.length > 0 ? (
+            <div className="border rounded-lg">
+              <Table>
+                <TableHeader>
+                  <TableRow>
+                    <TableHead className="p-2">Description</TableHead>
+                    <TableHead className="text-right p-2 w-[120px]">Amount</TableHead>
+                    <TableHead className="p-1 w-[40px]"></TableHead>
+                  </TableRow>
+                </TableHeader>
+                <TableBody>
+                  {fields.map((field, index) => (
+                    <TableRow key={field.id}>
+                      <TableCell className="p-2">
+                        <Input
+                            {...register(`deductions.${index}.name`)}
+                            placeholder="Deduction Name"
+                            className="h-9"
+                            disabled={!!field.categoryId && !field.categoryId.startsWith('custom-')}
+                          />
+                      </TableCell>
+                      <TableCell className="p-2">
+                        <div className="relative flex items-center justify-end">
+                          <IndianRupee className="absolute left-2.5 h-4 w-4 text-muted-foreground" />
+                          <Controller
+                            control={control}
+                            name={`deductions.${index}.amount`}
+                            render={({ field: controllerField }) => (
+                              <Input
+                                type="number"
+                                step="0.01"
+                                {...controllerField}
+                                value={controllerField.value || ''}
+                                placeholder="Amount"
+                                className="pl-8 text-right font-mono h-9"
+                                onChange={(e) => controllerField.onChange(parseFloat(e.target.value) || 0)}
+                              />
+                            )}
+                          />
+                        </div>
+                      </TableCell>
+                      <TableCell className="p-1 text-right">
+                        <Button type="button" variant="ghost" size="icon" className="h-8 w-8" onClick={() => remove(index)}>
+                          <Trash2 className="h-4 w-4 text-destructive" />
+                        </Button>
+                      </TableCell>
+                    </TableRow>
+                  ))}
+                </TableBody>
+                <UiTableFooter>
+                    <TableRow>
+                        <TableCell className="font-bold text-right p-2">Total Deductions</TableCell>
+                        <TableCell className="text-right font-mono p-2 font-bold">₹{calculatedTotals.deductions.toLocaleString('en-IN', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}</TableCell>
+                        <TableCell className="p-1"></TableCell>
+                    </TableRow>
+                </UiTableFooter>
+              </Table>
+            </div>
+          ) : (
+              <div className="text-center py-4 text-muted-foreground bg-muted/50 rounded-lg text-sm">No deductions added.</div>
+          )}
+        </div>
+
+      <Separator/>
+      
+      <div className="flex justify-end pt-2">
+          <div className="w-full max-w-sm space-y-2">
+              <div className="flex justify-between items-center text-sm">
+                  <span className="font-medium">Total Earnings:</span>
+                  <span className="font-mono">₹{calculatedTotals.earnings.toLocaleString('en-IN', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}</span>
+              </div>
+              <div className="flex justify-between items-center text-sm">
+                  <span className="font-medium">Total Deductions:</span>
+                  <span className="font-mono text-red-500">- ₹{calculatedTotals.deductions.toLocaleString('en-IN', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}</span>
+              </div>
+              <Separator/>
+              <div className="flex justify-between items-center bg-primary/10 p-3 rounded-lg">
+                  <h3 className="text-lg font-bold text-primary">Net Pay</h3>
+                  <p className="text-xl font-bold text-primary font-mono">₹{calculatedTotals.net.toLocaleString('en-in', { minimumfractiondigits: 2, maximumfractiondigits: 2 })}</p>
+              </div>
+          </div>
+      </div>
+    </CardContent>
+    </Card>
+  );
+
   return (
     <>
       <div className="flex flex-col gap-4 print:hidden">
@@ -327,184 +502,45 @@ const PaymentSlipPageComponent = () => {
         </div>
 
         <form onSubmit={handleSubmit(onSubmit)}>
-          <Card className="w-full">
-            <CardHeader className="p-4">
-              <CardTitle className="text-lg">New Payment Slip</CardTitle>
-              <CardDescription className="text-sm">Fill in the details to create a payment slip.</CardDescription>
-            </CardHeader>
-            <CardContent className="p-4 space-y-4">
-              <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-                <div className="space-y-1.5">
-                  <Label htmlFor="employeeId">Employee</Label>
-                    <Controller
-                        control={control}
-                        name="employeeId"
-                        render={({ field }) => (
-                           <DynamicEmployeeSelector
-                                instanceId={employeeSelectorId}
-                                employees={employees}
-                                value={field.value || ''}
-                                onChange={field.onChange}
-                           />
-                        )}
-                    />
-                  {errors.employeeId && <p className="text-sm font-medium text-destructive">{errors.employeeId.message}</p>}
-                </div>
-                <div className="space-y-1.5">
-                  <Label htmlFor="payPeriod">Pay Period</Label>
-                  <Input id="payPeriod" type="month" {...register('payPeriod')} />
-                </div>
-              </div>
-
-              <Separator />
-
-              <div className="space-y-4">
-                  <h3 className="font-medium text-sm">Earnings</h3>
-                   <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-                       <div className="grid grid-cols-2 gap-2">
-                            <div className="space-y-1.5">
-                                <Label htmlFor="hourlyRate">Hourly Rate</Label>
-                                <div className="relative flex items-center">
-                                    <IndianRupee className="absolute left-2.5 h-4 w-4 text-muted-foreground" />
-                                    <Input id="hourlyRate" type="number" step="0.01" value={watchedHourlyRate > 0 ? watchedHourlyRate : ''} onChange={(e) => handleRateChange('hourly', parseFloat(e.target.value))} placeholder="" className="pl-8"/>
-                                </div>
-                            </div>
-                             <div className="space-y-1.5">
-                                <Label htmlFor="8-hour-rate">8-Hour Rate</Label>
-                                <div className="relative flex items-center">
-                                    <IndianRupee className="absolute left-2.5 h-4 w-4 text-muted-foreground" />
-                                    <Input id="8-hour-rate" type="number" step="0.01" value={watchedHourlyRate > 0 ? (watchedHourlyRate * 8) : ''} onChange={(e) => handleRateChange('8-hour', parseFloat(e.target.value))} placeholder="" className="pl-8"/>
-                                </div>
-                            </div>
-                       </div>
-                       <div className="grid grid-cols-2 gap-2">
-                           <div className="space-y-1.5">
-                                <Label htmlFor="12-hour-rate">12-Hour Rate</Label>
-                                <div className="relative flex items-center">
-                                    <IndianRupee className="absolute left-2.5 h-4 w-4 text-muted-foreground" />
-                                    <Input id="12-hour-rate" type="number" step="0.01" value={watchedHourlyRate > 0 ? (watchedHourlyRate * 12) : ''} onChange={(e) => handleRateChange('12-hour', parseFloat(e.target.value))} placeholder="" className="pl-8"/>
-                                </div>
-                            </div>
-                           <div className="space-y-1.5">
-                                <Label htmlFor="hoursWorked">Total Hours</Label>
-                                <Input id="hoursWorked" type="number" step="0.01" {...register('hoursWorked')} placeholder="e.g. 208" />
-                           </div>
-                       </div>
-                    </div>
-              </div>
-
-
-              <Separator />
-
-                <div className="space-y-2">
-                  <div className="flex justify-between items-center">
-                    <h3 className="font-medium text-sm">Deductions</h3>
-                     <div className="flex gap-2">
-                        <Button
-                            type="button"
-                            variant="outline"
-                            size="sm"
-                            onClick={() => append({ name: '', amount: 0, categoryId: `custom-${new Date().getTime()}` })}
-                            >
-                            <PlusCircle className="mr-2 h-4 w-4" />
-                            Add Custom Deduction
+          {isMobile ? (
+              <Sheet>
+                  <SheetTrigger asChild>
+                      <Card className="w-full cursor-pointer">
+                          <CardHeader>
+                              <CardTitle>Payment Slip Details</CardTitle>
+                              <CardDescription>Tap to fill details</CardDescription>
+                          </CardHeader>
+                      </Card>
+                  </SheetTrigger>
+                  <SheetContent side="bottom" className="h-full flex flex-col">
+                      <ScrollArea className="-mx-6 px-6">
+                        {formContent}
+                      </ScrollArea>
+                      <SheetFooter className="mt-auto">
+                        <Button type="submit" className="w-full" disabled={isGenerating}>
+                          {isGenerating ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : <FileImage className="mr-2 h-4 w-4" />}
+                          {isGenerating ? 'Generating...' : 'Generate & Save JPG'}
                         </Button>
-                    </div>
-                  </div>
-                  {fields.length > 0 ? (
-                    <div className="border rounded-lg">
-                      <Table>
-                        <TableHeader>
-                          <TableRow>
-                            <TableHead className="p-2">Description</TableHead>
-                            <TableHead className="text-right p-2">Amount</TableHead>
-                            <TableHead className="p-1"></TableHead>
-                          </TableRow>
-                        </TableHeader>
-                        <TableBody>
-                          {fields.map((field, index) => (
-                            <TableRow key={field.id}>
-                              <TableCell className="p-2">
-                                <Input
-                                    {...register(`deductions.${index}.name`)}
-                                    placeholder="Deduction Name"
-                                    className="h-9"
-                                    disabled={!!field.categoryId && !field.categoryId.startsWith('custom-')}
-                                  />
-                              </TableCell>
-                              <TableCell className="p-2">
-                                <div className="relative flex items-center justify-end">
-                                  <IndianRupee className="absolute left-2.5 h-4 w-4 text-muted-foreground" />
-                                  <Controller
-                                    control={control}
-                                    name={`deductions.${index}.amount`}
-                                    render={({ field }) => (
-                                      <Input
-                                        type="number"
-                                        step="0.01"
-                                        {...field}
-                                        value={field.value || ''}
-                                        placeholder="Amount"
-                                        className="pl-8 text-right min-w-[100px] font-mono h-9"
-                                        onChange={(e) => field.onChange(parseFloat(e.target.value) || 0)}
-                                      />
-                                    )}
-                                  />
-                                </div>
-                              </TableCell>
-                              <TableCell className="p-1">
-                                <Button type="button" variant="ghost" size="icon" className="h-8 w-8" onClick={() => remove(index)}>
-                                  <Trash2 className="h-4 w-4 text-destructive" />
-                                </Button>
-                              </TableCell>
-                            </TableRow>
-                          ))}
-                        </TableBody>
-                        <UiTableFooter>
-                            <TableRow>
-                                <TableCell className="font-bold text-right p-2">Total Deductions</TableCell>
-                                <TableCell className="text-right font-mono p-2 font-bold">₹{calculatedTotals.deductions.toLocaleString('en-IN', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}</TableCell>
-                                <TableCell className="p-1"></TableCell>
-                            </TableRow>
-                        </UiTableFooter>
-                      </Table>
-                    </div>
-                  ) : (
-                      <div className="text-center py-4 text-muted-foreground bg-muted/50 rounded-lg text-sm">No deductions added.</div>
-                  )}
-                </div>
-
-              <Separator/>
-              
-              <div className="flex justify-end pt-2">
-                  <div className="w-full max-w-sm space-y-2">
-                      <div className="flex justify-between items-center text-sm">
-                          <span className="font-medium">Total Earnings:</span>
-                          <span className="font-mono">₹{calculatedTotals.earnings.toLocaleString('en-IN', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}</span>
-                      </div>
-                      <div className="flex justify-between items-center text-sm">
-                          <span className="font-medium">Total Deductions:</span>
-                          <span className="font-mono text-red-500">- ₹{calculatedTotals.deductions.toLocaleString('en-IN', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}</span>
-                      </div>
-                      <Separator/>
-                      <div className="flex justify-between items-center bg-primary/10 p-3 rounded-lg">
-                          <h3 className="text-lg font-bold text-primary">Net Pay</h3>
-                          <p className="text-xl font-bold text-primary font-mono">₹{calculatedTotals.net.toLocaleString('en-in', { minimumfractiondigits: 2, maximumfractiondigits: 2 })}</p>
-                      </div>
-                  </div>
-              </div>
-            </CardContent>
-            <CardFooter className="p-4">
-              <Button type="submit" className="w-full" disabled={isGenerating}>
-                {isGenerating ? (
-                  <Loader2 className="mr-2 h-4 w-4 animate-spin" />
-                ) : (
-                  <FileImage className="mr-2 h-4 w-4" />
-                )}
-                {isGenerating ? 'Generating...' : 'Generate & Save JPG'}
-              </Button>
-            </CardFooter>
-          </Card>
+                      </SheetFooter>
+                  </SheetContent>
+              </Sheet>
+          ) : (
+             <Card>
+                <CardContent className="p-4">
+                  {formContent}
+                </CardContent>
+                 <CardFooter className="p-4">
+                    <Button type="submit" className="w-full" disabled={isGenerating}>
+                      {isGenerating ? (
+                        <Loader2 className="mr-2 h-4 w-4 animate-spin" />
+                      ) : (
+                        <FileImage className="mr-2 h-4 w-4" />
+                      )}
+                      {isGenerating ? 'Generating...' : 'Generate & Save JPG'}
+                    </Button>
+                </CardFooter>
+             </Card>
+          )}
         </form>
       </div>
 
