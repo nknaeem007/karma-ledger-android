@@ -456,7 +456,7 @@ const PaymentSlipPageComponent = () => {
                       type="button"
                       variant="outline"
                       size="sm"
-                      onClick={() => append({ name: '', amount: 0, categoryId: 'Other' })}
+                      onClick={() => append({ name: '', amount: 0 })}
                     >
                       <PlusCircle className="mr-2 h-4 w-4" />
                       Add 
@@ -485,9 +485,7 @@ const PaymentSlipPageComponent = () => {
                                         controllerField.onChange(value);
                                         const selectedCategory = debitCategories.find(c => c.id === value);
                                         if (selectedCategory) {
-                                            setValue(`deductions.${index}.name`, selectedCategory.name);
-                                        } else if (value === 'Other') {
-                                            setValue(`deductions.${index}.name`, '');
+                                          setValue(`deductions.${index}.name`, selectedCategory.name);
                                         }
                                       }}
                                       value={controllerField.value || ''}
@@ -616,5 +614,6 @@ const PaymentSlipPageComponent = () => {
   );
 }
 export default React.memo(PaymentSlipPageComponent);
+
 
 
