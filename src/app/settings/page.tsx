@@ -30,6 +30,7 @@ import { PasswordPromptDialog } from '@/components/PasswordPromptDialog';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { useIsMobile } from '@/hooks/use-mobile';
 import { Checkbox } from '@/components/ui/checkbox';
+import { ClientOnly } from '@/components/client/ClientOnly';
 
 export const dynamic = 'force-dynamic';
 
@@ -555,67 +556,69 @@ export default function SettingsPage() {
                         <CardContent className="space-y-6">
                             <div className="space-y-2">
                                 <Label>Theme</Label>
-                                <RadioGroup
-                                    value={theme}
-                                    onValueChange={setTheme}
-                                    className="grid grid-cols-3 gap-4 pt-2"
-                                    >
-                                    <Label className="[&:has([data-state=checked])>div]:border-primary">
-                                        <RadioGroupItem value="light" className="sr-only" />
-                                        <div className="items-center rounded-md border-2 border-muted p-1 hover:border-accent">
-                                            <div className="space-y-2 rounded-sm bg-[#ecedef] p-2">
-                                                <div className="space-y-2 rounded-md bg-white p-2 shadow-sm">
-                                                <div className="h-2 w-[80px] rounded-lg bg-[#ecedef]" />
-                                                <div className="h-2 w-[100px] rounded-lg bg-[#ecedef]" />
-                                                </div>
-                                                <div className="flex items-center space-x-2 rounded-md bg-white p-2 shadow-sm">
-                                                <div className="h-4 w-4 rounded-full bg-[#ecedef]" />
-                                                <div className="h-2 w-[100px] rounded-lg bg-[#ecedef]" />
-                                                </div>
-                                                <div className="flex items-center space-x-2 rounded-md bg-white p-2 shadow-sm">
-                                                <div className="h-4 w-4 rounded-full bg-[#ecedef]" />
-                                                <div className="h-2 w-[100px] rounded-lg bg-[#ecedef]" />
-                                                </div>
-                                            </div>
-                                        </div>
-                                        <span className="block w-full p-2 text-center font-normal">
-                                        Light
-                                        </span>
-                                    </Label>
-                                    <Label className="[&:has([data-state=checked])>div]:border-primary">
-                                        <RadioGroupItem value="dark" className="sr-only" />
-                                        <div className="items-center rounded-md border-2 border-muted bg-popover p-1 hover:bg-accent hover:text-accent-foreground">
-                                            <div className="space-y-2 rounded-sm bg-slate-950 p-2">
-                                                <div className="space-y-2 rounded-md bg-slate-800 p-2 shadow-sm">
-                                                <div className="h-2 w-[80px] rounded-lg bg-slate-400" />
-                                                <div className="h-2 w-[100px] rounded-lg bg-slate-400" />
-                                                </div>
-                                                <div className="flex items-center space-x-2 rounded-md bg-slate-800 p-2 shadow-sm">
-                                                <div className="h-4 w-4 rounded-full bg-slate-400" />
-                                                <div className="h-2 w-[100px] rounded-lg bg-slate-400" />
-                                                </div>
-                                                <div className="flex items-center space-x-2 rounded-md bg-slate-800 p-2 shadow-sm">
-                                                <div className="h-4 w-4 rounded-full bg-slate-400" />
-                                                <div className="h-2 w-[100px] rounded-lg bg-slate-400" />
+                                <ClientOnly>
+                                    <RadioGroup
+                                        value={theme}
+                                        onValueChange={setTheme}
+                                        className="grid grid-cols-3 gap-4 pt-2"
+                                        >
+                                        <Label className="[&:has([data-state=checked])>div]:border-primary">
+                                            <RadioGroupItem value="light" className="sr-only" />
+                                            <div className="items-center rounded-md border-2 border-muted p-1 hover:border-accent">
+                                                <div className="space-y-2 rounded-sm bg-[#ecedef] p-2">
+                                                    <div className="space-y-2 rounded-md bg-white p-2 shadow-sm">
+                                                    <div className="h-2 w-[80px] rounded-lg bg-[#ecedef]" />
+                                                    <div className="h-2 w-[100px] rounded-lg bg-[#ecedef]" />
+                                                    </div>
+                                                    <div className="flex items-center space-x-2 rounded-md bg-white p-2 shadow-sm">
+                                                    <div className="h-4 w-4 rounded-full bg-[#ecedef]" />
+                                                    <div className="h-2 w-[100px] rounded-lg bg-[#ecedef]" />
+                                                    </div>
+                                                    <div className="flex items-center space-x-2 rounded-md bg-white p-2 shadow-sm">
+                                                    <div className="h-4 w-4 rounded-full bg-[#ecedef]" />
+                                                    <div className="h-2 w-[100px] rounded-lg bg-[#ecedef]" />
+                                                    </div>
                                                 </div>
                                             </div>
-                                        </div>
-                                        <span className="block w-full p-2 text-center font-normal">
-                                        Dark
-                                        </span>
-                                    </Label>
-                                     <Label className="[&:has([data-state=checked])>div]:border-primary">
-                                        <RadioGroupItem value="system" className="sr-only" />
-                                        <div className="items-center rounded-md border-2 border-muted bg-popover p-1 hover:bg-accent hover:text-accent-foreground">
-                                            <div className="flex h-full items-center justify-center p-6">
-                                                <Smartphone className="h-10 w-10 text-muted-foreground"/>
+                                            <span className="block w-full p-2 text-center font-normal">
+                                            Light
+                                            </span>
+                                        </Label>
+                                        <Label className="[&:has([data-state=checked])>div]:border-primary">
+                                            <RadioGroupItem value="dark" className="sr-only" />
+                                            <div className="items-center rounded-md border-2 border-muted bg-popover p-1 hover:bg-accent hover:text-accent-foreground">
+                                                <div className="space-y-2 rounded-sm bg-slate-950 p-2">
+                                                    <div className="space-y-2 rounded-md bg-slate-800 p-2 shadow-sm">
+                                                    <div className="h-2 w-[80px] rounded-lg bg-slate-400" />
+                                                    <div className="h-2 w-[100px] rounded-lg bg-slate-400" />
+                                                    </div>
+                                                    <div className="flex items-center space-x-2 rounded-md bg-slate-800 p-2 shadow-sm">
+                                                    <div className="h-4 w-4 rounded-full bg-slate-400" />
+                                                    <div className="h-2 w-[100px] rounded-lg bg-slate-400" />
+                                                    </div>
+                                                    <div className="flex items-center space-x-2 rounded-md bg-slate-800 p-2 shadow-sm">
+                                                    <div className="h-4 w-4 rounded-full bg-slate-400" />
+                                                    <div className="h-2 w-[100px] rounded-lg bg-slate-400" />
+                                                    </div>
+                                                </div>
                                             </div>
-                                        </div>
-                                        <span className="block w-full p-2 text-center font-normal">
-                                        System
-                                        </span>
-                                    </Label>
-                                </RadioGroup>
+                                            <span className="block w-full p-2 text-center font-normal">
+                                            Dark
+                                            </span>
+                                        </Label>
+                                         <Label className="[&:has([data-state=checked])>div]:border-primary">
+                                            <RadioGroupItem value="system" className="sr-only" />
+                                            <div className="items-center rounded-md border-2 border-muted bg-popover p-1 hover:bg-accent hover:text-accent-foreground">
+                                                <div className="flex h-full items-center justify-center p-6">
+                                                    <Smartphone className="h-10 w-10 text-muted-foreground"/>
+                                                </div>
+                                            </div>
+                                            <span className="block w-full p-2 text-center font-normal">
+                                            System
+                                            </span>
+                                        </Label>
+                                    </RadioGroup>
+                                </ClientOnly>
                             </div>
 
                             <div className="space-y-2">
@@ -1177,3 +1180,5 @@ export default function SettingsPage() {
         </div>
     );
 }
+
+    
