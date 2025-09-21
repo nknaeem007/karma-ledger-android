@@ -4,7 +4,7 @@
 
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
-import React, { useState, useEffect, useContext } from 'react';
+import React, { useState, useEffect } from 'react';
 import {
   Home,
   Users,
@@ -18,9 +18,6 @@ import {
   Scale,
   GalleryVertical,
   LogOut,
-  TrendingDown,
-  TrendingUp,
-  History,
   Bell,
 } from 'lucide-react';
 import {
@@ -48,7 +45,6 @@ import { cn } from '@/lib/utils';
 import { useIsMobile } from '@/hooks/use-mobile';
 import dynamic from 'next/dynamic';
 import { EmployeeProvider, EmployeeContext } from '@/context/EmployeeContext';
-import { Separator } from './ui/separator';
 import { HeaderStats } from './HeaderStats';
 import { ClientOnly } from './client/ClientOnly';
 

@@ -4,7 +4,7 @@
 
 import React, { createContext, useState, ReactNode, useEffect, useCallback, useMemo } from 'react';
 import { useDataPersistence } from '@/hooks/useDataPersistence';
-import type { Employee, NewEmployeeData, Transaction, NewTransactionData, UpdateTransactionData, TransactionCategory, NewCategoryData, TransactionSplit, AutoBackupSettings, StoredSlip, PendingInstallment, ProtectedAction, PasswordSettings, Reminder, NewReminderData, UpdateReminderData } from '@/lib/types';
+import type { Employee, NewEmployeeData, Transaction, NewTransactionData, UpdateTransactionData, TransactionCategory, NewCategoryData, TransactionSplit, AutoBackupSettings, StoredSlip, PendingInstallment, ProtectedAction, PasswordSettings, Reminder, NewReminderData, UpdateReminderData, CompanyDetails } from '@/lib/types';
 import { initialCategories, initialEmployeesRaw, initialTransactions } from '@/lib/initial-data';
 
 interface EmployeeContextType {
@@ -43,12 +43,26 @@ interface EmployeeContextType {
     setPasswordSettings: (settings: PasswordSettings) => void;
     showReminders: boolean;
     toggleReminders: () => void;
+    accentColor: string;
+    setAccentColor: (color: string) => void;
+    paymentSlipTemplate: string;
+    setPaymentSlipTemplate: (template: string) => void;
+    companyDetails: CompanyDetails;
+    setCompanyDetails: (details: CompanyDetails) => void;
+    appIcon: string | null;
+    setAppIcon: (icon: string | null) => void;
+    autoBackupSettings: AutoBackupSettings;
+    setAutoBackupSettings: (settings: AutoBackupSettings) => void;
 }
 
 const defaultPasswordSettings: PasswordSettings = {
     protectedActions: ['deleteEmployee', 'deleteTransaction', 'clearDebit', 'resetData', 'deleteSlip', 'changeSlipStatus'],
     securityQuestions: [{ question: '', answer: '' }],
 };
+
+const defaultCompanyDetails: CompanyDetails = { name: '', email: '', mobile1: '', mobile2: '', address: '', logo: '' };
+
+const defaultAutoBackupSettings: AutoBackupSettings = { enabled: false, frequency: 'weekly', time: '09:00' };
 
 export const EmployeeContext = createContext<EmployeeContextType>({
     employees: [],
@@ -86,6 +100,16 @@ export const EmployeeContext = createContext<EmployeeContextType>({
     setPasswordSettings: () => {},
     showReminders: false,
     toggleReminders: () => {},
+    accentColor: '195 90% 50%',
+    setAccentColor: () => {},
+    paymentSlipTemplate: 'template1',
+    setPaymentSlipTemplate: () => {},
+    companyDetails: defaultCompanyDetails,
+    setCompanyDetails: () => {},
+    appIcon: null,
+    setAppIcon: () => {},
+    autoBackupSettings: defaultAutoBackupSettings,
+    setAutoBackupSettings: () => {},
 });
 
 const calculateBalances = (employees: Omit<Employee, 'balance' | 'isIgnored'>[], transactions: Transaction[]): Employee[] => {
@@ -105,68 +129,34 @@ const calculateBalances = (employees: Omit<Employee, 'balance' | 'isIgnored'>[],
 
 export const EmployeeProvider = ({ children }: { children: React.ReactNode }) => {
     
-    const {
-        data: rawEmployees,
-        setData: setRawEmployees,
-    } = useDataPersistence<Omit<Employee, 'balance'| 'isIgnored'>[]>('employees', initialEmployeesRaw);
-
-    const {
-        data: transactions,
-        setData: setTransactions,
-    } = useDataPersistence<Transaction[]>('transactions', initialTransactions);
-
-    const {
-        data: categories,
-        setData: setCategories,
-    } = useDataPersistence<{ credit: TransactionCategory[]; debit: TransactionCategory[] }>('transactionCategories', initialCategories);
-
-    const {
-        data: adminPassword,
-        setData: setAdminPassword,
-    } = useDataPersistence<string | null>('adminPassword', null);
-    
-    const {
-        data: passwordSettings,
-        setData: setPasswordSettings,
-    } = useDataPersistence<PasswordSettings>('passwordSettings', defaultPasswordSettings);
-
-    const {
-        data: reminders,
-        setData: setReminders,
-    } = useDataPersistence<Reminder[]>('reminders', []);
-
-    const {
-        data: paymentSlips,
-        setData: setPaymentSlips,
-    } = useDataPersistence<StoredSlip[]>('paymentSlips', []);
+    const { data: rawEmployees, setData: setRawEmployees } = useDataPersistence<Omit<Employee, 'balance'| 'isIgnored'>[]>('employees', initialEmployeesRaw);
+    const { data: transactions, setData: setTransactions } = useDataPersistence<Transaction[]>('transactions', initialTransactions);
+    const { data: categories, setData: setCategories } = useDataPersistence<{ credit: TransactionCategory[]; debit: TransactionCategory[] }>('transactionCategories', initialCategories);
+    const { data: adminPassword, setData: setAdminPassword } = useDataPersistence<string | null>('adminPassword', null);
+    const { data: passwordSettings, setData: setPasswordSettings } = useDataPersistence<PasswordSettings>('passwordSettings', defaultPasswordSettings);
+    const { data: reminders, setData: setReminders } = useDataPersistence<Reminder[]>('reminders', []);
+    const { data: paymentSlips, setData: setPaymentSlips } = useDataPersistence<StoredSlip[]>('paymentSlips', []);
+    const { data: accentColor, setData: setAccentColor } = useDataPersistence<string>('accentColor', '195 90% 50%');
+    const { data: paymentSlipTemplate, setData: setPaymentSlipTemplate } = useDataPersistence<string>('paymentSlipTemplate', 'template1');
+    const { data: companyDetails, setData: setCompanyDetails } = useDataPersistence<CompanyDetails>('companyDetails', defaultCompanyDetails);
+    const { data: appIcon, setData: setAppIcon } = useDataPersistence<string | null>('appIcon', null);
+    const { data: autoBackupSettings, setData: setAutoBackupSettings } = useDataPersistence<AutoBackupSettings>('autoBackupSettings', defaultAutoBackupSettings);
+    const { data: showReminders, setData: setShowReminders } = useDataPersistence<boolean>('showReminders', false);
 
     const [employees, setEmployees] = useState<Employee[]>([]);
-    const [autoBackupSettings, setAutoBackupSettings] = useState<AutoBackupSettings | null>(null);
-    const [showReminders, setShowReminders] = useState(false);
 
     const creditCategories = categories.credit;
     const debitCategories = categories.debit;
 
-    const toggleReminders = useCallback(() => setShowReminders(s => !s), []);
-    
-     const loadAutoBackupSettings = useCallback(() => {
-         const savedSettings = localStorage.getItem('autoBackupSettings');
-        if (savedSettings) {
-            setAutoBackupSettings(JSON.parse(savedSettings));
-        } else {
-            setAutoBackupSettings(null);
-        }
-    }, []);
+    const toggleReminders = useCallback(() => setShowReminders(s => !s), [setShowReminders]);
 
-    // Effect for loading data from localStorage ONCE on startup
     useEffect(() => {
-        loadAutoBackupSettings();
-        window.addEventListener('storage', loadAutoBackupSettings);
-        
-        return () => window.removeEventListener('storage', loadAutoBackupSettings);
-    }, [loadAutoBackupSettings]);
+        const root = window.document.documentElement;
+        root.style.setProperty('--primary', accentColor);
+        root.style.setProperty('--accent', accentColor);
+        root.style.setProperty('--ring', accentColor);
+    }, [accentColor]);
 
-    // Recalculate balances whenever rawEmployees or transactions change
     useEffect(() => {
         const finalEmployees = calculateBalances(rawEmployees, transactions);
         setEmployees(finalEmployees);
@@ -177,14 +167,23 @@ export const EmployeeProvider = ({ children }: { children: React.ReactNode }) =>
         const JSZip = (await import('jszip')).default;
         const zip = new JSZip();
 
-        const dataToBackup = {
+        const allData = {
             employees: rawEmployees,
             transactions,
             categories: { credit: creditCategories, debit: debitCategories },
             reminders,
-            paymentSlips: paymentSlips, // No need for complex image handling here
+            paymentSlips,
+            adminPassword,
+            passwordSettings,
+            accentColor,
+            paymentSlipTemplate,
+            companyDetails,
+            appIcon,
+            autoBackupSettings,
+            showReminders,
         };
-        zip.file("data.json", JSON.stringify(dataToBackup, null, 2));
+
+        zip.file("karma_ledger_backup.json", JSON.stringify(allData, null, 2));
         
         const zipBlob = await zip.generateAsync({ type: "blob" });
         const url = URL.createObjectURL(zipBlob);
@@ -197,16 +196,15 @@ export const EmployeeProvider = ({ children }: { children: React.ReactNode }) =>
         document.body.removeChild(link);
         URL.revokeObjectURL(url);
 
-    }, [rawEmployees, transactions, creditCategories, debitCategories, reminders, paymentSlips]);
+    }, [rawEmployees, transactions, creditCategories, debitCategories, reminders, paymentSlips, adminPassword, passwordSettings, accentColor, paymentSlipTemplate, companyDetails, appIcon, autoBackupSettings, showReminders]);
 
     const restoreData = useCallback(async (file: File): Promise<boolean> => {
         const JSZip = (await import('jszip')).default;
         const zip = new JSZip();
         try {
             const contents = await zip.loadAsync(file);
-            
-            const dataFile = contents.file("data.json");
-            if (!dataFile) throw new Error("Backup is missing data.json");
+            const dataFile = contents.file("karma_ledger_backup.json");
+            if (!dataFile) throw new Error("Backup is missing karma_ledger_backup.json");
 
             const dataText = await dataFile.async("string");
             const data = JSON.parse(dataText);
@@ -215,16 +213,19 @@ export const EmployeeProvider = ({ children }: { children: React.ReactNode }) =>
                  throw new Error('Invalid backup file format.');
             }
 
-            setRawEmployees(data.employees);
-            setTransactions(data.transactions);
+            setRawEmployees(data.employees || initialEmployeesRaw);
+            setTransactions(data.transactions || initialTransactions);
+            setCategories(data.categories || initialCategories);
             setReminders(data.reminders || []);
             setPaymentSlips(data.paymentSlips || []);
-
-            if (data.categories) {
-                setCategories({credit: data.categories.credit || [], debit: data.categories.debit || []})
-            } else {
-                 setCategories(initialCategories);
-            }
+            setAdminPassword(data.adminPassword || null);
+            setPasswordSettings(data.passwordSettings || defaultPasswordSettings);
+            setAccentColor(data.accentColor || '195 90% 50%');
+            setPaymentSlipTemplate(data.paymentSlipTemplate || 'template1');
+            setCompanyDetails(data.companyDetails || defaultCompanyDetails);
+            setAppIcon(data.appIcon || null);
+            setAutoBackupSettings(data.autoBackupSettings || defaultAutoBackupSettings);
+            setShowReminders(data.showReminders || false);
             
             window.location.reload();
             return true;
@@ -232,7 +233,11 @@ export const EmployeeProvider = ({ children }: { children: React.ReactNode }) =>
             console.error('Restore error:', error);
             return false;
         }
-    }, [setRawEmployees, setTransactions, setReminders, setCategories, setPaymentSlips]);
+    }, [
+        setRawEmployees, setTransactions, setReminders, setCategories, setPaymentSlips,
+        setAdminPassword, setPasswordSettings, setAccentColor, setPaymentSlipTemplate,
+        setCompanyDetails, setAppIcon, setAutoBackupSettings, setShowReminders
+    ]);
 
 
     // Auto backup logic
@@ -542,12 +547,12 @@ export const EmployeeProvider = ({ children }: { children: React.ReactNode }) =>
         let clearedCount = 0;
         const settlementCategory = creditCategories.find(c => c.name.toLowerCase().includes('settlement'));
 
-        const transactionsToCreate: NewTransactionData[] = [];
         const currentBalances = calculateBalances(rawEmployees, transactions).reduce((acc, emp) => {
             acc.set(emp.id, emp.balance);
             return acc;
         }, new Map<string, number>());
 
+        const transactionsToCreate: NewTransactionData[] = [];
         employeeIds.forEach(id => {
             const balance = currentBalances.get(id);
             if(balance !== undefined && balance < 0) {
@@ -562,11 +567,11 @@ export const EmployeeProvider = ({ children }: { children: React.ReactNode }) =>
                     categoryIcon: settlementCategory?.icon || 'ShieldCheck',
                     categoryColor: settlementCategory?.color || '#22c55e',
                 });
+                clearedCount++;
             }
         });
         
         if (transactionsToCreate.length > 0) {
-            clearedCount = transactionsToCreate.length;
             transactionsToCreate.forEach(t => addTransaction(t));
         }
 
@@ -732,41 +737,17 @@ export const EmployeeProvider = ({ children }: { children: React.ReactNode }) =>
     }, [setPaymentSlips]);
 
     const contextValue = useMemo(() => ({
-        employees,
-        addEmployee,
-        updateEmployee,
-        deleteEmployee,
-        toggleIgnoreEmployee,
-        transactions,
-        addTransaction,
-        updateTransaction,
-        deleteTransaction,
-        clearEmployeeDebit,
-        clearMultipleEmployeeDebits,
-        updateAndSplitTransaction,
-        getPendingInstallments,
-        reminders,
-        addReminder,
-        updateReminder,
-        deleteReminder,
-        toggleReminderCompletion,
-        paymentSlips,
-        saveSlip,
-        updateSlips,
-        restoreData,
-        backupData,
-        resetAllData,
-        creditCategories,
-        debitCategories,
-        addCategory,
-        updateCategory,
-        deleteCategory,
-        adminPassword,
-        setAdminPassword,
-        passwordSettings,
-        setPasswordSettings,
-        showReminders,
-        toggleReminders,
+        employees, addEmployee, updateEmployee, deleteEmployee, toggleIgnoreEmployee,
+        transactions, addTransaction, updateTransaction, deleteTransaction, clearEmployeeDebit,
+        clearMultipleEmployeeDebits, updateAndSplitTransaction, getPendingInstallments,
+        reminders, addReminder, updateReminder, deleteReminder, toggleReminderCompletion,
+        paymentSlips, saveSlip, updateSlips,
+        restoreData, backupData, resetAllData, creditCategories, debitCategories,
+        addCategory, updateCategory, deleteCategory, adminPassword, setAdminPassword,
+        passwordSettings, setPasswordSettings, showReminders, toggleReminders,
+        accentColor, setAccentColor, paymentSlipTemplate, setPaymentSlipTemplate,
+        companyDetails, setCompanyDetails, appIcon, setAppIcon,
+        autoBackupSettings, setAutoBackupSettings,
     }), [
         employees, addEmployee, updateEmployee, deleteEmployee, toggleIgnoreEmployee,
         transactions, addTransaction, updateTransaction, deleteTransaction, clearEmployeeDebit,
@@ -775,7 +756,10 @@ export const EmployeeProvider = ({ children }: { children: React.ReactNode }) =>
         paymentSlips, saveSlip, updateSlips,
         restoreData, backupData, resetAllData, creditCategories, debitCategories,
         addCategory, updateCategory, deleteCategory, adminPassword, setAdminPassword,
-        passwordSettings, setPasswordSettings, showReminders, toggleReminders
+        passwordSettings, setPasswordSettings, showReminders, toggleReminders,
+        accentColor, setAccentColor, paymentSlipTemplate, setPaymentSlipTemplate,
+        companyDetails, setCompanyDetails, appIcon, setAppIcon,
+        autoBackupSettings, setAutoBackupSettings
     ]);
 
 

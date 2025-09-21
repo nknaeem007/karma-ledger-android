@@ -3,7 +3,7 @@
 "use client";
 
 import * as React from 'react';
-import { useState, useEffect, useContext, useCallback } from 'react';
+import { useState, useEffect, useContext } from 'react';
 import { useForm } from 'react-hook-form';
 import { Card, CardHeader, CardTitle, CardDescription, CardContent, CardFooter } from "@/components/ui/card";
 import { Label } from "@/components/ui/label";
@@ -24,7 +24,7 @@ import { z } from 'zod';
 import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover';
 import { ScrollArea } from '@/components/ui/scroll-area';
 import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle, AlertDialogTrigger } from "@/components/ui/alert-dialog";
-import type { AutoBackupSettings, CompanyDetails, TransactionCategory, NewCategoryData, PasswordSettings, ProtectedAction, StoredSlip, Reminder, Transaction } from '@/lib/types';
+import type { AutoBackupSettings, CompanyDetails, TransactionCategory, NewCategoryData, PasswordSettings, ProtectedAction } from '@/lib/types';
 import { Switch } from '@/components/ui/switch';
 import { PasswordPromptDialog } from '@/components/PasswordPromptDialog';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
@@ -312,7 +312,7 @@ const protectedActionOptions: { id: ProtectedAction, label: string }[] = [
 
 export default function SettingsPage() {
     const { toast } = useToast();
-    const { 
+    const {
         restoreData, 
         backupData, 
         creditCategories, 
@@ -325,12 +325,19 @@ export default function SettingsPage() {
         setAdminPassword,
         passwordSettings,
         setPasswordSettings,
+        accentColor,
+        setAccentColor,
+        paymentSlipTemplate,
+        setPaymentSlipTemplate,
+        companyDetails,
+        setCompanyDetails,
+        appIcon,
+        setAppIcon,
+        autoBackupSettings,
+        setAutoBackupSettings,
     } = useContext(EmployeeContext);
+
     const { theme, setTheme } = useTheme();
-    const [accentColor, setAccentColor] = useState('195 90% 50%');
-    const [slipTemplate, setSlipTemplate] = useState('template1');
-    const [appIcon, setAppIcon] = useState(DEFAULT_ICON);
-    
     const [currentPassword, setCurrentPassword] = useState('');
     const [newPassword, setNewPassword] = useState('');
     const [confirmNewPassword, setConfirmNewPassword] = useState('');
@@ -338,63 +345,35 @@ export default function SettingsPage() {
     const [activeTab, setActiveTab] = useState<NavItem>('appearance');
     const isMobile = useIsMobile();
 
-    const [companyDetails, setCompanyDetails] = useState<CompanyDetails>({ name: '', email: '', mobile1: '', mobile2: '', address: '', logo: '', });
-    const [autoBackupSettings, setAutoBackupSettings] = useState<AutoBackupSettings>({ enabled: false, frequency: 'weekly', time: '09:00', });
     const [localPasswordSettings, setLocalPasswordSettings] = useState<PasswordSettings>(passwordSettings);
 
     useEffect(() => {
-        const savedColor = localStorage.getItem('accentColor') || '195 90% 50%';
-        setAccentColor(savedColor);
-        const savedBackupSettings = localStorage.getItem('autoBackupSettings');
-        if (savedBackupSettings) setAutoBackupSettings(JSON.parse(savedBackupSettings));
-        const savedTemplate = localStorage.getItem('paymentSlipTemplate') || 'template1';
-        setSlipTemplate(savedTemplate);
-        const savedCompanyDetails = localStorage.getItem('companyDetails');
-        if (savedCompanyDetails) setCompanyDetails(JSON.parse(savedCompanyDetails));
-        const savedIcon = localStorage.getItem('pwa-icon-192');
-        if (savedIcon) setAppIcon(savedIcon);
-        else setAppIcon(DEFAULT_ICON);
-
         setLocalPasswordSettings(passwordSettings);
     }, [passwordSettings]);
-    
-    useEffect(() => {
-        const root = window.document.documentElement;
-        root.style.setProperty('--primary', accentColor);
-        root.style.setProperty('--accent', accentColor);
-        root.style.setProperty('--ring', accentColor);
-    }, [accentColor]);
 
     const handleAccentColorChange = (newColor: string) => {
         setAccentColor(newColor);
-        localStorage.setItem('accentColor', newColor);
-         toast({ title: 'Accent Color Updated', description: `The primary color has been changed.` });
+        toast({ title: 'Accent Color Updated', description: `The primary color has been changed.` });
     };
 
     const handleTemplateChange = (templateId: string) => {
-        setSlipTemplate(templateId);
-        localStorage.setItem('paymentSlipTemplate', templateId);
-         toast({ title: 'Template Updated', description: `Payment slip template has been changed.`});
+        setPaymentSlipTemplate(templateId);
+        toast({ title: 'Template Updated', description: `Payment slip template has been changed.`});
     };
 
     const handleCompanyDetailsChange = (e: React.ChangeEvent<HTMLInputElement | HTMLTextAreaElement>) => {
         const { name, value } = e.target;
-        setCompanyDetails(prev => ({...prev, [name]: value}));
+        setCompanyDetails({...companyDetails, [name]: value});
     };
     
-    useEffect(() => {
-        localStorage.setItem('companyDetails', JSON.stringify(companyDetails));
-    }, [companyDetails]);
-
-
     const handleLogoUpload = (event: React.ChangeEvent<HTMLInputElement>) => {
         const file = event.target.files?.[0];
         if (file && (file.type === 'image/jpeg' || file.type === 'image/png')) {
             const reader = new FileReader();
             reader.onload = (e) => {
                 const dataUrl = e.target?.result as string;
-                setCompanyDetails(prev => ({...prev, logo: dataUrl}));
-                 toast({ title: 'Company Logo Updated', description: 'Your company logo has been changed.' });
+                setCompanyDetails({...companyDetails, logo: dataUrl});
+                toast({ title: 'Company Logo Updated', description: 'Your company logo has been changed.' });
             };
             reader.readAsDataURL(file);
         } else {
@@ -420,13 +399,8 @@ export default function SettingsPage() {
     };
 
     const handleAutoBackupSettingsChange = <K extends keyof AutoBackupSettings>(key: K, value: AutoBackupSettings[K]) => {
-        setAutoBackupSettings(prev => ({ ...prev, [key]: value }));
+        setAutoBackupSettings({ ...autoBackupSettings, [key]: value });
     };
-    
-    useEffect(() => {
-        localStorage.setItem('autoBackupSettings', JSON.stringify(autoBackupSettings));
-    }, [autoBackupSettings]);
-
 
     const handleIconUpload = (event: React.ChangeEvent<HTMLInputElement>) => {
         const file = event.target.files?.[0];
@@ -445,8 +419,6 @@ export default function SettingsPage() {
                      toast({ variant: 'destructive', title: 'Invalid Dimensions', description: 'Image must be exactly 192x192 pixels.' });
                      return;
                 }
-
-                localStorage.setItem('pwa-icon-192', dataUrl);
                 setAppIcon(dataUrl);
                 toast({ title: 'App Icon Updated', description: 'Reload the app to see changes.' });
             };
@@ -644,7 +616,7 @@ export default function SettingsPage() {
                                 <Label>App Icon</Label>
                                 <div className="flex items-center gap-4">
                                     <Image 
-                                        src={appIcon}
+                                        src={appIcon || DEFAULT_ICON}
                                         alt="Current App Icon"
                                         width={64}
                                         height={64}
@@ -721,6 +693,11 @@ export default function SettingsPage() {
                                 <Textarea id="address" name="address" value={companyDetails.address} onChange={handleCompanyDetailsChange} placeholder="123 Business Rd, Suite 456, City, State, 789012" />
                             </div>
                         </CardContent>
+                         <CardFooter>
+                            <Button onClick={() => toast({ title: "Company Details Saved" })}>
+                                <Save className="mr-2 h-4 w-4" /> Save Details
+                            </Button>
+                        </CardFooter>
                     </Card>
                 );
             case 'templates':
@@ -740,7 +717,7 @@ export default function SettingsPage() {
                                                 onClick={() => handleTemplateChange(template.id)}
                                                 className={cn(
                                                     "cursor-pointer transition-all hover:shadow-lg",
-                                                    slipTemplate === template.id && "ring-2 ring-primary ring-offset-2"
+                                                    paymentSlipTemplate === template.id && "ring-2 ring-primary ring-offset-2"
                                                 )}
                                             >
                                                 <CardContent className="p-0 aspect-[3/4] relative">
@@ -751,7 +728,7 @@ export default function SettingsPage() {
                                                         className="rounded-t-lg object-cover"
                                                         data-ai-hint="payment slip"
                                                     />
-                                                     {slipTemplate === template.id && (
+                                                     {paymentSlipTemplate === template.id && (
                                                         <div className="absolute top-2 right-2 bg-primary rounded-full p-1.5 text-primary-foreground">
                                                             <Check className="h-4 w-4"/>
                                                         </div>
@@ -789,7 +766,7 @@ export default function SettingsPage() {
                                                 onClick={() => handleTemplateChange(template.id)}
                                                 className={cn(
                                                     "cursor-pointer transition-all hover:shadow-lg",
-                                                    slipTemplate === template.id && "ring-2 ring-primary ring-offset-2"
+                                                    paymentSlipTemplate === template.id && "ring-2 ring-primary ring-offset-2"
                                                 )}
                                             >
                                                 <CardContent className="p-0 aspect-[9/16] relative">
@@ -800,7 +777,7 @@ export default function SettingsPage() {
                                                         className="rounded-t-lg object-contain p-2 bg-gray-100"
                                                         data-ai-hint="payment slip"
                                                     />
-                                                     {slipTemplate === template.id && (
+                                                     {paymentSlipTemplate === template.id && (
                                                         <div className="absolute top-2 right-2 bg-primary rounded-full p-1.5 text-primary-foreground">
                                                             <Check className="h-4 w-4"/>
                                                         </div>
@@ -1033,12 +1010,12 @@ export default function SettingsPage() {
                              <div className="space-y-2">
                                 <Label>Manual Local Backup</Label>
                                 <div className="flex flex-col sm:flex-row gap-2">
-                                    <Button onClick={handleBackup} className="w-full">
+                                    <Button onClick={handleBackup} className="flex-1">
                                         <Download className="mr-2 h-4 w-4" />
                                         Backup Data
                                     </Button>
-                                    <Button variant="outline" className="w-full" asChild>
-                                    <Label className="cursor-pointer">
+                                    <Button variant="outline" className="flex-1" asChild>
+                                    <Label className="cursor-pointer flex items-center justify-center">
                                         <Upload className="mr-2 h-4 w-4" />
                                         Restore Data
                                         <input type="file" accept=".zip" className="sr-only" onChange={handleRestore} />

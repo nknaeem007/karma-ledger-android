@@ -27,7 +27,7 @@ import { EmployeeContext } from '@/context/EmployeeContext';
 import type { Employee } from '@/lib/types';
 import { PlusCircle, Trash2, IndianRupee, FileImage, Loader2, GalleryVertical } from 'lucide-react';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow, TableFooter as UiTableFooter } from '@/components/ui/table';
-import { PaymentSlipTemplate, type PaymentSlipData, type CompanyDetails } from '@/components/PaymentSlipTemplate';
+import { PaymentSlipTemplate, type PaymentSlipData } from '@/components/PaymentSlipTemplate';
 import { useToast } from '@/hooks/use-toast';
 import Link from 'next/link';
 import {
@@ -121,7 +121,7 @@ const EmployeeSelector: React.FC<{
 
 
 const PaymentSlipPageComponent = () => {
-  const { employees, debitCategories, transactions, paymentSlips, saveSlip } = React.useContext(EmployeeContext);
+  const { employees, debitCategories, transactions, paymentSlips, saveSlip, paymentSlipTemplate, companyDetails } = React.useContext(EmployeeContext);
   const { toast } = useToast();
   const [calculatedTotals, setCalculatedTotals] = React.useState<CalculatedTotals>({
     earnings: 0,
@@ -129,8 +129,6 @@ const PaymentSlipPageComponent = () => {
     net: 0,
   });
   const [slipDataForCapture, setSlipDataForCapture] = React.useState<PaymentSlipData | null>(null);
-  const [template, setTemplate] = React.useState('template1');
-  const [companyDetails, setCompanyDetails] = React.useState<CompanyDetails | null>(null);
   const [isGenerating, setIsGenerating] = React.useState(false);
 
   const [overwriteAlertOpen, setOverwriteAlertOpen] = React.useState(false);
@@ -223,38 +221,20 @@ const PaymentSlipPageComponent = () => {
 
     replace(newDeductions);
 
-   }, [watchedEmployeeId, watchedPayPeriod, transactions, debitCategories, replace, fields.length]);
+   }, [watchedEmployeeId, watchedPayPeriod, transactions, debitCategories, replace]);
   
-  const loadSettings = React.useCallback(() => {
-    const savedTemplate = localStorage.getItem('paymentSlipTemplate') || 'template1';
-    setTemplate(savedTemplate);
-
-    const savedCompanyDetails = localStorage.getItem('companyDetails');
-    if(savedCompanyDetails) {
-        setCompanyDetails(JSON.parse(savedCompanyDetails));
-    }
-  }, []);
-
-  React.useEffect(() => {
-    loadSettings();
-    window.addEventListener('storage', loadSettings);
-    return () => {
-        window.removeEventListener('storage', loadSettings);
-    }
-  }, [loadSettings]);
-
-    const handleRateChange = React.useCallback((source: 'hourly' | '8-hour' | '12-hour', value: number) => {
-        if (isNaN(value) || value < 0) value = 0;
-        let newHourlyRate = 0;
-        if (source === 'hourly') {
-            newHourlyRate = value;
-        } else if (source === '8-hour') {
-            newHourlyRate = value / 8;
-        } else if (source === '12-hour') {
-            newHourlyRate = value / 12;
-        }
-        setValue('hourlyRate', newHourlyRate);
-    }, [setValue]);
+  const handleRateChange = React.useCallback((source: 'hourly' | '8-hour' | '12-hour', value: number) => {
+      if (isNaN(value) || value < 0) value = 0;
+      let newHourlyRate = 0;
+      if (source === 'hourly') {
+          newHourlyRate = value;
+      } else if (source === '8-hour') {
+          newHourlyRate = value / 8;
+      } else if (source === '12-hour') {
+          newHourlyRate = value / 12;
+      }
+      setValue('hourlyRate', newHourlyRate);
+  }, [setValue]);
 
   const onSubmit = React.useCallback((data: PaymentSlipFormValues) => {
     const employee = employees.find(e => e.id === data.employeeId);
@@ -616,7 +596,7 @@ const PaymentSlipPageComponent = () => {
       {slipDataForCapture && (
         <div className="absolute left-[-9999px] top-[-9999px] w-[210mm] h-[297mm]">
             <div ref={slipRef} className="h-full w-full">
-                 <PaymentSlipTemplate data={slipDataForCapture} templateId={template} />
+                 <PaymentSlipTemplate data={slipDataForCapture} templateId={paymentSlipTemplate} />
             </div>
         </div>
       )}
