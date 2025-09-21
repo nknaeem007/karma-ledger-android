@@ -121,7 +121,7 @@ const EmployeeSelector: React.FC<{
 
 
 const PaymentSlipPageComponent = () => {
-  const { employees, debitCategories, transactions, paymentSlips, saveSlip, paymentSlipTemplate, companyDetails } = React.useContext(EmployeeContext);
+  const { employees, debitCategories, transactions, saveSlip, paymentSlipTemplate, companyDetails, paymentSlips } = React.useContext(EmployeeContext);
   const { toast } = useToast();
   const [calculatedTotals, setCalculatedTotals] = React.useState<CalculatedTotals>({
     earnings: 0,
@@ -456,7 +456,7 @@ const PaymentSlipPageComponent = () => {
                       type="button"
                       variant="outline"
                       size="sm"
-                      onClick={() => append({ name: '', amount: 0, categoryId: '' })}
+                      onClick={() => append({ name: '', amount: 0, categoryId: 'Other' })}
                     >
                       <PlusCircle className="mr-2 h-4 w-4" />
                       Add 
@@ -505,16 +505,10 @@ const PaymentSlipPageComponent = () => {
                                   )}
                                 />
                                 {watch(`deductions.${index}.categoryId`) === 'Other' && (
-                                  <Controller
-                                    control={control}
-                                    name={`deductions.${index}.name`}
-                                    render={({ field }) => (
-                                      <Input
-                                        {...field}
-                                        placeholder="Deduction Name"
-                                        className="mt-2 h-9"
-                                      />
-                                    )}
+                                  <Input
+                                    {...register(`deductions.${index}.name`)}
+                                    placeholder="Deduction Name"
+                                    className="mt-2 h-9"
                                   />
                                 )}
                               </TableCell>
@@ -529,6 +523,7 @@ const PaymentSlipPageComponent = () => {
                                         type="number"
                                         step="0.01"
                                         {...field}
+                                        value={field.value || ''}
                                         placeholder="Amount"
                                         className="pl-8 text-right min-w-[100px] font-mono h-9"
                                         onChange={(e) => field.onChange(parseFloat(e.target.value) || 0)}
@@ -621,3 +616,4 @@ const PaymentSlipPageComponent = () => {
   );
 }
 export default React.memo(PaymentSlipPageComponent);
+
