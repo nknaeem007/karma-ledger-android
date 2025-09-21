@@ -74,7 +74,8 @@ const EmployeeSelector: React.FC<{
   employees: Employee[];
   value: string;
   onChange: (value: string) => void;
-}> = ({ employees, value, onChange }) => {
+  instanceId: string;
+}> = ({ employees, value, onChange, instanceId }) => {
     const { theme } = useTheme();
     const options = employees.map(e => ({ value: e.id, label: e.name }));
     const selectedOption = options.find(o => o.value === value) || null;
@@ -108,7 +109,7 @@ const EmployeeSelector: React.FC<{
 
     return (
         <Select
-            instanceId="employee-select"
+            instanceId={instanceId}
             options={options}
             value={selectedOption}
             onChange={(option) => onChange(option ? option.value : '')}
@@ -139,6 +140,7 @@ const PaymentSlipPageComponent = () => {
   const [existingSlipId, setExistingSlipId] = React.useState<string | null>(null);
 
   const slipRef = React.useRef<HTMLDivElement>(null);
+  const employeeSelectorId = React.useId();
 
   const form = useForm<PaymentSlipFormValues>({
     resolver: zodResolver(paymentSlipSchema),
@@ -182,8 +184,7 @@ const PaymentSlipPageComponent = () => {
 
     React.useEffect(() => {
         if (!watchedEmployeeId || !watchedPayPeriod) {
-            // Clear deductions if employee or period is cleared
-            const customDeductions = getValues('deductions').filter(d => !d.categoryId);
+            const customDeductions = getValues('deductions').filter(d => d.categoryId?.startsWith('custom-'));
             replace(customDeductions);
             return;
         };
@@ -211,7 +212,6 @@ const PaymentSlipPageComponent = () => {
                     name: debit.categoryName || 'Deduction',
                     amount: 0,
                     categoryId: debit.categoryId,
-                    // We take the counter values from the latest transaction in the period for that category
                     counterValue: debit.counterValue,
                     totalInstallments: debit.totalInstallments,
                  };
@@ -221,7 +221,7 @@ const PaymentSlipPageComponent = () => {
 
         const newDeductions = Object.values(aggregatedDebits);
         
-        const customDeductions = getValues('deductions').filter(d => !d.categoryId);
+        const customDeductions = getValues('deductions').filter(d => d.categoryId?.startsWith('custom-'));
         replace([...newDeductions, ...customDeductions]);
 
     }, [watchedEmployeeId, watchedPayPeriod, transactions, replace, getValues]);
@@ -398,6 +398,7 @@ const PaymentSlipPageComponent = () => {
                         name="employeeId"
                         render={({ field }) => (
                            <DynamicEmployeeSelector
+                                instanceId={employeeSelectorId}
                                 employees={employees}
                                 value={field.value || ''}
                                 onChange={field.onChange}
@@ -485,7 +486,7 @@ const PaymentSlipPageComponent = () => {
                                     {...register(`deductions.${index}.name`)}
                                     placeholder="Deduction Name"
                                     className="h-9"
-                                    disabled={!!field.categoryId && field.categoryId.indexOf('custom') === -1}
+                                    disabled={!!field.categoryId && !field.categoryId.startsWith('custom-')}
                                   />
                               </TableCell>
                               <TableCell className="p-2">
@@ -595,3 +596,6 @@ export default React.memo(PaymentSlipPageComponent);
 
 
 
+
+
+    
