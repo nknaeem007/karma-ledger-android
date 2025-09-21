@@ -70,12 +70,14 @@ type CalculatedTotals = {
 
 const animatedComponents = makeAnimated();
 
-const EmployeeSelector: React.FC<{
+interface EmployeeSelectorProps {
   employees: Employee[];
   value: string;
   onChange: (value: string) => void;
   instanceId: string;
-}> = ({ employees, value, onChange, instanceId }) => {
+}
+
+const EmployeeSelector: React.FC<EmployeeSelectorProps> = ({ employees, value, onChange, instanceId }) => {
     const { theme } = useTheme();
     const options = employees.map(e => ({ value: e.id, label: e.name }));
     const selectedOption = options.find(o => o.value === value) || null;
@@ -164,7 +166,6 @@ const PaymentSlipPageComponent = () => {
   const watchedEmployeeId = watch('employeeId');
   const watchedPayPeriod = watch('payPeriod');
   const watchedHourlyRate = watch('hourlyRate');
-  const watchedDeductions = watch('deductions');
 
   React.useEffect(() => {
     const subscription = watch((values, { name, type }) => {
@@ -183,7 +184,7 @@ const PaymentSlipPageComponent = () => {
   }, [watch, getValues]);
 
 
-  const fetchEmployeeDebits = React.useCallback(() => {
+    React.useEffect(() => {
         const employeeId = getValues('employeeId');
         const payPeriod = getValues('payPeriod');
         
@@ -224,11 +225,7 @@ const PaymentSlipPageComponent = () => {
         const customDeductions = getValues('deductions').filter(d => d.categoryId?.startsWith('custom-'));
         replace([...newDeductions, ...customDeductions]);
 
-    }, [getValues, transactions, replace]);
-
-    React.useEffect(() => {
-        fetchEmployeeDebits();
-    }, [watchedEmployeeId, watchedPayPeriod, fetchEmployeeDebits]);
+    }, [watchedEmployeeId, watchedPayPeriod, transactions, getValues, replace]);
 
   
   const handleRateChange = React.useCallback((source: 'hourly' | '8-hour' | '12-hour', value: number) => {
