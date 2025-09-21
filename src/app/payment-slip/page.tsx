@@ -166,6 +166,7 @@ const PaymentSlipPageComponent = () => {
   const watchedEmployeeId = watch('employeeId');
   const watchedPayPeriod = watch('payPeriod');
   const watchedHourlyRate = watch('hourlyRate');
+  const watchedDeductions = watch('deductions');
 
   React.useEffect(() => {
     const subscription = watch((values, { name, type }) => {
@@ -185,25 +186,22 @@ const PaymentSlipPageComponent = () => {
 
 
     React.useEffect(() => {
-        const employeeId = getValues('employeeId');
-        const payPeriod = getValues('payPeriod');
-        
-        if (!employeeId || !payPeriod) return;
+        if (!watchedEmployeeId || !watchedPayPeriod) return;
 
-        const [year, month] = payPeriod.split('-').map(Number);
+        const [year, month] = watchedPayPeriod.split('-').map(Number);
         const periodStart = startOfMonth(new Date(year, month - 1));
         const periodEnd = endOfMonth(new Date(year, month - 1));
 
         const employeeDebits = transactions.filter(t => {
             if (typeof t.date !== 'string') return false;
             const transactionDate = parseISO(t.date);
-            return t.employeeId === employeeId &&
+            return t.employeeId === watchedEmployeeId &&
                 t.type === 'Debit' &&
                 t.amount > 0 &&
                 transactionDate >= periodStart &&
                 transactionDate <= periodEnd;
         });
-        
+
         const aggregatedDebits: { [key: string]: z.infer<typeof deductionSchema> } = {};
 
         employeeDebits.forEach(debit => {
@@ -222,7 +220,9 @@ const PaymentSlipPageComponent = () => {
 
         const newDeductions = Object.values(aggregatedDebits);
         
+        // Preserve custom deductions already entered by the user
         const customDeductions = getValues('deductions').filter(d => d.categoryId?.startsWith('custom-'));
+        
         replace([...newDeductions, ...customDeductions]);
 
     }, [watchedEmployeeId, watchedPayPeriod, transactions, getValues, replace]);
