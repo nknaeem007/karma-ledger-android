@@ -87,7 +87,6 @@ const PaymentSlipPageComponent = () => {
   const [existingSlipId, setExistingSlipId] = React.useState<string | null>(null);
 
   const slipRef = React.useRef<HTMLDivElement>(null);
-  const isMobile = useIsMobile();
   const employeeSelectorId = React.useId();
 
   const form = useForm<PaymentSlipFormValues>({
@@ -309,7 +308,7 @@ const PaymentSlipPageComponent = () => {
 
   const formContent = (
     <div className="space-y-4">
-      <div className={isMobile ? "space-y-4" : "grid grid-cols-1 md:grid-cols-2 gap-4"}>
+      <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
         <div className="space-y-1.5">
           <Label htmlFor={employeeSelectorId}>Employee</Label>
             <Controller
@@ -487,61 +486,25 @@ const PaymentSlipPageComponent = () => {
         </div>
 
         <form onSubmit={handleSubmit(onSubmit)}>
-          {isMobile ? (
-            <>
-              <Sheet>
-                  <SheetTrigger asChild>
-                      <Card className="w-full cursor-pointer">
-                          <CardHeader>
-                              <CardTitle>Payment Slip Details</CardTitle>
-                              <CardDescription>Tap to fill details</CardDescription>
-                          </CardHeader>
-                      </Card>
-                  </SheetTrigger>
-                  <SheetContent side="bottom" className="h-full flex flex-col p-0">
-                       <SheetHeader className="p-4 text-left">
-                        <SheetTitle>Payment Slip Details</SheetTitle>
-                        <SheetDescription>
-                          Fill in the details below to create a payment slip.
-                        </SheetDescription>
-                      </SheetHeader>
-                      <ScrollArea className="flex-grow">
-                        <Card>
-                            <CardContent className="p-4">
-                                {formContent}
-                            </CardContent>
-                        </Card>
-                      </ScrollArea>
-                      <SheetFooter className="p-4 bg-background border-t">
-                        <Button type="submit" className="w-full" disabled={isGenerating}>
-                            {isGenerating ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : <FileImage className="mr-2 h-4 w-4" />}
-                            {isGenerating ? 'Generating...' : 'Generate & Save JPG'}
-                        </Button>
-                      </SheetFooter>
-                  </SheetContent>
-              </Sheet>
-            </>
-          ) : (
-             <Card>
-                <CardHeader>
-                    <CardTitle className="text-lg">New Payment Slip</CardTitle>
-                    <CardDescription className="text-sm">Fill in the details to create a payment slip.</CardDescription>
-                </CardHeader>
-                <CardContent>
-                  {formContent}
-                </CardContent>
-                 <CardFooter>
-                    <Button type="submit" className="w-full" disabled={isGenerating}>
-                      {isGenerating ? (
-                        <Loader2 className="mr-2 h-4 w-4 animate-spin" />
-                      ) : (
-                        <FileImage className="mr-2 h-4 w-4" />
-                      )}
-                      {isGenerating ? 'Generating...' : 'Generate & Save JPG'}
-                    </Button>
-                </CardFooter>
-             </Card>
-          )}
+           <Card>
+              <CardHeader>
+                  <CardTitle className="text-lg">New Payment Slip</CardTitle>
+                  <CardDescription className="text-sm">Fill in the details to create a payment slip.</CardDescription>
+              </CardHeader>
+              <CardContent>
+                {formContent}
+              </CardContent>
+               <CardFooter>
+                  <Button type="submit" className="w-full" disabled={isGenerating}>
+                    {isGenerating ? (
+                      <Loader2 className="mr-2 h-4 w-4 animate-spin" />
+                    ) : (
+                      <FileImage className="mr-2 h-4 w-4" />
+                    )}
+                    {isGenerating ? 'Generating...' : 'Generate & Save JPG'}
+                  </Button>
+              </CardFooter>
+           </Card>
         </form>
       </div>
 
@@ -573,5 +536,6 @@ const PaymentSlipPageComponent = () => {
   );
 }
 export default React.memo(PaymentSlipPageComponent);
+
 
 
