@@ -315,12 +315,12 @@ const AddTransactionDialog = ({ type, open: openProp, onOpenChange, trigger: tri
   const defaultFormValues = {
       employeeIds: employeeId ? [employeeId] : [],
       type: type,
-      amount: prefill?.amount || undefined,
+      amount: prefill?.amount || '',
       note: prefill?.note || '',
       date: new Date(),
       time: format(new Date(), "HH:mm"),
       categoryId: prefill?.categoryId || "uncategorized",
-      totalInstallments: prefill?.totalInstallments || undefined,
+      totalInstallments: prefill?.totalInstallments || '',
       attachmentFile: undefined,
   }
 
@@ -338,12 +338,12 @@ const AddTransactionDialog = ({ type, open: openProp, onOpenChange, trigger: tri
       form.reset({
         employeeIds: employeeId ? [employeeId] : [],
         type: type,
-        amount: prefill?.amount || undefined,
+        amount: prefill?.amount || '',
         note: prefill?.note || '',
         date: new Date(),
         time: format(new Date(), "HH:mm"),
         categoryId: prefill?.categoryId || 'uncategorized',
-        totalInstallments: prefill?.totalInstallments || undefined,
+        totalInstallments: prefill?.totalInstallments || '',
         attachmentFile: undefined,
       });
     } else {

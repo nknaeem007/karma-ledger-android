@@ -182,10 +182,10 @@ const AddEmployeeDialog = ({ open: openProp, onOpenChange: onOpenChangeProp, tri
         if(isEditMode) {
              form.reset({
                 name: employee.name,
-                mobileNumber: employee.mobileNumber,
-                company: employee.company,
-                group: employee.group,
-                notes: employee.notes,
+                mobileNumber: employee.mobileNumber || '',
+                company: employee.company || '',
+                group: employee.group || '',
+                notes: employee.notes || '',
                 avatarFile: undefined
              });
         } else {
@@ -313,3 +313,5 @@ const AddEmployeeDialog = ({ open: openProp, onOpenChange: onOpenChangeProp, tri
 }
 
 export default React.memo(AddEmployeeDialog);
+
+    

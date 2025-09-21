@@ -1,4 +1,5 @@
 
+
 "use client";
 
 import React, { useState, useContext, useMemo } from 'react';
@@ -59,7 +60,7 @@ const ReminderDialog: React.FC<{
                 const reminderDate = parseISO(reminder.date);
                 form.reset({
                     title: reminder.title,
-                    note: reminder.note,
+                    note: reminder.note || '',
                     date: reminderDate,
                     time: format(reminderDate, "HH:mm"),
                     attachmentFile: undefined,
@@ -358,3 +359,5 @@ const RemindersPage = () => {
 }
 
 export default React.memo(RemindersPage);
+
+    

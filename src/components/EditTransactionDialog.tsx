@@ -62,8 +62,8 @@ export default function EditTransactionDialog({ transaction, open, onOpenChange 
     resolver: zodResolver(formSchema),
     defaultValues: {
         type: transaction.type,
-        amount: transaction.amount,
-        note: transaction.note,
+        amount: transaction.amount || '',
+        note: transaction.note || '',
         date: parseISO(transaction.date),
         time: format(parseISO(transaction.date), "HH:mm"),
         categoryId: transaction.categoryId || "uncategorized",
@@ -79,8 +79,8 @@ export default function EditTransactionDialog({ transaction, open, onOpenChange 
     if (open) {
       form.reset({
         type: transaction.type,
-        amount: transaction.amount,
-        note: transaction.note,
+        amount: transaction.amount || '',
+        note: transaction.note || '',
         date: parseISO(transaction.date),
         time: format(parseISO(transaction.date), "HH:mm"),
         categoryId: transaction.categoryId || "uncategorized",
@@ -331,3 +331,5 @@ export default function EditTransactionDialog({ transaction, open, onOpenChange 
     </Dialog>
   );
 }
+
+    

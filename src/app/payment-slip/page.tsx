@@ -1,4 +1,5 @@
 
+
 "use client";
 
 import * as React from 'react';
@@ -222,7 +223,7 @@ const PaymentSlipPageComponent = () => {
 
     replace(newDeductions);
 
-   }, [watchedEmployeeId, watchedPayPeriod, transactions, debitCategories, replace, fields.length]);
+   }, [watchedEmployeeId, watchedPayPeriod, transactions, debitCategories, replace]);
   
   const loadSettings = React.useCallback(() => {
     const savedTemplate = localStorage.getItem('paymentSlipTemplate') || 'template1';
@@ -654,3 +655,5 @@ const PaymentSlipPageComponent = () => {
   );
 }
 export default React.memo(PaymentSlipPageComponent);
+
+    
