@@ -39,7 +39,7 @@ import {
   AlertDialogTitle,
 } from "@/components/ui/alert-dialog";
 import type { StoredSlip } from '@/lib/types';
-import { format, startOfMonth, endOfMonth, parseISO } from 'date-fns';
+import { format, startOfMonth, endOfMonth } from 'date-fns';
 import { useIsMobile } from '@/hooks/use-mobile';
 import { ScrollArea } from '@/components/ui/scroll-area';
 import { Sheet, SheetContent, SheetHeader, SheetTitle, SheetDescription, SheetFooter, SheetTrigger } from '@/components/ui/sheet';
@@ -114,21 +114,22 @@ const PaymentSlipPageComponent = () => {
 
   const fetchEmployeeDebits = React.useCallback(() => {
     if (!watchedEmployeeId || !watchedPayPeriod) return;
-
+  
     const [year, month] = watchedPayPeriod.split('-').map(Number);
     const periodStart = startOfMonth(new Date(year, month - 1));
     const periodEnd = endOfMonth(new Date(year, month - 1));
-
-    const employeeDebits = transactions.filter(t => 
+  
+    const employeeDebits = transactions.filter(t =>
       t.employeeId === watchedEmployeeId &&
       t.type === 'Debit' &&
       new Date(t.date) >= periodStart &&
       new Date(t.date) <= periodEnd
     );
-
+  
     const aggregatedDebits: { [key: string]: IDeductionItem } = {};
+  
     employeeDebits.forEach(debit => {
-      const categoryId = debit.categoryId || 'uncategorized';
+      const categoryId = debit.categoryId || debit.note || 'uncategorized';
       if (!aggregatedDebits[categoryId]) {
         aggregatedDebits[categoryId] = {
           name: debit.categoryName || debit.note || 'Uncategorized Debit',
@@ -140,7 +141,7 @@ const PaymentSlipPageComponent = () => {
       }
       aggregatedDebits[categoryId].amount += debit.amount;
     });
-
+  
     const fetchedDeductions = Object.values(aggregatedDebits);
     const customDeductions = getValues('deductions').filter(d => !d.categoryId || d.categoryId.startsWith('custom-'));
     
@@ -311,7 +312,7 @@ const PaymentSlipPageComponent = () => {
   }, [slipDataForCapture, toast, saveSlipToGallery]);
 
   const formContent = (
-    <div className="p-4 space-y-4">
+    <div className="space-y-4">
       <div className={isMobile ? "space-y-4" : "grid grid-cols-1 md:grid-cols-2 gap-4"}>
         <div className="space-y-1.5">
           <Label htmlFor={employeeSelectorId}>Employee</Label>
@@ -491,6 +492,7 @@ const PaymentSlipPageComponent = () => {
 
         <form onSubmit={handleSubmit(onSubmit)}>
           {isMobile ? (
+            <>
               <Sheet>
                   <SheetTrigger asChild>
                       <Card className="w-full cursor-pointer">
@@ -501,23 +503,28 @@ const PaymentSlipPageComponent = () => {
                       </Card>
                   </SheetTrigger>
                   <SheetContent side="bottom" className="h-full flex flex-col p-0">
-                      <SheetHeader className="p-4">
+                       <SheetHeader className="p-4">
                         <SheetTitle>Payment Slip Details</SheetTitle>
                         <SheetDescription>
                           Fill in the details below to create a payment slip.
                         </SheetDescription>
                       </SheetHeader>
                       <ScrollArea className="flex-grow">
-                        {formContent}
+                        <Card>
+                            <CardContent className="p-4">
+                                {formContent}
+                            </CardContent>
+                        </Card>
                       </ScrollArea>
-                      <SheetFooter className="p-4 border-t bg-background">
-                        <Button type="submit" className="w-full" disabled={isGenerating}>
-                          {isGenerating ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : <FileImage className="mr-2 h-4 w-4" />}
-                          {isGenerating ? 'Generating...' : 'Generate & Save JPG'}
-                        </Button>
-                      </SheetFooter>
                   </SheetContent>
               </Sheet>
+               <div className="fixed bottom-0 left-0 right-0 p-4 bg-background/90 backdrop-blur-sm border-t">
+                 <Button type="submit" className="w-full" disabled={isGenerating}>
+                    {isGenerating ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : <FileImage className="mr-2 h-4 w-4" />}
+                    {isGenerating ? 'Generating...' : 'Generate & Save JPG'}
+                  </Button>
+               </div>
+            </>
           ) : (
              <Card>
                 <CardHeader>
@@ -571,10 +578,3 @@ const PaymentSlipPageComponent = () => {
 }
 export default React.memo(PaymentSlipPageComponent);
 
-
-
-
-
-    
-
-    
