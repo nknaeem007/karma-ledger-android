@@ -41,14 +41,28 @@ import { EmployeeContext, Employee, NewEmployeeData } from '@/context/EmployeeCo
 import { useIsMobile } from '@/hooks/use-mobile';
 import { ScrollArea } from '../ui/scroll-area';
 
-const formSchema = z.object({
-  name: z.string().min(2, { message: 'Name must be at least 2 characters.' }),
-  mobileNumber: z.string().optional(),
-  company: z.string().optional(),
-  group: z.string().optional(),
-  notes: z.string().optional(),
-  avatarFile: z.any().optional(),
-});
+const createFormSchema = (employees: Employee[], currentEmployeeId?: string) => {
+    return z.object({
+        name: z.string()
+            .min(2, { message: 'Name must be at least 2 characters.' })
+            .refine(
+                (name) => {
+                    const normalizedName = name.trim().toLowerCase();
+                    return !employees.some(
+                        (emp) =>
+                            emp.id !== currentEmployeeId &&
+                            emp.name.trim().toLowerCase() === normalizedName
+                    );
+                },
+                { message: 'An employee with this name already exists.' }
+            ),
+        mobileNumber: z.string().optional(),
+        company: z.string().optional(),
+        group: z.string().optional(),
+        notes: z.string().optional(),
+        avatarFile: z.any().optional(),
+    });
+};
 
 type AddEmployeeDialogProps = {
   open?: boolean;
@@ -79,7 +93,7 @@ const FormFields = React.memo(({ form }: { form: any }) => (
             <FormItem>
             <FormLabel>Mobile Number (Optional)</FormLabel>
             <FormControl>
-                <Input placeholder="e.g. 9876543210" {...field} />
+                <Input placeholder="e.g. 9876543210" {...field} value={field.value ?? ''} />
             </FormControl>
             <FormMessage />
             </FormItem>
@@ -113,7 +127,7 @@ const FormFields = React.memo(({ form }: { form: any }) => (
             <FormItem>
             <FormLabel>Company (Optional)</FormLabel>
             <FormControl>
-                <Input placeholder="e.g. BuildCo" {...field} />
+                <Input placeholder="e.g. BuildCo" {...field} value={field.value ?? ''} />
             </FormControl>
             <FormMessage />
             </FormItem>
@@ -126,7 +140,7 @@ const FormFields = React.memo(({ form }: { form: any }) => (
             <FormItem>
             <FormLabel>Group / Team (Optional)</FormLabel>
             <FormControl>
-                <Input placeholder="e.g. Team A" {...field} />
+                <Input placeholder="e.g. Team A" {...field} value={field.value ?? ''} />
             </FormControl>
             <FormMessage />
             </FormItem>
@@ -143,6 +157,7 @@ const FormFields = React.memo(({ form }: { form: any }) => (
                 placeholder="Any additional notes about the employee."
                 className="resize-none"
                 {...field}
+                value={field.value ?? ''}
                 />
             </FormControl>
             <FormMessage />
@@ -158,10 +173,12 @@ const AddEmployeeDialog = ({ open: openProp, onOpenChange: onOpenChangeProp, tri
   const { toast } = useToast();
   const [internalOpen, setInternalOpen] = useState(false);
   const [isLoading, setIsLoading] = useState(false);
-  const { addEmployee, updateEmployee } = useContext(EmployeeContext);
+  const { employees, addEmployee, updateEmployee } = useContext(EmployeeContext);
   const isMobile = useIsMobile();
 
   const isEditMode = !!employee;
+  const formSchema = createFormSchema(employees, employee?.id);
+
 
   const open = openProp ?? internalOpen;
   const onOpenChange = onOpenChangeProp ?? setInternalOpen;
@@ -313,5 +330,3 @@ const AddEmployeeDialog = ({ open: openProp, onOpenChange: onOpenChangeProp, tri
 }
 
 export default React.memo(AddEmployeeDialog);
-
-    
