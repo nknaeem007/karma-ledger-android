@@ -182,21 +182,21 @@ const PaymentSlipPageComponent = () => {
     return () => subscription.unsubscribe();
   }, [watch, getValues]);
 
-    React.useEffect(() => {
-        if (!watchedEmployeeId || !watchedPayPeriod) {
-            const customDeductions = getValues('deductions').filter(d => d.categoryId?.startsWith('custom-'));
-            replace(customDeductions);
-            return;
-        };
 
-        const [year, month] = watchedPayPeriod.split('-').map(Number);
+  const fetchEmployeeDebits = React.useCallback(() => {
+        const employeeId = getValues('employeeId');
+        const payPeriod = getValues('payPeriod');
+        
+        if (!employeeId || !payPeriod) return;
+
+        const [year, month] = payPeriod.split('-').map(Number);
         const periodStart = startOfMonth(new Date(year, month - 1));
         const periodEnd = endOfMonth(new Date(year, month - 1));
 
         const employeeDebits = transactions.filter(t => {
             if (typeof t.date !== 'string') return false;
             const transactionDate = parseISO(t.date);
-            return t.employeeId === watchedEmployeeId &&
+            return t.employeeId === employeeId &&
                 t.type === 'Debit' &&
                 t.amount > 0 &&
                 transactionDate >= periodStart &&
@@ -224,7 +224,12 @@ const PaymentSlipPageComponent = () => {
         const customDeductions = getValues('deductions').filter(d => d.categoryId?.startsWith('custom-'));
         replace([...newDeductions, ...customDeductions]);
 
-    }, [watchedEmployeeId, watchedPayPeriod, transactions, replace, getValues]);
+    }, [getValues, transactions, replace]);
+
+    React.useEffect(() => {
+        fetchEmployeeDebits();
+    }, [watchedEmployeeId, watchedPayPeriod, fetchEmployeeDebits]);
+
   
   const handleRateChange = React.useCallback((source: 'hourly' | '8-hour' | '12-hour', value: number) => {
       if (isNaN(value) || value < 0) value = 0;
