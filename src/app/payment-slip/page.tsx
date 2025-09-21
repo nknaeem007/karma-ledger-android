@@ -25,7 +25,7 @@ import { Label } from '@/components/ui/label';
 import { Separator } from '@/components/ui/separator';
 import { EmployeeContext } from '@/context/EmployeeContext';
 import type { Employee } from '@/lib/types';
-import { PlusCircle, Trash2, IndianRupee, FileImage, Loader2, GalleryVertical } from 'lucide-react';
+import { PlusCircle, Trash2, IndianRupee, FileImage, Loader2, GalleryVertical, DownloadCloud } from 'lucide-react';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow, TableFooter as UiTableFooter } from '@/components/ui/table';
 import { PaymentSlipTemplate, type PaymentSlipData } from '@/components/PaymentSlipTemplate';
 import { useToast } from '@/hooks/use-toast';
@@ -159,7 +159,6 @@ const PaymentSlipPageComponent = () => {
   const watchedEmployeeId = watch('employeeId');
   const watchedPayPeriod = watch('payPeriod');
   const watchedHourlyRate = watch('hourlyRate');
-  const watchedDeductions = watch('deductions');
 
   React.useEffect(() => {
     const subscription = watch((values, { name, type }) => {
@@ -177,9 +176,13 @@ const PaymentSlipPageComponent = () => {
     return () => subscription.unsubscribe();
   }, [watch, getValues]);
 
-   React.useEffect(() => {
+   const fetchDebitsForPeriod = React.useCallback(() => {
     if (!watchedEmployeeId || !watchedPayPeriod) {
-        if(fields.length > 0) replace([]);
+        toast({
+            variant: 'destructive',
+            title: 'Selection Required',
+            description: 'Please select an employee and a pay period first.',
+        });
         return;
     };
 
@@ -188,7 +191,8 @@ const PaymentSlipPageComponent = () => {
     const periodEnd = endOfMonth(new Date(year, month - 1));
 
     const employeeDebits = transactions.filter(t => {
-        const transactionDate = typeof t.date === 'string' ? parseISO(t.date) : t.date;
+        if (typeof t.date !== 'string') return false;
+        const transactionDate = parseISO(t.date);
         return t.employeeId === watchedEmployeeId && 
         t.type === 'Debit' &&
         t.amount > 0 &&
@@ -221,8 +225,11 @@ const PaymentSlipPageComponent = () => {
     });
 
     replace(newDeductions);
-
-   }, [watchedEmployeeId, watchedPayPeriod, transactions, debitCategories, replace, fields.length]);
+    toast({
+        title: 'Debits Fetched',
+        description: `Found and populated ${newDeductions.length} deductions for the period.`
+    })
+   }, [watchedEmployeeId, watchedPayPeriod, transactions, debitCategories, replace, toast]);
   
   const handleRateChange = React.useCallback((source: 'hourly' | '8-hour' | '12-hour', value: number) => {
       if (isNaN(value) || value < 0) value = 0;
@@ -453,15 +460,27 @@ const PaymentSlipPageComponent = () => {
                 <div className="space-y-2">
                   <div className="flex justify-between items-center">
                     <h3 className="font-medium text-sm">Deductions</h3>
-                    <Button
-                      type="button"
-                      variant="outline"
-                      size="sm"
-                      onClick={() => append({ name: '', amount: 0, categoryId: `custom-${fields.length}` })}
-                    >
-                      <PlusCircle className="mr-2 h-4 w-4" />
-                      Add Custom Deduction
-                    </Button>
+                     <div className="flex gap-2">
+                        <Button
+                            type="button"
+                            variant="outline"
+                            size="sm"
+                            onClick={fetchDebitsForPeriod}
+                            disabled={!watchedEmployeeId || !watchedPayPeriod}
+                            >
+                            <DownloadCloud className="mr-2 h-4 w-4" />
+                            Fetch Debits
+                        </Button>
+                        <Button
+                            type="button"
+                            variant="outline"
+                            size="sm"
+                            onClick={() => append({ name: '', amount: 0, categoryId: `custom-${new Date().getTime()}` })}
+                            >
+                            <PlusCircle className="mr-2 h-4 w-4" />
+                            Add Custom Deduction
+                        </Button>
+                    </div>
                   </div>
                   {fields.length > 0 ? (
                     <div className="border rounded-lg">
@@ -593,3 +612,6 @@ export default React.memo(PaymentSlipPageComponent);
 
 
 
+
+
+    
