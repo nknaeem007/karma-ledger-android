@@ -457,10 +457,10 @@ const PaymentSlipPageComponent = () => {
                       type="button"
                       variant="outline"
                       size="sm"
-                      onClick={() => append({ name: '', amount: 0, categoryId: 'Other' })}
+                      onClick={() => append({ name: '', amount: 0, categoryId: '' })}
                     >
                       <PlusCircle className="mr-2 h-4 w-4" />
-                      Add 
+                      Add Custom Deduction
                     </Button>
                   </div>
                   {fields.length > 0 ? (
@@ -477,41 +477,11 @@ const PaymentSlipPageComponent = () => {
                           {fields.map((field, index) => (
                             <TableRow key={field.id}>
                               <TableCell className="p-2">
-                                <Controller
-                                  control={control}
-                                  name={`deductions.${index}.categoryId`}
-                                  render={({ field: controllerField }) => (
-                                    <ShadSelect
-                                      onValueChange={(value) => {
-                                        controllerField.onChange(value);
-                                        const selectedCategory = debitCategories.find(c => c.id === value);
-                                        if (selectedCategory) {
-                                          setValue(`deductions.${index}.name`, selectedCategory.name);
-                                        } else {
-                                           setValue(`deductions.${index}.name`, '');
-                                        }
-                                      }}
-                                      value={controllerField.value || ''}
-                                    >
-                                      <SelectTrigger className="h-9">
-                                        <SelectValue placeholder="Select..." />
-                                      </SelectTrigger>
-                                      <SelectContent>
-                                        {debitCategories.map((cat) => (
-                                          <SelectItem key={cat.id} value={cat.id}>{cat.name}</SelectItem>
-                                        ))}
-                                        <SelectItem value="Other">Other (Custom)</SelectItem>
-                                      </SelectContent>
-                                    </ShadSelect>
-                                  )}
-                                />
-                                {watchedDeductions[index]?.categoryId === 'Other' && (
-                                  <Input
+                                <Input
                                     {...register(`deductions.${index}.name`)}
                                     placeholder="Deduction Name"
-                                    className="mt-2 h-9"
+                                    className="h-9"
                                   />
-                                )}
                               </TableCell>
                               <TableCell className="p-2">
                                 <div className="relative flex items-center justify-end">
@@ -617,6 +587,7 @@ const PaymentSlipPageComponent = () => {
   );
 }
 export default React.memo(PaymentSlipPageComponent);
+
 
 
 
