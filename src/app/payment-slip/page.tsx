@@ -42,7 +42,6 @@ import {
 } from "@/components/ui/alert-dialog";
 import type { StoredSlip } from '@/lib/types';
 import { format, startOfMonth, endOfMonth, parseISO } from 'date-fns';
-import { Select as ShadSelect, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 
 const deductionSchema = z.object({
     name: z.string().min(1, 'Deduction name is required.'),
@@ -159,6 +158,7 @@ const PaymentSlipPageComponent = () => {
   const watchedEmployeeId = watch('employeeId');
   const watchedPayPeriod = watch('payPeriod');
   const watchedHourlyRate = watch('hourlyRate');
+  const watchedDeductions = watch('deductions');
 
   React.useEffect(() => {
     const subscription = watch((values, { name, type }) => {
@@ -176,60 +176,51 @@ const PaymentSlipPageComponent = () => {
     return () => subscription.unsubscribe();
   }, [watch, getValues]);
 
-   const fetchDebitsForPeriod = React.useCallback(() => {
-    if (!watchedEmployeeId || !watchedPayPeriod) {
-        toast({
-            variant: 'destructive',
-            title: 'Selection Required',
-            description: 'Please select an employee and a pay period first.',
+    React.useEffect(() => {
+        if (!watchedEmployeeId || !watchedPayPeriod) return;
+
+        const [year, month] = watchedPayPeriod.split('-').map(Number);
+        const periodStart = startOfMonth(new Date(year, month - 1));
+        const periodEnd = endOfMonth(new Date(year, month - 1));
+
+        const employeeDebits = transactions.filter(t => {
+            if (typeof t.date !== 'string') return false;
+            const transactionDate = parseISO(t.date);
+            return t.employeeId === watchedEmployeeId &&
+                t.type === 'Debit' &&
+                t.amount > 0 &&
+                transactionDate >= periodStart &&
+                transactionDate <= periodEnd;
         });
-        return;
-    };
 
-    const [year, month] = watchedPayPeriod.split('-').map(Number);
-    const periodStart = startOfMonth(new Date(year, month - 1));
-    const periodEnd = endOfMonth(new Date(year, month - 1));
+        const newDeductions: z.infer<typeof deductionSchema>[] = [];
+        const advances = employeeDebits.filter(t => t.categoryName?.toLowerCase().includes('advance'));
+        const otherDebits = employeeDebits.filter(t => !t.categoryName?.toLowerCase().includes('advance'));
 
-    const employeeDebits = transactions.filter(t => {
-        if (typeof t.date !== 'string') return false;
-        const transactionDate = parseISO(t.date);
-        return t.employeeId === watchedEmployeeId && 
-        t.type === 'Debit' &&
-        t.amount > 0 &&
-        transactionDate >= periodStart &&
-        transactionDate <= periodEnd;
-    });
-
-    const newDeductions: z.infer<typeof deductionSchema>[] = [];
-
-    const advances = employeeDebits.filter(t => t.categoryName?.toLowerCase().includes('advance'));
-    const otherDebits = employeeDebits.filter(t => !t.categoryName?.toLowerCase().includes('advance'));
-
-    if (advances.length > 0) {
-        const advanceTotal = advances.reduce((sum, t) => sum + t.amount, 0);
-        newDeductions.push({
-            name: 'Advance',
-            amount: advanceTotal,
-            categoryId: debitCategories.find(c => c.name.toLowerCase().includes('advance'))?.id
+        if (advances.length > 0) {
+            const advanceTotal = advances.reduce((sum, t) => sum + t.amount, 0);
+            newDeductions.push({
+                name: 'Advance',
+                amount: advanceTotal,
+                categoryId: debitCategories.find(c => c.name.toLowerCase().includes('advance'))?.id
+            });
+        }
+        
+        otherDebits.forEach(debit => {
+            newDeductions.push({
+                name: debit.categoryName || 'Deduction',
+                amount: debit.amount,
+                categoryId: debit.categoryId,
+                counterValue: debit.counterValue,
+                totalInstallments: debit.totalInstallments,
+            });
         });
-    }
 
-    otherDebits.forEach(debit => {
-        newDeductions.push({
-            name: debit.categoryName || 'Deduction',
-            amount: debit.amount,
-            categoryId: debit.categoryId,
-            counterValue: debit.counterValue,
-            totalInstallments: debit.totalInstallments,
-        });
-    });
+        // Smart replace: keep custom deductions, replace fetched ones
+        const customDeductions = watchedDeductions.filter(d => !d.categoryId || !debitCategories.some(c => c.id === d.categoryId));
+        replace([...newDeductions, ...customDeductions]);
 
-    replace(newDeductions);
-    toast({
-        title: 'Debits Fetched',
-        description: `Found and populated ${newDeductions.length} deductions for the period.`
-    })
-   }, [watchedEmployeeId, watchedPayPeriod, transactions, debitCategories, replace, toast]);
+    }, [watchedEmployeeId, watchedPayPeriod, transactions, debitCategories, replace]);
   
   const handleRateChange = React.useCallback((source: 'hourly' | '8-hour' | '12-hour', value: number) => {
       if (isNaN(value) || value < 0) value = 0;
@@ -465,16 +456,6 @@ const PaymentSlipPageComponent = () => {
                             type="button"
                             variant="outline"
                             size="sm"
-                            onClick={fetchDebitsForPeriod}
-                            disabled={!watchedEmployeeId || !watchedPayPeriod}
-                            >
-                            <DownloadCloud className="mr-2 h-4 w-4" />
-                            Fetch Debits
-                        </Button>
-                        <Button
-                            type="button"
-                            variant="outline"
-                            size="sm"
                             onClick={() => append({ name: '', amount: 0, categoryId: `custom-${new Date().getTime()}` })}
                             >
                             <PlusCircle className="mr-2 h-4 w-4" />
@@ -606,12 +587,6 @@ const PaymentSlipPageComponent = () => {
   );
 }
 export default React.memo(PaymentSlipPageComponent);
-
-
-
-
-
-
 
 
     
