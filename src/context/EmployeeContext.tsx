@@ -1,4 +1,5 @@
 
+
 "use client";
 
 import React, { createContext, useState, ReactNode, useEffect, useCallback, useMemo } from 'react';
@@ -25,6 +26,9 @@ interface EmployeeContextType {
     updateReminder: (reminderData: UpdateReminderData) => Promise<void>;
     deleteReminder: (reminderId: string) => void;
     toggleReminderCompletion: (reminderId: string) => void;
+    paymentSlips: StoredSlip[];
+    saveSlip: (slip: StoredSlip, overwriteId?: string) => void;
+    updateSlips: (slips: StoredSlip[]) => void;
     restoreData: (file: File) => Promise<boolean>;
     backupData: () => Promise<void>;
     resetAllData: () => Promise<void>;
@@ -65,6 +69,9 @@ export const EmployeeContext = createContext<EmployeeContextType>({
     updateReminder: async () => {},
     deleteReminder: () => {},
     toggleReminderCompletion: () => {},
+    paymentSlips: [],
+    saveSlip: () => {},
+    updateSlips: () => {},
     restoreData: async () => false,
     backupData: async () => {},
     resetAllData: async () => {},
@@ -128,6 +135,11 @@ export const EmployeeProvider = ({ children }: { children: React.ReactNode }) =>
         setData: setReminders,
     } = useDataPersistence<Reminder[]>('reminders', []);
 
+    const {
+        data: paymentSlips,
+        setData: setPaymentSlips,
+    } = useDataPersistence<StoredSlip[]>('paymentSlips', []);
+
     const [employees, setEmployees] = useState<Employee[]>([]);
     const [autoBackupSettings, setAutoBackupSettings] = useState<AutoBackupSettings | null>(null);
     const [showReminders, setShowReminders] = useState(false);
@@ -170,37 +182,10 @@ export const EmployeeProvider = ({ children }: { children: React.ReactNode }) =>
             transactions,
             categories: { credit: creditCategories, debit: debitCategories },
             reminders,
+            paymentSlips: paymentSlips, // No need for complex image handling here
         };
         zip.file("data.json", JSON.stringify(dataToBackup, null, 2));
         
-        const slipsJSON = localStorage.getItem('paymentSlips');
-        if (slipsJSON) {
-            const slips: StoredSlip[] = JSON.parse(slipsJSON);
-            const slipMetadata = slips.map(({ imageData, ...meta }) => meta);
-            zip.file("slips.json", JSON.stringify(slipMetadata, null, 2));
-
-            const slipsFolder = zip.folder("slips");
-
-            // Helper function to convert data URI to Blob
-            const dataURItoBlob = (dataURI: string) => {
-                const byteString = atob(dataURI.split(',')[1]);
-                const mimeString = dataURI.split(',')[0].split(':')[1].split(';')[0];
-                const ab = new ArrayBuffer(byteString.length);
-                const ia = new Uint8Array(ab);
-                for (let i = 0; i < byteString.length; i++) {
-                    ia[i] = byteString.charCodeAt(i);
-                }
-                return new Blob([ab], { type: mimeString });
-            }
-
-            if (slipsFolder) {
-                slips.forEach(slip => {
-                    const blob = dataURItoBlob(slip.imageData);
-                    slipsFolder.file(`${slip.id}.jpg`, blob);
-                });
-            }
-        }
-
         const zipBlob = await zip.generateAsync({ type: "blob" });
         const url = URL.createObjectURL(zipBlob);
         const link = document.createElement('a');
@@ -212,7 +197,7 @@ export const EmployeeProvider = ({ children }: { children: React.ReactNode }) =>
         document.body.removeChild(link);
         URL.revokeObjectURL(url);
 
-    }, [rawEmployees, transactions, creditCategories, debitCategories, reminders]);
+    }, [rawEmployees, transactions, creditCategories, debitCategories, reminders, paymentSlips]);
 
     const restoreData = useCallback(async (file: File): Promise<boolean> => {
         const JSZip = (await import('jszip')).default;
@@ -232,45 +217,22 @@ export const EmployeeProvider = ({ children }: { children: React.ReactNode }) =>
 
             setRawEmployees(data.employees);
             setTransactions(data.transactions);
-             setReminders(data.reminders || []);
+            setReminders(data.reminders || []);
+            setPaymentSlips(data.paymentSlips || []);
+
             if (data.categories) {
                 setCategories({credit: data.categories.credit || [], debit: data.categories.debit || []})
             } else {
                  setCategories(initialCategories);
             }
-
-            const slipsFile = contents.file("slips.json");
-            if (slipsFile) {
-                const slipsText = await slipsFile.async("string");
-                const slipMetadata: Omit<StoredSlip, 'imageData'>[] = JSON.parse(slipsText);
-                const slipsFolder = contents.folder("slips");
-                
-                if (slipsFolder) {
-                    const restoredSlips: StoredSlip[] = [];
-                    for (const meta of slipMetadata) {
-                        const imgFile = slipsFolder.file(`${meta.id}.jpg`);
-                        if (imgFile) {
-                            const blob = await imgFile.async("blob");
-                            const reader = new FileReader();
-                            const imageData = await new Promise<string>((resolve) => {
-                                reader.onload = () => resolve(reader.result as string);
-                                reader.readAsDataURL(blob);
-                            });
-                            restoredSlips.push({ ...meta, imageData });
-                        }
-                    }
-                    localStorage.setItem('paymentSlips', JSON.stringify(restoredSlips));
-                }
-            } else {
-                localStorage.removeItem('paymentSlips');
-            }
+            
             window.location.reload();
             return true;
         } catch (error) {
             console.error('Restore error:', error);
             return false;
         }
-    }, [setRawEmployees, setTransactions, setReminders, setCategories]);
+    }, [setRawEmployees, setTransactions, setReminders, setCategories, setPaymentSlips]);
 
 
     // Auto backup logic
@@ -339,7 +301,7 @@ export const EmployeeProvider = ({ children }: { children: React.ReactNode }) =>
                     lastPayment: new Date().toISOString().split('T')[0],
                     avatar: avatarDataUrl || `https://picsum.photos/seed/${prev.length + 1}/100/100`,
                     avatarDataUrl: avatarDataUrl,
-                    initials: newEmployeeData.name.split(' ').map(n => n[0]).join('').toUpperCase(),
+                    initials: newEmployeeData.name.trim().split(' ').map(n => n[0]).join('').toUpperCase(),
                     isIgnored: false,
                 };
                 return [...prev, newEmployeeRaw];
@@ -371,7 +333,7 @@ export const EmployeeProvider = ({ children }: { children: React.ReactNode }) =>
                     const updatedEmp: Omit<Employee, 'balance'> = {
                         ...emp,
                         ...restData,
-                        initials: restData.name.split(' ').map(n => n[0]).join('').toUpperCase(),
+                        initials: restData.name.trim().split(' ').map(n => n[0]).join('').toUpperCase(),
                     };
                     if (avatarDataUrl !== undefined) {
                         updatedEmp.avatarDataUrl = avatarDataUrl;
@@ -578,42 +540,38 @@ export const EmployeeProvider = ({ children }: { children: React.ReactNode }) =>
     
     const clearMultipleEmployeeDebits = useCallback((employeeIds: string[]): number => {
         let clearedCount = 0;
-        setTransactions(prev => {
-            const settlementCategory = creditCategories.find(c => c.name.toLowerCase().includes('settlement'));
+        const settlementCategory = creditCategories.find(c => c.name.toLowerCase().includes('settlement'));
 
-            const transactionsToCreate: Transaction[] = [];
-            const currentBalances = calculateBalances(rawEmployees, prev).reduce((acc, emp) => {
-                acc.set(emp.id, emp.balance);
-                return acc;
-            }, new Map<string, number>());
+        const transactionsToCreate: NewTransactionData[] = [];
+        const currentBalances = calculateBalances(rawEmployees, transactions).reduce((acc, emp) => {
+            acc.set(emp.id, emp.balance);
+            return acc;
+        }, new Map<string, number>());
 
-            employeeIds.forEach(id => {
-                const balance = currentBalances.get(id);
-                if(balance !== undefined && balance < 0) {
-                    transactionsToCreate.push({
-                        id: `t${Math.random().toString(36).substr(2, 9)}`,
-                        employeeId: id,
-                        type: 'Credit',
-                        amount: Math.abs(balance),
-                        date: new Date().toISOString(),
-                        note: 'Bulk Debit Cleared',
-                        categoryId: settlementCategory?.id,
-                        categoryName: settlementCategory?.name || 'Settlement',
-                        categoryIcon: settlementCategory?.icon || 'ShieldCheck',
-                        categoryColor: settlementCategory?.color || '#22c55e',
-                    });
-                }
-            });
-            
-            clearedCount = transactionsToCreate.length;
-
-            if (transactionsToCreate.length > 0) {
-                return [...transactionsToCreate, ...prev];
+        employeeIds.forEach(id => {
+            const balance = currentBalances.get(id);
+            if(balance !== undefined && balance < 0) {
+                transactionsToCreate.push({
+                    employeeId: id,
+                    type: 'Credit',
+                    amount: Math.abs(balance),
+                    date: new Date().toISOString(),
+                    note: 'Bulk Debit Cleared',
+                    categoryId: settlementCategory?.id,
+                    categoryName: settlementCategory?.name || 'Settlement',
+                    categoryIcon: settlementCategory?.icon || 'ShieldCheck',
+                    categoryColor: settlementCategory?.color || '#22c55e',
+                });
             }
-            return prev;
         });
+        
+        if (transactionsToCreate.length > 0) {
+            clearedCount = transactionsToCreate.length;
+            transactionsToCreate.forEach(t => addTransaction(t));
+        }
+
         return clearedCount;
-    }, [creditCategories, rawEmployees, setTransactions]);
+    }, [creditCategories, rawEmployees, transactions, addTransaction]);
 
     const getPendingInstallments = useCallback((): PendingInstallment[] => {
         const counterCategories = [...creditCategories, ...debitCategories].filter(c => c.hasCounter);
@@ -656,12 +614,10 @@ export const EmployeeProvider = ({ children }: { children: React.ReactNode }) =>
         setTransactions([]);
         setCategories(initialCategories);
         setReminders([]);
+        setPaymentSlips([]);
         setAdminPassword(null);
-        localStorage.removeItem('paymentSlips');
-        localStorage.removeItem('lastAutoBackup');
         window.location.reload();
-    }, [backupData, setRawEmployees, setTransactions, setCategories, setReminders, setAdminPassword]);
-
+    }, [backupData, setRawEmployees, setTransactions, setCategories, setReminders, setAdminPassword, setPaymentSlips]);
 
     const addReminder = useCallback((reminderData: NewReminderData): Promise<void> => {
         const { attachmentFile, ...restData } = reminderData;
@@ -757,6 +713,24 @@ export const EmployeeProvider = ({ children }: { children: React.ReactNode }) =>
         }));
     }, [setCategories]);
 
+    const saveSlip = useCallback((slip: StoredSlip, overwriteId?: string) => {
+        setPaymentSlips(prev => {
+            if (overwriteId) {
+                const index = prev.findIndex(s => s.id === overwriteId);
+                if (index !== -1) {
+                    const newSlips = [...prev];
+                    newSlips[index] = { ...slip, id: overwriteId, status: prev[index].status }; // Preserve status
+                    return newSlips;
+                }
+            }
+            return [...prev, slip];
+        });
+    }, [setPaymentSlips]);
+
+    const updateSlips = useCallback((slips: StoredSlip[]) => {
+        setPaymentSlips(slips);
+    }, [setPaymentSlips]);
+
     const contextValue = useMemo(() => ({
         employees,
         addEmployee,
@@ -776,6 +750,9 @@ export const EmployeeProvider = ({ children }: { children: React.ReactNode }) =>
         updateReminder,
         deleteReminder,
         toggleReminderCompletion,
+        paymentSlips,
+        saveSlip,
+        updateSlips,
         restoreData,
         backupData,
         resetAllData,
@@ -795,6 +772,7 @@ export const EmployeeProvider = ({ children }: { children: React.ReactNode }) =>
         transactions, addTransaction, updateTransaction, deleteTransaction, clearEmployeeDebit,
         clearMultipleEmployeeDebits, updateAndSplitTransaction, getPendingInstallments,
         reminders, addReminder, updateReminder, deleteReminder, toggleReminderCompletion,
+        paymentSlips, saveSlip, updateSlips,
         restoreData, backupData, resetAllData, creditCategories, debitCategories,
         addCategory, updateCategory, deleteCategory, adminPassword, setAdminPassword,
         passwordSettings, setPasswordSettings, showReminders, toggleReminders

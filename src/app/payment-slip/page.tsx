@@ -121,7 +121,7 @@ const EmployeeSelector: React.FC<{
 
 
 const PaymentSlipPageComponent = () => {
-  const { employees, debitCategories, transactions } = React.useContext(EmployeeContext);
+  const { employees, debitCategories, transactions, paymentSlips, saveSlip } = React.useContext(EmployeeContext);
   const { toast } = useToast();
   const [calculatedTotals, setCalculatedTotals] = React.useState<CalculatedTotals>({
     earnings: 0,
@@ -223,7 +223,7 @@ const PaymentSlipPageComponent = () => {
 
     replace(newDeductions);
 
-   }, [watchedEmployeeId, watchedPayPeriod, transactions, debitCategories, replace]);
+   }, [watchedEmployeeId, watchedPayPeriod, transactions, debitCategories, replace, fields.length]);
   
   const loadSettings = React.useCallback(() => {
     const savedTemplate = localStorage.getItem('paymentSlipTemplate') || 'template1';
@@ -292,8 +292,7 @@ const PaymentSlipPageComponent = () => {
         generationDate: new Date().toISOString(),
     };
     
-    const existingSlips: StoredSlip[] = JSON.parse(localStorage.getItem('paymentSlips') || '[]');
-    const duplicate = existingSlips.find(slip => 
+    const duplicate = paymentSlips.find(slip => 
         slip.data.employee.id === finalData.employee.id && 
         slip.data.payPeriod === finalData.payPeriod
     );
@@ -305,7 +304,7 @@ const PaymentSlipPageComponent = () => {
     } else {
         setSlipDataForCapture(finalData);
     }
-  }, [employees, companyDetails, toast]);
+  }, [employees, companyDetails, toast, paymentSlips]);
   
   const handleOverwrite = React.useCallback(() => {
     if (pendingSlipData) {
@@ -325,8 +324,6 @@ const PaymentSlipPageComponent = () => {
   }, [pendingSlipData]);
 
   const saveSlipToGallery = React.useCallback((imageData: string, data: PaymentSlipData) => {
-      let existingSlips: StoredSlip[] = JSON.parse(localStorage.getItem('paymentSlips') || '[]');
-      
       const newSlip: StoredSlip = {
           id: existingSlipId || `slip_${new Date().getTime()}`,
           imageData,
@@ -335,24 +332,13 @@ const PaymentSlipPageComponent = () => {
           status: 'Pending',
       };
       
-      if (existingSlipId) {
-          const index = existingSlips.findIndex(slip => slip.id === existingSlipId);
-          if (index !== -1) {
-              existingSlips[index] = { ...newSlip, status: existingSlips[index].status };
-          } else {
-             existingSlips.push(newSlip);
-          }
-      } else {
-          existingSlips.push(newSlip);
-      }
-      
-      localStorage.setItem('paymentSlips', JSON.stringify(existingSlips));
+      saveSlip(newSlip, existingSlipId || undefined);
       
       toast({
           title: "Saved to Gallery",
           description: `The payment slip for ${data.employee.name} has been saved.`,
       });
-  }, [existingSlipId, toast]);
+  }, [existingSlipId, toast, saveSlip]);
 
   React.useEffect(() => {
     const generateImage = async () => {
@@ -524,7 +510,7 @@ const PaymentSlipPageComponent = () => {
                                             setValue(`deductions.${index}.name`, '');
                                         }
                                       }}
-                                      defaultValue={controllerField.value}
+                                      value={controllerField.value || ''}
                                     >
                                       <SelectTrigger className="h-9">
                                         <SelectValue placeholder="Select..." />
@@ -655,5 +641,3 @@ const PaymentSlipPageComponent = () => {
   );
 }
 export default React.memo(PaymentSlipPageComponent);
-
-    

@@ -1,4 +1,5 @@
 
+
 "use client";
 
 import * as React from 'react';
@@ -45,6 +46,7 @@ import { ScrollArea } from '@/components/ui/scroll-area';
 import { Separator } from '@/components/ui/separator';
 import { PaymentSlipTemplate } from '@/components/PaymentSlipTemplate';
 import { PasswordPromptDialog } from '@/components/PasswordPromptDialog';
+import { EmployeeContext } from '@/context/EmployeeContext';
 
 
 const statusConfig: { [key in SlipStatus]: { icon: React.ElementType, color: string, label: string } } = {
@@ -56,7 +58,7 @@ const statusConfig: { [key in SlipStatus]: { icon: React.ElementType, color: str
 
 
 export default function GalleryPage() {
-  const [slips, setSlips] = React.useState<StoredSlip[]>([]);
+  const { paymentSlips: slips, updateSlips } = React.useContext(EmployeeContext);
   const [filteredSlips, setFilteredSlips] = React.useState<StoredSlip[]>([]);
   const [searchTerm, setSearchTerm] = React.useState('');
   const [selectedSlips, setSelectedSlips] = React.useState<string[]>([]);
@@ -73,30 +75,10 @@ export default function GalleryPage() {
 
 
   React.useEffect(() => {
-    loadSlips();
     if (typeof navigator !== 'undefined' && navigator.share && navigator.canShare) {
       setIsShareSupported(true);
     }
   }, []);
-
-  const loadSlips = () => {
-    const savedSlips = localStorage.getItem('paymentSlips');
-    if (savedSlips) {
-      const parsedSlips: StoredSlip[] = JSON.parse(savedSlips);
-      // Ensure all slips have a status
-      const slipsWithStatus = parsedSlips.map(s => ({ ...s, status: s.status || 'Pending' }));
-      slipsWithStatus.sort((a, b) => new Date(b.timestamp).getTime() - new Date(a.timestamp).getTime());
-      setSlips(slipsWithStatus);
-      // We don't call setFilteredSlips here, it will be handled by the useEffect below
-    }
-  };
-  
-  const updateSlipsInStorage = (updatedSlips: StoredSlip[]) => {
-      localStorage.setItem('paymentSlips', JSON.stringify(updatedSlips));
-      setSlips(updatedSlips);
-      // No need to setFilteredSlips, the effect will do it.
-  }
-  
 
   const handleSignatureSave = (slipId: string, signatureData: string, remark?: string, timestamp?: string) => {
       const slipToUpdate = slips.find(s => s.id === slipId);
@@ -128,7 +110,7 @@ export default function GalleryPage() {
             const updatedSlips = slips.map(s =>
                 s.id === id ? { ...s, data, imageData: newImageData, signatureData, status, remark, signatureTimestamp: timestamp } : s
             );
-            updateSlipsInStorage(updatedSlips);
+            updateSlips(updatedSlips);
 
             toast({
                 title: `Slip Marked as ${status}`,
@@ -152,7 +134,7 @@ export default function GalleryPage() {
         const timer = setTimeout(generateWatermarkedImage, 100);
         return () => clearTimeout(timer);
     }
-  }, [slipForWatermark, slips, toast]);
+  }, [slipForWatermark, slips, toast, updateSlips]);
 
   const handleChangeStatus = (slipId: string, newStatus: SlipStatus) => {
     const slipToUpdate = slips.find(s => s.id === slipId);
@@ -166,7 +148,7 @@ export default function GalleryPage() {
     
     // For other status changes (e.g., to Hold), use password protection logic
     const updatedSlips = slips.map(s => s.id === slipId ? { ...s, status: newStatus } : s);
-    updateSlipsInStorage(updatedSlips);
+    updateSlips(updatedSlips);
     toast({
         title: 'Status Updated',
         description: `Slip status changed to ${newStatus}.`,
@@ -184,7 +166,8 @@ export default function GalleryPage() {
   }, [slips]);
 
   React.useEffect(() => {
-    const results = slips.filter(slip => {
+    const sortedSlips = [...slips].sort((a, b) => new Date(b.timestamp).getTime() - new Date(a.timestamp).getTime());
+    const results = sortedSlips.filter(slip => {
         const searchTermMatch = slip.data.employee.name.toLowerCase().includes(searchTerm.toLowerCase()) ||
             slip.data.payPeriod.toLowerCase().includes(searchTerm.toLowerCase());
         
@@ -286,7 +269,7 @@ export default function GalleryPage() {
   
   const handleBulkDelete = () => {
     const newSlips = slips.filter(slip => !selectedSlips.includes(slip.id));
-    updateSlipsInStorage(newSlips);
+    updateSlips(newSlips);
     setSelectedSlips([]);
     toast({
         title: 'Slips Deleted',

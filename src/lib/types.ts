@@ -56,7 +56,7 @@ export type Transaction = {
     employeeId: string;
     type: 'Credit' | 'Debit';
     amount: number;
-    date: string;
+    date: string | Date;
     note: string;
     categoryId?: string;
     categoryName?: string;
@@ -128,5 +128,3 @@ export type Reminder = {
 
 export type NewReminderData = Omit<Reminder, 'id' | 'isCompleted'> & { attachmentFile?: File };
 export type UpdateReminderData = Partial<Omit<Reminder, 'id' | 'isCompleted'>> & { id: string, attachmentFile?: File };
-
-    

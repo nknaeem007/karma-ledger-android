@@ -26,7 +26,7 @@ export function useDataPersistence<T>(key: string, initialValue: T) {
                 setIsLoaded(true);
             });
         }
-    }, [key]); // Only run this effect once on mount
+    }, [key, initialValue]);
 
     // Effect to save data to IndexedDB whenever it changes
     useEffect(() => {
