@@ -397,7 +397,7 @@ const PaymentSlipPageComponent = () => {
                         render={({ field }) => (
                            <EmployeeSelector
                                 employees={employees}
-                                value={field.value}
+                                value={field.value || ''}
                                 onChange={field.onChange}
                            />
                         )}
@@ -457,7 +457,7 @@ const PaymentSlipPageComponent = () => {
                       type="button"
                       variant="outline"
                       size="sm"
-                      onClick={() => append({ name: '', amount: 0, categoryId: '' })}
+                      onClick={() => append({ name: '', amount: 0, categoryId: `custom-${fields.length}` })}
                     >
                       <PlusCircle className="mr-2 h-4 w-4" />
                       Add Custom Deduction
@@ -587,6 +587,7 @@ const PaymentSlipPageComponent = () => {
   );
 }
 export default React.memo(PaymentSlipPageComponent);
+
 
 
 
