@@ -25,7 +25,7 @@ import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Separator } from '@/components/ui/separator';
 import { EmployeeContext } from '@/context/EmployeeContext';
-import type { Employee } from '@/lib/types';
+import type { Employee, DeductionItem as IDeductionItem } from '@/lib/types';
 import { PlusCircle, Trash2, IndianRupee, FileImage, Loader2, GalleryVertical, DownloadCloud, Coins } from 'lucide-react';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow, TableFooter as UiTableFooter } from '@/components/ui/table';
 import { PaymentSlipTemplate, type PaymentSlipData } from '@/components/PaymentSlipTemplate';
@@ -168,6 +168,50 @@ const PaymentSlipPageComponent = () => {
   const watchedHourlyRate = watch('hourlyRate');
   const watchedDeductions = watch('deductions');
 
+  const fetchEmployeeDebits = React.useCallback(() => {
+    if (!watchedEmployeeId || !watchedPayPeriod) return [];
+  
+    const [year, month] = watchedPayPeriod.split('-').map(Number);
+    const periodStart = startOfMonth(new Date(year, month - 1));
+    const periodEnd = endOfMonth(new Date(year, month - 1));
+  
+    const employeeDebits = transactions.filter(t => {
+      if (typeof t.date !== 'string') return false;
+      const transactionDate = parseISO(t.date);
+      return t.employeeId === watchedEmployeeId &&
+        t.type === 'Debit' &&
+        t.amount > 0 &&
+        transactionDate >= periodStart &&
+        transactionDate <= periodEnd;
+    });
+  
+    const aggregatedDebits: { [key: string]: IDeductionItem } = {};
+  
+    employeeDebits.forEach(debit => {
+      const category = debitCategories.find(c => c.id === debit.categoryId);
+      const categoryId = debit.categoryId || 'uncategorized';
+      
+      if (!aggregatedDebits[categoryId]) {
+        aggregatedDebits[categoryId] = {
+          name: category?.name || debit.note || 'Uncategorized Debit',
+          amount: 0,
+          categoryId: debit.categoryId,
+          counterValue: debit.counterValue,
+          totalInstallments: debit.totalInstallments,
+        };
+      }
+      aggregatedDebits[categoryId].amount += debit.amount;
+    });
+  
+    return Object.values(aggregatedDebits);
+  }, [watchedEmployeeId, watchedPayPeriod, transactions, debitCategories]);
+  
+  React.useEffect(() => {
+    const fetchedDebits = fetchEmployeeDebits();
+    const customDeductions = getValues('deductions').filter(d => d.categoryId?.startsWith('custom-'));
+    replace([...fetchedDebits, ...customDeductions]);
+  }, [watchedEmployeeId, watchedPayPeriod, getValues, replace, fetchEmployeeDebits]);
+
   React.useEffect(() => {
     const subscription = watch((values, { name, type }) => {
       const currentVals = getValues();
@@ -183,50 +227,6 @@ const PaymentSlipPageComponent = () => {
 
     return () => subscription.unsubscribe();
   }, [watch, getValues]);
-
-
-    React.useEffect(() => {
-        if (!watchedEmployeeId || !watchedPayPeriod) return;
-
-        const [year, month] = watchedPayPeriod.split('-').map(Number);
-        const periodStart = startOfMonth(new Date(year, month - 1));
-        const periodEnd = endOfMonth(new Date(year, month - 1));
-
-        const employeeDebits = transactions.filter(t => {
-            if (typeof t.date !== 'string') return false;
-            const transactionDate = parseISO(t.date);
-            return t.employeeId === watchedEmployeeId &&
-                t.type === 'Debit' &&
-                t.amount > 0 &&
-                transactionDate >= periodStart &&
-                transactionDate <= periodEnd;
-        });
-
-        const aggregatedDebits: { [key: string]: z.infer<typeof deductionSchema> } = {};
-
-        employeeDebits.forEach(debit => {
-            const categoryId = debit.categoryId || 'uncategorized';
-            if (!aggregatedDebits[categoryId]) {
-                 aggregatedDebits[categoryId] = {
-                    name: debit.categoryName || 'Deduction',
-                    amount: 0,
-                    categoryId: debit.categoryId,
-                    counterValue: debit.counterValue,
-                    totalInstallments: debit.totalInstallments,
-                 };
-            }
-            aggregatedDebits[categoryId].amount += debit.amount;
-        });
-
-        const newDeductions = Object.values(aggregatedDebits);
-        
-        // Preserve custom deductions already entered by the user
-        const customDeductions = getValues('deductions').filter(d => d.categoryId?.startsWith('custom-'));
-        
-        replace([...newDeductions, ...customDeductions]);
-
-    }, [watchedEmployeeId, watchedPayPeriod, transactions, getValues, replace]);
-
   
   const handleRateChange = React.useCallback((source: 'hourly' | '8-hour' | '12-hour', value: number) => {
       if (isNaN(value) || value < 0) value = 0;
