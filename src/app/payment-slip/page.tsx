@@ -111,30 +111,22 @@ const PaymentSlipPageComponent = () => {
   
   const watchedEmployeeId = watch('employeeId');
   const watchedPayPeriod = watch('payPeriod');
-  const watchedDeductions = watch('deductions');
 
-  React.useEffect(() => {
-    if (!watchedEmployeeId || !watchedPayPeriod) {
-      // Clear deductions if no employee or pay period is selected
-      const customDeductions = getValues('deductions').filter(d => !d.categoryId || d.categoryId.startsWith('custom-'));
-      replace(customDeductions);
-      return;
-    }
+  const fetchEmployeeDebits = React.useCallback(() => {
+    if (!watchedEmployeeId || !watchedPayPeriod) return;
 
     const [year, month] = watchedPayPeriod.split('-').map(Number);
     const periodStart = startOfMonth(new Date(year, month - 1));
     const periodEnd = endOfMonth(new Date(year, month - 1));
 
-    const employeeDebits = transactions.filter(t => {
-      const transactionDate = new Date(t.date);
-      return t.employeeId === watchedEmployeeId &&
-             t.type === 'Debit' &&
-             transactionDate >= periodStart &&
-             transactionDate <= periodEnd;
-    });
+    const employeeDebits = transactions.filter(t => 
+      t.employeeId === watchedEmployeeId &&
+      t.type === 'Debit' &&
+      new Date(t.date) >= periodStart &&
+      new Date(t.date) <= periodEnd
+    );
 
     const aggregatedDebits: { [key: string]: IDeductionItem } = {};
-
     employeeDebits.forEach(debit => {
       const categoryId = debit.categoryId || 'uncategorized';
       if (!aggregatedDebits[categoryId]) {
@@ -151,11 +143,13 @@ const PaymentSlipPageComponent = () => {
 
     const fetchedDeductions = Object.values(aggregatedDebits);
     const customDeductions = getValues('deductions').filter(d => !d.categoryId || d.categoryId.startsWith('custom-'));
-
+    
     replace([...fetchedDeductions, ...customDeductions]);
+  }, [watchedEmployeeId, watchedPayPeriod, transactions, getValues, replace]);
 
-  }, [watchedEmployeeId, watchedPayPeriod, transactions, replace, getValues]);
-
+  React.useEffect(() => {
+    fetchEmployeeDebits();
+  }, [fetchEmployeeDebits]);
 
   React.useEffect(() => {
     const subscription = watch((values, { name, type }) => {
@@ -317,15 +311,10 @@ const PaymentSlipPageComponent = () => {
   }, [slipDataForCapture, toast, saveSlipToGallery]);
 
   const formContent = (
-    <Card className="w-full shadow-none border-none">
-    <CardHeader className="p-0">
-        <CardTitle className="text-lg">New Payment Slip</CardTitle>
-        <CardDescription className="text-sm">Fill in the details to create a payment slip.</CardDescription>
-    </CardHeader>
-    <CardContent className="p-0 space-y-4 pt-4">
+    <div className="p-4 space-y-4">
       <div className={isMobile ? "space-y-4" : "grid grid-cols-1 md:grid-cols-2 gap-4"}>
         <div className="space-y-1.5">
-          <Label htmlFor="employeeId">Employee</Label>
+          <Label htmlFor={employeeSelectorId}>Employee</Label>
             <Controller
                 control={control}
                 name="employeeId"
@@ -481,8 +470,7 @@ const PaymentSlipPageComponent = () => {
               </div>
           </div>
       </div>
-    </CardContent>
-    </Card>
+    </div>
   );
 
   return (
@@ -512,11 +500,17 @@ const PaymentSlipPageComponent = () => {
                           </CardHeader>
                       </Card>
                   </SheetTrigger>
-                  <SheetContent side="bottom" className="h-full flex flex-col">
-                      <ScrollArea className="-mx-6 px-6">
+                  <SheetContent side="bottom" className="h-full flex flex-col p-0">
+                      <SheetHeader className="p-4">
+                        <SheetTitle>Payment Slip Details</SheetTitle>
+                        <SheetDescription>
+                          Fill in the details below to create a payment slip.
+                        </SheetDescription>
+                      </SheetHeader>
+                      <ScrollArea className="flex-grow">
                         {formContent}
                       </ScrollArea>
-                      <SheetFooter className="mt-auto">
+                      <SheetFooter className="p-4 border-t bg-background">
                         <Button type="submit" className="w-full" disabled={isGenerating}>
                           {isGenerating ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : <FileImage className="mr-2 h-4 w-4" />}
                           {isGenerating ? 'Generating...' : 'Generate & Save JPG'}
@@ -526,10 +520,14 @@ const PaymentSlipPageComponent = () => {
               </Sheet>
           ) : (
              <Card>
-                <CardContent className="p-4">
+                <CardHeader>
+                    <CardTitle className="text-lg">New Payment Slip</CardTitle>
+                    <CardDescription className="text-sm">Fill in the details to create a payment slip.</CardDescription>
+                </CardHeader>
+                <CardContent>
                   {formContent}
                 </CardContent>
-                 <CardFooter className="p-4">
+                 <CardFooter>
                     <Button type="submit" className="w-full" disabled={isGenerating}>
                       {isGenerating ? (
                         <Loader2 className="mr-2 h-4 w-4 animate-spin" />
@@ -576,5 +574,7 @@ export default React.memo(PaymentSlipPageComponent);
 
 
 
+
+    
 
     
