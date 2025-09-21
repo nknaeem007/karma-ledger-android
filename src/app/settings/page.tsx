@@ -1029,13 +1029,13 @@ export default function SettingsPage() {
                         <CardContent className="space-y-6">
                              <div className="space-y-2">
                                 <Label>Manual Local Backup</Label>
-                                <div className="flex gap-2">
+                                <div className="flex flex-col sm:flex-row gap-2">
                                     <Button onClick={handleBackup} className="w-full">
                                         <Download className="mr-2 h-4 w-4" />
                                         Backup Data
                                     </Button>
                                     <Button variant="outline" className="w-full" asChild>
-                                    <Label>
+                                    <Label className="cursor-pointer">
                                         <Upload className="mr-2 h-4 w-4" />
                                         Restore Data
                                         <input type="file" accept=".zip" className="sr-only" onChange={handleRestore} />
