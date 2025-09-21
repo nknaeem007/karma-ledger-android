@@ -221,7 +221,7 @@ const PaymentSlipPageComponent = () => {
 
     replace(newDeductions);
 
-   }, [watchedEmployeeId, watchedPayPeriod, transactions, debitCategories, replace]);
+   }, [watchedEmployeeId, watchedPayPeriod, transactions, debitCategories, replace, fields.length]);
   
   const handleRateChange = React.useCallback((source: 'hourly' | '8-hour' | '12-hour', value: number) => {
       if (isNaN(value) || value < 0) value = 0;

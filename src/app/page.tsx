@@ -1,4 +1,5 @@
 
+
 "use client";
 
 import { unstable_noStore as noStore } from 'next/cache';
@@ -285,4 +286,4 @@ const DashboardPage = () => {
     </div>
   );
 };
-export default DashboardPage;
+export default React.memo(DashboardPage);

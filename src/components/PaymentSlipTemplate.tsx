@@ -146,20 +146,25 @@ const CompanyHeader = ({ company, className }: { company: CompanyDetails | null,
     )
 }
 
-const EarningDetails = ({ earnings }: { earnings: PaymentSlipData['earnings']}) => {
+const EarningDetails = ({ earnings, simple = false }: { earnings: PaymentSlipData['earnings'], simple?: boolean}) => {
+    const formattedRate = currencyFormatter.format(earnings.rate);
+
+    if (simple) {
+         return <span>Salary ({earnings.hours} hrs @ {formattedRate}/hr)</span>
+    }
+    
     const rate8hr = earnings.rate * 8;
     const rate12hr = earnings.rate * 12;
-    const formattedRate = currencyFormatter.format(earnings.rate);
     const formattedRate8hr = currencyFormatter.format(rate8hr);
     const formattedRate12hr = currencyFormatter.format(rate12hr);
     
     return (
-      <span>
-        Salary ({earnings.hours} hrs @ {formattedRate}/hr)
+      <div className="flex flex-col">
+        <span>Salary ({earnings.hours} hrs @ {formattedRate}/hr)</span>
         <span className="text-gray-500 text-[10px] ml-1">
           (8hr: {formattedRate8hr}, 12hr: {formattedRate12hr})
         </span>
-      </span>
+      </div>
     );
 }
 
@@ -393,7 +398,7 @@ const CorporateTemplate = ({ data }: { data: PaymentSlipData }) => {
                         <table className="w-full text-sm">
                            <tbody>
                                 <tr>
-                                    <td className="p-2 text-xs"><EarningDetails earnings={earnings} /></td>
+                                    <td className="p-2 text-xs"><EarningDetails earnings={earnings} simple /></td>
                                     <td className="p-2 text-right font-mono">{currencyFormatter.format(earnings.total)}</td>
                                 </tr>
                            </tbody>

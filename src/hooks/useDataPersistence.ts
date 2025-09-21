@@ -26,7 +26,7 @@ export function useDataPersistence<T>(key: string, initialValue: T) {
                 setIsLoaded(true);
             });
         }
-    }, [key, initialValue]);
+    }, [key]);
 
     // Effect to save data to IndexedDB whenever it changes
     useEffect(() => {

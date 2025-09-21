@@ -86,7 +86,7 @@ const EmployeesPage = () => {
     }
   }, []);
 
-  const isAllFilteredSelected = filteredEmployees.length > 0 && selectedEmployeeIds.length === filteredEmployees.length;
+  const isAllFilteredSelected = useMemo(() => filteredEmployees.length > 0 && selectedEmployeeIds.length === filteredEmployees.length, [filteredEmployees, selectedEmployeeIds]);
 
   const handleClearDebits = useCallback(() => {
     const clearedCount = clearMultipleEmployeeDebits(selectedEmployeeIds);

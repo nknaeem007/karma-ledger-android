@@ -112,7 +112,7 @@ export const EmployeeContext = createContext<EmployeeContextType>({
     setAutoBackupSettings: () => {},
 });
 
-const calculateBalances = (employees: Omit<Employee, 'balance' | 'isIgnored'>[], transactions: Transaction[]): Employee[] => {
+const calculateBalances = (employees: Omit<Employee, 'balance'>[], transactions: Transaction[]): Employee[] => {
     const balances = new Map<string, number>();
     transactions.forEach(t => {
         const currentBalance = balances.get(t.employeeId) || 0;
@@ -123,13 +123,12 @@ const calculateBalances = (employees: Omit<Employee, 'balance' | 'isIgnored'>[],
     return employees.map(emp => ({
         ...emp,
         balance: balances.get(emp.id) || 0,
-        isIgnored: emp.isIgnored || false,
     }));
 };
 
 export const EmployeeProvider = ({ children }: { children: React.ReactNode }) => {
     
-    const { data: rawEmployees, setData: setRawEmployees } = useDataPersistence<Omit<Employee, 'balance'| 'isIgnored'>[]>('employees', initialEmployeesRaw);
+    const { data: rawEmployees, setData: setRawEmployees } = useDataPersistence<Omit<Employee, 'balance'>[]>('employees', initialEmployeesRaw);
     const { data: transactions, setData: setTransactions } = useDataPersistence<Transaction[]>('transactions', initialTransactions);
     const { data: categories, setData: setCategories } = useDataPersistence<{ credit: TransactionCategory[]; debit: TransactionCategory[] }>('transactionCategories', initialCategories);
     const { data: adminPassword, setData: setAdminPassword } = useDataPersistence<string | null>('adminPassword', null);
@@ -143,8 +142,6 @@ export const EmployeeProvider = ({ children }: { children: React.ReactNode }) =>
     const { data: autoBackupSettings, setData: setAutoBackupSettings } = useDataPersistence<AutoBackupSettings>('autoBackupSettings', defaultAutoBackupSettings);
     const { data: showReminders, setData: setShowReminders } = useDataPersistence<boolean>('showReminders', false);
 
-    const [employees, setEmployees] = useState<Employee[]>([]);
-
     const creditCategories = categories.credit;
     const debitCategories = categories.debit;
 
@@ -157,11 +154,7 @@ export const EmployeeProvider = ({ children }: { children: React.ReactNode }) =>
         root.style.setProperty('--ring', accentColor);
     }, [accentColor]);
 
-    useEffect(() => {
-        const finalEmployees = calculateBalances(rawEmployees, transactions);
-        setEmployees(finalEmployees);
-    }, [rawEmployees, transactions]);
-
+    const employees = useMemo(() => calculateBalances(rawEmployees, transactions), [rawEmployees, transactions]);
 
     const backupData = useCallback(async () => {
         const JSZip = (await import('jszip')).default;
@@ -544,39 +537,27 @@ export const EmployeeProvider = ({ children }: { children: React.ReactNode }) =>
     }, [employees, creditCategories, addTransaction]);
     
     const clearMultipleEmployeeDebits = useCallback((employeeIds: string[]): number => {
-        let clearedCount = 0;
+        const employeesToClear = employees.filter(emp => employeeIds.includes(emp.id) && emp.balance < 0);
+        if (employeesToClear.length === 0) return 0;
+    
         const settlementCategory = creditCategories.find(c => c.name.toLowerCase().includes('settlement'));
 
-        const currentBalances = calculateBalances(rawEmployees, transactions).reduce((acc, emp) => {
-            acc.set(emp.id, emp.balance);
-            return acc;
-        }, new Map<string, number>());
-
-        const transactionsToCreate: NewTransactionData[] = [];
-        employeeIds.forEach(id => {
-            const balance = currentBalances.get(id);
-            if(balance !== undefined && balance < 0) {
-                transactionsToCreate.push({
-                    employeeId: id,
-                    type: 'Credit',
-                    amount: Math.abs(balance),
-                    date: new Date().toISOString(),
-                    note: 'Bulk Debit Cleared',
-                    categoryId: settlementCategory?.id,
-                    categoryName: settlementCategory?.name || 'Settlement',
-                    categoryIcon: settlementCategory?.icon || 'ShieldCheck',
-                    categoryColor: settlementCategory?.color || '#22c55e',
-                });
-                clearedCount++;
-            }
-        });
+        const transactionsToCreate: NewTransactionData[] = employeesToClear.map(emp => ({
+            employeeId: emp.id,
+            type: 'Credit' as const,
+            amount: Math.abs(emp.balance),
+            date: new Date().toISOString(),
+            note: 'Bulk Debit Cleared',
+            categoryId: settlementCategory?.id,
+            categoryName: settlementCategory?.name || 'Settlement',
+            categoryIcon: settlementCategory?.icon || 'ShieldCheck',
+            categoryColor: settlementCategory?.color || '#22c55e',
+        }));
         
-        if (transactionsToCreate.length > 0) {
-            transactionsToCreate.forEach(t => addTransaction(t));
-        }
+        transactionsToCreate.forEach(t => addTransaction(t));
 
-        return clearedCount;
-    }, [creditCategories, rawEmployees, transactions, addTransaction]);
+        return employeesToClear.length;
+    }, [creditCategories, employees, addTransaction]);
 
     const getPendingInstallments = useCallback((): PendingInstallment[] => {
         const counterCategories = [...creditCategories, ...debitCategories].filter(c => c.hasCounter);
