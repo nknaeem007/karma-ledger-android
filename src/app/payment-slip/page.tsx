@@ -179,7 +179,7 @@ const PaymentSlipPageComponent = () => {
 
    React.useEffect(() => {
     if (!watchedEmployeeId || !watchedPayPeriod) {
-        replace([]);
+        if(fields.length > 0) replace([]);
         return;
     };
 
@@ -187,13 +187,14 @@ const PaymentSlipPageComponent = () => {
     const periodStart = startOfMonth(new Date(year, month - 1));
     const periodEnd = endOfMonth(new Date(year, month - 1));
 
-    const employeeDebits = transactions.filter(t => 
-        t.employeeId === watchedEmployeeId && 
+    const employeeDebits = transactions.filter(t => {
+        const transactionDate = typeof t.date === 'string' ? parseISO(t.date) : t.date;
+        return t.employeeId === watchedEmployeeId && 
         t.type === 'Debit' &&
         t.amount > 0 &&
-        parseISO(t.date) >= periodStart &&
-        parseISO(t.date) <= periodEnd
-    );
+        transactionDate >= periodStart &&
+        transactionDate <= periodEnd;
+    });
 
     const newDeductions: z.infer<typeof deductionSchema>[] = [];
 
@@ -221,7 +222,7 @@ const PaymentSlipPageComponent = () => {
 
     replace(newDeductions);
 
-   }, [watchedEmployeeId, watchedPayPeriod, transactions, debitCategories, replace]);
+   }, [watchedEmployeeId, watchedPayPeriod, transactions, debitCategories, replace, fields.length]);
   
   const loadSettings = React.useCallback(() => {
     const savedTemplate = localStorage.getItem('paymentSlipTemplate') || 'template1';
