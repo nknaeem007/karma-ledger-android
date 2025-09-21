@@ -112,45 +112,41 @@ const PaymentSlipPageComponent = () => {
   const watchedEmployeeId = watch('employeeId');
   const watchedPayPeriod = watch('payPeriod');
 
-  const fetchEmployeeDebits = React.useCallback(() => {
+  React.useEffect(() => {
     if (!watchedEmployeeId || !watchedPayPeriod) return;
-  
+
     const [year, month] = watchedPayPeriod.split('-').map(Number);
     const periodStart = startOfMonth(new Date(year, month - 1));
     const periodEnd = endOfMonth(new Date(year, month - 1));
-  
+
     const employeeDebits = transactions.filter(t =>
       t.employeeId === watchedEmployeeId &&
       t.type === 'Debit' &&
       new Date(t.date) >= periodStart &&
       new Date(t.date) <= periodEnd
     );
-  
+
     const aggregatedDebits: { [key: string]: IDeductionItem } = {};
-  
+
     employeeDebits.forEach(debit => {
-      const categoryId = debit.categoryId || debit.note || 'uncategorized';
-      if (!aggregatedDebits[categoryId]) {
-        aggregatedDebits[categoryId] = {
-          name: debit.categoryName || debit.note || 'Uncategorized Debit',
-          amount: 0,
-          categoryId: debit.categoryId,
-          counterValue: debit.counterValue,
-          totalInstallments: debit.totalInstallments,
-        };
-      }
-      aggregatedDebits[categoryId].amount += debit.amount;
+        const categoryId = debit.categoryId || 'uncategorized';
+        if (!aggregatedDebits[categoryId]) {
+            aggregatedDebits[categoryId] = {
+                name: debit.categoryName || debit.note || 'Uncategorized Debit',
+                amount: 0,
+                categoryId: debit.categoryId,
+                counterValue: debit.counterValue,
+                totalInstallments: debit.totalInstallments,
+            };
+        }
+        aggregatedDebits[categoryId].amount += debit.amount;
     });
-  
+
     const fetchedDeductions = Object.values(aggregatedDebits);
     const customDeductions = getValues('deductions').filter(d => !d.categoryId || d.categoryId.startsWith('custom-'));
     
     replace([...fetchedDeductions, ...customDeductions]);
   }, [watchedEmployeeId, watchedPayPeriod, transactions, getValues, replace]);
-
-  React.useEffect(() => {
-    fetchEmployeeDebits();
-  }, [fetchEmployeeDebits]);
 
   React.useEffect(() => {
     const subscription = watch((values, { name, type }) => {
@@ -503,7 +499,7 @@ const PaymentSlipPageComponent = () => {
                       </Card>
                   </SheetTrigger>
                   <SheetContent side="bottom" className="h-full flex flex-col p-0">
-                       <SheetHeader className="p-4">
+                       <SheetHeader className="p-4 text-left">
                         <SheetTitle>Payment Slip Details</SheetTitle>
                         <SheetDescription>
                           Fill in the details below to create a payment slip.
@@ -516,14 +512,14 @@ const PaymentSlipPageComponent = () => {
                             </CardContent>
                         </Card>
                       </ScrollArea>
+                      <SheetFooter className="p-4 bg-background border-t">
+                        <Button type="submit" className="w-full" disabled={isGenerating}>
+                            {isGenerating ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : <FileImage className="mr-2 h-4 w-4" />}
+                            {isGenerating ? 'Generating...' : 'Generate & Save JPG'}
+                        </Button>
+                      </SheetFooter>
                   </SheetContent>
               </Sheet>
-               <div className="fixed bottom-0 left-0 right-0 p-4 bg-background/90 backdrop-blur-sm border-t">
-                 <Button type="submit" className="w-full" disabled={isGenerating}>
-                    {isGenerating ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : <FileImage className="mr-2 h-4 w-4" />}
-                    {isGenerating ? 'Generating...' : 'Generate & Save JPG'}
-                  </Button>
-               </div>
             </>
           ) : (
              <Card>
@@ -577,4 +573,5 @@ const PaymentSlipPageComponent = () => {
   );
 }
 export default React.memo(PaymentSlipPageComponent);
+
 
