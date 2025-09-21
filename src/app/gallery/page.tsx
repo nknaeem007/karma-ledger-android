@@ -67,8 +67,8 @@ export default function GalleryPage() {
   const [isShareSupported, setIsShareSupported] = React.useState(false);
   const [signatureRequest, setSignatureRequest] = React.useState<{slip: StoredSlip, targetStatus: SlipStatus} | null>(null);
 
-  const [slipForWatermark, setSlipForWatermark] = React.useState<{data: PaymentSlipData, id: string, signatureData: string, remark?: string, timestamp: string, status: SlipStatus} | null>(null);
   const watermarkRef = React.useRef<HTMLDivElement>(null);
+  const [slipForWatermark, setSlipForWatermark] = React.useState<{data: PaymentSlipData, id: string, signatureData: string, remark?: string, timestamp: string, status: SlipStatus} | null>(null);
 
   const [statusFilter, setStatusFilter] = React.useState<SlipStatus | 'all'>('all');
   const [companyFilter, setCompanyFilter] = React.useState<string>('all');
@@ -550,7 +550,7 @@ export default function GalleryPage() {
                     <CardFooter className="p-2 bg-muted/50 flex flex-col items-start gap-0.5">
                         <p className="font-semibold truncate text-sm">{slip.data.employee.name}</p>
                         <p className="text-xs text-muted-foreground">
-                            {format(new Date(slip.timestamp), 'dd MMM, yy')}
+                            {format(new Date(slip.timestamp), 'dd MMM, yy, hh:mm a')}
                         </p>
                     </CardFooter>
                   </Card>
@@ -590,3 +590,5 @@ export default function GalleryPage() {
     </>
   );
 }
+
+    
