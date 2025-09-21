@@ -39,7 +39,7 @@ import {
   AlertDialogTitle,
 } from "@/components/ui/alert-dialog";
 import type { StoredSlip } from '@/lib/types';
-import { format, startOfMonth, endOfMonth } from 'date-fns';
+import { format, startOfMonth, endOfMonth, parse } from 'date-fns';
 
 const DynamicEmployeeSelector = dynamic(() => import('@/components/client/EmployeeSelector'), { ssr: false });
 
@@ -107,16 +107,15 @@ const PaymentSlipPageComponent = () => {
   
   const watchedEmployeeId = watch('employeeId');
   const watchedPayPeriod = watch('payPeriod');
-  const watchedDeductions = watch('deductions');
 
 
   React.useEffect(() => {
     if (!watchedEmployeeId || !watchedPayPeriod) return;
 
-    const [year, month] = watchedPayPeriod.split('-').map(Number);
-    const periodStart = startOfMonth(new Date(year, month - 1));
-    const periodEnd = endOfMonth(new Date(year, month - 1));
-
+    const payPeriodDate = parse(watchedPayPeriod, 'yyyy-MM', new Date());
+    const periodStart = startOfMonth(payPeriodDate);
+    const periodEnd = endOfMonth(payPeriodDate);
+    
     const employeeDebits = transactions.filter(t =>
       t.employeeId === watchedEmployeeId &&
       t.type === 'Debit' &&
@@ -139,7 +138,7 @@ const PaymentSlipPageComponent = () => {
         }
         aggregatedDebits[categoryId].amount += debit.amount;
     });
-
+    
     const fetchedDeductions = Object.values(aggregatedDebits);
     const customDeductions = getValues('deductions').filter(d => !d.categoryId || d.categoryId.startsWith('custom-'));
     
@@ -532,6 +531,7 @@ const PaymentSlipPageComponent = () => {
   );
 }
 export default React.memo(PaymentSlipPageComponent);
+
 
 
 
