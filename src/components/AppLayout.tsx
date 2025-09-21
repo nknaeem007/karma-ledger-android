@@ -68,12 +68,43 @@ function AppLayoutContent({ children }: { children: React.ReactNode }) {
   const [transactionDialogType, setTransactionDialogType] = useState<'Credit' | 'Debit' | null>(null);
   const [isAddEmployeeDialogOpen, setIsAddEmployeeDialogOpen] = useState(false);
   const isMobile = useIsMobile();
+  const [isFabVisible, setIsFabVisible] = useState(true);
+  const inactivityTimerRef = React.useRef<NodeJS.Timeout | null>(null);
   
     useEffect(() => {
     const savedFontSize = localStorage.getItem('fontSize');
     if (savedFontSize) {
         document.documentElement.style.fontSize = `${savedFontSize}px`;
     }
+  }, []);
+  
+  useEffect(() => {
+    const handleActivity = () => {
+      setIsFabVisible(true);
+      if (inactivityTimerRef.current) {
+        clearTimeout(inactivityTimerRef.current);
+      }
+      inactivityTimerRef.current = setTimeout(() => {
+        setIsFabVisible(false);
+      }, 2000);
+    };
+
+    window.addEventListener('mousemove', handleActivity);
+    window.addEventListener('keydown', handleActivity);
+    window.addEventListener('scroll', handleActivity);
+    window.addEventListener('touchstart', handleActivity);
+
+    handleActivity();
+
+    return () => {
+      window.removeEventListener('mousemove', handleActivity);
+      window.removeEventListener('keydown', handleActivity);
+      window.removeEventListener('scroll', handleActivity);
+      window.removeEventListener('touchstart', handleActivity);
+      if (inactivityTimerRef.current) {
+        clearTimeout(inactivityTimerRef.current);
+      }
+    };
   }, []);
 
   const bottomNavItems = [
@@ -184,8 +215,9 @@ function AppLayoutContent({ children }: { children: React.ReactNode }) {
 
         {/* Global Floating Action Button */}
         <div className={cn(
-          "fixed right-4 z-50",
-          isMobile ? "bottom-20" : "bottom-4"
+          "fixed right-4 z-50 transition-opacity duration-300",
+          isMobile ? "bottom-20" : "bottom-4",
+          isFabVisible ? "opacity-100" : "opacity-0 pointer-events-none"
         )}>
             <DropdownMenu>
                 <DropdownMenuTrigger asChild>
