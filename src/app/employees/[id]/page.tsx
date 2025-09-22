@@ -7,7 +7,7 @@ import { useParams, useRouter } from 'next/navigation';
 import { EmployeeContext, Transaction, Employee } from '@/context/EmployeeContext';
 import { Card, CardHeader, CardTitle, CardDescription, CardContent } from "@/components/ui/card";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
-import { IndianRupee, ArrowUpRight, ArrowDownLeft, icons, Edit, Trash2, GitMerge, Lock, ShieldX, Signature, MoreVertical, EyeOff, RotateCw, Eye, Paperclip, Download, FileText } from 'lucide-react';
+import { IndianRupee, ArrowUpRight, ArrowDownLeft, icons, Edit, Trash2, GitMerge, Lock, ShieldX, Signature, MoreVertical, EyeOff, RotateCw, Eye, Paperclip, Download, FileText, Ban, Info } from 'lucide-react';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { format } from 'date-fns';
@@ -15,25 +15,73 @@ import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigge
 import { useToast } from '@/hooks/use-toast';
 import dynamic from 'next/dynamic';
 import Image from 'next/image';
-import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger, DialogFooter } from '@/components/ui/dialog';
+import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger, DialogFooter, DialogDescription } from '@/components/ui/dialog';
 import { PasswordPromptDialog } from '@/components/PasswordPromptDialog';
 import { ClientOnly } from '@/components/client/ClientOnly';
+import { cn } from '@/lib/utils';
+import { Textarea } from '@/components/ui/textarea';
+import { Label } from '@/components/ui/label';
 
 const AddTransactionDialog = dynamic(() => import('@/components/client/AddTransactionDialog'), { ssr: false });
 const EditTransactionDialog = dynamic(() => import('@/components/EditTransactionDialog'), { ssr: false });
 const AddEmployeeDialog = dynamic(() => import('@/components/client/AddEmployeeDialog'), { ssr: false });
 
 
+const DiscardTransactionDialog: React.FC<{
+    transaction: Transaction;
+    onConfirm: (remark: string) => void;
+    children: React.ReactNode;
+}> = ({ transaction, onConfirm, children }) => {
+    const [isOpen, setIsOpen] = useState(false);
+    const [remark, setRemark] = useState('');
+
+    const handleConfirm = () => {
+        onConfirm(remark);
+        setIsOpen(false);
+        setRemark('');
+    };
+
+    return (
+         <Dialog open={isOpen} onOpenChange={setIsOpen}>
+            <DialogTrigger asChild>{children}</DialogTrigger>
+            <DialogContent>
+                <DialogHeader>
+                    <DialogTitle>Discard Transaction?</DialogTitle>
+                    <DialogDescription>
+                        This will ignore the transaction from all calculations. Add a remark for why it's being discarded.
+                    </DialogDescription>
+                </DialogHeader>
+                <div className="py-4">
+                    <Label htmlFor="discard-remark">Remark</Label>
+                    <Textarea
+                        id="discard-remark"
+                        value={remark}
+                        onChange={(e) => setRemark(e.target.value)}
+                        placeholder="e.g., Entry mistake, duplicate transaction..."
+                        className="mt-2"
+                    />
+                </div>
+                <DialogFooter>
+                    <Button variant="outline" onClick={() => setIsOpen(false)}>Cancel</Button>
+                    <Button variant="destructive" onClick={handleConfirm} disabled={!remark}>Confirm Discard</Button>
+                </DialogFooter>
+            </DialogContent>
+        </Dialog>
+    );
+};
+
 const EmployeeTransactionList = React.memo(({ 
     transactions,
     onEdit,
     onDelete,
     onSplit,
+    onToggleDiscard
  }: { 
     transactions: Transaction[],
     onEdit: (transaction: Transaction) => void;
     onDelete: (transaction: Transaction) => void;
     onSplit: (transaction: Transaction) => void;
+    onToggleDiscard: (transaction: Transaction, remark?: string) => void;
 }) => {
     if (transactions.length === 0) {
         return <div className="text-center py-8 text-muted-foreground">No transactions yet.</div>;
@@ -46,21 +94,22 @@ const EmployeeTransactionList = React.memo(({
                  const isBulkAdvance = transaction.note === 'Bulk Advance';
 
                  return(
-                     <div key={transaction.id} className="flex items-center p-1 -mx-1 rounded-lg border-b border-border/50 last:border-b-0 group">
+                     <div key={transaction.id} className={cn("flex items-center p-1 -mx-1 rounded-lg border-b border-border/50 last:border-b-0 group", transaction.isDiscarded && "bg-destructive/10")}>
                         <div className="flex items-center justify-center w-7 h-7 rounded-full" style={{ backgroundColor: transaction.categoryColor ? `${transaction.categoryColor}20` : (transaction.type === 'Credit' ? 'hsl(var(--chart-2) / 0.2)' : 'hsl(var(--chart-5) / 0.2)') }}>
-                            <CategoryIcon className="h-4 w-4" style={{ color: transaction.categoryColor || (transaction.type === 'Credit' ? 'hsl(var(--chart-2))' : 'hsl(var(--chart-5))') }} />
+                            <CategoryIcon className={cn("h-4 w-4", transaction.isDiscarded && "opacity-50")} style={{ color: transaction.categoryColor || (transaction.type === 'Credit' ? 'hsl(var(--chart-2))' : 'hsl(var(--chart-5))') }} />
                         </div>
                         <div className="ml-2 flex-grow">
-                          <p className="font-medium text-xs leading-tight">{transaction.note}</p>
+                          <p className={cn("font-medium text-xs leading-tight", transaction.isDiscarded && "line-through text-muted-foreground")}>{transaction.note}</p>
                           <div className="text-xs text-muted-foreground flex items-center gap-1.5">
                             {transaction.categoryName && <Badge variant="outline" className="py-0 px-1 text-[10px] bg-yellow-500/20 text-yellow-800 border-yellow-500/50">{transaction.categoryName}</Badge>}
                             <span>{format(new Date(transaction.date), 'dd/MM/yyyy, h:mm a')}</span>
                             {transaction.signatureData && <Signature className="h-3 w-3" />}
                             {transaction.attachmentDataUrl && <Paperclip className="h-3 w-3" />}
                             {transaction.remark && <FileText className="h-3 w-3" />}
+                            {transaction.isDiscarded && <Ban className="h-3 w-3 text-destructive" />}
                           </div>
                         </div>
-                        <div className="text-right font-mono text-xs pr-2">
+                        <div className={cn("text-right font-mono text-xs pr-2", transaction.isDiscarded && "line-through text-muted-foreground")}>
                            <span className={transaction.type === 'Credit' ? 'text-green-500' : 'text-red-500'}>
                                 {transaction.type === 'Credit' ? '+' : '-'}₹{transaction.amount.toLocaleString('en-IN')}
                            </span>
@@ -72,6 +121,24 @@ const EmployeeTransactionList = React.memo(({
                                 </Button>
                             </DropdownMenuTrigger>
                             <DropdownMenuContent>
+                                {transaction.isDiscarded && transaction.discardRemark && (
+                                     <Dialog>
+                                        <DialogTrigger asChild>
+                                            <DropdownMenuItem onSelect={(e) => e.preventDefault()}>
+                                                <Info className="mr-2 h-4 w-4" />
+                                                <span>View Discard Remark</span>
+                                            </DropdownMenuItem>
+                                        </DialogTrigger>
+                                        <DialogContent className="max-w-sm">
+                                            <DialogHeader>
+                                                <DialogTitle>Discard Remark</DialogTitle>
+                                            </DialogHeader>
+                                            <div className="p-4 bg-muted rounded-lg space-y-2">
+                                                <p className="text-sm">{transaction.discardRemark}</p>
+                                            </div>
+                                        </DialogContent>
+                                    </Dialog>
+                                )}
                                 {transaction.signatureData && (
                                     <Dialog>
                                         <DialogTrigger asChild>
@@ -122,7 +189,7 @@ const EmployeeTransactionList = React.memo(({
                                         </DialogContent>
                                     </Dialog>
                                 )}
-                                {!isBulkAdvance && (
+                                {!isBulkAdvance && !transaction.isDiscarded && (
                                     <>
                                        {(transaction.signatureData || transaction.attachmentDataUrl) && <DropdownMenuSeparator />}
                                         <DropdownMenuItem onSelect={() => onEdit(transaction)}>
@@ -133,8 +200,25 @@ const EmployeeTransactionList = React.memo(({
                                             <GitMerge className="mr-2 h-4 w-4"/>
                                             <span>Split</span>
                                         </DropdownMenuItem>
-                                        <DropdownMenuSeparator />
                                     </>
+                                )}
+
+                                {(transaction.isDiscarded || !isBulkAdvance) && <DropdownMenuSeparator />}
+
+                                 {transaction.isDiscarded ? (
+                                    <DropdownMenuItem onSelect={() => onToggleDiscard(transaction)}>
+                                        <RotateCw className="mr-2 h-4 w-4" />
+                                        <span>Restore Transaction</span>
+                                    </DropdownMenuItem>
+                                ) : (
+                                    !isBulkAdvance && (
+                                        <DiscardTransactionDialog transaction={transaction} onConfirm={(remark) => onToggleDiscard(transaction, remark)}>
+                                            <DropdownMenuItem onSelect={(e) => e.preventDefault()}>
+                                                <Ban className="mr-2 h-4 w-4" />
+                                                <span>Discard</span>
+                                            </DropdownMenuItem>
+                                        </DiscardTransactionDialog>
+                                    )
                                 )}
                                 <PasswordPromptDialog
                                     title="Delete Transaction?"
@@ -162,7 +246,7 @@ EmployeeTransactionList.displayName = 'EmployeeTransactionList';
 const EmployeeDetailPage = () => {
     const { id } = useParams();
     const router = useRouter();
-    const { employees, transactions, deleteTransaction, clearEmployeeDebit, toggleIgnoreEmployee, deleteEmployee, adminPassword } = useContext(EmployeeContext);
+    const { employees, transactions, deleteTransaction, toggleTransactionDiscard, clearEmployeeDebit, toggleIgnoreEmployee, deleteEmployee, adminPassword } = useContext(EmployeeContext);
     const { toast } = useToast();
     const [addDialogType, setAddDialogType] = useState<'Credit' | 'Debit' | null>(null);
     const [editingTransaction, setEditingTransaction] = useState<Transaction | null>(null);
@@ -192,6 +276,14 @@ const EmployeeDetailPage = () => {
             description: `The transaction has been successfully deleted.`,
         });
     }, [deleteTransaction, toast]);
+    
+    const handleToggleDiscard = useCallback((transaction: Transaction, remark?: string) => {
+        toggleTransactionDiscard(transaction.id, remark);
+        toast({
+            title: `Transaction ${transaction.isDiscarded ? 'Restored' : 'Discarded'}`,
+            description: `The transaction has been ${transaction.isDiscarded ? 'restored' : 'discarded'}.`,
+        });
+    }, [toggleTransactionDiscard, toast]);
     
     const handleEmployeeDelete = useCallback(() => {
          if (employee) {
@@ -354,6 +446,7 @@ const EmployeeDetailPage = () => {
                                 onEdit={(transaction) => setEditingTransaction(transaction)}
                                 onDelete={handleDeleteRequest}
                                 onSplit={handleSplitRequest}
+                                onToggleDiscard={handleToggleDiscard}
                             />
                         </ClientOnly>
                     </CardContent>

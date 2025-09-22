@@ -68,6 +68,8 @@ export type Transaction = {
     totalInstallments?: number;
     attachmentDataUrl?: string;
     attachmentName?: string;
+    isDiscarded?: boolean;
+    discardRemark?: string;
 };
 
 export type NewTransactionData = Omit<Transaction, 'id'> & { attachmentFile?: File };

@@ -17,6 +17,7 @@ interface EmployeeContextType {
     addTransaction: (transactionData: (Omit<NewTransactionData, 'employeeId'> & { employeeIds: string[] }) | NewTransactionData) => Promise<void>;
     updateTransaction: (transactionData: UpdateTransactionData) => Promise<void>;
     deleteTransaction: (transactionId: string) => void;
+    toggleTransactionDiscard: (transactionId: string, remark?: string) => void;
     clearEmployeeDebit: (employeeId: string) => boolean;
     clearMultipleEmployeeDebits: (employeeIds: string[]) => number;
     updateAndSplitTransaction: (originalTransactionId: string, masterData: Omit<NewTransactionData, 'employeeId' | 'amount'>, splits: TransactionSplit[]) => void;
@@ -74,6 +75,7 @@ export const EmployeeContext = createContext<EmployeeContextType>({
     addTransaction: async () => {},
     updateTransaction: async () => {},
     deleteTransaction: () => {},
+    toggleTransactionDiscard: () => {},
     clearEmployeeDebit: () => false,
     clearMultipleEmployeeDebits: () => 0,
     updateAndSplitTransaction: () => {},
@@ -114,7 +116,9 @@ export const EmployeeContext = createContext<EmployeeContextType>({
 
 const calculateBalances = (employees: Omit<Employee, 'balance'>[], transactions: Transaction[]): Employee[] => {
     const balances = new Map<string, number>();
-    transactions.forEach(t => {
+    const validTransactions = transactions.filter(t => !t.isDiscarded);
+
+    validTransactions.forEach(t => {
         const currentBalance = balances.get(t.employeeId) || 0;
         const change = t.type === 'Credit' ? t.amount : -t.amount;
         balances.set(t.employeeId, currentBalance + change);
@@ -498,6 +502,20 @@ export const EmployeeProvider = ({ children }: { children: React.ReactNode }) =>
         setTransactions(prev => prev.filter(t => t.id !== transactionId));
     }, [setTransactions]);
 
+    const toggleTransactionDiscard = useCallback((transactionId: string, remark?: string) => {
+        setTransactions(prev => prev.map(t => {
+            if (t.id === transactionId) {
+                const isCurrentlyDiscarded = t.isDiscarded;
+                return {
+                    ...t,
+                    isDiscarded: !isCurrentlyDiscarded,
+                    discardRemark: !isCurrentlyDiscarded ? remark : undefined
+                };
+            }
+            return t;
+        }));
+    }, [setTransactions]);
+
     const updateAndSplitTransaction = useCallback((originalTransactionId: string, masterData: Omit<NewTransactionData, 'employeeId' | 'amount'>, splits: TransactionSplit[]) => {
         setTransactions(prev => {
             const newFullTransactions: Transaction[] = splits.map(split => ({
@@ -719,7 +737,7 @@ export const EmployeeProvider = ({ children }: { children: React.ReactNode }) =>
 
     const contextValue = useMemo(() => ({
         employees, addEmployee, updateEmployee, deleteEmployee, toggleIgnoreEmployee,
-        transactions, addTransaction, updateTransaction, deleteTransaction, clearEmployeeDebit,
+        transactions, addTransaction, updateTransaction, deleteTransaction, toggleTransactionDiscard, clearEmployeeDebit,
         clearMultipleEmployeeDebits, updateAndSplitTransaction, getPendingInstallments,
         reminders, addReminder, updateReminder, deleteReminder, toggleReminderCompletion,
         paymentSlips, saveSlip, updateSlips,
@@ -731,7 +749,7 @@ export const EmployeeProvider = ({ children }: { children: React.ReactNode }) =>
         autoBackupSettings, setAutoBackupSettings,
     }), [
         employees, addEmployee, updateEmployee, deleteEmployee, toggleIgnoreEmployee,
-        transactions, addTransaction, updateTransaction, deleteTransaction, clearEmployeeDebit,
+        transactions, addTransaction, updateTransaction, deleteTransaction, toggleTransactionDiscard, clearEmployeeDebit,
         clearMultipleEmployeeDebits, updateAndSplitTransaction, getPendingInstallments,
         reminders, addReminder, updateReminder, deleteReminder, toggleReminderCompletion,
         paymentSlips, saveSlip, updateSlips,
