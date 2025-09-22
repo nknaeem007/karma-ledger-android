@@ -22,7 +22,7 @@ import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Separator } from '@/components/ui/separator';
 import { EmployeeContext } from '@/context/EmployeeContext';
-import type { Employee, DeductionItem as IDeductionItem } from '@/lib/types';
+import type { Employee, DeductionItem as IDeductionItem, Transaction } from '@/lib/types';
 import { PlusCircle, Trash2, IndianRupee, FileImage, Loader2, GalleryVertical, DownloadCloud, Coins } from 'lucide-react';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow, TableFooter as UiTableFooter } from '@/components/ui/table';
 import { PaymentSlipTemplate, type PaymentSlipData } from '@/components/PaymentSlipTemplate';
@@ -70,7 +70,7 @@ type CalculatedTotals = {
 
 
 const PaymentSlipPageComponent = () => {
-  const { employees, saveSlip, paymentSlipTemplate, companyDetails, paymentSlips } = React.useContext(EmployeeContext);
+  const { employees, saveSlip, paymentSlipTemplate, companyDetails, paymentSlips, transactions } = React.useContext(EmployeeContext);
   const { toast } = useToast();
   const [calculatedTotals, setCalculatedTotals] = React.useState<CalculatedTotals>({
     earnings: 0,
@@ -109,28 +109,50 @@ const PaymentSlipPageComponent = () => {
   const watchedEmployeeId = watch('employeeId');
 
   React.useEffect(() => {
-    if (!watchedEmployeeId) {
-        replace([]);
-        return;
-    }
+      if (!watchedEmployeeId) {
+          replace([]);
+          return;
+      }
+      
+      const employeeTransactions = transactions
+          .filter(t => t.employeeId === watchedEmployeeId)
+          .sort((a, b) => new Date(a.date).getTime() - new Date(b.date).getTime());
 
-    const employee = employees.find(e => e.id === watchedEmployeeId);
-    if (!employee || employee.balance >= 0) {
-        replace([]);
-        return;
-    }
+      let openDebits: { name: string; amount: number; categoryId?: string }[] = [];
+      let totalCredit = 0;
 
-    const outstandingAdvance = {
-        name: 'Outstanding Advance',
-        amount: Math.abs(employee.balance),
-        categoryId: 'outstanding-advance', // A special ID to identify this deduction
-    };
+      for (const t of employeeTransactions) {
+          if (t.type === 'Debit') {
+              openDebits.push({ name: t.note || 'Debit', amount: t.amount, categoryId: t.categoryId });
+          } else { // Credit
+              totalCredit += t.amount;
+          }
+      }
 
-    // Replace all deductions with just the outstanding advance.
-    // This simplifies the logic to avoid duplicates.
-    replace([outstandingAdvance]);
+      // Apply credits to debits in FIFO order
+      const outstandingDebits: IDeductionItem[] = [];
+      for (let debit of openDebits) {
+          if (totalCredit > 0) {
+              if (totalCredit >= debit.amount) {
+                  totalCredit -= debit.amount; // Credit covers this debit completely
+              } else {
+                  // Credit partially covers this debit
+                  outstandingDebits.push({ 
+                      name: debit.name, 
+                      amount: debit.amount - totalCredit,
+                      categoryId: debit.categoryId || `custom-${Date.now()}`
+                  });
+                  totalCredit = 0;
+              }
+          } else {
+              // No more credits left, all remaining debits are outstanding
+              outstandingDebits.push(debit as any);
+          }
+      }
 
-}, [watchedEmployeeId, employees, replace]);
+      replace(outstandingDebits);
+
+  }, [watchedEmployeeId, transactions, replace]);
 
 
   React.useEffect(() => {
@@ -408,7 +430,6 @@ const PaymentSlipPageComponent = () => {
                                           {...register(`deductions.${index}.name`)}
                                           placeholder="Deduction Name"
                                           className="h-9"
-                                          disabled={field.categoryId === 'outstanding-advance'}
                                       />
                                   </TableCell>
                                   <TableCell className="p-2">
@@ -426,7 +447,6 @@ const PaymentSlipPageComponent = () => {
                                               placeholder="Amount"
                                               className="pl-8 text-right font-mono h-9"
                                               onChange={(e) => controllerField.onChange(parseFloat(e.target.value) || 0)}
-                                              disabled={field.categoryId === 'outstanding-advance'}
                                           />
                                           )}
                                       />
@@ -439,7 +459,6 @@ const PaymentSlipPageComponent = () => {
                                         size="icon" 
                                         className="h-8 w-8" 
                                         onClick={() => remove(index)}
-                                        disabled={field.categoryId === 'outstanding-advance'}
                                       >
                                         <Trash2 className="h-4 w-4 text-destructive" />
                                       </Button>
@@ -521,6 +540,7 @@ const PaymentSlipPageComponent = () => {
   );
 }
 export default React.memo(PaymentSlipPageComponent);
+
 
 
 
