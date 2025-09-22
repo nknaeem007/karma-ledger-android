@@ -70,7 +70,7 @@ type CalculatedTotals = {
 
 
 const PaymentSlipPageComponent = () => {
-  const { employees, transactions, saveSlip, paymentSlipTemplate, companyDetails, paymentSlips } = React.useContext(EmployeeContext);
+  const { employees, transactions, saveSlip, paymentSlipTemplate, companyDetails, paymentSlips, debitCategories } = React.useContext(EmployeeContext);
   const { toast } = useToast();
   const [calculatedTotals, setCalculatedTotals] = React.useState<CalculatedTotals>({
     earnings: 0,
@@ -113,25 +113,40 @@ const PaymentSlipPageComponent = () => {
     if (!watchedEmployeeId) {
         replace([]); // Clear deductions if no employee is selected
         return;
-    };
-
-    const employee = employees.find(e => e.id === watchedEmployeeId);
-
-    if (employee && employee.balance < 0) {
-        const outstandingAdvance: IDeductionItem = {
-            name: 'Outstanding Advance',
-            amount: Math.abs(employee.balance),
-            categoryId: 'outstanding_advance', // a special id for this deduction
-        };
-        // Replace all existing deductions with just this one.
-        // The user can add more manually if needed.
-        replace([outstandingAdvance]);
-    } else {
-        // If employee has no debit, clear the deductions.
-        replace([]);
     }
 
-  }, [watchedEmployeeId, employees, replace]);
+    const employeeDebits = transactions.filter(
+        t => t.employeeId === watchedEmployeeId && t.type === 'Debit'
+    );
+
+    if (employeeDebits.length > 0) {
+        const debitsByCategory: Record<string, { name: string; amount: number; categoryId: string }> = {};
+
+        employeeDebits.forEach(transaction => {
+            const categoryId = transaction.categoryId || 'uncategorized';
+            const categoryName = transaction.categoryName || 'Uncategorized Debit';
+
+            if (!debitsByCategory[categoryId]) {
+                debitsByCategory[categoryId] = {
+                    name: categoryName,
+                    amount: 0,
+                    categoryId: categoryId,
+                };
+            }
+            debitsByCategory[categoryId].amount += transaction.amount;
+        });
+
+        const fetchedDeductions = Object.values(debitsByCategory).map(debit => ({
+            name: debit.name,
+            amount: debit.amount,
+            categoryId: debit.categoryId,
+        }));
+
+        replace(fetchedDeductions);
+    } else {
+        replace([]);
+    }
+}, [watchedEmployeeId, transactions, debitCategories, replace]);
 
 
   React.useEffect(() => {
@@ -514,5 +529,6 @@ const PaymentSlipPageComponent = () => {
   );
 }
 export default React.memo(PaymentSlipPageComponent);
+
 
 
