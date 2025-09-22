@@ -6,6 +6,7 @@ import React, { createContext, useState, ReactNode, useEffect, useCallback, useM
 import { useDataPersistence } from '@/hooks/useDataPersistence';
 import type { Employee, NewEmployeeData, Transaction, NewTransactionData, UpdateTransactionData, TransactionCategory, NewCategoryData, TransactionSplit, AutoBackupSettings, StoredSlip, PendingInstallment, ProtectedAction, PasswordSettings, Reminder, NewReminderData, UpdateReminderData, CompanyDetails } from '@/lib/types';
 import { initialCategories, initialEmployeesRaw, initialTransactions } from '@/lib/initial-data';
+import { addDays, addMonths, parseISO } from 'date-fns';
 
 interface EmployeeContextType {
     employees: Employee[];
@@ -377,6 +378,35 @@ export const EmployeeProvider = ({ children }: { children: React.ReactNode }) =>
         );
     }, [setRawEmployees]);
 
+    const addReminder = useCallback((reminderData: NewReminderData): Promise<void> => {
+        const { attachmentFile, ...restData } = reminderData;
+        
+        return new Promise<void>((resolve, reject) => {
+            const createReminder = (attachmentDataUrl?: string, attachmentName?: string) => {
+                const newReminder: Reminder = {
+                    id: 'r' + (Math.random().toString(36).substr(2, 9)),
+                    ...restData,
+                    isCompleted: false,
+                    attachmentDataUrl,
+                    attachmentName,
+                };
+                setReminders(prev => [...prev, newReminder]);
+                resolve();
+            };
+
+            if (attachmentFile) {
+                const reader = new FileReader();
+                reader.onload = (e) => {
+                    createReminder(e.target?.result as string, attachmentFile.name);
+                };
+                reader.onerror = reject;
+                reader.readAsDataURL(attachmentFile);
+            } else {
+                createReminder();
+            }
+        });
+    }, [setReminders]);
+
     const addTransaction = useCallback((
         transactionData: (Omit<NewTransactionData, 'employeeId'> & { employeeIds: string[] }) | NewTransactionData
     ) => {
@@ -395,23 +425,44 @@ export const EmployeeProvider = ({ children }: { children: React.ReactNode }) =>
                 restData = rData;
             }
 
-            const { attachmentFile, ...finalRestData } = restData as (Omit<NewTransactionData, 'employeeId'|'employeeIds'|'attachmentFile'> & {attachmentFile?: File});
+            const { attachmentFile, recurring, ...finalRestData } = restData as (Omit<NewTransactionData, 'employeeId'|'employeeIds'|'attachmentFile'> & {attachmentFile?: File});
 
             const processTransactions = (attachmentDataUrl?: string, attachmentName?: string) => {
-                setTransactions(prevTransactions => {
+                 setTransactions(prevTransactions => {
                     const transactionsToAdd: Transaction[] = [];
                     
                     if (!employeeIdList) return prevTransactions;
 
+                     const category = finalRestData.type === 'Credit' 
+                            ? creditCategories.find(c => c.id === finalRestData.categoryId) 
+                            : debitCategories.find(c => c.id === finalRestData.categoryId);
+
+                    if (recurring?.enabled && employeeIdList.length === 1) {
+                        const { firstPaymentDate, firstPaymentTime, numberOfInstallments, frequency } = recurring;
+                        let currentDate = parseISO(firstPaymentDate);
+                        const [hours, minutes] = firstPaymentTime.split(':').map(Number);
+                        currentDate.setHours(hours, minutes);
+
+                        for (let i = 1; i <= numberOfInstallments; i++) {
+                            const note = `${finalRestData.note || category?.name || 'Installment'} (${i} of ${numberOfInstallments})`;
+                            addReminder({
+                                title: `EMI for ${rawEmployees.find(e => e.id === employeeIdList[0])?.name}`,
+                                note: `Amount: ${finalRestData.amount}\n${note}`,
+                                date: currentDate.toISOString(),
+                                attachmentFile: undefined
+                            });
+                            
+                            if (frequency === 'weekly') currentDate = addDays(currentDate, 7);
+                            else if (frequency === '15-days') currentDate = addDays(currentDate, 15);
+                            else if (frequency === 'monthly') currentDate = addMonths(currentDate, 1);
+                        }
+                    }
+
                     employeeIdList.forEach(employeeId => {
                         let finalNote = finalRestData.note;
                         let counterValue: number | undefined;
-
-                        const category = finalRestData.type === 'Credit' 
-                            ? creditCategories.find(c => c.id === finalRestData.categoryId) 
-                            : debitCategories.find(c => c.id === finalRestData.categoryId);
                         
-                        if (category?.hasCounter) {
+                        if (category?.hasCounter && !recurring?.enabled) {
                             if (finalRestData.counterValue) {
                                 counterValue = finalRestData.counterValue;
                             } else {
@@ -462,7 +513,7 @@ export const EmployeeProvider = ({ children }: { children: React.ReactNode }) =>
                 processTransactions();
             }
         });
-    }, [creditCategories, debitCategories, setTransactions]);
+    }, [creditCategories, debitCategories, setTransactions, addReminder, rawEmployees]);
 
     const updateTransaction = useCallback((transactionData: UpdateTransactionData) => {
         return new Promise<void>((resolve, reject) => {
@@ -626,35 +677,6 @@ export const EmployeeProvider = ({ children }: { children: React.ReactNode }) =>
         window.location.reload();
     }, [backupData, setRawEmployees, setTransactions, setCategories, setReminders, setAdminPassword, setPaymentSlips]);
 
-    const addReminder = useCallback((reminderData: NewReminderData): Promise<void> => {
-        const { attachmentFile, ...restData } = reminderData;
-        
-        return new Promise<void>((resolve, reject) => {
-            const createReminder = (attachmentDataUrl?: string, attachmentName?: string) => {
-                const newReminder: Reminder = {
-                    id: 'r' + (Math.random().toString(36).substr(2, 9)),
-                    ...restData,
-                    isCompleted: false,
-                    attachmentDataUrl,
-                    attachmentName,
-                };
-                setReminders(prev => [...prev, newReminder]);
-                resolve();
-            };
-
-            if (attachmentFile) {
-                const reader = new FileReader();
-                reader.onload = (e) => {
-                    createReminder(e.target?.result as string, attachmentFile.name);
-                };
-                reader.onerror = reject;
-                reader.readAsDataURL(attachmentFile);
-            } else {
-                createReminder();
-            }
-        });
-    }, [setReminders]);
-
     const updateReminder = useCallback((reminderData: UpdateReminderData): Promise<void> => {
         const { attachmentFile, ...restData } = reminderData;
         
@@ -771,5 +793,3 @@ export const EmployeeProvider = ({ children }: { children: React.ReactNode }) =>
         </EmployeeContext.Provider>
     );
 };
-
-    

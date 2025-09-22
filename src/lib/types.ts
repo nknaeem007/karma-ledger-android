@@ -72,7 +72,10 @@ export type Transaction = {
     discardRemark?: string;
 };
 
-export type NewTransactionData = Omit<Transaction, 'id'> & { attachmentFile?: File };
+export type NewTransactionData = Omit<Transaction, 'id'> & { 
+    attachmentFile?: File;
+    recurring?: RecurringSettings;
+};
 export type UpdateTransactionData = Partial<Omit<Transaction, 'id'>> & { id: string, attachmentFile?: File };
 
 
@@ -130,3 +133,12 @@ export type Reminder = {
 
 export type NewReminderData = Omit<Reminder, 'id' | 'isCompleted'> & { attachmentFile?: File };
 export type UpdateReminderData = Partial<Omit<Reminder, 'id' | 'isCompleted'>> & { id: string, attachmentFile?: File };
+
+
+export type RecurringSettings = {
+    enabled: boolean;
+    firstPaymentDate: string;
+    firstPaymentTime: string;
+    numberOfInstallments: number;
+    frequency: 'weekly' | '15-days' | 'monthly';
+}
