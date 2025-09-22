@@ -107,46 +107,31 @@ const PaymentSlipPageComponent = () => {
   });
   
   const watchedEmployeeId = watch('employeeId');
-  const watchedPayPeriod = watch('payPeriod');
 
 
   React.useEffect(() => {
-    if (!watchedEmployeeId || !watchedPayPeriod) {
-        replace([]); // Clear deductions if no employee or period is selected
+    if (!watchedEmployeeId) {
+        replace([]); // Clear deductions if no employee is selected
         return;
     };
 
-    const payPeriodDate = parse(watchedPayPeriod, 'yyyy-MM', new Date());
-    const periodStart = startOfMonth(payPeriodDate);
-    const periodEnd = endOfMonth(payPeriodDate);
-    
-    const employeeDebits = transactions.filter(t =>
-      t.employeeId === watchedEmployeeId &&
-      t.type === 'Debit' &&
-      new Date(t.date) >= periodStart &&
-      new Date(t.date) <= periodEnd
-    );
+    const employee = employees.find(e => e.id === watchedEmployeeId);
 
-    const aggregatedDebits: { [key: string]: IDeductionItem } = {};
+    if (employee && employee.balance < 0) {
+        const outstandingAdvance: IDeductionItem = {
+            name: 'Outstanding Advance',
+            amount: Math.abs(employee.balance),
+            categoryId: 'outstanding_advance', // a special id for this deduction
+        };
+        // Replace all existing deductions with just this one.
+        // The user can add more manually if needed.
+        replace([outstandingAdvance]);
+    } else {
+        // If employee has no debit, clear the deductions.
+        replace([]);
+    }
 
-    employeeDebits.forEach(debit => {
-        const categoryId = debit.categoryId || 'uncategorized';
-        if (!aggregatedDebits[categoryId]) {
-            aggregatedDebits[categoryId] = {
-                name: debit.categoryName || debit.note || 'Uncategorized Debit',
-                amount: 0,
-                categoryId: debit.categoryId,
-                counterValue: debit.counterValue,
-                totalInstallments: debit.totalInstallments,
-            };
-        }
-        aggregatedDebits[categoryId].amount += debit.amount;
-    });
-    
-    const fetchedDeductions = Object.values(aggregatedDebits);
-    replace(fetchedDeductions);
-
-  }, [watchedEmployeeId, watchedPayPeriod, transactions, replace]);
+  }, [watchedEmployeeId, employees, replace]);
 
 
   React.useEffect(() => {
@@ -529,4 +514,5 @@ const PaymentSlipPageComponent = () => {
   );
 }
 export default React.memo(PaymentSlipPageComponent);
+
 
