@@ -58,14 +58,16 @@ export default function EditTransactionDialog({ transaction, open, onOpenChange 
   const { updateTransaction, creditCategories, debitCategories } = useContext(EmployeeContext);
   const [isLoading, setIsLoading] = useState(false);
   
+  const transactionDate = typeof transaction.date === 'string' ? parseISO(transaction.date) : transaction.date;
+
   const form = useForm<z.infer<typeof formSchema>>({
     resolver: zodResolver(formSchema),
     defaultValues: {
         type: transaction.type,
         amount: transaction.amount || '',
         note: transaction.note || '',
-        date: parseISO(transaction.date),
-        time: format(parseISO(transaction.date), "HH:mm"),
+        date: transactionDate,
+        time: format(transactionDate, "HH:mm"),
         categoryId: transaction.categoryId || "uncategorized",
         attachmentFile: undefined,
     },
@@ -77,12 +79,13 @@ export default function EditTransactionDialog({ transaction, open, onOpenChange 
 
   useEffect(() => {
     if (open) {
+      const dateToSet = typeof transaction.date === 'string' ? parseISO(transaction.date) : transaction.date;
       form.reset({
         type: transaction.type,
         amount: transaction.amount || '',
         note: transaction.note || '',
-        date: parseISO(transaction.date),
-        time: format(parseISO(transaction.date), "HH:mm"),
+        date: dateToSet,
+        time: format(dateToSet, "HH:mm"),
         categoryId: transaction.categoryId || "uncategorized",
         attachmentFile: undefined,
       });
