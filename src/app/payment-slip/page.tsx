@@ -39,7 +39,7 @@ import {
   AlertDialogTitle,
 } from "@/components/ui/alert-dialog";
 import type { StoredSlip } from '@/lib/types';
-import { format, startOfMonth, endOfMonth, parse } from 'date-fns';
+import { format, startOfMonth, endOfMonth, parse, getMonth, getYear } from 'date-fns';
 import { ScrollArea } from '@/components/ui/scroll-area';
 
 const DynamicEmployeeSelector = dynamic(() => import('@/components/client/EmployeeSelector'), { ssr: false });
@@ -109,50 +109,45 @@ const PaymentSlipPageComponent = () => {
   const watchedEmployeeId = watch('employeeId');
 
   React.useEffect(() => {
-      if (!watchedEmployeeId) {
-          replace([]);
-          return;
-      }
-      
-      const employeeTransactions = transactions
-          .filter(t => t.employeeId === watchedEmployeeId)
-          .sort((a, b) => new Date(a.date).getTime() - new Date(b.date).getTime());
+    if (!watchedEmployeeId) {
+        replace([]);
+        return;
+    }
 
-      let openDebits: { name: string; amount: number; categoryId?: string }[] = [];
-      let totalCredit = 0;
+    const employee = employees.find(e => e.id === watchedEmployeeId);
+    if (!employee) {
+        replace([]);
+        return;
+    }
+    
+    // Calculate total outstanding balance
+    const employeeTransactions = transactions.filter(t => t.employeeId === watchedEmployeeId);
+    let totalDebit = 0;
+    let totalCredit = 0;
 
-      for (const t of employeeTransactions) {
-          if (t.type === 'Debit') {
-              openDebits.push({ name: t.note || 'Debit', amount: t.amount, categoryId: t.categoryId });
-          } else { // Credit
-              totalCredit += t.amount;
-          }
-      }
+    for (const t of employeeTransactions) {
+        if (t.type === 'Debit') {
+            totalDebit += t.amount;
+        } else {
+            totalCredit += t.amount;
+        }
+    }
 
-      // Apply credits to debits in FIFO order
-      const outstandingDebits: IDeductionItem[] = [];
-      for (let debit of openDebits) {
-          if (totalCredit > 0) {
-              if (totalCredit >= debit.amount) {
-                  totalCredit -= debit.amount; // Credit covers this debit completely
-              } else {
-                  // Credit partially covers this debit
-                  outstandingDebits.push({ 
-                      name: debit.name, 
-                      amount: debit.amount - totalCredit,
-                      categoryId: debit.categoryId || `custom-${Date.now()}`
-                  });
-                  totalCredit = 0;
-              }
-          } else {
-              // No more credits left, all remaining debits are outstanding
-              outstandingDebits.push(debit as any);
-          }
-      }
+    const outstandingBalance = totalDebit - totalCredit;
 
-      replace(outstandingDebits);
+    const newDeductions: IDeductionItem[] = [];
 
-  }, [watchedEmployeeId, transactions, replace]);
+    if (outstandingBalance > 0) {
+        newDeductions.push({
+            name: "Past Category",
+            amount: outstandingBalance,
+            categoryId: 'past-category',
+        });
+    }
+
+    replace(newDeductions);
+
+  }, [watchedEmployeeId, transactions, employees, replace]);
 
 
   React.useEffect(() => {
@@ -540,6 +535,7 @@ const PaymentSlipPageComponent = () => {
   );
 }
 export default React.memo(PaymentSlipPageComponent);
+
 
 
 
