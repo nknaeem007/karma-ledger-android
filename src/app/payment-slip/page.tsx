@@ -123,45 +123,45 @@ const PaymentSlipPageComponent = () => {
 
     const manualDeductions = getValues('deductions').filter(d => !d.isAuto);
 
-    const hasAnyCredits = employeeTransactions.some(t => t.type === 'Credit');
+    const categoryBalances: Record<string, number> = {};
+
+    employeeTransactions.forEach(t => {
+        const categoryName = t.categoryName || 'Uncategorized';
+        if (t.type === 'Debit') {
+            categoryBalances[categoryName] = (categoryBalances[categoryName] || 0) + t.amount;
+        } else if (t.type === 'Credit') {
+            // Credits reduce all debit category balances proportionally
+            let totalDebt = Object.values(categoryBalances).reduce((sum, bal) => sum + bal, 0);
+            if(totalDebt > 0) {
+                let creditRemaining = t.amount;
+                for (const cat in categoryBalances) {
+                    if (categoryBalances[cat] > 0) {
+                        const proportion = categoryBalances[cat] / totalDebt;
+                        const creditToApply = Math.min(creditRemaining, t.amount * proportion);
+                        categoryBalances[cat] -= creditToApply;
+                    }
+                }
+            }
+        }
+    });
+
+    // We also need to consider settlement credits might clear balances not tied to a specific debit category
+    const totalDebits = employeeTransactions.filter(t => t.type === 'Debit').reduce((s, t) => s + t.amount, 0);
+    const totalCredits = employeeTransactions.filter(t => t.type === 'Credit').reduce((s, t) => s + t.amount, 0);
+    const netBalance = totalDebits - totalCredits;
+
     let deductionsToShow: IDeductionItem[] = [];
 
-    if (hasAnyCredits) {
-        // Logic: If any credit exists, show a single "Outstanding Balance"
-        const totalDebits = employeeTransactions
-            .filter(t => t.type === 'Debit')
-            .reduce((sum, t) => sum + t.amount, 0);
-
-        const totalCredits = employeeTransactions
-            .filter(t => t.type === 'Credit')
-            .reduce((sum, t) => sum + t.amount, 0);
-        
-        const netBalance = totalDebits - totalCredits;
-
-        if (netBalance > 0) {
-            deductionsToShow.push({
-                name: "Outstanding Balance",
-                amount: netBalance,
+    if (netBalance > 0) {
+        deductionsToShow = Object.entries(categoryBalances)
+            .filter(([_, amount]) => amount > 0.01) // Filter out negligible amounts
+            .map(([name, amount]) => ({
+                name,
+                amount,
                 isAuto: true,
-            });
-        }
-    } else {
-        // Logic: If NO credits exist, itemize all debits by category
-        const debitsByCategory = employeeTransactions
-            .filter(t => t.type === 'Debit')
-            .reduce((acc, t) => {
-                const categoryName = t.categoryName || 'Uncategorized';
-                acc[categoryName] = (acc[categoryName] || 0) + t.amount;
-                return acc;
-            }, {} as Record<string, number>);
-
-        deductionsToShow = Object.entries(debitsByCategory).map(([name, amount]) => ({
-            name,
-            amount,
-            isAuto: true,
-        }));
+            }));
     }
-    
+
     replace([...deductionsToShow, ...manualDeductions]);
 
   }, [watchedEmployeeId, transactions, replace, getValues]);
@@ -556,6 +556,7 @@ const PaymentSlipPageComponent = () => {
   );
 }
 export default React.memo(PaymentSlipPageComponent);
+
 
 
 
