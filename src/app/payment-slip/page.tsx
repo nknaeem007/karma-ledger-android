@@ -107,59 +107,14 @@ const PaymentSlipPageComponent = () => {
   });
   
   const watchedEmployeeId = watch('employeeId');
-  const watchedPayPeriod = watch('payPeriod');
 
   React.useEffect(() => {
     if (!watchedEmployeeId) {
-        replace([]);
-        return;
+      replace([]);
+    } else {
+      replace([]);
     }
-
-    const employeeTransactions = transactions.filter(t => t.employeeId === watchedEmployeeId && !t.isDiscarded);
-    if (employeeTransactions.length === 0) {
-        replace([]);
-        return;
-    }
-
-    const manualDeductions = getValues('deductions').filter(d => !d.isAuto);
-
-    const categoryBalances: Record<string, { amount: number; hasCounter?: boolean; counterValue?: number; totalInstallments?: number }> = {};
-
-    employeeTransactions.forEach(t => {
-        const categoryName = t.categoryName || 'Uncategorized';
-        if (!categoryBalances[categoryName]) {
-            categoryBalances[categoryName] = { amount: 0 };
-        }
-        
-        if (t.type === 'Debit') {
-            categoryBalances[categoryName].amount += t.amount;
-        } else if (t.type === 'Credit') {
-            categoryBalances[categoryName].amount -= t.amount;
-        }
-        
-        if (t.counterValue) {
-            categoryBalances[categoryName].hasCounter = true;
-            categoryBalances[categoryName].counterValue = Math.max(categoryBalances[categoryName].counterValue || 0, t.counterValue);
-        }
-        if (t.totalInstallments) {
-            categoryBalances[categoryName].totalInstallments = t.totalInstallments;
-        }
-    });
-
-    const deductionsToShow: IDeductionItem[] = Object.entries(categoryBalances)
-        .filter(([_, data]) => data.amount > 0.01)
-        .map(([name, data]) => ({
-            name,
-            amount: data.amount,
-            isAuto: true,
-            counterValue: data.counterValue,
-            totalInstallments: data.totalInstallments,
-        }));
-    
-    replace([...deductionsToShow, ...manualDeductions]);
-
-  }, [watchedEmployeeId, transactions, replace, getValues]);
-
+  }, [watchedEmployeeId, replace]);
 
 
   React.useEffect(() => {
