@@ -110,39 +110,52 @@ const PaymentSlipPageComponent = () => {
 
   React.useEffect(() => {
     if (!watchedEmployeeId) {
-      replace([]);
-      return;
+        replace([]);
+        return;
     }
 
     const employeeTransactions = transactions.filter(t => t.employeeId === watchedEmployeeId && !t.isDiscarded);
+
+    // Find the date of the last "debit clear" transaction
+    const lastSettlement = employeeTransactions
+        .filter(t => t.note === 'Debit Cleared' || t.note === 'Bulk Debit Cleared')
+        .sort((a, b) => new Date(b.date).getTime() - new Date(a.date).getTime())[0];
+
+    const lastSettlementDate = lastSettlement ? new Date(lastSettlement.date) : null;
     
+    // Filter transactions that happened after the last settlement
+    const relevantTransactions = lastSettlementDate 
+        ? employeeTransactions.filter(t => new Date(t.date) > lastSettlementDate)
+        : employeeTransactions;
+
     const categoryBalances: { [key: string]: { name: string, balance: number } } = {};
 
-    employeeTransactions.forEach(t => {
-      if (!t.categoryId) return;
+    relevantTransactions.forEach(t => {
+        if (!t.categoryId) return;
 
-      if (!categoryBalances[t.categoryId]) {
-        categoryBalances[t.categoryId] = { name: t.categoryName || 'Unknown Category', balance: 0 };
-      }
+        if (!categoryBalances[t.categoryId]) {
+            categoryBalances[t.categoryId] = { name: t.categoryName || 'Unknown Category', balance: 0 };
+        }
 
-      if (t.type === 'Debit') {
-        categoryBalances[t.categoryId].balance += t.amount;
-      } else if (t.type === 'Credit') {
-        categoryBalances[t.categoryId].balance -= t.amount;
-      }
+        if (t.type === 'Debit') {
+            categoryBalances[t.categoryId].balance += t.amount;
+        } else if (t.type === 'Credit') {
+            // Credits should also be considered only after the last settlement
+            categoryBalances[t.categoryId].balance -= t.amount;
+        }
     });
 
     const outstandingDeductions = Object.values(categoryBalances)
-      .filter(cat => cat.balance > 0)
-      .map(cat => ({
-        name: cat.name,
-        amount: cat.balance,
-        isAuto: true
-      }));
+        .filter(cat => cat.balance > 0)
+        .map(cat => ({
+            name: cat.name,
+            amount: cat.balance,
+            isAuto: true,
+        }));
 
     replace(outstandingDeductions);
 
-  }, [watchedEmployeeId, transactions, replace]);
+}, [watchedEmployeeId, transactions, replace]);
 
 
   React.useEffect(() => {
@@ -438,7 +451,6 @@ const PaymentSlipPageComponent = () => {
                                               placeholder="Amount"
                                               className="pl-8 text-right font-mono h-9"
                                               onChange={(e) => controllerField.onChange(parseFloat(e.target.value) || 0)}
-                                              readOnly={field.isAuto}
                                           />
                                           )}
                                       />
