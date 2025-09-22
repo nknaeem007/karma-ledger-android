@@ -17,6 +17,7 @@ import dynamic from 'next/dynamic';
 import Image from 'next/image';
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger, DialogFooter } from '@/components/ui/dialog';
 import { PasswordPromptDialog } from '@/components/PasswordPromptDialog';
+import { ClientOnly } from '@/components/client/ClientOnly';
 
 const AddTransactionDialog = dynamic(() => import('@/components/client/AddTransactionDialog'), { ssr: false });
 const EditTransactionDialog = dynamic(() => import('@/components/EditTransactionDialog'), { ssr: false });
@@ -347,12 +348,14 @@ const EmployeeDetailPage = () => {
                         <CardTitle className="text-sm font-semibold">Transaction History</CardTitle>
                     </CardHeader>
                     <CardContent className="px-2 pb-2">
-                        <EmployeeTransactionList 
-                            transactions={employeeTransactions} 
-                            onEdit={(transaction) => setEditingTransaction(transaction)}
-                            onDelete={handleDeleteRequest}
-                            onSplit={handleSplitRequest}
-                        />
+                        <ClientOnly>
+                            <EmployeeTransactionList 
+                                transactions={employeeTransactions} 
+                                onEdit={(transaction) => setEditingTransaction(transaction)}
+                                onDelete={handleDeleteRequest}
+                                onSplit={handleSplitRequest}
+                            />
+                        </ClientOnly>
                     </CardContent>
                 </Card>
             </div>
