@@ -2,7 +2,7 @@
 
 "use client";
 
-import { useState, useContext, useEffect } from 'react';
+import { useState, useContext, useEffect, useCallback } from 'react';
 import { useForm, Controller, useFieldArray } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { z } from 'zod';
@@ -88,12 +88,13 @@ export default function SplitTransactionPage() {
 
     useEffect(() => {
         if (transaction) {
+            const transactionDate = typeof transaction.date === 'string' ? parseISO(transaction.date) : transaction.date;
             reset({
                 type: transaction.type,
                 amount: transaction.amount,
                 note: transaction.note,
-                date: parseISO(transaction.date),
-                time: format(parseISO(transaction.date), "HH:mm"),
+                date: transactionDate,
+                time: format(transactionDate, "HH:mm"),
                 categoryId: transaction.categoryId || "uncategorized",
                 splits: [{ employeeId: transaction.employeeId, amount: transaction.amount }],
             });
@@ -109,30 +110,49 @@ export default function SplitTransactionPage() {
     const masterAmount = watch('amount');
     const amountMismatch = masterAmount.toFixed(2) !== totalSplitAmount.toFixed(2);
     
-    const distributeAmountEqually = () => {
+    const distributeAmountEqually = useCallback(() => {
         const totalAmount = getValues('amount');
-        const splits = getValues('splits');
-        if (splits.length === 0) return;
+        const currentSplits = getValues('splits');
+        if (currentSplits.length === 0) return;
         
-        const amountPerPerson = totalAmount / splits.length;
+        const amountPerPerson = totalAmount / currentSplits.length;
         
-        splits.forEach((_, index) => {
+        currentSplits.forEach((_, index) => {
             setValue(`splits.${index}.amount`, amountPerPerson);
         });
+    }, [getValues, setValue]);
 
-    };
-
-    const addEmployeeSplits = (employeeIds: string[]) => {
-        const existingEmployeeIds = fields.map(f => f.employeeId);
-        const newEmployeeIds = employeeIds.filter(id => !existingEmployeeIds.includes(id));
+    const addEmployeeSplits = useCallback((employeeIds: string[]) => {
+        const currentFields = getValues('splits');
+        const existingEmployeeIds = currentFields.map(f => f.employeeId);
         
+        // Remove splits for employees that are no longer in the selection
+        const removedSplits = currentFields.filter(f => !employeeIds.includes(f.employeeId));
+        removedSplits.forEach(splitToRemove => {
+            const indexToRemove = fields.findIndex(f => f.employeeId === splitToRemove.employeeId);
+            if (indexToRemove > -1) {
+                remove(indexToRemove);
+            }
+        });
+
+        // Add new employees
+        const newEmployeeIds = employeeIds.filter(id => !existingEmployeeIds.includes(id));
         newEmployeeIds.forEach(id => {
             append({ employeeId: id, amount: 0 });
         });
         
         // This is a workaround to ensure the state updates before we distribute the amount
-        setTimeout(distributeAmountEqually, 0);
-    }
+        setTimeout(() => {
+            const updatedSplits = getValues('splits');
+            const totalAmount = getValues('amount');
+            if (updatedSplits.length > 0) {
+                 const amountPerPerson = totalAmount / updatedSplits.length;
+                 updatedSplits.forEach((_, index) => {
+                    setValue(`splits.${index}.amount`, amountPerPerson);
+                });
+            }
+        }, 0);
+    }, [append, fields, getValues, remove, setValue]);
     
      useEffect(() => {
         const subscription = watch((value, { name, type }) => {
@@ -141,7 +161,7 @@ export default function SplitTransactionPage() {
             }
         });
         return () => subscription.unsubscribe();
-    }, [watch]);
+    }, [watch, distributeAmountEqually]);
 
 
     async function onSubmit(values: EditTransactionFormValues) {
@@ -466,4 +486,6 @@ export default function SplitTransactionPage() {
     </div>
   );
 }
+    
+
     
