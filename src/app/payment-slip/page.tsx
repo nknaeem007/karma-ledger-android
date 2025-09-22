@@ -70,7 +70,7 @@ type CalculatedTotals = {
 
 
 const PaymentSlipPageComponent = () => {
-  const { employees, transactions, saveSlip, paymentSlipTemplate, companyDetails, paymentSlips, debitCategories } = React.useContext(EmployeeContext);
+  const { employees, saveSlip, paymentSlipTemplate, companyDetails, paymentSlips } = React.useContext(EmployeeContext);
   const { toast } = useToast();
   const [calculatedTotals, setCalculatedTotals] = React.useState<CalculatedTotals>({
     earnings: 0,
@@ -108,45 +108,29 @@ const PaymentSlipPageComponent = () => {
   
   const watchedEmployeeId = watch('employeeId');
 
-
   React.useEffect(() => {
     if (!watchedEmployeeId) {
-        replace([]); // Clear deductions if no employee is selected
+        replace([]);
         return;
     }
 
-    const employeeDebits = transactions.filter(
-        t => t.employeeId === watchedEmployeeId && t.type === 'Debit'
-    );
-
-    if (employeeDebits.length > 0) {
-        const debitsByCategory: Record<string, { name: string; amount: number; categoryId: string }> = {};
-
-        employeeDebits.forEach(transaction => {
-            const categoryId = transaction.categoryId || 'uncategorized';
-            const categoryName = transaction.categoryName || 'Uncategorized Debit';
-
-            if (!debitsByCategory[categoryId]) {
-                debitsByCategory[categoryId] = {
-                    name: categoryName,
-                    amount: 0,
-                    categoryId: categoryId,
-                };
-            }
-            debitsByCategory[categoryId].amount += transaction.amount;
-        });
-
-        const fetchedDeductions = Object.values(debitsByCategory).map(debit => ({
-            name: debit.name,
-            amount: debit.amount,
-            categoryId: debit.categoryId,
-        }));
-
-        replace(fetchedDeductions);
-    } else {
+    const employee = employees.find(e => e.id === watchedEmployeeId);
+    if (!employee || employee.balance >= 0) {
         replace([]);
+        return;
     }
-}, [watchedEmployeeId, transactions, debitCategories, replace]);
+
+    const outstandingAdvance = {
+        name: 'Outstanding Advance',
+        amount: Math.abs(employee.balance),
+        categoryId: 'outstanding-advance', // A special ID to identify this deduction
+    };
+
+    // Replace all deductions with just the outstanding advance.
+    // This simplifies the logic to avoid duplicates.
+    replace([outstandingAdvance]);
+
+}, [watchedEmployeeId, employees, replace]);
 
 
   React.useEffect(() => {
@@ -424,7 +408,7 @@ const PaymentSlipPageComponent = () => {
                                           {...register(`deductions.${index}.name`)}
                                           placeholder="Deduction Name"
                                           className="h-9"
-                                          disabled={!!field.categoryId && !field.categoryId.startsWith('custom-')}
+                                          disabled={field.categoryId === 'outstanding-advance'}
                                       />
                                   </TableCell>
                                   <TableCell className="p-2">
@@ -442,14 +426,22 @@ const PaymentSlipPageComponent = () => {
                                               placeholder="Amount"
                                               className="pl-8 text-right font-mono h-9"
                                               onChange={(e) => controllerField.onChange(parseFloat(e.target.value) || 0)}
+                                              disabled={field.categoryId === 'outstanding-advance'}
                                           />
                                           )}
                                       />
                                       </div>
                                   </TableCell>
                                   <TableCell className="p-1 text-right">
-                                      <Button type="button" variant="ghost" size="icon" className="h-8 w-8" onClick={() => remove(index)}>
-                                      <Trash2 className="h-4 w-4 text-destructive" />
+                                      <Button 
+                                        type="button" 
+                                        variant="ghost" 
+                                        size="icon" 
+                                        className="h-8 w-8" 
+                                        onClick={() => remove(index)}
+                                        disabled={field.categoryId === 'outstanding-advance'}
+                                      >
+                                        <Trash2 className="h-4 w-4 text-destructive" />
                                       </Button>
                                   </TableCell>
                                   </TableRow>
@@ -529,6 +521,7 @@ const PaymentSlipPageComponent = () => {
   );
 }
 export default React.memo(PaymentSlipPageComponent);
+
 
 
 
