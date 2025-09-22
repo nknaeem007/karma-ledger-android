@@ -253,7 +253,7 @@ const FormFields = React.memo(({ form, employeeOptions, categoryOptions }: { for
                                         <div className="relative">
                                             <Hash className="absolute left-2.5 top-2.5 h-4 w-4 text-muted-foreground" />
                                             <FormControl>
-                                                <Input type="number" placeholder="e.g., 12" className="pl-8" {...field} />
+                                                <Input type="number" placeholder="e.g., 12" className="pl-8" {...field} onChange={e => field.onChange(parseInt(e.target.value, 10) || 0)} />
                                             </FormControl>
                                         </div>
                                         <FormMessage />
@@ -293,7 +293,7 @@ const FormFields = React.memo(({ form, employeeOptions, categoryOptions }: { for
                                     <div className="relative">
                                         <Hash className="absolute left-2.5 top-2.5 h-4 w-4 text-muted-foreground" />
                                         <FormControl>
-                                            <Input type="number" placeholder="Auto" className="pl-8" {...field} />
+                                            <Input type="number" placeholder="Auto" className="pl-8" {...field} onChange={e => field.onChange(parseInt(e.target.value, 10) || undefined)} />
                                         </FormControl>
                                     </div>
                                     <FormMessage />
@@ -309,7 +309,7 @@ const FormFields = React.memo(({ form, employeeOptions, categoryOptions }: { for
                                     <div className="relative">
                                         <Hash className="absolute left-2.5 top-2.5 h-4 w-4 text-muted-foreground" />
                                         <FormControl>
-                                            <Input type="number" placeholder="e.g., 12" className="pl-8" {...field} />
+                                            <Input type="number" placeholder="e.g., 12" className="pl-8" {...field} onChange={e => field.onChange(parseInt(e.target.value, 10) || undefined)} />
                                         </FormControl>
                                     </div>
                                     <FormMessage />
@@ -359,12 +359,12 @@ const FormFields = React.memo(({ form, employeeOptions, categoryOptions }: { for
                 )}
             />
              <div className="grid grid-cols-2 gap-4">
-                <FormField
+               <FormField
                   control={form.control}
                   name="date"
                   render={({ field }) => (
                     <FormItem>
-                      <FormLabel>Date of this Transaction</FormLabel>
+                      <FormLabel>Date</FormLabel>
                       <FormControl>
                         <Input type="date" {...field} />
                       </FormControl>
@@ -473,7 +473,7 @@ const AddTransactionDialog = ({ type, open: openProp, onOpenChange, trigger: tri
         });
         
         toast({
-            title: `Bulk Transaction Added`,
+            title: `Transaction Added`,
             description: `${values.type} of ₹${values.amount} for ${values.employeeIds.length} employees has been recorded.`,
         });
         setOpen(false);
