@@ -107,67 +107,43 @@ const PaymentSlipPageComponent = () => {
   });
   
   const watchedEmployeeId = watch('employeeId');
-  const watchedPayPeriod = watch('payPeriod');
 
   React.useEffect(() => {
-    if (!watchedEmployeeId || !watchedPayPeriod) {
-        replace([]);
-        return;
+    if (!watchedEmployeeId) {
+      replace([]);
+      return;
     }
 
-    const payPeriodDate = parse(watchedPayPeriod, 'yyyy-MM', new Date());
-    const periodStart = startOfMonth(payPeriodDate);
-    const periodEnd = endOfMonth(payPeriodDate);
+    const employeeTransactions = transactions.filter(
+      (t) => t.employeeId === watchedEmployeeId && t.type === 'Debit'
+    );
 
-    const employeeTransactions = transactions.filter(t => t.employeeId === watchedEmployeeId);
+    const debitsByCategory = new Map<
+      string,
+      { name: string; amount: number }
+    >();
 
-    // 1. Separate current and past transactions
-    const currentTransactions = employeeTransactions.filter(t => {
-        const tDate = new Date(t.date);
-        return tDate >= periodStart && tDate <= periodEnd;
-    });
-    const pastTransactions = employeeTransactions.filter(t => new Date(t.date) < periodStart);
-
-    // 2. Calculate net balance from past transactions
-    const pastDebit = pastTransactions.filter(t => t.type === 'Debit').reduce((sum, t) => sum + t.amount, 0);
-    const pastCredit = pastTransactions.filter(t => t.type === 'Credit').reduce((sum, t) => sum + t.amount, 0);
-    const pastBalance = pastDebit - pastCredit;
-
-    // 3. Get current month's debits by category
-    const currentDebitsByCategory = new Map<string, { name: string; amount: number }>();
-    for (const t of currentTransactions) {
-        if (t.type === 'Debit') {
-            const categoryName = t.categoryName || 'Uncategorized';
-            const existing = currentDebitsByCategory.get(categoryName) || { name: categoryName, amount: 0 };
-            existing.amount += t.amount;
-            currentDebitsByCategory.set(categoryName, existing);
-        }
+    for (const t of employeeTransactions) {
+      const categoryName = t.categoryName || 'Uncategorized';
+      const existing = debitsByCategory.get(categoryName) || {
+        name: categoryName,
+        amount: 0,
+      };
+      existing.amount += t.amount;
+      debitsByCategory.set(categoryName, existing);
     }
 
-    // 4. Construct deductions array
     const newDeductions: IDeductionItem[] = [];
-    
-    // Add current debits, itemized by category
-    currentDebitsByCategory.forEach((debit) => {
-        newDeductions.push({
-            name: debit.name,
-            amount: debit.amount,
-            categoryId: `current-${debit.name.replace(/\s+/g, '-')}`,
-        });
+    debitsByCategory.forEach((debit, categoryId) => {
+      newDeductions.push({
+        name: debit.name,
+        amount: debit.amount,
+        categoryId: `debit-${categoryId}`,
+      });
     });
-
-    // Add past balance if it's a debt
-    if (pastBalance > 0) {
-        newDeductions.push({
-            name: "Past Category",
-            amount: pastBalance,
-            categoryId: 'past-category',
-        });
-    }
 
     replace(newDeductions);
-
-}, [watchedEmployeeId, watchedPayPeriod, transactions, employees, replace]);
+  }, [watchedEmployeeId, transactions, replace]);
 
 
   React.useEffect(() => {
@@ -445,7 +421,7 @@ const PaymentSlipPageComponent = () => {
                                           {...register(`deductions.${index}.name`)}
                                           placeholder="Deduction Name"
                                           className="h-9"
-                                          readOnly={field.categoryId?.startsWith('current-') || field.categoryId === 'past-category'}
+                                          readOnly={field.categoryId?.startsWith('debit-')}
                                       />
                                   </TableCell>
                                   <TableCell className="p-2">
@@ -463,7 +439,7 @@ const PaymentSlipPageComponent = () => {
                                               placeholder="Amount"
                                               className="pl-8 text-right font-mono h-9"
                                               onChange={(e) => controllerField.onChange(parseFloat(e.target.value) || 0)}
-                                              readOnly={field.categoryId?.startsWith('current-') || field.categoryId === 'past-category'}
+                                              readOnly={field.categoryId?.startsWith('debit-')}
                                           />
                                           )}
                                       />
@@ -476,7 +452,7 @@ const PaymentSlipPageComponent = () => {
                                         size="icon" 
                                         className="h-8 w-8" 
                                         onClick={() => remove(index)}
-                                        disabled={field.categoryId?.startsWith('current-') || field.categoryId === 'past-category'}
+                                        disabled={field.categoryId?.startsWith('debit-')}
                                       >
                                         <Trash2 className="h-4 w-4 text-destructive" />
                                       </Button>
