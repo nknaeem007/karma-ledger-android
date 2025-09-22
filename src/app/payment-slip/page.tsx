@@ -118,15 +118,16 @@ const PaymentSlipPageComponent = () => {
     const employeeTransactions = transactions.filter(
         (t) => t.employeeId === watchedEmployeeId && !t.isDiscarded
     );
-
-    const debitsByCategory = new Map<string, { name: string; amount: number; id: string }>();
+    
     let totalCredits = 0;
+    let totalDebits = 0;
+    const debitsByCategory = new Map<string, { name: string; amount: number; id: string }>();
 
-    // First, calculate total credits and initial debit sums
     for (const t of employeeTransactions) {
         if (t.type === 'Credit') {
             totalCredits += t.amount;
         } else { // Debit
+            totalDebits += t.amount;
             const categoryName = t.categoryName || 'Uncategorized';
             const key = t.categoryId || categoryName;
             const existing = debitsByCategory.get(key) || {
@@ -138,30 +139,40 @@ const PaymentSlipPageComponent = () => {
             debitsByCategory.set(key, existing);
         }
     }
-
-    // Now, apply credits against the total debits to find the net outstanding amount
-    let totalDebits = Array.from(debitsByCategory.values()).reduce((sum, cat) => sum + cat.amount, 0);
-    const netBalance = totalDebits - totalCredits;
     
-    const newDeductions: IDeductionItem[] = [];
+    const netBalance = totalDebits - totalCredits;
+
+    let deductionsToShow: IDeductionItem[] = [];
 
     if (netBalance > 0) {
-        // If there's a net balance, show the full debit categories and let the slip calculate the final pay.
-        // In a more advanced scenario, you might apply credits category-by-category.
-        // For now, reflecting all debits gives transparency.
+        let remainingBalanceToDeduct = netBalance;
+        
         debitsByCategory.forEach((debit) => {
-             newDeductions.push({
-                name: debit.name,
-                amount: debit.amount,
-                categoryId: `debit-${debit.id}`,
-            });
+            if (remainingBalanceToDeduct > 0) {
+                const deductionAmount = Math.min(debit.amount, remainingBalanceToDeduct);
+                 deductionsToShow.push({
+                    name: debit.name,
+                    amount: deductionAmount,
+                    categoryId: `debit-${debit.id}`,
+                });
+                remainingBalanceToDeduct -= deductionAmount;
+            }
         });
+
+        // If after all categories there is still a balance, it's unlikely but we add it as uncategorized
+        if (remainingBalanceToDeduct > 0.01) { // use a small epsilon for float comparison
+             deductionsToShow.push({
+                name: "Outstanding Balance",
+                amount: remainingBalanceToDeduct,
+                categoryId: `debit-outstanding`,
+            });
+        }
     }
 
-    // Keep manually added deductions
     const manualDeductions = getValues('deductions').filter(d => !d.categoryId?.startsWith('debit-'));
+    
+    replace([...deductionsToShow, ...manualDeductions]);
 
-    replace([...newDeductions, ...manualDeductions]);
 
   }, [watchedEmployeeId, transactions, replace, getValues]);
 
@@ -555,5 +566,6 @@ const PaymentSlipPageComponent = () => {
   );
 }
 export default React.memo(PaymentSlipPageComponent);
+
 
 
