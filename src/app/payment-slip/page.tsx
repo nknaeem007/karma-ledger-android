@@ -110,53 +110,60 @@ const PaymentSlipPageComponent = () => {
   const watchedPayPeriod = watch('payPeriod');
 
   React.useEffect(() => {
-    if (!watchedEmployeeId || !watchedPayPeriod) {
+    if (!watchedEmployeeId) {
         replace([]);
         return;
     }
 
-    const payPeriodDate = parse(watchedPayPeriod, 'yyyy-MM', new Date());
-    const periodStart = startOfMonth(payPeriodDate);
-    const periodEnd = endOfMonth(payPeriodDate);
-
-    // Fetch debits for the selected pay period
     const employeeTransactions = transactions.filter(
-        (t) =>
-            t.employeeId === watchedEmployeeId &&
-            t.type === 'Debit' &&
-            !t.isDiscarded &&
-            new Date(t.date) >= periodStart &&
-            new Date(t.date) <= periodEnd
+        (t) => t.employeeId === watchedEmployeeId && !t.isDiscarded
     );
 
     const debitsByCategory = new Map<string, { name: string; amount: number; id: string }>();
+    let totalCredits = 0;
 
+    // First, calculate total credits and initial debit sums
     for (const t of employeeTransactions) {
-        const categoryName = t.categoryName || 'Uncategorized';
-        const key = t.categoryId || categoryName;
-        const existing = debitsByCategory.get(key) || {
-            name: categoryName,
-            amount: 0,
-            id: t.categoryId || 'uncategorized'
-        };
-        existing.amount += t.amount;
-        debitsByCategory.set(key, existing);
+        if (t.type === 'Credit') {
+            totalCredits += t.amount;
+        } else { // Debit
+            const categoryName = t.categoryName || 'Uncategorized';
+            const key = t.categoryId || categoryName;
+            const existing = debitsByCategory.get(key) || {
+                name: categoryName,
+                amount: 0,
+                id: t.categoryId || 'uncategorized'
+            };
+            existing.amount += t.amount;
+            debitsByCategory.set(key, existing);
+        }
     }
 
+    // Now, apply credits against the total debits to find the net outstanding amount
+    let totalDebits = Array.from(debitsByCategory.values()).reduce((sum, cat) => sum + cat.amount, 0);
+    const netBalance = totalDebits - totalCredits;
+    
     const newDeductions: IDeductionItem[] = [];
-    debitsByCategory.forEach((debit) => {
-        newDeductions.push({
-            name: debit.name,
-            amount: debit.amount,
-            categoryId: `debit-${debit.id}`,
+
+    if (netBalance > 0) {
+        // If there's a net balance, show the full debit categories and let the slip calculate the final pay.
+        // In a more advanced scenario, you might apply credits category-by-category.
+        // For now, reflecting all debits gives transparency.
+        debitsByCategory.forEach((debit) => {
+             newDeductions.push({
+                name: debit.name,
+                amount: debit.amount,
+                categoryId: `debit-${debit.id}`,
+            });
         });
-    });
+    }
 
     // Keep manually added deductions
     const manualDeductions = getValues('deductions').filter(d => !d.categoryId?.startsWith('debit-'));
 
     replace([...newDeductions, ...manualDeductions]);
-  }, [watchedEmployeeId, watchedPayPeriod, transactions, replace, getValues]);
+
+  }, [watchedEmployeeId, transactions, replace, getValues]);
 
 
 
@@ -548,4 +555,5 @@ const PaymentSlipPageComponent = () => {
   );
 }
 export default React.memo(PaymentSlipPageComponent);
+
 
