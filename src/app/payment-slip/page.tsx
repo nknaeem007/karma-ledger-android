@@ -47,7 +47,7 @@ const DynamicEmployeeSelector = dynamic(() => import('@/components/client/Employ
 const deductionSchema = z.object({
     name: z.string().min(1, 'Deduction name is required.'),
     amount: z.coerce.number().min(0, 'Amount must be positive.'),
-    categoryId: z.string().optional(),
+    isAuto: z.boolean().optional(),
     counterValue: z.number().optional(),
     totalInstallments: z.number().optional(),
 });
@@ -115,66 +115,30 @@ const PaymentSlipPageComponent = () => {
         return;
     }
 
-    const employeeTransactions = transactions.filter(
-        (t) => t.employeeId === watchedEmployeeId && !t.isDiscarded
-    );
-    
-    let totalCredits = 0;
-    let totalDebits = 0;
-    const debitsByCategory = new Map<string, { name: string; amount: number; id: string }>();
-
-    for (const t of employeeTransactions) {
-        if (t.type === 'Credit') {
-            totalCredits += t.amount;
-        } else { // Debit
-            totalDebits += t.amount;
-            const categoryName = t.categoryName || 'Uncategorized';
-            const key = t.categoryId || categoryName;
-            const existing = debitsByCategory.get(key) || {
-                name: categoryName,
-                amount: 0,
-                id: t.categoryId || 'uncategorized'
-            };
-            existing.amount += t.amount;
-            debitsByCategory.set(key, existing);
-        }
+    const employee = employees.find(e => e.id === watchedEmployeeId);
+    if (!employee) {
+        replace([]);
+        return;
     }
     
-    const netBalance = totalDebits - totalCredits;
+    // Keep any manually added deductions
+    const manualDeductions = getValues('deductions').filter(d => !d.isAuto);
 
-    let deductionsToShow: IDeductionItem[] = [];
+    let deductionsToShow: (IDeductionItem & { isAuto: boolean })[] = [];
 
-    if (netBalance > 0) {
-        let remainingBalanceToDeduct = netBalance;
-        
-        debitsByCategory.forEach((debit) => {
-            if (remainingBalanceToDeduct > 0) {
-                const deductionAmount = Math.min(debit.amount, remainingBalanceToDeduct);
-                 deductionsToShow.push({
-                    name: debit.name,
-                    amount: deductionAmount,
-                    categoryId: `debit-${debit.id}`,
-                });
-                remainingBalanceToDeduct -= deductionAmount;
-            }
+    // If employee balance is negative, it means they owe money.
+    if (employee.balance < 0) {
+        deductionsToShow.push({
+            name: "Outstanding Balance",
+            amount: Math.abs(employee.balance),
+            isAuto: true,
         });
-
-        // If after all categories there is still a balance, it's unlikely but we add it as uncategorized
-        if (remainingBalanceToDeduct > 0.01) { // use a small epsilon for float comparison
-             deductionsToShow.push({
-                name: "Outstanding Balance",
-                amount: remainingBalanceToDeduct,
-                categoryId: `debit-outstanding`,
-            });
-        }
     }
 
-    const manualDeductions = getValues('deductions').filter(d => !d.categoryId?.startsWith('debit-'));
-    
     replace([...deductionsToShow, ...manualDeductions]);
 
 
-  }, [watchedEmployeeId, transactions, replace, getValues]);
+  }, [watchedEmployeeId, employees, replace, getValues]);
 
 
 
@@ -429,7 +393,7 @@ const PaymentSlipPageComponent = () => {
                               type="button"
                               variant="outline"
                               size="sm"
-                              onClick={() => append({ name: '', amount: 0, categoryId: `custom-${new Date().getTime()}` })}
+                              onClick={() => append({ name: '', amount: 0 })}
                               >
                               <PlusCircle className="mr-2 h-4 w-4" />
                               Add Custom
@@ -453,7 +417,7 @@ const PaymentSlipPageComponent = () => {
                                           {...register(`deductions.${index}.name`)}
                                           placeholder="Deduction Name"
                                           className="h-9"
-                                          readOnly={field.categoryId?.startsWith('debit-')}
+                                          readOnly={field.isAuto}
                                       />
                                   </TableCell>
                                   <TableCell className="p-2">
@@ -471,7 +435,7 @@ const PaymentSlipPageComponent = () => {
                                               placeholder="Amount"
                                               className="pl-8 text-right font-mono h-9"
                                               onChange={(e) => controllerField.onChange(parseFloat(e.target.value) || 0)}
-                                              readOnly={field.categoryId?.startsWith('debit-')}
+                                              readOnly={field.isAuto}
                                           />
                                           )}
                                       />
@@ -484,7 +448,7 @@ const PaymentSlipPageComponent = () => {
                                         size="icon" 
                                         className="h-8 w-8" 
                                         onClick={() => remove(index)}
-                                        disabled={field.categoryId?.startsWith('debit-')}
+                                        disabled={field.isAuto}
                                       >
                                         <Trash2 className="h-4 w-4 text-destructive" />
                                       </Button>
@@ -566,6 +530,7 @@ const PaymentSlipPageComponent = () => {
   );
 }
 export default React.memo(PaymentSlipPageComponent);
+
 
 
 
