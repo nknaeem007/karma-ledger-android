@@ -152,27 +152,8 @@ const PaymentSlipPageComponent = () => {
         });
     });
 
-    // Calculate balance from before the pay period
-    const pastTransactions = transactions.filter(t =>
-        t.employeeId === watchedEmployeeId &&
-        !t.isDiscarded &&
-        new Date(t.date) < periodStart
-    );
-
-    const pastDebits = pastTransactions.filter(t => t.type === 'Debit').reduce((sum, t) => sum + t.amount, 0);
-    const pastCredits = pastTransactions.filter(t => t.type === 'Credit').reduce((sum, t) => sum + t.amount, 0);
-    const pastBalance = pastDebits - pastCredits;
-
-    if (pastBalance > 0) {
-        newDeductions.push({
-            name: 'Past Category',
-            amount: pastBalance,
-            categoryId: 'past-balance'
-        });
-    }
-
     // Keep manually added deductions
-    const manualDeductions = getValues('deductions').filter(d => !d.categoryId?.startsWith('debit-') && !d.categoryId?.startsWith('past-balance'));
+    const manualDeductions = getValues('deductions').filter(d => !d.categoryId?.startsWith('debit-'));
 
     replace([...newDeductions, ...manualDeductions]);
   }, [watchedEmployeeId, watchedPayPeriod, transactions, replace, getValues]);
@@ -454,7 +435,7 @@ const PaymentSlipPageComponent = () => {
                                           {...register(`deductions.${index}.name`)}
                                           placeholder="Deduction Name"
                                           className="h-9"
-                                          readOnly={field.categoryId?.startsWith('debit-') || field.categoryId?.startsWith('past-balance')}
+                                          readOnly={field.categoryId?.startsWith('debit-')}
                                       />
                                   </TableCell>
                                   <TableCell className="p-2">
@@ -472,7 +453,7 @@ const PaymentSlipPageComponent = () => {
                                               placeholder="Amount"
                                               className="pl-8 text-right font-mono h-9"
                                               onChange={(e) => controllerField.onChange(parseFloat(e.target.value) || 0)}
-                                              readOnly={field.categoryId?.startsWith('debit-') || field.categoryId?.startsWith('past-balance')}
+                                              readOnly={field.categoryId?.startsWith('debit-')}
                                           />
                                           )}
                                       />
@@ -485,7 +466,7 @@ const PaymentSlipPageComponent = () => {
                                         size="icon" 
                                         className="h-8 w-8" 
                                         onClick={() => remove(index)}
-                                        disabled={field.categoryId?.startsWith('debit-') || field.categoryId?.startsWith('past-balance')}
+                                        disabled={field.categoryId?.startsWith('debit-')}
                                       >
                                         <Trash2 className="h-4 w-4 text-destructive" />
                                       </Button>
@@ -567,3 +548,4 @@ const PaymentSlipPageComponent = () => {
   );
 }
 export default React.memo(PaymentSlipPageComponent);
+
