@@ -39,7 +39,7 @@ import { Loader2, Plus, Minus, IndianRupee, Calendar as CalendarIcon, Clock, Tag
 import { EmployeeContext, NewTransactionData } from '@/context/EmployeeContext';
 import { Popover, PopoverContent, PopoverTrigger } from '../ui/popover';
 import { cn } from '@/lib/utils';
-import { format } from 'date-fns';
+import { format, parseISO } from 'date-fns';
 import { Calendar } from '../ui/calendar';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '../ui/select';
 import dynamic from 'next/dynamic';
@@ -53,7 +53,7 @@ const formSchema = z.object({
   employeeIds: z.array(z.string()).min(1, "Please select at least one employee."),
   type: z.enum(['Credit', 'Debit']),
   amount: z.coerce.number().positive({ message: 'Amount must be positive.' }),
-  date: z.date({ required_error: "Please select a date."}),
+  date: z.string().refine((val) => !isNaN(Date.parse(val)), { message: "Please enter a valid date." }),
   time: z.string().regex(/^([0-1]?[0-9]|2[0-3]):[0-5][0-9]$/, { message: "Invalid time format (HH:MM)"}),
   note: z.string().optional(),
   categoryId: z.string().optional(),
@@ -240,44 +240,19 @@ const FormFields = React.memo(({ form, employeeOptions, categoryOptions }: { for
                 )}
             />
              <div className="grid grid-cols-2 gap-4">
-               <FormField
-                control={form.control}
-                name="date"
-                render={({ field }) => (
-                  <FormItem className="flex flex-col">
-                    <FormLabel>Date</FormLabel>
-                    <Popover>
-                      <PopoverTrigger asChild>
-                        <FormControl>
-                          <Button
-                            variant={"outline"}
-                            className={cn(
-                              "w-full pl-3 text-left font-normal",
-                              !field.value && "text-muted-foreground"
-                            )}
-                          >
-                            {field.value ? (
-                              format(field.value, "PP")
-                            ) : (
-                              <span>Pick a date</span>
-                            )}
-                            <CalendarIcon className="ml-auto h-4 w-4 opacity-50" />
-                          </Button>
-                        </FormControl>
-                      </PopoverTrigger>
-                      <PopoverContent className="w-auto p-0" align="start">
-                        <Calendar
-                          mode="single"
-                          selected={field.value}
-                          onSelect={field.onChange}
-                          initialFocus
-                        />
-                      </PopoverContent>
-                    </Popover>
-                    <FormMessage />
-                  </FormItem>
-                )}
-              />
+                <FormField
+                  control={form.control}
+                  name="date"
+                  render={({ field }) => (
+                    <FormItem>
+                      <FormLabel>Date</FormLabel>
+                      <FormControl>
+                        <Input type="date" {...field} />
+                      </FormControl>
+                      <FormMessage />
+                    </FormItem>
+                  )}
+                />
                <FormField
                   control={form.control}
                   name="time"
@@ -317,7 +292,7 @@ const AddTransactionDialog = ({ type, open: openProp, onOpenChange, trigger: tri
       type: type,
       amount: prefill?.amount || '',
       note: prefill?.note || '',
-      date: new Date(),
+      date: format(new Date(), "yyyy-MM-dd"),
       time: format(new Date(), "HH:mm"),
       categoryId: prefill?.categoryId || "uncategorized",
       totalInstallments: prefill?.totalInstallments || '',
@@ -340,7 +315,7 @@ const AddTransactionDialog = ({ type, open: openProp, onOpenChange, trigger: tri
         type: type,
         amount: prefill?.amount || '',
         note: prefill?.note || '',
-        date: new Date(),
+        date: format(new Date(), "yyyy-MM-dd"),
         time: format(new Date(), "HH:mm"),
         categoryId: prefill?.categoryId || 'uncategorized',
         totalInstallments: prefill?.totalInstallments || '',
@@ -356,7 +331,7 @@ const AddTransactionDialog = ({ type, open: openProp, onOpenChange, trigger: tri
     setIsLoading(true);
 
     const [hours, minutes] = values.time.split(':').map(Number);
-    const combinedDateTime = new Date(values.date);
+    const combinedDateTime = parseISO(values.date);
     combinedDateTime.setHours(hours, minutes);
 
     const currentCategoryOptions = values.type === 'Credit' ? creditCategories : debitCategories;
@@ -366,6 +341,7 @@ const AddTransactionDialog = ({ type, open: openProp, onOpenChange, trigger: tri
     try {
         await addTransaction({
             ...values,
+            date: combinedDateTime.toISOString(),
             categoryId: selectedCategory?.id,
             categoryName: selectedCategory?.name,
             categoryIcon: selectedCategory?.icon,
@@ -468,5 +444,3 @@ const AddTransactionDialog = ({ type, open: openProp, onOpenChange, trigger: tri
   );
 };
 export default React.memo(AddTransactionDialog);
-
-    

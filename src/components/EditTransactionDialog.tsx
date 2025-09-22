@@ -1,5 +1,4 @@
 
-
 "use client";
 
 import { useState, useContext, useEffect } from 'react';
@@ -26,21 +25,17 @@ import {
 } from '@/components/ui/form';
 import { Textarea } from '@/components/ui/textarea';
 import { useToast } from '@/hooks/use-toast';
-import { Loader2, IndianRupee, Calendar as CalendarIcon, Clock, Edit, Tag, icons, Paperclip, Upload } from 'lucide-react';
+import { Loader2, IndianRupee, Clock, Edit, Tag, icons, Paperclip, Upload } from 'lucide-react';
 import { EmployeeContext, Transaction, UpdateTransactionData } from '@/context/EmployeeContext';
-import { Popover, PopoverContent, PopoverTrigger } from './ui/popover';
-import { cn } from '@/lib/utils';
 import { format, parseISO } from 'date-fns';
-import { Calendar } from './ui/calendar';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from './ui/select';
-import Image from 'next/image';
 import { Label } from './ui/label';
 
 
 const formSchema = z.object({
   type: z.enum(['Credit', 'Debit']),
   amount: z.coerce.number().positive({ message: 'Amount must be positive.' }),
-  date: z.date({ required_error: "Please select a date."}),
+  date: z.string().refine((val) => !isNaN(Date.parse(val)), { message: "Please enter a valid date." }),
   time: z.string().regex(/^([0-1]?[0-9]|2[0-3]):[0-5][0-9]$/, { message: "Invalid time format (HH:MM)"}),
   note: z.string().min(2, { message: 'Note must be at least 2 characters.' }),
   categoryId: z.string().optional(),
@@ -67,7 +62,7 @@ export default function EditTransactionDialog({ transaction, open, onOpenChange 
         type: transaction.type,
         amount: transaction.amount || '',
         note: transaction.note || '',
-        date: transactionDate,
+        date: format(transactionDate, "yyyy-MM-dd"),
         time: format(transactionDate, "HH:mm"),
         categoryId: transaction.categoryId || "uncategorized",
         attachmentFile: undefined,
@@ -85,7 +80,7 @@ export default function EditTransactionDialog({ transaction, open, onOpenChange 
         type: transaction.type,
         amount: transaction.amount || '',
         note: transaction.note || '',
-        date: dateToSet,
+        date: format(dateToSet, "yyyy-MM-dd"),
         time: format(dateToSet, "HH:mm"),
         categoryId: transaction.categoryId || "uncategorized",
         attachmentFile: undefined,
@@ -97,7 +92,7 @@ export default function EditTransactionDialog({ transaction, open, onOpenChange 
     setIsLoading(true);
 
     const [hours, minutes] = values.time.split(':').map(Number);
-    const combinedDateTime = new Date(values.date);
+    const combinedDateTime = parseISO(values.date);
     combinedDateTime.setHours(hours, minutes);
 
     const currentCategoryOptions = values.type === 'Credit' ? creditCategories : debitCategories;
@@ -213,44 +208,19 @@ export default function EditTransactionDialog({ transaction, open, onOpenChange 
                 )}
             />
              <div className="grid grid-cols-2 gap-4">
-               <FormField
-                control={form.control}
-                name="date"
-                render={({ field }) => (
-                  <FormItem className="flex flex-col">
-                    <FormLabel>Date</FormLabel>
-                    <Popover>
-                      <PopoverTrigger asChild>
-                        <FormControl>
-                          <Button
-                            variant={"outline"}
-                            className={cn(
-                              "w-full pl-3 text-left font-normal",
-                              !field.value && "text-muted-foreground"
-                            )}
-                          >
-                            {field.value ? (
-                              format(field.value, "PP")
-                            ) : (
-                              <span>Pick a date</span>
-                            )}
-                            <CalendarIcon className="ml-auto h-4 w-4 opacity-50" />
-                          </Button>
-                        </FormControl>
-                      </PopoverTrigger>
-                      <PopoverContent className="w-auto p-0" align="start">
-                        <Calendar
-                          mode="single"
-                          selected={field.value}
-                          onSelect={field.onChange}
-                          initialFocus
-                        />
-                      </PopoverContent>
-                    </Popover>
-                    <FormMessage />
-                  </FormItem>
-                )}
-              />
+                <FormField
+                  control={form.control}
+                  name="date"
+                  render={({ field }) => (
+                    <FormItem>
+                      <FormLabel>Date</FormLabel>
+                      <FormControl>
+                        <Input type="date" {...field} />
+                      </FormControl>
+                      <FormMessage />
+                    </FormItem>
+                  )}
+                />
                <FormField
                   control={form.control}
                   name="time"
@@ -335,5 +305,3 @@ export default function EditTransactionDialog({ transaction, open, onOpenChange 
     </Dialog>
   );
 }
-
-    
