@@ -111,10 +111,38 @@ const PaymentSlipPageComponent = () => {
   React.useEffect(() => {
     if (!watchedEmployeeId) {
       replace([]);
-    } else {
-      replace([]);
+      return;
     }
-  }, [watchedEmployeeId, replace]);
+
+    const employeeTransactions = transactions.filter(t => t.employeeId === watchedEmployeeId && !t.isDiscarded);
+    
+    const categoryBalances: { [key: string]: { name: string, balance: number } } = {};
+
+    employeeTransactions.forEach(t => {
+      if (!t.categoryId) return;
+
+      if (!categoryBalances[t.categoryId]) {
+        categoryBalances[t.categoryId] = { name: t.categoryName || 'Unknown Category', balance: 0 };
+      }
+
+      if (t.type === 'Debit') {
+        categoryBalances[t.categoryId].balance += t.amount;
+      } else if (t.type === 'Credit') {
+        categoryBalances[t.categoryId].balance -= t.amount;
+      }
+    });
+
+    const outstandingDeductions = Object.values(categoryBalances)
+      .filter(cat => cat.balance > 0)
+      .map(cat => ({
+        name: cat.name,
+        amount: cat.balance,
+        isAuto: true
+      }));
+
+    replace(outstandingDeductions);
+
+  }, [watchedEmployeeId, transactions, replace]);
 
 
   React.useEffect(() => {
