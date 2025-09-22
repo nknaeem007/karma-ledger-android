@@ -57,6 +57,7 @@ const formSchema = z.object({
   time: z.string().regex(/^([0-1]?[0-9]|2[0-3]):[0-5][0-9]$/, { message: "Invalid time format (HH:MM)"}),
   note: z.string().optional(),
   categoryId: z.string().optional(),
+  counterValue: z.coerce.number().optional(),
   totalInstallments: z.coerce.number().optional(),
   attachmentFile: z.any().optional(),
 });
@@ -183,22 +184,40 @@ const FormFields = React.memo(({ form, employeeOptions, categoryOptions }: { for
             {showRecurringSection && (
                 <div className="p-3 border rounded-lg space-y-3">
                      <h3 className="text-sm font-medium">Recurring Transaction</h3>
-                    <FormField
-                      control={form.control}
-                      name="totalInstallments"
-                      render={({ field }) => (
-                        <FormItem>
-                          <FormLabel>Total Installments (Optional)</FormLabel>
-                           <div className="relative">
-                             <Hash className="absolute left-2.5 top-2.5 h-4 w-4 text-muted-foreground" />
-                             <FormControl>
-                                <Input type="number" placeholder="e.g., 12" className="pl-8" {...field} />
-                            </FormControl>
-                           </div>
-                          <FormMessage />
-                        </FormItem>
-                      )}
-                    />
+                     <div className="grid grid-cols-2 gap-4">
+                        <FormField
+                            control={form.control}
+                            name="counterValue"
+                            render={({ field }) => (
+                                <FormItem>
+                                <FormLabel>Installment No.</FormLabel>
+                                <div className="relative">
+                                    <Hash className="absolute left-2.5 top-2.5 h-4 w-4 text-muted-foreground" />
+                                    <FormControl>
+                                        <Input type="number" placeholder="Auto" className="pl-8" {...field} />
+                                    </FormControl>
+                                </div>
+                                <FormMessage />
+                                </FormItem>
+                            )}
+                            />
+                        <FormField
+                            control={form.control}
+                            name="totalInstallments"
+                            render={({ field }) => (
+                                <FormItem>
+                                <FormLabel>Total Installments</FormLabel>
+                                <div className="relative">
+                                    <Hash className="absolute left-2.5 top-2.5 h-4 w-4 text-muted-foreground" />
+                                    <FormControl>
+                                        <Input type="number" placeholder="e.g., 12" className="pl-8" {...field} />
+                                    </FormControl>
+                                </div>
+                                <FormMessage />
+                                </FormItem>
+                            )}
+                            />
+                    </div>
                 </div>
             )}
             <FormField
@@ -295,6 +314,7 @@ const AddTransactionDialog = ({ type, open: openProp, onOpenChange, trigger: tri
       date: format(new Date(), "yyyy-MM-dd"),
       time: format(new Date(), "HH:mm"),
       categoryId: prefill?.categoryId || "uncategorized",
+      counterValue: '',
       totalInstallments: prefill?.totalInstallments || '',
       attachmentFile: undefined,
   }
@@ -318,6 +338,7 @@ const AddTransactionDialog = ({ type, open: openProp, onOpenChange, trigger: tri
         date: format(new Date(), "yyyy-MM-dd"),
         time: format(new Date(), "HH:mm"),
         categoryId: prefill?.categoryId || 'uncategorized',
+        counterValue: '',
         totalInstallments: prefill?.totalInstallments || '',
         attachmentFile: undefined,
       });
@@ -444,3 +465,5 @@ const AddTransactionDialog = ({ type, open: openProp, onOpenChange, trigger: tri
   );
 };
 export default React.memo(AddTransactionDialog);
+
+    

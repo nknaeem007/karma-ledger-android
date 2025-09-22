@@ -405,18 +405,21 @@ export const EmployeeProvider = ({ children }: { children: React.ReactNode }) =>
 
                     employeeIdList.forEach(employeeId => {
                         let finalNote = finalRestData.note;
-                        let counterValue: number | undefined = undefined;
+                        let counterValue: number | undefined;
 
                         const category = finalRestData.type === 'Credit' 
                             ? creditCategories.find(c => c.id === finalRestData.categoryId) 
                             : debitCategories.find(c => c.id === finalRestData.categoryId);
                         
                         if (category?.hasCounter) {
-                            const existingCount = prevTransactions
-                                .filter(pt => pt.employeeId === employeeId && pt.categoryId === finalRestData.categoryId)
-                                .reduce((max, curr) => Math.max(max, curr.counterValue || 0), 0);
-                            
-                            counterValue = existingCount + 1;
+                            if (finalRestData.counterValue) {
+                                counterValue = finalRestData.counterValue;
+                            } else {
+                                const existingCount = prevTransactions
+                                    .filter(pt => pt.employeeId === employeeId && pt.categoryId === finalRestData.categoryId)
+                                    .reduce((max, curr) => Math.max(max, curr.counterValue || 0), 0);
+                                counterValue = existingCount + 1;
+                            }
 
                             if (!finalRestData.note) {
                                 if (finalRestData.totalInstallments) {
@@ -768,3 +771,5 @@ export const EmployeeProvider = ({ children }: { children: React.ReactNode }) =>
         </EmployeeContext.Provider>
     );
 };
+
+    
