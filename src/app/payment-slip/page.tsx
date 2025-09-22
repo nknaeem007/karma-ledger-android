@@ -123,45 +123,39 @@ const PaymentSlipPageComponent = () => {
 
     const manualDeductions = getValues('deductions').filter(d => !d.isAuto);
 
-    const categoryBalances: Record<string, number> = {};
+    const categoryBalances: Record<string, { amount: number; hasCounter?: boolean; counterValue?: number; totalInstallments?: number }> = {};
 
     employeeTransactions.forEach(t => {
         const categoryName = t.categoryName || 'Uncategorized';
+        if (!categoryBalances[categoryName]) {
+            categoryBalances[categoryName] = { amount: 0 };
+        }
+        
         if (t.type === 'Debit') {
-            categoryBalances[categoryName] = (categoryBalances[categoryName] || 0) + t.amount;
+            categoryBalances[categoryName].amount += t.amount;
         } else if (t.type === 'Credit') {
-            // Credits reduce all debit category balances proportionally
-            let totalDebt = Object.values(categoryBalances).reduce((sum, bal) => sum + bal, 0);
-            if(totalDebt > 0) {
-                let creditRemaining = t.amount;
-                for (const cat in categoryBalances) {
-                    if (categoryBalances[cat] > 0) {
-                        const proportion = categoryBalances[cat] / totalDebt;
-                        const creditToApply = Math.min(creditRemaining, t.amount * proportion);
-                        categoryBalances[cat] -= creditToApply;
-                    }
-                }
-            }
+            categoryBalances[categoryName].amount -= t.amount;
+        }
+        
+        if (t.counterValue) {
+            categoryBalances[categoryName].hasCounter = true;
+            categoryBalances[categoryName].counterValue = Math.max(categoryBalances[categoryName].counterValue || 0, t.counterValue);
+        }
+        if (t.totalInstallments) {
+            categoryBalances[categoryName].totalInstallments = t.totalInstallments;
         }
     });
 
-    // We also need to consider settlement credits might clear balances not tied to a specific debit category
-    const totalDebits = employeeTransactions.filter(t => t.type === 'Debit').reduce((s, t) => s + t.amount, 0);
-    const totalCredits = employeeTransactions.filter(t => t.type === 'Credit').reduce((s, t) => s + t.amount, 0);
-    const netBalance = totalDebits - totalCredits;
-
-    let deductionsToShow: IDeductionItem[] = [];
-
-    if (netBalance > 0) {
-        deductionsToShow = Object.entries(categoryBalances)
-            .filter(([_, amount]) => amount > 0.01) // Filter out negligible amounts
-            .map(([name, amount]) => ({
-                name,
-                amount,
-                isAuto: true,
-            }));
-    }
-
+    const deductionsToShow: IDeductionItem[] = Object.entries(categoryBalances)
+        .filter(([_, data]) => data.amount > 0.01)
+        .map(([name, data]) => ({
+            name,
+            amount: data.amount,
+            isAuto: true,
+            counterValue: data.counterValue,
+            totalInstallments: data.totalInstallments,
+        }));
+    
     replace([...deductionsToShow, ...manualDeductions]);
 
   }, [watchedEmployeeId, transactions, replace, getValues]);
@@ -563,3 +557,6 @@ export default React.memo(PaymentSlipPageComponent);
 
 
 
+
+
+    
