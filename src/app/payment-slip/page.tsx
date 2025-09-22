@@ -115,30 +115,56 @@ const PaymentSlipPageComponent = () => {
         return;
     }
 
-    const employee = employees.find(e => e.id === watchedEmployeeId);
-    if (!employee) {
+    const employeeTransactions = transactions.filter(t => t.employeeId === watchedEmployeeId && !t.isDiscarded);
+    if (employeeTransactions.length === 0) {
         replace([]);
         return;
     }
-    
-    // Keep any manually added deductions
+
     const manualDeductions = getValues('deductions').filter(d => !d.isAuto);
 
-    let deductionsToShow: (IDeductionItem & { isAuto: boolean })[] = [];
+    const hasAnyCredits = employeeTransactions.some(t => t.type === 'Credit');
+    let deductionsToShow: IDeductionItem[] = [];
 
-    // If employee balance is negative, it means they owe money.
-    if (employee.balance < 0) {
-        deductionsToShow.push({
-            name: "Outstanding Balance",
-            amount: Math.abs(employee.balance),
+    if (hasAnyCredits) {
+        // Logic: If any credit exists, show a single "Outstanding Balance"
+        const totalDebits = employeeTransactions
+            .filter(t => t.type === 'Debit')
+            .reduce((sum, t) => sum + t.amount, 0);
+
+        const totalCredits = employeeTransactions
+            .filter(t => t.type === 'Credit')
+            .reduce((sum, t) => sum + t.amount, 0);
+        
+        const netBalance = totalDebits - totalCredits;
+
+        if (netBalance > 0) {
+            deductionsToShow.push({
+                name: "Outstanding Balance",
+                amount: netBalance,
+                isAuto: true,
+            });
+        }
+    } else {
+        // Logic: If NO credits exist, itemize all debits by category
+        const debitsByCategory = employeeTransactions
+            .filter(t => t.type === 'Debit')
+            .reduce((acc, t) => {
+                const categoryName = t.categoryName || 'Uncategorized';
+                acc[categoryName] = (acc[categoryName] || 0) + t.amount;
+                return acc;
+            }, {} as Record<string, number>);
+
+        deductionsToShow = Object.entries(debitsByCategory).map(([name, amount]) => ({
+            name,
+            amount,
             isAuto: true,
-        });
+        }));
     }
-
+    
     replace([...deductionsToShow, ...manualDeductions]);
 
-
-  }, [watchedEmployeeId, employees, replace, getValues]);
+  }, [watchedEmployeeId, transactions, replace, getValues]);
 
 
 
@@ -530,6 +556,7 @@ const PaymentSlipPageComponent = () => {
   );
 }
 export default React.memo(PaymentSlipPageComponent);
+
 
 
 
