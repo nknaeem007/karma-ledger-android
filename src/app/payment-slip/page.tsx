@@ -109,14 +109,8 @@ const PaymentSlipPageComponent = () => {
   const watchedEmployeeId = watch('employeeId');
   const watchedPayPeriod = watch('payPeriod');
 
- React.useEffect(() => {
+  React.useEffect(() => {
     if (!watchedEmployeeId || !watchedPayPeriod) {
-        replace([]);
-        return;
-    }
-
-    const employee = employees.find(e => e.id === watchedEmployeeId);
-    if (!employee) {
         replace([]);
         return;
     }
@@ -134,13 +128,9 @@ const PaymentSlipPageComponent = () => {
     });
     const pastTransactions = employeeTransactions.filter(t => new Date(t.date) < periodStart);
 
-    // 2. Calculate balance from past transactions
-    let pastDebit = 0;
-    let pastCredit = 0;
-    for (const t of pastTransactions) {
-        if (t.type === 'Debit') pastDebit += t.amount;
-        else pastCredit += t.amount;
-    }
+    // 2. Calculate net balance from past transactions
+    const pastDebit = pastTransactions.filter(t => t.type === 'Debit').reduce((sum, t) => sum + t.amount, 0);
+    const pastCredit = pastTransactions.filter(t => t.type === 'Credit').reduce((sum, t) => sum + t.amount, 0);
     const pastBalance = pastDebit - pastCredit;
 
     // 3. Get current month's debits by category
@@ -157,7 +147,7 @@ const PaymentSlipPageComponent = () => {
     // 4. Construct deductions array
     const newDeductions: IDeductionItem[] = [];
     
-    // Add current debits
+    // Add current debits, itemized by category
     currentDebitsByCategory.forEach((debit) => {
         newDeductions.push({
             name: debit.name,
@@ -166,7 +156,7 @@ const PaymentSlipPageComponent = () => {
         });
     });
 
-    // Add past balance if it exists
+    // Add past balance if it's a debt
     if (pastBalance > 0) {
         newDeductions.push({
             name: "Past Category",
@@ -568,10 +558,3 @@ const PaymentSlipPageComponent = () => {
   );
 }
 export default React.memo(PaymentSlipPageComponent);
-
-
-
-
-
-
-
