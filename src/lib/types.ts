@@ -139,6 +139,8 @@ export type RecurringSettings = {
     enabled: boolean;
     firstPaymentDate: string;
     firstPaymentTime: string;
-    numberOfInstallments: number;
+    numberOfInstallments?: number;
     frequency: 'weekly' | '15-days' | 'monthly';
 }
+
+    

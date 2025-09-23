@@ -54,7 +54,7 @@ const recurringSchema = z.object({
   enabled: z.boolean().default(false),
   firstPaymentDate: z.string(),
   firstPaymentTime: z.string().regex(/^([0-1]?[0-9]|2[0-3]):[0-5][0-9]$/, { message: "Invalid time format (HH:MM)"}),
-  numberOfInstallments: z.coerce.number().optional(),
+  numberOfInstallments: z.coerce.number().positive().optional(),
   frequency: z.enum(['weekly', '15-days', 'monthly']),
 });
 
@@ -409,13 +409,13 @@ const AddTransactionDialog = ({ type, open: openProp, onOpenChange, trigger: tri
   const defaultFormValues = {
       employeeIds: employeeId ? [employeeId] : [],
       type: type,
-      amount: prefill?.amount || '',
+      amount: prefill?.amount || undefined,
       note: prefill?.note || '',
       date: format(new Date(), "yyyy-MM-dd"),
       time: format(new Date(), "HH:mm"),
       categoryId: prefill?.categoryId || "uncategorized",
-      counterValue: '',
-      totalInstallments: prefill?.totalInstallments || '',
+      counterValue: undefined,
+      totalInstallments: prefill?.totalInstallments || undefined,
       attachmentFile: undefined,
       recurring: {
         enabled: false,
@@ -441,10 +441,10 @@ const AddTransactionDialog = ({ type, open: openProp, onOpenChange, trigger: tri
         ...defaultFormValues,
         employeeIds: employeeId ? [employeeId] : [],
         type: type,
-        amount: prefill?.amount || '',
+        amount: prefill?.amount,
         note: prefill?.note || '',
         categoryId: prefill?.categoryId || 'uncategorized',
-        totalInstallments: prefill?.totalInstallments || '',
+        totalInstallments: prefill?.totalInstallments,
       });
     } else {
         form.reset(defaultFormValues);
@@ -568,3 +568,5 @@ const AddTransactionDialog = ({ type, open: openProp, onOpenChange, trigger: tri
   );
 };
 export default React.memo(AddTransactionDialog);
+
+    
