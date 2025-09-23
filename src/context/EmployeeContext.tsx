@@ -1,5 +1,4 @@
 
-
 "use client";
 
 import React, { createContext, useState, ReactNode, useEffect, useCallback, useMemo } from 'react';
@@ -438,28 +437,9 @@ export const EmployeeProvider = ({ children }: { children: React.ReactNode }) =>
                         const installments = recurring?.isRecurring ? (recurring.installments || 1) : 1;
 
                         for (let i = 0; i < installments; i++) {
-                            let transactionDate: Date;
-                            if (recurring?.isRecurring && recurring.scheduleType === 'custom') {
-                                const baseDate = parseISO(recurring.startDate!);
-                                const [hours, minutes] = (recurring.startTime || "00:00").split(':').map(Number);
-                                const startDate = set(baseDate, { hours, minutes });
-
-                                if (recurring.frequency === 'daily') {
-                                    transactionDate = addDays(startDate, i);
-                                } else if (recurring.frequency === 'weekly') {
-                                    transactionDate = addDays(startDate, i * 7);
-                                } else if (recurring.frequency === 'every_15_days') {
-                                    transactionDate = addDays(startDate, i * 15);
-                                } else { // monthly
-                                    transactionDate = addMonths(startDate, i);
-                                }
-                            } else if (recurring?.isRecurring && recurring.scheduleType === 'default') {
-                                // For default scheduling, use a far-future date (e.g., year 2100) as a placeholder.
-                                transactionDate = new Date(2100, 0, i + 1, 0, 0, 0);
-                            } else {
-                                // For non-recurring transactions
-                                transactionDate = new Date(restData.date);
-                            }
+                            const transactionDate = recurring?.isRecurring
+                                ? new Date(2100, 0, i + 1, 0, 0, 0)
+                                : new Date(restData.date);
                             
                             const counterValue = category?.hasCounter ? counterStart + i + 1 : undefined;
 
@@ -572,8 +552,12 @@ export const EmployeeProvider = ({ children }: { children: React.ReactNode }) =>
         setTransactions(prev => {
             const now = new Date();
             return prev.filter(t => {
-                // Keep the transaction if it's not part of the EMI, or if it's already past due
-                return t.recurringId !== recurringId || new Date(t.date) <= now;
+                // Keep the transaction if it's not part of the specified EMI schedule
+                if (t.recurringId !== recurringId) {
+                    return true;
+                }
+                // Keep transactions from the schedule that have already been paid (date is in the past)
+                return new Date(t.date) < now;
             });
         });
     }, [setTransactions]);
@@ -613,6 +597,7 @@ export const EmployeeProvider = ({ children }: { children: React.ReactNode }) =>
 
             if (unpaidEmis.length > 0) {
                 const nextEmiToSchedule = unpaidEmis[0];
+                // Set the next EMI's date to 1 second after the debit was cleared
                 const nextEmiDate = new Date(clearTime.getTime() + 1000); 
                 const emiIndex = newTransactions.findIndex(t => t.id === nextEmiToSchedule.id);
                 if (emiIndex > -1) {
@@ -782,5 +767,7 @@ export const EmployeeProvider = ({ children }: { children: React.ReactNode }) =>
 
 
 
+
+    
 
     
