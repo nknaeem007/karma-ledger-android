@@ -1,4 +1,5 @@
 
+
 import type { icons } from 'lucide-react';
 import type { PaymentSlipData as IPaymentSlipData, CompanyDetails as ICompanyDetails } from '@/components/PaymentSlipTemplate';
 
@@ -76,6 +77,7 @@ export type Transaction = {
     isDiscarded?: boolean;
     discardRemark?: string;
     counterValue?: number;
+    totalInstallments?: number;
     recurringId?: string; // To group recurring transactions
 };
 

@@ -1,4 +1,5 @@
 
+
 "use client";
 
 import React, { createContext, useState, ReactNode, useEffect, useCallback, useMemo } from 'react';
@@ -458,6 +459,7 @@ export const EmployeeProvider = ({ children }: { children: React.ReactNode }) =>
                                 date: transactionDate.toISOString(),
                                 note: restData.note || '',
                                 counterValue: recurring?.isRecurring ? i + 1 : counterValue,
+                                totalInstallments: installments,
                                 categoryId: category?.id,
                                 categoryName: category?.name,
                                 categoryIcon: category?.icon,

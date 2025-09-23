@@ -20,6 +20,7 @@ import {
   LogOut,
   Bell,
   Banknote,
+  ListCollapse,
 } from 'lucide-react';
 import {
   Sidebar,
@@ -63,6 +64,7 @@ const menuItems = [
   { href: '/gallery', label: 'Gallery', icon: GalleryVertical },
   { href: '/bulk-advance', label: 'Bulk Advance', icon: Users },
   { href: '/emi', label: 'Add EMI', icon: Banknote },
+  { href: '/emi-records', label: 'EMI Records', icon: ListCollapse },
 ];
 
 function AppLayoutContent({ children }: { children: React.ReactNode }) {
