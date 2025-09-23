@@ -46,11 +46,14 @@ const formSchema = z.object({
   startTime: z.string().optional(),
 }).refine(data => {
     if (data.scheduleType === 'custom') {
-        return !!data.startDate && !!data.startTime && !isNaN(Date.parse(data.startDate));
+        return !!data.startDate && !!data.startTime && !isNaN(Date.parse(data.startDate)) && data.frequency !== 'default';
+    }
+    if(data.scheduleType === 'default') {
+        return data.frequency === 'default';
     }
     return true;
 }, {
-    message: "Start date and time are required for custom scheduling.",
+    message: "For custom scheduling, you must select a frequency other than 'Default' and provide a start date/time. For default scheduling, frequency must also be 'Default'.",
     path: ["scheduleType"],
 });
 
@@ -87,6 +90,12 @@ const EmiPage = () => {
             form.setValue('categoryId', defaultCategory);
         }
     }, [counterCategories, form]);
+    
+     useEffect(() => {
+        if(watchedScheduleType === 'default') {
+            form.setValue('frequency', 'default');
+        }
+    }, [watchedScheduleType, form]);
 
     const onSubmit = async (values: EmiFormValues) => {
         setIsLoading(true);
@@ -235,6 +244,22 @@ const EmiPage = () => {
                                 </FormItem>
                             )}
                         />
+                         <FormField
+                            control={form.control}
+                            name="installments"
+                            render={({ field }) => (
+                                <FormItem>
+                                <FormLabel>No. of Installments</FormLabel>
+                                    <div className="relative">
+                                    <Repeat className="absolute left-2.5 top-2.5 h-4 w-4 text-muted-foreground" />
+                                    <FormControl>
+                                        <Input type="number" className="pl-8" placeholder="e.g., 12" {...field} />
+                                    </FormControl>
+                                </div>
+                                <FormMessage />
+                                </FormItem>
+                            )}
+                        />
                         <div className="grid grid-cols-2 gap-4">
                             <FormField
                                 control={form.control}
@@ -257,30 +282,31 @@ const EmiPage = () => {
                                     </FormItem>
                                 )}
                             />
-                             <FormField
-                                control={form.control}
-                                name="frequency"
-                                render={({ field }) => (
-                                    <FormItem>
-                                    <FormLabel>Frequency</FormLabel>
-                                    <Select onValueChange={field.onChange} defaultValue={field.value}>
-                                        <FormControl>
-                                            <SelectTrigger>
-                                                <SelectValue placeholder="Select frequency"/>
-                                            </SelectTrigger>
-                                        </FormControl>
-                                        <SelectContent>
-                                            <SelectItem value="default">Default</SelectItem>
-                                            <SelectItem value="daily">Daily</SelectItem>
-                                            <SelectItem value="weekly">Weekly</SelectItem>
-                                            <SelectItem value="every_15_days">Every 15 Days</SelectItem>
-                                            <SelectItem value="monthly">Monthly</SelectItem>
-                                        </SelectContent>
-                                    </Select>
-                                    <FormMessage />
-                                    </FormItem>
-                                )}
-                            />
+                            {watchedScheduleType === 'custom' && (
+                                <FormField
+                                    control={form.control}
+                                    name="frequency"
+                                    render={({ field }) => (
+                                        <FormItem>
+                                        <FormLabel>Frequency</FormLabel>
+                                        <Select onValueChange={field.onChange} defaultValue={field.value}>
+                                            <FormControl>
+                                                <SelectTrigger>
+                                                    <SelectValue placeholder="Select frequency"/>
+                                                </SelectTrigger>
+                                            </FormControl>
+                                            <SelectContent>
+                                                <SelectItem value="daily">Daily</SelectItem>
+                                                <SelectItem value="weekly">Weekly</SelectItem>
+                                                <SelectItem value="every_15_days">Every 15 Days</SelectItem>
+                                                <SelectItem value="monthly">Monthly</SelectItem>
+                                            </SelectContent>
+                                        </Select>
+                                        <FormMessage />
+                                        </FormItem>
+                                    )}
+                                />
+                             )}
                         </div>
                         
                         {watchedScheduleType === 'custom' && (
@@ -319,23 +345,6 @@ const EmiPage = () => {
                                 />
                             </div>
                         )}
-
-                        <FormField
-                            control={form.control}
-                            name="installments"
-                            render={({ field }) => (
-                                <FormItem>
-                                <FormLabel>No. of Installments</FormLabel>
-                                    <div className="relative">
-                                    <Repeat className="absolute left-2.5 top-2.5 h-4 w-4 text-muted-foreground" />
-                                    <FormControl>
-                                        <Input type="number" className="pl-8" placeholder="e.g., 12" {...field} />
-                                    </FormControl>
-                                </div>
-                                <FormMessage />
-                                </FormItem>
-                            )}
-                        />
                     </CardContent>
                     <CardFooter>
                          <Button type="submit" disabled={isLoading || counterCategories.length === 0} className="w-full">

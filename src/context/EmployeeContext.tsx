@@ -583,47 +583,51 @@ export const EmployeeProvider = ({ children }: { children: React.ReactNode }) =>
         if (!employee || employee.balance >= 0) {
             return false;
         }
-    
-        const settlementCategory = creditCategories.find(c => c.name.toLowerCase().includes('settlement'));
-        const clearTime = new Date();
-    
-        const settlementTransaction: Transaction = {
-            employeeId: employeeId,
-            type: 'Credit',
-            amount: Math.abs(employee.balance),
-            date: clearTime.toISOString(),
-            note: 'Debit Cleared',
-            categoryId: settlementCategory?.id,
-            categoryName: settlementCategory?.name,
-            categoryIcon: settlementCategory?.icon,
-            categoryColor: settlementCategory?.color,
-            id: `t${Date.now()}_${Math.random()}`,
-        };
-    
+
         setTransactions(currentTransactions => {
-            let nextTransactions = [...currentTransactions, settlementTransaction];
-            
-            // Find the next unscheduled EMI for this employee
-            const unpaidEmis = currentTransactions
+            const settlementCategory = creditCategories.find(c => c.name.toLowerCase().includes('settlement'));
+            const clearTime = new Date();
+            const newTransactions = [...currentTransactions];
+
+            // 1. Create the settlement transaction
+            const settlementTransaction: Transaction = {
+                employeeId: employeeId,
+                type: 'Credit',
+                amount: Math.abs(employee.balance),
+                date: clearTime.toISOString(),
+                note: 'Debit Cleared',
+                categoryId: settlementCategory?.id,
+                categoryName: settlementCategory?.name,
+                categoryIcon: settlementCategory?.icon,
+                categoryColor: settlementCategory?.color,
+                id: `t${Date.now()}_${Math.random()}`,
+            };
+            newTransactions.push(settlementTransaction);
+
+            // 2. Find the next unscheduled EMI for this employee
+            const unpaidEmis = newTransactions
                 .filter(t => 
                     t.employeeId === employeeId && 
                     t.recurringId &&
                     new Date(t.date).getFullYear() === 2100
                 )
                 .sort((a, b) => (a.counterValue || 0) - (b.counterValue || 0));
-    
+
+            // 3. If an unscheduled EMI exists, update its date
             if (unpaidEmis.length > 0) {
                 const nextEmiToSchedule = unpaidEmis[0];
                 const nextEmiDate = new Date(clearTime.getTime() + 1000); // 1 second after debit clear
-    
-                nextTransactions = nextTransactions.map(t =>
-                    t.id === nextEmiToSchedule.id 
-                        ? { ...t, date: nextEmiDate.toISOString() } 
-                        : t
-                );
+                
+                const emiIndex = newTransactions.findIndex(t => t.id === nextEmiToSchedule.id);
+                if (emiIndex > -1) {
+                    newTransactions[emiIndex] = {
+                        ...newTransactions[emiIndex],
+                        date: nextEmiDate.toISOString()
+                    };
+                }
             }
             
-            return nextTransactions;
+            return newTransactions;
         });
         
         return true;
