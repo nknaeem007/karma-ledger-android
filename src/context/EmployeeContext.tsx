@@ -114,7 +114,8 @@ export const EmployeeContext = createContext<EmployeeContextType>({
 
 const calculateBalances = (employees: Omit<Employee, 'balance'>[], transactions: Transaction[]): Employee[] => {
     const balances = new Map<string, number>();
-    const validTransactions = transactions.filter(t => !t.isDiscarded && new Date(t.date) <= new Date());
+    const now = new Date();
+    const validTransactions = transactions.filter(t => !t.isDiscarded && new Date(t.date) <= now);
 
     validTransactions.forEach(t => {
         const currentBalance = balances.get(t.employeeId) || 0;
@@ -722,5 +723,7 @@ export const EmployeeProvider = ({ children }: { children: React.ReactNode }) =>
         </EmployeeContext.Provider>
     );
 };
+
+    
 
     
