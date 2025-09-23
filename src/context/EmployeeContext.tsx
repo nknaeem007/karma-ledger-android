@@ -583,10 +583,10 @@ export const EmployeeProvider = ({ children }: { children: React.ReactNode }) =>
         if (!employee || employee.balance >= 0) {
             return false;
         }
-
+    
         const settlementCategory = creditCategories.find(c => c.name.toLowerCase().includes('settlement'));
         const clearTime = new Date();
-
+    
         const settlementTransaction: Transaction = {
             employeeId: employeeId,
             type: 'Credit',
@@ -597,32 +597,33 @@ export const EmployeeProvider = ({ children }: { children: React.ReactNode }) =>
             categoryName: settlementCategory?.name,
             categoryIcon: settlementCategory?.icon,
             categoryColor: settlementCategory?.color,
-            id: `t${Math.random().toString(36).substr(2, 9)}`,
+            id: `t${Date.now()}_${Math.random()}`,
         };
-        
+    
         setTransactions(currentTransactions => {
+            let nextTransactions = [...currentTransactions, settlementTransaction];
+            
+            // Find the next unscheduled EMI for this employee
             const unpaidEmis = currentTransactions
                 .filter(t => 
                     t.employeeId === employeeId && 
-                    t.recurringId && 
-                    t.recurringId.startsWith('rec_') && // Ensure it's a recurring EMI
-                    new Date(t.date).getFullYear() === 2100 // Find unscheduled
+                    t.recurringId &&
+                    new Date(t.date).getFullYear() === 2100
                 )
                 .sort((a, b) => (a.counterValue || 0) - (b.counterValue || 0));
-
+    
             if (unpaidEmis.length > 0) {
                 const nextEmiToSchedule = unpaidEmis[0];
                 const nextEmiDate = new Date(clearTime.getTime() + 1000); // 1 second after debit clear
-                
-                const newTransactions = currentTransactions.map(t =>
+    
+                nextTransactions = nextTransactions.map(t =>
                     t.id === nextEmiToSchedule.id 
                         ? { ...t, date: nextEmiDate.toISOString() } 
                         : t
                 );
-                return [...newTransactions, settlementTransaction];
             }
             
-            return [...currentTransactions, settlementTransaction];
+            return nextTransactions;
         });
         
         return true;
@@ -780,3 +781,6 @@ export const EmployeeProvider = ({ children }: { children: React.ReactNode }) =>
 
 
 
+
+
+    

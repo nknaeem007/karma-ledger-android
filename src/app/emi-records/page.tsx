@@ -82,9 +82,8 @@ const EmiRecordsPage = () => {
             const paidInstallments = activeAndPaidTransactions.filter(t => new Date(t.date) <= now).length;
             const totalInstallments = firstTransaction.totalInstallments || 0;
             
-            // Only show schedules that are not fully paid and are not fully in the future
+            // Only show schedules that are not fully paid
             if (paidInstallments >= totalInstallments && totalInstallments > 0) return;
-            if (activeAndPaidTransactions.length === 0 && scheduleTransactions.every(t => new Date(t.date).getFullYear() === 2100)) return;
 
 
             if (!schedulesByEmployee[employee.id]) {
@@ -98,7 +97,7 @@ const EmiRecordsPage = () => {
                 categoryColor: firstTransaction.categoryColor,
                 paidInstallments,
                 totalInstallments,
-                progress: (paidInstallments / totalInstallments) * 100,
+                progress: totalInstallments > 0 ? (paidInstallments / totalInstallments) * 100 : 0,
                 installments: activeAndPaidTransactions.sort((a,b) => new Date(a.date).getTime() - new Date(b.date).getTime())
             });
         });
