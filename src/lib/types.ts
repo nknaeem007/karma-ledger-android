@@ -51,6 +51,13 @@ export type NewEmployeeData = {
     avatarFile?: File;
 };
 
+export type RecurringTransactionConfig = {
+    isRecurring: boolean;
+    installments: number;
+    frequency: 'weekly' | 'every_15_days' | 'monthly';
+    startDate: string; // ISO string for date and time
+};
+
 export type Transaction = {
     id: string;
     employeeId: string;
@@ -69,11 +76,14 @@ export type Transaction = {
     isDiscarded?: boolean;
     discardRemark?: string;
     counterValue?: number;
+    recurringId?: string; // To group recurring transactions
 };
 
 export type NewTransactionData = Omit<Transaction, 'id'> & { 
     attachmentFile?: File;
+    recurring?: RecurringTransactionConfig;
 };
+
 export type UpdateTransactionData = Partial<Omit<Transaction, 'id'>> & { id: string, attachmentFile?: File };
 
 

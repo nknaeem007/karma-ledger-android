@@ -405,67 +405,80 @@ export const EmployeeProvider = ({ children }: { children: React.ReactNode }) =>
         });
     }, [setReminders]);
 
-    const addTransaction = useCallback((
-        transactionData: (Omit<NewTransactionData, 'employeeId'> & { employeeIds: string[] }) | NewTransactionData
-    ) => {
-        
+    const addTransaction = useCallback((transactionData: NewTransactionData) => {
         return new Promise<void>((resolve, reject) => {
-            let employeeIdList: string[];
-            let restData: Omit<NewTransactionData, 'employeeId' | 'employeeIds'>;
-
-            if ('employeeIds' in transactionData) {
-                const { employeeIds, ...rData } = transactionData;
-                employeeIdList = employeeIds;
-                restData = rData;
-            } else {
-                const { employeeId, ...rData } = transactionData;
-                employeeIdList = [employeeId];
-                restData = rData;
-            }
-
-            const { attachmentFile, ...finalRestData } = restData as (Omit<NewTransactionData, 'employeeId'|'employeeIds'|'attachmentFile'> & {attachmentFile?: File});
+            const { employeeIds, recurring, attachmentFile, ...restData } = transactionData as any;
 
             const processTransactions = (attachmentDataUrl?: string, attachmentName?: string) => {
-                 setTransactions(prevTransactions => {
+                setTransactions(prevTransactions => {
                     const transactionsToAdd: Transaction[] = [];
-                    
-                    if (!employeeIdList) return prevTransactions;
+                    const category = restData.type === 'Credit'
+                        ? creditCategories.find(c => c.id === restData.categoryId)
+                        : debitCategories.find(c => c.id === restData.categoryId);
+                    const recurringId = `rec_${Date.now()}`;
 
-                     const category = finalRestData.type === 'Credit' 
-                            ? creditCategories.find(c => c.id === finalRestData.categoryId) 
-                            : debitCategories.find(c => c.id === finalRestData.categoryId);
-                    
-                    employeeIdList.forEach(employeeId => {
-                        let counterValue: number | undefined = undefined;
+                    if (recurring?.isRecurring && recurring.installments && recurring.frequency && recurring.startDate) {
+                        for (const employeeId of employeeIds) {
+                            for (let i = 0; i < recurring.installments; i++) {
+                                let transactionDate;
+                                const startDate = parseISO(recurring.startDate);
+                                if (recurring.frequency === 'weekly') {
+                                    transactionDate = addDays(startDate, i * 7);
+                                } else if (recurring.frequency === 'every_15_days') {
+                                    transactionDate = addDays(startDate, i * 15);
+                                } else { // monthly
+                                    transactionDate = addMonths(startDate, i);
+                                }
+                                
+                                const counterValue = (category?.hasCounter) ? i + 1 : undefined;
 
-                        if (category?.hasCounter) {
-                            const employeeCategoryTransactions = prevTransactions.filter(
-                                t => t.employeeId === employeeId && t.categoryId === category.id
-                            );
-                            counterValue = employeeCategoryTransactions.length + 1;
+                                transactionsToAdd.push({
+                                    ...restData,
+                                    employeeId,
+                                    id: `t${Math.random().toString(36).substr(2, 9)}`,
+                                    date: transactionDate.toISOString(),
+                                    note: restData.note || '',
+                                    counterValue,
+                                    categoryId: category?.id,
+                                    categoryName: category?.name,
+                                    categoryIcon: category?.icon,
+                                    categoryColor: category?.color,
+                                    attachmentDataUrl,
+                                    attachmentName,
+                                    recurringId,
+                                });
+                            }
                         }
-                        
-                        transactionsToAdd.push({
-                            ...finalRestData,
-                            employeeId,
-                            id: `t${Math.random().toString(36).substr(2, 9)}`,
-                            date: finalRestData.date || new Date().toISOString(),
-                            note: finalRestData.note || '',
-                            counterValue: counterValue,
-                            categoryId: category?.id,
-                            categoryName: category?.name,
-                            categoryIcon: category?.icon,
-                            categoryColor: category?.color,
-                            attachmentDataUrl,
-                            attachmentName,
-                        });
-                    });
-                    
+                    } else {
+                        for (const employeeId of employeeIds) {
+                             let counterValue: number | undefined = undefined;
+                            if (category?.hasCounter) {
+                                const employeeCategoryTransactions = prevTransactions.filter(
+                                    t => t.employeeId === employeeId && t.categoryId === category.id
+                                );
+                                counterValue = employeeCategoryTransactions.length + 1;
+                            }
+                            transactionsToAdd.push({
+                                ...restData,
+                                employeeId,
+                                id: `t${Math.random().toString(36).substr(2, 9)}`,
+                                date: restData.date || new Date().toISOString(),
+                                note: restData.note || '',
+                                counterValue,
+                                categoryId: category?.id,
+                                categoryName: category?.name,
+                                categoryIcon: category?.icon,
+                                categoryColor: category?.color,
+                                attachmentDataUrl,
+                                attachmentName,
+                            });
+                        }
+                    }
                     return [...transactionsToAdd, ...prevTransactions];
                 });
                 resolve();
             }
-            
+
             if (attachmentFile) {
                 const reader = new FileReader();
                 reader.onload = (e) => {

@@ -36,7 +36,7 @@ import {
 } from '@/components/ui/form';
 import { Textarea } from '@/components/ui/textarea';
 import { useToast } from '@/hooks/use-toast';
-import { Loader2, Plus, Minus, IndianRupee, Clock, Tag, icons, Paperclip } from 'lucide-react';
+import { Loader2, Plus, Minus, IndianRupee, Clock, Tag, icons, Paperclip, Repeat } from 'lucide-react';
 import { EmployeeContext, NewTransactionData } from '@/context/EmployeeContext';
 import { cn } from '@/lib/utils';
 import { format, parseISO } from 'date-fns';
@@ -44,6 +44,8 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '.
 import dynamic from 'next/dynamic';
 import { useIsMobile } from '@/hooks/use-mobile';
 import { ScrollArea } from '../ui/scroll-area';
+import { Switch } from '../ui/switch';
+import { Separator } from '../ui/separator';
 
 const MultiSelect = dynamic(() => import('@/components/ui/multi-select'), { ssr: false });
 
@@ -56,6 +58,13 @@ const formSchema = z.object({
   note: z.string().optional(),
   categoryId: z.string().optional(),
   attachmentFile: z.any().optional(),
+  recurring: z.object({
+      isRecurring: z.boolean(),
+      installments: z.coerce.number().optional(),
+      frequency: z.enum(['weekly', 'every_15_days', 'monthly']).optional(),
+      startDate: z.string().optional(),
+      startTime: z.string().optional(),
+  }).optional(),
 });
 
 
@@ -74,6 +83,14 @@ type AddTransactionDialogProps = {
 
 const FormFields = React.memo(({ form, employeeOptions, categoryOptions }: { form: any, employeeOptions: any[], categoryOptions: any[] }) => {
     const isCredit = form.watch('type') === 'Credit';
+    const watchedCategoryId = form.watch('categoryId');
+    const isRecurringEnabled = form.watch('recurring.isRecurring');
+
+    const selectedCategory = useMemo(() => 
+        categoryOptions.find(c => c.id === watchedCategoryId), 
+    [watchedCategoryId, categoryOptions]);
+
+    const showRecurring = selectedCategory?.hasCounter;
 
     return (
         <div className="space-y-4">
@@ -129,7 +146,7 @@ const FormFields = React.memo(({ form, employeeOptions, categoryOptions }: { for
                        <div className="relative">
                          <IndianRupee className="absolute left-2.5 top-2.5 h-4 w-4 text-muted-foreground" />
                          <FormControl>
-                            <Input type="number" placeholder="0.00" className="pl-8" {...field} />
+                            <Input type="number" placeholder="0.00" className="pl-8" {...field} value={field.value || ''} />
                         </FormControl>
                        </div>
                       <FormMessage />
@@ -211,37 +228,133 @@ const FormFields = React.memo(({ form, employeeOptions, categoryOptions }: { for
                     </FormItem>
                 )}
             />
-             <div className="grid grid-cols-2 gap-4">
-               <FormField
-                  control={form.control}
-                  name="date"
-                  render={({ field }) => (
-                    <FormItem>
-                      <FormLabel>Date</FormLabel>
-                      <FormControl>
-                        <Input type="date" {...field} />
-                      </FormControl>
-                      <FormMessage />
-                    </FormItem>
-                  )}
-                />
-               <FormField
-                  control={form.control}
-                  name="time"
-                  render={({ field }) => (
-                    <FormItem>
-                      <FormLabel>Time</FormLabel>
-                       <div className="relative">
-                         <Clock className="absolute left-2.5 top-2.5 h-4 w-4 text-muted-foreground" />
-                         <FormControl>
-                            <Input type="time" className="pl-8" {...field} />
-                        </FormControl>
-                       </div>
-                      <FormMessage />
-                    </FormItem>
-                  )}
-                />
-            </div>
+            {!showRecurring ? (
+                <div className="grid grid-cols-2 gap-4">
+                    <FormField
+                        control={form.control}
+                        name="date"
+                        render={({ field }) => (
+                            <FormItem>
+                            <FormLabel>Date</FormLabel>
+                            <FormControl>
+                                <Input type="date" {...field} />
+                            </FormControl>
+                            <FormMessage />
+                            </FormItem>
+                        )}
+                        />
+                    <FormField
+                        control={form.control}
+                        name="time"
+                        render={({ field }) => (
+                            <FormItem>
+                            <FormLabel>Time</FormLabel>
+                            <div className="relative">
+                                <Clock className="absolute left-2.5 top-2.5 h-4 w-4 text-muted-foreground" />
+                                <FormControl>
+                                    <Input type="time" className="pl-8" {...field} />
+                                </FormControl>
+                            </div>
+                            <FormMessage />
+                            </FormItem>
+                        )}
+                        />
+                </div>
+             ) : (
+                <div className="space-y-4 pt-2">
+                    <Separator/>
+                     <FormField
+                        control={form.control}
+                        name="recurring.isRecurring"
+                        render={({ field }) => (
+                            <FormItem className="flex flex-row items-center justify-between rounded-lg border p-3 shadow-sm">
+                                <div className="space-y-0.5">
+                                    <FormLabel className="flex items-center gap-2"><Repeat/>Recurring Transaction</FormLabel>
+                                    <p className="text-xs text-muted-foreground">Automatically create future transactions.</p>
+                                </div>
+                                <FormControl>
+                                    <Switch
+                                    checked={field.value}
+                                    onCheckedChange={field.onChange}
+                                    />
+                                </FormControl>
+                            </FormItem>
+                        )}
+                    />
+                    {isRecurringEnabled && (
+                        <div className="space-y-4 p-4 border rounded-lg">
+                            <div className="grid grid-cols-2 gap-4">
+                                <FormField
+                                    control={form.control}
+                                    name="recurring.startDate"
+                                    render={({ field }) => (
+                                        <FormItem>
+                                        <FormLabel>First Payment Date</FormLabel>
+                                        <FormControl>
+                                            <Input type="date" {...field} />
+                                        </FormControl>
+                                        <FormMessage />
+                                        </FormItem>
+                                    )}
+                                />
+                                <FormField
+                                    control={form.control}
+                                    name="recurring.startTime"
+                                    render={({ field }) => (
+                                        <FormItem>
+                                        <FormLabel>Payment Time</FormLabel>
+                                        <div className="relative">
+                                            <Clock className="absolute left-2.5 top-2.5 h-4 w-4 text-muted-foreground" />
+                                            <FormControl>
+                                                <Input type="time" className="pl-8" {...field} />
+                                            </FormControl>
+                                        </div>
+                                        <FormMessage />
+                                        </FormItem>
+                                    )}
+                                />
+                            </div>
+                             <div className="grid grid-cols-2 gap-4">
+                                <FormField
+                                    control={form.control}
+                                    name="recurring.installments"
+                                    render={({ field }) => (
+                                        <FormItem>
+                                        <FormLabel>No. of Installments</FormLabel>
+                                        <FormControl>
+                                            <Input type="number" placeholder="e.g., 12" {...field} />
+                                        </FormControl>
+                                        <FormMessage />
+                                        </FormItem>
+                                    )}
+                                />
+                                 <FormField
+                                    control={form.control}
+                                    name="recurring.frequency"
+                                    render={({ field }) => (
+                                        <FormItem>
+                                        <FormLabel>Frequency</FormLabel>
+                                        <Select onValueChange={field.onChange} defaultValue={field.value}>
+                                            <FormControl>
+                                                <SelectTrigger>
+                                                    <SelectValue placeholder="Select frequency"/>
+                                                </SelectTrigger>
+                                            </FormControl>
+                                            <SelectContent>
+                                                <SelectItem value="weekly">Weekly</SelectItem>
+                                                <SelectItem value="every_15_days">Every 15 Days</SelectItem>
+                                                <SelectItem value="monthly">Monthly</SelectItem>
+                                            </SelectContent>
+                                        </Select>
+                                        <FormMessage />
+                                        </FormItem>
+                                    )}
+                                />
+                            </div>
+                        </div>
+                    )}
+                </div>
+             )}
         </div>
     );
 });
@@ -268,7 +381,14 @@ const AddTransactionDialog = ({ type, open: openProp, onOpenChange, trigger: tri
       time: format(new Date(), "HH:mm"),
       categoryId: prefill?.categoryId || "uncategorized",
       attachmentFile: undefined,
-  }
+      recurring: {
+        isRecurring: false,
+        installments: 12,
+        frequency: 'monthly' as const,
+        startDate: format(new Date(), "yyyy-MM-dd"),
+        startTime: format(new Date(), "HH:mm"),
+      }
+  };
 
   const form = useForm<z.infer<typeof formSchema>>({
     resolver: zodResolver(formSchema),
@@ -297,27 +417,33 @@ const AddTransactionDialog = ({ type, open: openProp, onOpenChange, trigger: tri
   const onSubmit = useCallback(async (values: z.infer<typeof formSchema>) => {
     setIsLoading(true);
 
-    const [hours, minutes] = values.time.split(':').map(Number);
-    const combinedDateTime = parseISO(values.date);
-    combinedDateTime.setHours(hours, minutes);
+    let date = new Date().toISOString();
 
-    const currentCategoryOptions = values.type === 'Credit' ? creditCategories : debitCategories;
-    const finalCategoryId = values.categoryId === 'uncategorized' ? undefined : values.categoryId;
-    const selectedCategory = currentCategoryOptions.find(c => c.id === finalCategoryId);
+    if (values.recurring?.isRecurring && values.recurring.startDate && values.recurring.startTime) {
+        const [startHours, startMinutes] = values.recurring.startTime.split(':').map(Number);
+        const combinedStartDateTime = parseISO(values.recurring.startDate);
+        combinedStartDateTime.setHours(startHours, startMinutes);
+        date = combinedStartDateTime.toISOString();
+    } else {
+        const [hours, minutes] = values.time.split(':').map(Number);
+        const combinedDateTime = parseISO(values.date);
+        combinedDateTime.setHours(hours, minutes);
+        date = combinedDateTime.toISOString();
+    }
     
     try {
         await addTransaction({
             ...values,
-            date: combinedDateTime.toISOString(),
-            categoryId: selectedCategory?.id,
-            categoryName: selectedCategory?.name,
-            categoryIcon: selectedCategory?.icon,
-            categoryColor: selectedCategory?.color,
-        });
+            date,
+        } as any); // Type assertion to satisfy new structure
         
+        const isRecurring = values.recurring?.isRecurring;
+        const numEmployees = values.employeeIds.length;
+        const numInstallments = values.recurring?.installments || 1;
+
         toast({
-            title: `Transaction Added`,
-            description: `${values.type} of ₹${values.amount} for ${values.employeeIds.length} employees has been recorded.`,
+            title: `Transaction${isRecurring ? 's' : ''} Added`,
+            description: `${values.type} of ₹${values.amount} for ${numEmployees} employee${numEmployees > 1 ? 's' : ''} has been recorded${isRecurring ? ` for ${numInstallments} installments` : ''}.`,
         });
         setOpen(false);
     } catch(error) {
@@ -329,7 +455,7 @@ const AddTransactionDialog = ({ type, open: openProp, onOpenChange, trigger: tri
     } finally {
         setIsLoading(false);
     }
-  }, [addTransaction, toast, setOpen, creditCategories, debitCategories]);
+  }, [addTransaction, toast, setOpen]);
 
   const isCredit = form.watch('type') === 'Credit';
 
