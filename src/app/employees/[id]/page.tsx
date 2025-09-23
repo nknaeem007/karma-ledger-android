@@ -260,7 +260,10 @@ const EmployeeDetailPage = () => {
 
     const employeeTransactions = useMemo(() => {
         if (!id) return [];
-        return transactions.filter(t => t.employeeId === id).sort((a,b) => new Date(b.date).getTime() - new Date(a.date).getTime());
+        const now = new Date();
+        return transactions
+            .filter(t => t.employeeId === id && new Date(t.date) <= now)
+            .sort((a,b) => new Date(b.date).getTime() - new Date(a.date).getTime());
     }, [id, transactions]);
 
     const openAddDialog = useCallback((type: 'Credit' | 'Debit') => {
