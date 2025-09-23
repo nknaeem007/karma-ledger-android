@@ -89,6 +89,13 @@ const FormFields = React.memo(({ form, employeeOptions, categoryOptions }: { for
     [watchedCategoryId, categoryOptions]);
 
     const showRecurring = selectedCategory?.hasCounter;
+    
+    // This effect ensures the form re-evaluates when the recurring section should be shown
+    useEffect(() => {
+        if (!showRecurring && form.getValues('recurring.isRecurring')) {
+            form.setValue('recurring.isRecurring', false);
+        }
+    }, [showRecurring, form]);
 
     return (
         <div className="space-y-4">
@@ -341,7 +348,7 @@ const AddTransactionDialog = ({ type, open: openProp, onOpenChange, trigger: tri
   const defaultFormValues = {
       employeeIds: employeeId ? [employeeId] : [],
       type: type,
-      amount: prefill?.amount || '',
+      amount: prefill?.amount || 0,
       note: prefill?.note || '',
       categoryId: prefill?.categoryId || "uncategorized",
       attachmentFile: undefined,
@@ -369,7 +376,7 @@ const AddTransactionDialog = ({ type, open: openProp, onOpenChange, trigger: tri
         ...defaultFormValues,
         employeeIds: employeeId ? [employeeId] : [],
         type: type,
-        amount: prefill?.amount || '',
+        amount: prefill?.amount || 0,
         note: prefill?.note || '',
         categoryId: prefill?.categoryId || 'uncategorized',
       });
@@ -389,10 +396,8 @@ const AddTransactionDialog = ({ type, open: openProp, onOpenChange, trigger: tri
         combinedStartDateTime.setHours(startHours, startMinutes);
         date = combinedStartDateTime.toISOString();
     } else {
-        const [hours, minutes] = (form.getValues('recurring.startTime') || '00:00').split(':').map(Number);
-        const combinedDateTime = parseISO(form.getValues('recurring.startDate') || format(new Date(), "yyyy-MM-dd"));
-        combinedDateTime.setHours(hours, minutes);
-        date = combinedDateTime.toISOString();
+        // Fallback for non-recurring or if recurring data is incomplete
+        date = new Date().toISOString();
     }
     
     try {
@@ -502,5 +507,7 @@ const AddTransactionDialog = ({ type, open: openProp, onOpenChange, trigger: tri
 };
 export default React.memo(AddTransactionDialog);
 
+
+    
 
     

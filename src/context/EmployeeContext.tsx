@@ -6,7 +6,7 @@ import React, { createContext, useState, ReactNode, useEffect, useCallback, useM
 import { useDataPersistence } from '@/hooks/useDataPersistence';
 import type { Employee, NewEmployeeData, Transaction, NewTransactionData, UpdateTransactionData, TransactionCategory, NewCategoryData, TransactionSplit, AutoBackupSettings, StoredSlip, ProtectedAction, PasswordSettings, Reminder, NewReminderData, UpdateReminderData, CompanyDetails } from '@/lib/types';
 import { initialCategories, initialEmployeesRaw, initialTransactions } from '@/lib/initial-data';
-import { addDays, addMonths, parseISO } from 'date-fns';
+import { addDays, addMonths, parseISO, set } from 'date-fns';
 
 interface EmployeeContextType {
     employees: Employee[];
@@ -419,9 +419,21 @@ export const EmployeeProvider = ({ children }: { children: React.ReactNode }) =>
 
                     if (recurring?.isRecurring && recurring.installments && recurring.frequency && recurring.startDate) {
                         for (const employeeId of employeeIds) {
+                            let currentCounter = 0;
+                             if(category?.hasCounter) {
+                                const employeeCategoryTransactions = prevTransactions.filter(
+                                    t => t.employeeId === employeeId && t.categoryId === category.id
+                                );
+                                currentCounter = employeeCategoryTransactions.length;
+                            }
+                            
                             for (let i = 0; i < recurring.installments; i++) {
                                 let transactionDate;
-                                const startDate = parseISO(recurring.startDate);
+                                const baseDate = parseISO(recurring.startDate);
+                                const [hours, minutes] = (recurring.startTime || "00:00").split(':').map(Number);
+                                const startDate = set(baseDate, { hours, minutes });
+
+
                                 if (recurring.frequency === 'weekly') {
                                     transactionDate = addDays(startDate, i * 7);
                                 } else if (recurring.frequency === 'every_15_days') {
@@ -430,7 +442,7 @@ export const EmployeeProvider = ({ children }: { children: React.ReactNode }) =>
                                     transactionDate = addMonths(startDate, i);
                                 }
                                 
-                                const counterValue = (category?.hasCounter) ? i + 1 : undefined;
+                                const counterValue = (category?.hasCounter) ? currentCounter + i + 1 : undefined;
 
                                 transactionsToAdd.push({
                                     ...restData,
@@ -735,3 +747,6 @@ export const EmployeeProvider = ({ children }: { children: React.ReactNode }) =>
         </EmployeeContext.Provider>
     );
 };
+
+
+    
