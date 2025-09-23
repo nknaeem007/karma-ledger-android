@@ -590,10 +590,29 @@ export const EmployeeProvider = ({ children }: { children: React.ReactNode }) =>
             note: 'Debit Cleared',
             categoryId: settlementCategory?.id,
         };
-
         addTransaction(settlementTransaction);
+
+        // Smart EMI rescheduling
+        setTransactions(prev => {
+            const now = new Date();
+            const nextUnpaidEmi = prev
+                .filter(t => t.employeeId === employeeId && t.recurringId && new Date(t.date) > now)
+                .sort((a, b) => new Date(a.date).getTime() - new Date(b.date).getTime())[0];
+
+            if (nextUnpaidEmi) {
+                const nextDay = addDays(new Date(), 1);
+                const [hours, minutes] = (nextUnpaidEmi.recurring?.startTime || "09:00").split(':').map(Number);
+                const nextDueDate = set(nextDay, { hours, minutes });
+
+                return prev.map(t =>
+                    t.id === nextUnpaidEmi.id ? { ...t, date: nextDueDate.toISOString() } : t
+                );
+            }
+            return prev;
+        });
+
         return true;
-    }, [employees, creditCategories, addTransaction]);
+    }, [employees, creditCategories, addTransaction, setTransactions]);
     
     const clearMultipleEmployeeDebits = useCallback((employeeIds: string[]): number => {
         const employeesToClear = employees.filter(emp => employeeIds.includes(emp.id) && emp.balance < 0);
@@ -744,8 +763,3 @@ export const EmployeeProvider = ({ children }: { children: React.ReactNode }) =>
         </EmployeeContext.Provider>
     );
 };
-
-    
-
-    
-

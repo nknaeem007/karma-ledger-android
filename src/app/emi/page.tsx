@@ -60,13 +60,20 @@ const EmiPage = () => {
             employeeIds: [],
             amount: 0,
             note: '',
-            categoryId: counterCategories[0]?.id || '',
+            categoryId: counterCategories.find(c => c.name.toLowerCase().includes('loan'))?.id || counterCategories[0]?.id || '',
             installments: 12,
             frequency: 'monthly',
             startDate: format(new Date(), "yyyy-MM-dd"),
             startTime: format(new Date(), "HH:mm"),
         }
     });
+
+    useEffect(() => {
+        if (counterCategories.length > 0) {
+            const defaultCategory = counterCategories.find(c => c.name.toLowerCase().includes('loan'))?.id || counterCategories[0]?.id || '';
+            form.setValue('categoryId', defaultCategory);
+        }
+    }, [counterCategories, form]);
 
     const onSubmit = async (values: EmiFormValues) => {
         setIsLoading(true);
@@ -93,7 +100,12 @@ const EmiPage = () => {
                 title: 'EMI Schedule Created',
                 description: `${values.installments} recurring transactions have been scheduled.`,
             });
-            form.reset();
+            form.reset({
+                ...form.getValues(),
+                employeeIds: [],
+                amount: 0,
+                note: '',
+            });
         } catch (error) {
             toast({
                 variant: 'destructive',
@@ -303,5 +315,3 @@ const EmiPage = () => {
 }
 
 export default EmiPage;
-
-    
