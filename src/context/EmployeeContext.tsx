@@ -22,6 +22,7 @@ interface EmployeeContextType {
     clearEmployeeDebit: (employeeId: string) => boolean;
     clearMultipleEmployeeDebits: (employeeIds: string[]) => number;
     updateAndSplitTransaction: (originalTransactionId: string, masterData: Omit<NewTransactionData, 'employeeId' | 'amount' | 'employeeIds'>, splits: TransactionSplit[]) => void;
+    forceCloseEmi: (recurringId: string) => void;
     reminders: Reminder[];
     addReminder: (reminderData: NewReminderData) => Promise<void>;
     updateReminder: (reminderData: UpdateReminderData) => Promise<void>;
@@ -57,7 +58,7 @@ interface EmployeeContextType {
 }
 
 const defaultPasswordSettings: PasswordSettings = {
-    protectedActions: ['deleteEmployee', 'deleteTransaction', 'clearDebit', 'resetData', 'deleteSlip', 'changeSlipStatus'],
+    protectedActions: ['deleteEmployee', 'deleteTransaction', 'clearDebit', 'resetData', 'deleteSlip', 'changeSlipStatus', 'forceCloseEmi'],
     securityQuestions: [{ question: '', answer: '' }],
 };
 
@@ -79,6 +80,7 @@ export const EmployeeContext = createContext<EmployeeContextType>({
     clearEmployeeDebit: () => false,
     clearMultipleEmployeeDebits: () => 0,
     updateAndSplitTransaction: () => {},
+    forceCloseEmi: () => {},
     reminders: [],
     addReminder: async () => {},
     updateReminder: async () => {},
@@ -556,6 +558,16 @@ export const EmployeeProvider = ({ children }: { children: React.ReactNode }) =>
             return [...newFullTransactions, ...filtered];
         });
     }, [setTransactions]);
+    
+    const forceCloseEmi = useCallback((recurringId: string) => {
+        setTransactions(prev => {
+            const now = new Date();
+            return prev.filter(t => {
+                // Keep the transaction if it's not part of the EMI, or if it's already past due
+                return t.recurringId !== recurringId || new Date(t.date) <= now;
+            });
+        });
+    }, [setTransactions]);
 
     const clearEmployeeDebit = useCallback((employeeId: string): boolean => {
         const employee = employees.find(e => e.id === employeeId);
@@ -695,7 +707,7 @@ export const EmployeeProvider = ({ children }: { children: React.ReactNode }) =>
     const contextValue = useMemo(() => ({
         employees, addEmployee, updateEmployee, deleteEmployee, toggleIgnoreEmployee,
         transactions, addTransaction, updateTransaction, deleteTransaction, toggleTransactionDiscard, clearEmployeeDebit,
-        clearMultipleEmployeeDebits, updateAndSplitTransaction,
+        clearMultipleEmployeeDebits, updateAndSplitTransaction, forceCloseEmi,
         reminders, addReminder, updateReminder, deleteReminder, toggleReminderCompletion,
         paymentSlips, saveSlip, updateSlips,
         restoreData, backupData, resetAllData, creditCategories, debitCategories,
@@ -707,7 +719,7 @@ export const EmployeeProvider = ({ children }: { children: React.ReactNode }) =>
     }), [
         employees, addEmployee, updateEmployee, deleteEmployee, toggleIgnoreEmployee,
         transactions, addTransaction, updateTransaction, deleteTransaction, toggleTransactionDiscard, clearEmployeeDebit,
-        clearMultipleEmployeeDebits, updateAndSplitTransaction,
+        clearMultipleEmployeeDebits, updateAndSplitTransaction, forceCloseEmi,
         reminders, addReminder, updateReminder, deleteReminder, toggleReminderCompletion,
         paymentSlips, saveSlip, updateSlips,
         restoreData, backupData, resetAllData, creditCategories, debitCategories,

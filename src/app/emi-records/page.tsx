@@ -9,21 +9,34 @@ import {
   CardDescription,
   CardHeader,
   CardTitle,
+  CardFooter,
 } from '@/components/ui/card';
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
 import { Progress } from '@/components/ui/progress';
-import { ListCollapse, icons, IndianRupee, Search } from 'lucide-react';
+import { ListCollapse, icons, IndianRupee, Search, MoreVertical, ShieldX, Trash2 } from 'lucide-react';
 import { format } from 'date-fns';
 import { ScrollArea } from '@/components/ui/scroll-area';
 import { Separator } from '@/components/ui/separator';
 import { cn } from '@/lib/utils';
-import Link from 'next/link';
 import { Input } from '@/components/ui/input';
 import { Accordion, AccordionContent, AccordionItem, AccordionTrigger } from '@/components/ui/accordion';
+import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from '@/components/ui/dropdown-menu';
+import { PasswordPromptDialog } from '@/components/PasswordPromptDialog';
+import { useToast } from '@/hooks/use-toast';
+import { Button } from '@/components/ui/button';
 
 const EmiRecordsPage = () => {
-    const { transactions, employees } = useContext(EmployeeContext);
+    const { transactions, employees, forceCloseEmi } = useContext(EmployeeContext);
+    const { toast } = useToast();
     const [searchTerm, setSearchTerm] = useState('');
+
+    const handleForceClose = (recurringId: string, employeeName: string, categoryName: string) => {
+        forceCloseEmi(recurringId);
+        toast({
+            title: "EMI Schedule Closed",
+            description: `All future installments for ${categoryName} for ${employeeName} have been cancelled.`
+        });
+    }
 
     const employeeEmiSchedules = useMemo(() => {
         const schedulesByEmployee: { [key: string]: any[] } = {};
@@ -131,9 +144,10 @@ const EmiRecordsPage = () => {
                                         <div className="p-4 grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
                                             {schedules.map(schedule => {
                                                 const CategoryIcon = schedule.categoryIcon ? icons[schedule.categoryIcon] : IndianRupee;
+                                                const hasUnpaid = schedule.paidInstallments < schedule.totalInstallments;
                                                 return (
                                                      <Card key={schedule.recurringId} className="flex flex-col bg-card">
-                                                        <CardHeader className="p-4">
+                                                        <CardHeader className="p-4 flex flex-row items-start justify-between">
                                                             <div className="flex items-center gap-3">
                                                                 <div className="p-2 rounded-full" style={{ backgroundColor: `${schedule.categoryColor}20`}}>
                                                                     <CategoryIcon className="h-5 w-5" style={{color: schedule.categoryColor}}/>
@@ -145,6 +159,28 @@ const EmiRecordsPage = () => {
                                                                     </CardDescription>
                                                                 </div>
                                                             </div>
+                                                            {hasUnpaid && (
+                                                                <DropdownMenu>
+                                                                    <DropdownMenuTrigger asChild>
+                                                                        <Button variant="ghost" size="icon" className="h-7 w-7 -mt-2 -mr-2">
+                                                                            <MoreVertical className="h-4 w-4" />
+                                                                        </Button>
+                                                                    </DropdownMenuTrigger>
+                                                                    <DropdownMenuContent>
+                                                                         <PasswordPromptDialog
+                                                                            title="Force Close EMI Schedule?"
+                                                                            description={`This will cancel all remaining unpaid installments for this EMI. This action cannot be undone.`}
+                                                                            onConfirm={() => handleForceClose(schedule.recurringId, employee.name, schedule.categoryName)}
+                                                                            action="forceCloseEmi"
+                                                                        >
+                                                                            <DropdownMenuItem className="text-destructive" onSelect={(e) => e.preventDefault()}>
+                                                                                <Trash2 className="mr-2 h-4 w-4" />
+                                                                                <span>Force Close</span>
+                                                                            </DropdownMenuItem>
+                                                                        </PasswordPromptDialog>
+                                                                    </DropdownMenuContent>
+                                                                </DropdownMenu>
+                                                            )}
                                                         </CardHeader>
                                                         <CardContent className="p-4 pt-0 flex-grow">
                                                             <div>

@@ -307,6 +307,7 @@ const protectedActionOptions: { id: ProtectedAction, label: string }[] = [
     { id: 'deleteSlip', label: 'Delete Payment Slip' },
     { id: 'clearDebit', label: 'Clear Debit Balance' },
     { id: 'changeSlipStatus', label: 'Change Slip Status' },
+    { id: 'forceCloseEmi', label: 'Force Close EMI'},
     { id: 'resetData', label: 'Reset All Data' },
 ];
 
