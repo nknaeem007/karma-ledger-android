@@ -51,10 +51,10 @@ import type { RecurringSettings } from '@/lib/types';
 const MultiSelect = dynamic(() => import('@/components/ui/multi-select'), { ssr: false });
 
 const recurringSchema = z.object({
-  enabled: z.boolean(),
+  enabled: z.boolean().default(false),
   firstPaymentDate: z.string(),
   firstPaymentTime: z.string().regex(/^([0-1]?[0-9]|2[0-3]):[0-5][0-9]$/, { message: "Invalid time format (HH:MM)"}),
-  numberOfInstallments: z.coerce.number().positive().int(),
+  numberOfInstallments: z.coerce.number().optional(),
   frequency: z.enum(['weekly', '15-days', 'monthly']),
 });
 
@@ -69,7 +69,7 @@ const formSchema = z.object({
   counterValue: z.coerce.number().optional(),
   totalInstallments: z.coerce.number().optional(),
   attachmentFile: z.any().optional(),
-  recurring: recurringSchema.optional(),
+  recurring: recurringSchema,
 }).refine(data => {
     if (data.recurring?.enabled && (!data.recurring.numberOfInstallments || data.recurring.numberOfInstallments <= 0)) {
         return false;
@@ -253,7 +253,7 @@ const FormFields = React.memo(({ form, employeeOptions, categoryOptions }: { for
                                         <div className="relative">
                                             <Hash className="absolute left-2.5 top-2.5 h-4 w-4 text-muted-foreground" />
                                             <FormControl>
-                                                <Input type="number" placeholder="e.g., 12" className="pl-8" {...field} onChange={e => field.onChange(parseInt(e.target.value, 10) || 0)} />
+                                                <Input type="number" placeholder="e.g., 12" className="pl-8" {...field} onChange={e => field.onChange(parseInt(e.target.value, 10) || undefined)} />
                                             </FormControl>
                                         </div>
                                         <FormMessage />
@@ -421,7 +421,7 @@ const AddTransactionDialog = ({ type, open: openProp, onOpenChange, trigger: tri
         enabled: false,
         firstPaymentDate: format(new Date(), "yyyy-MM-dd"),
         firstPaymentTime: format(new Date(), "HH:mm"),
-        numberOfInstallments: 0,
+        numberOfInstallments: undefined,
         frequency: 'monthly' as 'monthly',
       }
   }
