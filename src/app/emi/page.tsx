@@ -83,7 +83,6 @@ const EmiPage = () => {
             recurring: {
                 isRecurring: true,
                 installments: values.installments,
-                frequency: 'default',
                 scheduleType: 'default',
             }
         };

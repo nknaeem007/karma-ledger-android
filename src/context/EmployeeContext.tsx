@@ -602,7 +602,7 @@ export const EmployeeProvider = ({ children }: { children: React.ReactNode }) =>
                 id: `t${Date.now()}_${Math.random()}`,
             };
             newTransactions.push(settlementTransaction);
-
+            
             const unpaidEmis = newTransactions
                 .filter(t => 
                     t.employeeId === employeeId && 
