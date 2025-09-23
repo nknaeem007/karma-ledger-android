@@ -601,13 +601,12 @@ export const EmployeeProvider = ({ children }: { children: React.ReactNode }) =>
         };
         
         setTransactions(currentTransactions => {
-            let finalTransactions = [...currentTransactions, settlementTransaction];
-
-            const unpaidEmis = finalTransactions
+            const unpaidEmis = currentTransactions
                 .filter(t => 
                     t.employeeId === employeeId && 
                     t.recurringId && 
-                    new Date(t.date).getFullYear() === 2100
+                    t.recurringId.startsWith('rec_') && // Ensure it's a recurring EMI
+                    new Date(t.date).getFullYear() === 2100 // Find unscheduled
                 )
                 .sort((a, b) => (a.counterValue || 0) - (b.counterValue || 0));
 
@@ -615,14 +614,15 @@ export const EmployeeProvider = ({ children }: { children: React.ReactNode }) =>
                 const nextEmiToSchedule = unpaidEmis[0];
                 const nextEmiDate = new Date(clearTime.getTime() + 1000); // 1 second after debit clear
                 
-                finalTransactions = finalTransactions.map(t =>
+                const newTransactions = currentTransactions.map(t =>
                     t.id === nextEmiToSchedule.id 
                         ? { ...t, date: nextEmiDate.toISOString() } 
                         : t
                 );
+                return [...newTransactions, settlementTransaction];
             }
             
-            return finalTransactions;
+            return [...currentTransactions, settlementTransaction];
         });
         
         return true;
@@ -777,5 +777,6 @@ export const EmployeeProvider = ({ children }: { children: React.ReactNode }) =>
         </EmployeeContext.Provider>
     );
 };
+
 
 

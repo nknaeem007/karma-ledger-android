@@ -55,7 +55,7 @@ export type NewEmployeeData = {
 export type RecurringTransactionConfig = {
     isRecurring: boolean;
     installments: number;
-    frequency: 'daily' | 'weekly' | 'every_15_days' | 'monthly';
+    frequency: 'default' | 'daily' | 'weekly' | 'every_15_days' | 'monthly';
     scheduleType: 'default' | 'custom';
     startDate?: string;
     startTime?: string;

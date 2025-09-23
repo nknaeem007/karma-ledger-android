@@ -56,7 +56,7 @@ const formSchema = z.object({
   attachmentFile: z.any().optional(),
   isRecurring: z.boolean(),
   installments: z.coerce.number().optional(),
-  frequency: z.enum(['daily', 'weekly', 'every_15_days', 'monthly']).optional(),
+  frequency: z.enum(['default', 'daily', 'weekly', 'every_15_days', 'monthly']).optional(),
   startDate: z.string().optional(),
   startTime: z.string().optional(),
 }).refine(data => {
@@ -248,6 +248,7 @@ const FormFields = React.memo(({ form, employeeOptions, categoryOptions }: { for
                                                 </SelectTrigger>
                                             </FormControl>
                                             <SelectContent>
+                                                <SelectItem value="default">Default</SelectItem>
                                                 <SelectItem value="weekly">Weekly</SelectItem>
                                                 <SelectItem value="every_15_days">Every 15 Days</SelectItem>
                                                 <SelectItem value="monthly">Monthly</SelectItem>
@@ -360,7 +361,7 @@ const AddTransactionDialog = ({ type, open: openProp, onOpenChange, trigger: tri
       attachmentFile: undefined,
       isRecurring: false,
       installments: 12,
-      frequency: 'monthly' as const,
+      frequency: 'default' as const,
       startDate: format(new Date(), "yyyy-MM-dd"),
       startTime: format(new Date(), "HH:mm"),
   };
@@ -403,6 +404,7 @@ const AddTransactionDialog = ({ type, open: openProp, onOpenChange, trigger: tri
                 isRecurring: true,
                 installments: values.installments!,
                 frequency: values.frequency!,
+                scheduleType: 'default', // For now, only default is supported via this dialog
                 startDate: values.startDate!,
                 startTime: values.startTime!,
             }

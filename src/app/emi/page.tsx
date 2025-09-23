@@ -40,7 +40,7 @@ const formSchema = z.object({
   note: z.string().optional(),
   categoryId: z.string().min(1, "Category is required."),
   installments: z.coerce.number().min(1, "Must have at least 1 installment.").max(120, "Cannot exceed 120 installments."),
-  frequency: z.enum(['daily', 'weekly', 'every_15_days', 'monthly']),
+  frequency: z.enum(['default', 'daily', 'weekly', 'every_15_days', 'monthly']),
   scheduleType: z.enum(['default', 'custom']),
   startDate: z.string().optional(),
   startTime: z.string().optional(),
@@ -72,7 +72,7 @@ const EmiPage = () => {
             note: '',
             categoryId: counterCategories.find(c => c.name.toLowerCase().includes('loan'))?.id || counterCategories[0]?.id || '',
             installments: 12,
-            frequency: 'monthly',
+            frequency: 'default',
             scheduleType: 'default',
             startDate: format(new Date(), "yyyy-MM-dd"),
             startTime: format(new Date(), "HH:mm"),
@@ -270,6 +270,7 @@ const EmiPage = () => {
                                             </SelectTrigger>
                                         </FormControl>
                                         <SelectContent>
+                                            <SelectItem value="default">Default</SelectItem>
                                             <SelectItem value="daily">Daily</SelectItem>
                                             <SelectItem value="weekly">Weekly</SelectItem>
                                             <SelectItem value="every_15_days">Every 15 Days</SelectItem>
@@ -354,5 +355,4 @@ const EmiPage = () => {
 }
 
 export default EmiPage;
-
     
