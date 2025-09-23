@@ -168,7 +168,7 @@ const EmiRecordsPage = () => {
                                         <div className="p-4 grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
                                             {schedules.map(schedule => {
                                                 const CategoryIcon = schedule.categoryIcon ? icons[schedule.categoryIcon] : IndianRupee;
-                                                const hasUnpaid = schedule.paidInstallments < schedule.totalInstallments;
+                                                const hasUnpaidInstallments = schedule.paidInstallments < schedule.totalInstallments;
                                                 return (
                                                      <Card key={schedule.recurringId} className="flex flex-col bg-card">
                                                         <CardHeader className="p-4 flex flex-row items-start justify-between">
@@ -183,7 +183,7 @@ const EmiRecordsPage = () => {
                                                                     </CardDescription>
                                                                 </div>
                                                             </div>
-                                                            {hasUnpaid && (
+                                                            {hasUnpaidInstallments && (
                                                                 <DropdownMenu>
                                                                     <DropdownMenuTrigger asChild>
                                                                         <Button variant="ghost" size="icon" className="h-7 w-7 -mt-2 -mr-2">
@@ -254,5 +254,7 @@ const EmiRecordsPage = () => {
 }
 
 export default EmiRecordsPage;
+
+    
 
     
