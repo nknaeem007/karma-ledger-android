@@ -1,28 +1,28 @@
 
 "use client";
 
-import React, { useContext, useMemo } from 'react';
+import React, { useContext, useMemo, useState } from 'react';
 import { EmployeeContext } from '@/context/EmployeeContext';
 import {
   Card,
   CardContent,
   CardDescription,
-  CardFooter,
   CardHeader,
   CardTitle,
 } from '@/components/ui/card';
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
 import { Progress } from '@/components/ui/progress';
-import { Badge } from '@/components/ui/badge';
-import { ListCollapse, icons, IndianRupee } from 'lucide-react';
+import { ListCollapse, icons, IndianRupee, Search } from 'lucide-react';
 import { format } from 'date-fns';
 import { ScrollArea } from '@/components/ui/scroll-area';
 import { Separator } from '@/components/ui/separator';
 import { cn } from '@/lib/utils';
 import Link from 'next/link';
+import { Input } from '@/components/ui/input';
 
 const EmiRecordsPage = () => {
     const { transactions, employees } = useContext(EmployeeContext);
+    const [searchTerm, setSearchTerm] = useState('');
 
     const emiSchedules = useMemo(() => {
         const schedules: { [key: string]: any[] } = {};
@@ -54,28 +54,48 @@ const EmiRecordsPage = () => {
                 progress: (paidInstallments / totalInstallments) * 100,
                 installments: scheduleTransactions.sort((a,b) => new Date(a.date).getTime() - new Date(b.date).getTime())
             };
-        }).filter(s => s.paidInstallments < s.totalInstallments);
-    }, [transactions, employees]);
+        }).filter(s => {
+            if (s.paidInstallments >= s.totalInstallments) return false;
+            if (searchTerm && s.employee) {
+                return s.employee.name.toLowerCase().includes(searchTerm.toLowerCase());
+            }
+            return true;
+        });
+    }, [transactions, employees, searchTerm]);
 
     return (
         <div className="flex flex-col gap-4">
-             <div>
-                <h1 className="text-xl font-bold font-headline flex items-center gap-2">
-                    <ListCollapse /> EMI Records
-                </h1>
-                <p className="text-sm text-muted-foreground">Track all active recurring payment schedules.</p>
+             <div className="flex justify-between items-center">
+                <div>
+                    <h1 className="text-xl font-bold font-headline flex items-center gap-2">
+                        <ListCollapse /> EMI Records
+                    </h1>
+                    <p className="text-sm text-muted-foreground">Track all active recurring payment schedules.</p>
+                </div>
+                <div className="relative max-w-xs">
+                  <Search className="absolute left-2.5 top-2.5 h-4 w-4 text-muted-foreground" />
+                  <Input
+                    placeholder="Search by employee..."
+                    className="pl-8 h-9"
+                    value={searchTerm}
+                    onChange={(e) => setSearchTerm(e.target.value)}
+                  />
+                </div>
             </div>
             
             {emiSchedules.length === 0 ? (
                  <Card>
                     <CardContent className="py-20 text-center text-muted-foreground">
                         <p>No active EMI schedules found.</p>
-                        <p className="text-xs">Create a new EMI from the EMI page.</p>
+                        <p className="text-xs">
+                            {employees.length > 0 && transactions.some(t => t.recurringId) ? 'Try adjusting your search term.' : 'Create a new EMI from the EMI page.'}
+                        </p>
                     </CardContent>
                 </Card>
             ) : (
                 <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
                     {emiSchedules.map(schedule => {
+                         if (!schedule.employee) return null;
                          const CategoryIcon = schedule.categoryIcon ? icons[schedule.categoryIcon] : IndianRupee;
 
                         return (
