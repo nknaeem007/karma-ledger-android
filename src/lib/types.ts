@@ -1,5 +1,4 @@
 
-
 import type { icons } from 'lucide-react';
 import type { PaymentSlipData as IPaymentSlipData, CompanyDetails as ICompanyDetails } from '@/components/PaymentSlipTemplate';
 
@@ -54,7 +53,7 @@ export type NewEmployeeData = {
 export type RecurringTransactionConfig = {
     isRecurring: boolean;
     installments: number;
-    frequency: 'weekly' | 'every_15_days' | 'monthly';
+    frequency: 'daily' | 'weekly' | 'every_15_days' | 'monthly';
     startDate: string;
     startTime: string;
 };
@@ -139,3 +138,5 @@ export type Reminder = {
 
 export type NewReminderData = Omit<Reminder, 'id' | 'isCompleted'> & { attachmentFile?: File };
 export type UpdateReminderData = Partial<Omit<Reminder, 'id' | 'isCompleted'>> & { id: string, attachmentFile?: File };
+
+    

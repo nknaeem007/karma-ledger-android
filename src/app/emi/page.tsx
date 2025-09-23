@@ -39,7 +39,7 @@ const formSchema = z.object({
   note: z.string().optional(),
   categoryId: z.string().min(1, "Category is required."),
   installments: z.coerce.number().min(1, "Must have at least 1 installment.").max(120, "Cannot exceed 120 installments."),
-  frequency: z.enum(['weekly', 'every_15_days', 'monthly']),
+  frequency: z.enum(['daily', 'weekly', 'every_15_days', 'monthly']),
   startDate: z.string().refine(val => !isNaN(Date.parse(val)), { message: "Please enter a valid date." }),
   startTime: z.string().regex(/^([0-1]?[0-9]|2[0-3]):[0-5][0-9]$/, { message: "Invalid time format (HH:MM)"}),
 });
@@ -273,6 +273,7 @@ const EmiPage = () => {
                                                 </SelectTrigger>
                                             </FormControl>
                                             <SelectContent>
+                                                <SelectItem value="daily">Daily</SelectItem>
                                                 <SelectItem value="weekly">Weekly</SelectItem>
                                                 <SelectItem value="every_15_days">Every 15 Days</SelectItem>
                                                 <SelectItem value="monthly">Monthly</SelectItem>
@@ -302,3 +303,5 @@ const EmiPage = () => {
 }
 
 export default EmiPage;
+
+    

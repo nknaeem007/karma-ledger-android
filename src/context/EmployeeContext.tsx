@@ -1,5 +1,4 @@
 
-
 "use client";
 
 import React, { createContext, useState, ReactNode, useEffect, useCallback, useMemo } from 'react';
@@ -436,7 +435,9 @@ export const EmployeeProvider = ({ children }: { children: React.ReactNode }) =>
                                 const [hours, minutes] = (recurring.startTime || "00:00").split(':').map(Number);
                                 const startDate = set(baseDate, { hours, minutes });
 
-                                if (recurring.frequency === 'weekly') {
+                                if (recurring.frequency === 'daily') {
+                                    transactionDate = addDays(startDate, i);
+                                } else if (recurring.frequency === 'weekly') {
                                     transactionDate = addDays(startDate, i * 7);
                                 } else if (recurring.frequency === 'every_15_days') {
                                     transactionDate = addDays(startDate, i * 15);
@@ -721,3 +722,5 @@ export const EmployeeProvider = ({ children }: { children: React.ReactNode }) =>
         </EmployeeContext.Provider>
     );
 };
+
+    
