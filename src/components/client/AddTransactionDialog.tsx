@@ -50,14 +50,6 @@ import type { RecurringSettings } from '@/lib/types';
 
 const MultiSelect = dynamic(() => import('@/components/ui/multi-select'), { ssr: false });
 
-const recurringSchema = z.object({
-  enabled: z.boolean().default(false),
-  firstPaymentDate: z.string(),
-  firstPaymentTime: z.string().regex(/^([0-1]?[0-9]|2[0-3]):[0-5][0-9]$/, { message: "Invalid time format (HH:MM)"}),
-  numberOfInstallments: z.coerce.number().positive().optional(),
-  frequency: z.enum(['weekly', '15-days', 'monthly']),
-});
-
 const formSchema = z.object({
   employeeIds: z.array(z.string()).min(1, "Please select at least one employee."),
   type: z.enum(['Credit', 'Debit']),
@@ -69,9 +61,15 @@ const formSchema = z.object({
   counterValue: z.coerce.number().optional(),
   totalInstallments: z.coerce.number().optional(),
   attachmentFile: z.any().optional(),
-  recurring: recurringSchema,
+  recurring: z.object({
+    enabled: z.boolean().default(false),
+    firstPaymentDate: z.string(),
+    firstPaymentTime: z.string().regex(/^([0-1]?[0-9]|2[0-3]):[0-5][0-9]$/, { message: "Invalid time format (HH:MM)"}),
+    numberOfInstallments: z.coerce.number().positive().optional(),
+    frequency: z.enum(['weekly', '15-days', 'monthly']),
+  }),
 }).refine(data => {
-    if (data.recurring?.enabled && (!data.recurring.numberOfInstallments || data.recurring.numberOfInstallments <= 0)) {
+    if (data.recurring.enabled && (!data.recurring.numberOfInstallments || data.recurring.numberOfInstallments <= 0)) {
         return false;
     }
     return true;
