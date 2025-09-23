@@ -455,7 +455,7 @@ export const EmployeeProvider = ({ children }: { children: React.ReactNode }) =>
                                 }
                             } else if (recurring?.isRecurring && recurring.scheduleType === 'default') {
                                 // For default scheduling, use a far-future date (e.g., year 2100) as a placeholder.
-                                transactionDate = new Date(2100, 0, 1, new Date().getHours(), new Date().getMinutes(), new Date().getSeconds());
+                                transactionDate = new Date(2100, 0, i + 1, 0, 0, 0);
                             } else {
                                 // For non-recurring transactions
                                 transactionDate = new Date(restData.date);
@@ -585,13 +585,13 @@ export const EmployeeProvider = ({ children }: { children: React.ReactNode }) =>
         }
 
         const settlementCategory = creditCategories.find(c => c.name.toLowerCase().includes('settlement'));
-        const now = new Date();
+        const clearTime = new Date();
 
         const settlementTransaction: Transaction = {
             employeeId: employeeId,
             type: 'Credit',
             amount: Math.abs(employee.balance),
-            date: now.toISOString(),
+            date: clearTime.toISOString(),
             note: 'Debit Cleared',
             categoryId: settlementCategory?.id,
             categoryName: settlementCategory?.name,
@@ -600,32 +600,33 @@ export const EmployeeProvider = ({ children }: { children: React.ReactNode }) =>
             id: `t${Math.random().toString(36).substr(2, 9)}`,
         };
         
-        let nextEmiToSchedule: Transaction | undefined;
-        let finalTransactions = [...transactions, settlementTransaction];
+        setTransactions(currentTransactions => {
+            let finalTransactions = [...currentTransactions, settlementTransaction];
 
-        const unpaidEmis = transactions
-            .filter(t => 
-                t.employeeId === employeeId && 
-                t.recurringId && 
-                new Date(t.date).getFullYear() === 2100
-            )
-            .sort((a, b) => (a.counterValue || 0) - (b.counterValue || 0));
+            const unpaidEmis = finalTransactions
+                .filter(t => 
+                    t.employeeId === employeeId && 
+                    t.recurringId && 
+                    new Date(t.date).getFullYear() === 2100
+                )
+                .sort((a, b) => (a.counterValue || 0) - (b.counterValue || 0));
 
-        if (unpaidEmis.length > 0) {
-            nextEmiToSchedule = unpaidEmis[0];
-            const nextEmiDate = new Date(now.getTime() + 1000); // 1 second after debit clear
+            if (unpaidEmis.length > 0) {
+                const nextEmiToSchedule = unpaidEmis[0];
+                const nextEmiDate = new Date(clearTime.getTime() + 1000); // 1 second after debit clear
+                
+                finalTransactions = finalTransactions.map(t =>
+                    t.id === nextEmiToSchedule.id 
+                        ? { ...t, date: nextEmiDate.toISOString() } 
+                        : t
+                );
+            }
             
-            finalTransactions = finalTransactions.map(t =>
-                t.id === nextEmiToSchedule!.id 
-                    ? { ...t, date: nextEmiDate.toISOString() } 
-                    : t
-            );
-        }
-        
-        setTransactions(finalTransactions);
+            return finalTransactions;
+        });
         
         return true;
-    }, [employees, transactions, creditCategories, setTransactions]);
+    }, [employees, creditCategories, setTransactions]);
     
     const clearMultipleEmployeeDebits = useCallback((employeeIds: string[]): number => {
         const employeesToClear = employees.filter(emp => employeeIds.includes(emp.id) && emp.balance < 0);
@@ -776,4 +777,5 @@ export const EmployeeProvider = ({ children }: { children: React.ReactNode }) =>
         </EmployeeContext.Provider>
     );
 };
+
 
