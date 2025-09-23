@@ -1,7 +1,8 @@
 
+
 "use client";
 
-import React, { useContext, useMemo, useState } from 'react';
+import React, { useContext, useMemo, useState, useEffect } from 'react';
 import { EmployeeContext } from '@/context/EmployeeContext';
 import {
   Card,
@@ -26,9 +27,27 @@ import { useToast } from '@/hooks/use-toast';
 import { Button } from '@/components/ui/button';
 
 const EmiRecordsPage = () => {
-    const { transactions, employees, forceCloseEmi } = useContext(EmployeeContext);
+    const { transactions, employees, forceCloseEmi, emiRecordSearch, setEmiRecordSearch } = useContext(EmployeeContext);
     const { toast } = useToast();
-    const [searchTerm, setSearchTerm] = useState('');
+    const [searchTerm, setSearchTerm] = useState(emiRecordSearch || '');
+    const [openAccordion, setOpenAccordion] = useState<string[]>([]);
+    
+    useEffect(() => {
+        // Clear the global search term when the component unmounts
+        return () => {
+            setEmiRecordSearch('');
+        };
+    }, [setEmiRecordSearch]);
+    
+    useEffect(() => {
+        // If a global search term is provided, open that employee's accordion
+        if (emiRecordSearch) {
+            const employee = employees.find(e => e.name.toLowerCase().includes(emiRecordSearch.toLowerCase()));
+            if (employee) {
+                setOpenAccordion([employee.id]);
+            }
+        }
+    }, [emiRecordSearch, employees]);
 
     const handleForceClose = (recurringId: string, employeeName: string, categoryName: string) => {
         forceCloseEmi(recurringId);
@@ -125,7 +144,7 @@ const EmiRecordsPage = () => {
             ) : (
                 <Card>
                     <CardContent className="p-0">
-                        <Accordion type="multiple" className="w-full">
+                        <Accordion type="multiple" value={openAccordion} onValueChange={setOpenAccordion} className="w-full">
                             {employeeEmiSchedules.map(({ employee, schedules }) => (
                                 <AccordionItem key={employee.id} value={employee.id}>
                                     <AccordionTrigger className="px-4 py-3 hover:bg-muted/50">

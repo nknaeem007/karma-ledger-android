@@ -55,6 +55,8 @@ interface EmployeeContextType {
     setAppIcon: (icon: string | null) => void;
     autoBackupSettings: AutoBackupSettings;
     setAutoBackupSettings: (settings: AutoBackupSettings) => void;
+    emiRecordSearch: string;
+    setEmiRecordSearch: (searchTerm: string) => void;
 }
 
 const defaultPasswordSettings: PasswordSettings = {
@@ -113,6 +115,8 @@ export const EmployeeContext = createContext<EmployeeContextType>({
     setAppIcon: () => {},
     autoBackupSettings: defaultAutoBackupSettings,
     setAutoBackupSettings: () => {},
+    emiRecordSearch: '',
+    setEmiRecordSearch: () => {},
 });
 
 const calculateBalances = (employees: Omit<Employee, 'balance'>[], transactions: Transaction[]): Employee[] => {
@@ -147,6 +151,7 @@ export const EmployeeProvider = ({ children }: { children: React.ReactNode }) =>
     const { data: appIcon, setData: setAppIcon } = useDataPersistence<string | null>('appIcon', null);
     const { data: autoBackupSettings, setData: setAutoBackupSettings } = useDataPersistence<AutoBackupSettings>('autoBackupSettings', defaultAutoBackupSettings);
     const { data: showReminders, setData: setShowReminders } = useDataPersistence<boolean>('showReminders', false);
+    const [emiRecordSearch, setEmiRecordSearch] = useState('');
 
     const creditCategories = categories.credit;
     const debitCategories = categories.debit;
@@ -716,6 +721,7 @@ export const EmployeeProvider = ({ children }: { children: React.ReactNode }) =>
         accentColor, setAccentColor, paymentSlipTemplate, setPaymentSlipTemplate,
         companyDetails, setCompanyDetails, appIcon, setAppIcon,
         autoBackupSettings, setAutoBackupSettings,
+        emiRecordSearch, setEmiRecordSearch,
     }), [
         employees, addEmployee, updateEmployee, deleteEmployee, toggleIgnoreEmployee,
         transactions, addTransaction, updateTransaction, deleteTransaction, toggleTransactionDiscard, clearEmployeeDebit,
@@ -727,7 +733,8 @@ export const EmployeeProvider = ({ children }: { children: React.ReactNode }) =>
         passwordSettings, setPasswordSettings, showReminders, toggleReminders,
         accentColor, setAccentColor, paymentSlipTemplate, setPaymentSlipTemplate,
         companyDetails, setCompanyDetails, appIcon, setAppIcon,
-        autoBackupSettings, setAutoBackupSettings
+        autoBackupSettings, setAutoBackupSettings,
+        emiRecordSearch, setEmiRecordSearch
     ]);
 
 
@@ -741,3 +748,4 @@ export const EmployeeProvider = ({ children }: { children: React.ReactNode }) =>
     
 
     
+

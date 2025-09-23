@@ -7,7 +7,7 @@ import { useParams, useRouter } from 'next/navigation';
 import { EmployeeContext, Transaction, Employee } from '@/context/EmployeeContext';
 import { Card, CardHeader, CardTitle, CardDescription, CardContent } from "@/components/ui/card";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
-import { IndianRupee, ArrowUpRight, ArrowDownLeft, icons, Edit, Trash2, GitMerge, Lock, ShieldX, Signature, MoreVertical, EyeOff, RotateCw, Eye, Paperclip, Download, FileText, Ban, Info } from 'lucide-react';
+import { IndianRupee, ArrowUpRight, ArrowDownLeft, icons, Edit, Trash2, GitMerge, Lock, ShieldX, Signature, MoreVertical, EyeOff, RotateCw, Eye, Paperclip, Download, FileText, Ban, Info, ListCollapse } from 'lucide-react';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { format } from 'date-fns';
@@ -21,6 +21,7 @@ import { ClientOnly } from '@/components/client/ClientOnly';
 import { cn } from '@/lib/utils';
 import { Textarea } from '@/components/ui/textarea';
 import { Label } from '@/components/ui/label';
+import Link from 'next/link';
 
 const AddTransactionDialog = dynamic(() => import('@/components/client/AddTransactionDialog'), { ssr: false });
 const EditTransactionDialog = dynamic(() => import('@/components/EditTransactionDialog'), { ssr: false });
@@ -250,7 +251,7 @@ EmployeeTransactionList.displayName = 'EmployeeTransactionList';
 const EmployeeDetailPage = () => {
     const { id } = useParams();
     const router = useRouter();
-    const { employees, transactions, deleteTransaction, toggleTransactionDiscard, clearEmployeeDebit, toggleIgnoreEmployee, deleteEmployee, adminPassword } = useContext(EmployeeContext);
+    const { employees, transactions, deleteTransaction, toggleTransactionDiscard, clearEmployeeDebit, toggleIgnoreEmployee, deleteEmployee, adminPassword, setEmiRecordSearch } = useContext(EmployeeContext);
     const { toast } = useToast();
     const [addDialogType, setAddDialogType] = useState<'Credit' | 'Debit' | null>(null);
     const [editingTransaction, setEditingTransaction] = useState<Transaction | null>(null);
@@ -335,6 +336,13 @@ const EmployeeDetailPage = () => {
     const handleSplitRequest = useCallback((transaction: Transaction) => {
         router.push(`/employees/transactions/${transaction.id}`);
     }, [router]);
+    
+     const handleEmiRecordClick = () => {
+        if (employee) {
+            setEmiRecordSearch(employee.name);
+            router.push('/emi-records');
+        }
+    };
 
     if (!employee) {
         return (
@@ -402,6 +410,10 @@ const EmployeeDetailPage = () => {
                                         <DropdownMenuItem onSelect={() => setIsEditingEmployee(true)}>
                                             <Edit className="mr-2 h-4 w-4" />
                                             <span>Edit Profile</span>
+                                        </DropdownMenuItem>
+                                        <DropdownMenuItem onSelect={handleEmiRecordClick}>
+                                            <ListCollapse className="mr-2 h-4 w-4" />
+                                            <span>EMI Records</span>
                                         </DropdownMenuItem>
                                         <DropdownMenuSeparator />
                                         {employee.balance < 0 && (
@@ -491,3 +503,4 @@ const EmployeeDetailPage = () => {
 export default React.memo(EmployeeDetailPage);
 
     
+
