@@ -598,15 +598,21 @@ export const EmployeeProvider = ({ children }: { children: React.ReactNode }) =>
 
         // Smart EMI rescheduling
         setTransactions(prev => {
-            const nextUnpaidEmi = prev
-                .filter(t => t.employeeId === employeeId && t.recurringId && new Date(t.date).getFullYear() === 2100)
-                .sort((a, b) => (a.counterValue || 0) - (b.counterValue || 0))[0];
+            const unpaidEmis = prev
+                .filter(t => 
+                    t.employeeId === employeeId && 
+                    t.recurringId && 
+                    new Date(t.date).getFullYear() === 2100
+                )
+                .sort((a, b) => (a.counterValue || 0) - (b.counterValue || 0));
 
-            if (nextUnpaidEmi) {
+            if (unpaidEmis.length > 0) {
+                const nextEmiToSchedule = unpaidEmis[0];
                 return prev.map(t =>
-                    t.id === nextUnpaidEmi.id ? { ...t, date: new Date().toISOString() } : t
+                    t.id === nextEmiToSchedule.id ? { ...t, date: new Date().toISOString() } : t
                 );
             }
+            
             return prev;
         });
 
