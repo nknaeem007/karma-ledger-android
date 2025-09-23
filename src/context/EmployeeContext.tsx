@@ -600,9 +600,8 @@ export const EmployeeProvider = ({ children }: { children: React.ReactNode }) =>
                 .sort((a, b) => new Date(a.date).getTime() - new Date(b.date).getTime())[0];
 
             if (nextUnpaidEmi) {
-                const nextDay = addDays(new Date(), 1);
-                const [hours, minutes] = (nextUnpaidEmi.recurring?.startTime || "09:00").split(':').map(Number);
-                const nextDueDate = set(nextDay, { hours, minutes });
+                // Reschedule to the current time to make it appear immediately
+                const nextDueDate = new Date();
 
                 return prev.map(t =>
                     t.id === nextUnpaidEmi.id ? { ...t, date: nextDueDate.toISOString() } : t
