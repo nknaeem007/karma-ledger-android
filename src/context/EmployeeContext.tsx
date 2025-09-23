@@ -436,7 +436,6 @@ export const EmployeeProvider = ({ children }: { children: React.ReactNode }) =>
                             : debitCategories.find(c => c.id === finalRestData.categoryId);
                     
                     employeeIdList.forEach(employeeId => {
-                        let note = finalRestData.note || "";
                         let counterValue: number | undefined = undefined;
 
                         if (category?.hasCounter) {
@@ -444,7 +443,6 @@ export const EmployeeProvider = ({ children }: { children: React.ReactNode }) =>
                                 t => t.employeeId === employeeId && t.categoryId === category.id
                             );
                             counterValue = employeeCategoryTransactions.length + 1;
-                            note = `${note} #${counterValue}`;
                         }
                         
                         transactionsToAdd.push({
@@ -452,7 +450,7 @@ export const EmployeeProvider = ({ children }: { children: React.ReactNode }) =>
                             employeeId,
                             id: `t${Math.random().toString(36).substr(2, 9)}`,
                             date: finalRestData.date || new Date().toISOString(),
-                            note: note,
+                            note: finalRestData.note || '',
                             counterValue: counterValue,
                             categoryId: category?.id,
                             categoryName: category?.name,

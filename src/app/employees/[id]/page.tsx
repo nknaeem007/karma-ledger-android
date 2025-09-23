@@ -93,6 +93,9 @@ const EmployeeTransactionList = React.memo(({
                  const CategoryIcon = transaction.categoryIcon ? icons[transaction.categoryIcon] : (transaction.type === 'Credit' ? ArrowUpRight : ArrowDownLeft);
                  const isBulkAdvance = transaction.note === 'Bulk Advance';
                  const isBulkDebitClear = transaction.note === 'Bulk Debit Cleared' || transaction.note === 'Debit Cleared';
+                 const categoryDisplayName = transaction.categoryName 
+                    ? (transaction.counterValue ? `${transaction.categoryName} #${transaction.counterValue}` : transaction.categoryName)
+                    : null;
 
                  return(
                      <div key={transaction.id} className={cn("flex items-center p-1 -mx-1 rounded-lg border-b border-border/50 last:border-b-0 group", transaction.isDiscarded && "bg-destructive/10", isBulkDebitClear && "bg-blue-500/10")}>
@@ -102,7 +105,7 @@ const EmployeeTransactionList = React.memo(({
                         <div className="ml-2 flex-grow">
                           <p className={cn("font-medium text-xs leading-tight", transaction.isDiscarded && "line-through text-muted-foreground")}>{transaction.note}</p>
                           <div className="text-xs text-muted-foreground flex items-center gap-1.5">
-                            {transaction.categoryName && <Badge variant="outline" className="py-0 px-1 text-[10px] bg-yellow-500/20 text-yellow-800 border-yellow-500/50">{transaction.categoryName}</Badge>}
+                            {categoryDisplayName && <Badge variant="outline" className="py-0 px-1 text-[10px] bg-yellow-500/20 text-yellow-800 border-yellow-500/50">{categoryDisplayName}</Badge>}
                             <span>{format(new Date(transaction.date), 'dd/MM/yyyy, h:mm a')}</span>
                             {transaction.signatureData && <Signature className="h-3 w-3" />}
                             {transaction.attachmentDataUrl && <Paperclip className="h-3 w-3" />}
