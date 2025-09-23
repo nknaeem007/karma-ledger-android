@@ -68,6 +68,7 @@ export type Transaction = {
     attachmentName?: string;
     isDiscarded?: boolean;
     discardRemark?: string;
+    counterValue?: number;
 };
 
 export type NewTransactionData = Omit<Transaction, 'id'> & { 
