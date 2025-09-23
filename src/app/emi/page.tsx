@@ -2,7 +2,7 @@
 
 "use client";
 
-import React, { useState, useContext, useEffect, useMemo } from 'react';
+import React, { useState, useContext, useMemo, useEffect } from 'react';
 import { useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { z } from 'zod';
@@ -79,7 +79,7 @@ const EmiPage = () => {
             amount: values.amount,
             note: values.note,
             categoryId: values.categoryId,
-            date: new Date().toISOString(), // This will be overridden by recurring logic
+            date: new Date().toISOString(),
             recurring: {
                 isRecurring: true,
                 installments: values.installments,
