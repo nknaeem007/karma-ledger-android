@@ -438,9 +438,9 @@ export const EmployeeProvider = ({ children }: { children: React.ReactNode }) =>
                         const installments = recurring?.isRecurring ? (recurring.installments || 1) : 1;
 
                         for (let i = 0; i < installments; i++) {
-                            let transactionDate;
-                            if (recurring?.isRecurring && recurring.startDate) {
-                                const baseDate = parseISO(recurring.startDate);
+                            let transactionDate: Date;
+                             if (recurring?.isRecurring && recurring.scheduleType === 'custom') {
+                                const baseDate = parseISO(recurring.startDate!);
                                 const [hours, minutes] = (recurring.startTime || "00:00").split(':').map(Number);
                                 const startDate = set(baseDate, { hours, minutes });
 
@@ -454,7 +454,12 @@ export const EmployeeProvider = ({ children }: { children: React.ReactNode }) =>
                                     transactionDate = addMonths(startDate, i);
                                 }
                             } else {
-                                transactionDate = new Date(restData.date);
+                                // For default scheduling or non-recurring, use a far-future date
+                                // that will be updated when debit is cleared.
+                                const baseDate = new Date();
+                                transactionDate = recurring?.isRecurring
+                                    ? new Date(baseDate.getFullYear() + 10, baseDate.getMonth(), baseDate.getDate())
+                                    : new Date(restData.date);
                             }
                             
                             const counterValue = category?.hasCounter ? counterStart + i + 1 : undefined;
@@ -595,8 +600,9 @@ export const EmployeeProvider = ({ children }: { children: React.ReactNode }) =>
         // Smart EMI rescheduling
         setTransactions(prev => {
             const now = new Date();
+            // Find the next EMI that is still in the far future (our placeholder date)
             const nextUnpaidEmi = prev
-                .filter(t => t.employeeId === employeeId && t.recurringId && new Date(t.date) > now)
+                .filter(t => t.employeeId === employeeId && t.recurringId && new Date(t.date).getFullYear() > now.getFullYear())
                 .sort((a, b) => new Date(a.date).getTime() - new Date(b.date).getTime())[0];
 
             if (nextUnpaidEmi) {
@@ -762,3 +768,5 @@ export const EmployeeProvider = ({ children }: { children: React.ReactNode }) =>
         </EmployeeContext.Provider>
     );
 };
+
+    
