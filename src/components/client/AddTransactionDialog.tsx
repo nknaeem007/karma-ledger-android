@@ -341,7 +341,7 @@ const AddTransactionDialog = ({ type, open: openProp, onOpenChange, trigger: tri
   const defaultFormValues = {
       employeeIds: employeeId ? [employeeId] : [],
       type: type,
-      amount: prefill?.amount || undefined,
+      amount: prefill?.amount || '',
       note: prefill?.note || '',
       categoryId: prefill?.categoryId || "uncategorized",
       attachmentFile: undefined,
@@ -369,7 +369,7 @@ const AddTransactionDialog = ({ type, open: openProp, onOpenChange, trigger: tri
         ...defaultFormValues,
         employeeIds: employeeId ? [employeeId] : [],
         type: type,
-        amount: prefill?.amount || undefined,
+        amount: prefill?.amount || '',
         note: prefill?.note || '',
         categoryId: prefill?.categoryId || 'uncategorized',
       });
