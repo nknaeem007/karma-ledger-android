@@ -49,10 +49,10 @@ const EmiRecordsPage = () => {
         }
     }, [emiRecordSearch, employees]);
 
-    const handleForceClose = (recurringId: string, employeeName: string, categoryName: string) => {
+    const handleCancelEmi = (recurringId: string, employeeName: string, categoryName: string) => {
         forceCloseEmi(recurringId);
         toast({
-            title: "EMI Schedule Closed",
+            title: "EMI Schedule Cancelled",
             description: `All future installments for ${categoryName} for ${employeeName} have been cancelled.`
         });
     }
@@ -76,12 +76,13 @@ const EmiRecordsPage = () => {
             if (!employee) return;
 
             const now = new Date();
-            // Filter out placeholder transactions before calculating progress
-            const activeAndPaidTransactions = scheduleTransactions.filter(t => new Date(t.date).getFullYear() !== 2100);
-            
-            const paidInstallments = activeAndPaidTransactions.filter(t => new Date(t.date) <= now).length;
+            // All transactions for this recurringId, including future ones
+            const allInstallments = scheduleTransactions;
+            const paidInstallments = allInstallments.filter(t => new Date(t.date) <= now && new Date(t.date).getFullYear() !== 2100).length;
             const totalInstallments = firstTransaction.totalInstallments || 0;
             
+            const hasPendingInstallments = allInstallments.some(t => new Date(t.date).getFullYear() === 2100) || allInstallments.some(t => new Date(t.date) > now);
+
             // Only show schedules that are not fully paid
             if (paidInstallments >= totalInstallments && totalInstallments > 0) return;
 
@@ -97,8 +98,11 @@ const EmiRecordsPage = () => {
                 categoryColor: firstTransaction.categoryColor,
                 paidInstallments,
                 totalInstallments,
+                hasPendingInstallments,
                 progress: totalInstallments > 0 ? (paidInstallments / totalInstallments) * 100 : 0,
-                installments: activeAndPaidTransactions.sort((a,b) => new Date(a.date).getTime() - new Date(b.date).getTime())
+                installments: allInstallments
+                    .filter(t => new Date(t.date).getFullYear() !== 2100) // Don't show placeholders in list
+                    .sort((a,b) => new Date(a.date).getTime() - new Date(b.date).getTime())
             });
         });
 
@@ -168,7 +172,6 @@ const EmiRecordsPage = () => {
                                         <div className="p-4 grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
                                             {schedules.map(schedule => {
                                                 const CategoryIcon = schedule.categoryIcon ? icons[schedule.categoryIcon] : IndianRupee;
-                                                const hasUnpaidInstallments = schedule.paidInstallments < schedule.totalInstallments;
                                                 return (
                                                      <Card key={schedule.recurringId} className="flex flex-col bg-card">
                                                         <CardHeader className="p-4 flex flex-row items-start justify-between">
@@ -183,7 +186,7 @@ const EmiRecordsPage = () => {
                                                                     </CardDescription>
                                                                 </div>
                                                             </div>
-                                                            {hasUnpaidInstallments && (
+                                                            {schedule.hasPendingInstallments && (
                                                                 <DropdownMenu>
                                                                     <DropdownMenuTrigger asChild>
                                                                         <Button variant="ghost" size="icon" className="h-7 w-7 -mt-2 -mr-2">
@@ -192,14 +195,14 @@ const EmiRecordsPage = () => {
                                                                     </DropdownMenuTrigger>
                                                                     <DropdownMenuContent>
                                                                          <PasswordPromptDialog
-                                                                            title="Force Close EMI Schedule?"
+                                                                            title="Cancel EMI Schedule?"
                                                                             description={`This will cancel all remaining unpaid installments for this EMI. This action cannot be undone.`}
-                                                                            onConfirm={() => handleForceClose(schedule.recurringId, employee.name, schedule.categoryName)}
+                                                                            onConfirm={() => handleCancelEmi(schedule.recurringId, employee.name, schedule.categoryName)}
                                                                             action="forceCloseEmi"
                                                                         >
                                                                             <DropdownMenuItem className="text-destructive" onSelect={(e) => e.preventDefault()}>
                                                                                 <Trash2 className="mr-2 h-4 w-4" />
-                                                                                <span>Force Close</span>
+                                                                                <span>Cancel Schedule</span>
                                                                             </DropdownMenuItem>
                                                                         </PasswordPromptDialog>
                                                                     </DropdownMenuContent>
@@ -254,7 +257,5 @@ const EmiRecordsPage = () => {
 }
 
 export default EmiRecordsPage;
-
-    
 
     
