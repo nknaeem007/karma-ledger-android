@@ -585,39 +585,47 @@ export const EmployeeProvider = ({ children }: { children: React.ReactNode }) =>
         }
 
         const settlementCategory = creditCategories.find(c => c.name.toLowerCase().includes('settlement'));
+        const now = new Date();
 
-        const settlementTransaction: NewTransactionData = {
-            employeeIds: [employeeId],
+        const settlementTransaction: Transaction = {
+            employeeId: employeeId,
             type: 'Credit',
             amount: Math.abs(employee.balance),
-            date: new Date().toISOString(),
+            date: now.toISOString(),
             note: 'Debit Cleared',
             categoryId: settlementCategory?.id,
+            categoryName: settlementCategory?.name,
+            categoryIcon: settlementCategory?.icon,
+            categoryColor: settlementCategory?.color,
+            id: `t${Math.random().toString(36).substr(2, 9)}`,
         };
-        addTransaction(settlementTransaction);
+        
+        let nextEmiToSchedule: Transaction | undefined;
+        let finalTransactions = [...transactions, settlementTransaction];
 
-        // Smart EMI rescheduling
-        setTransactions(prev => {
-            const unpaidEmis = prev
-                .filter(t => 
-                    t.employeeId === employeeId && 
-                    t.recurringId && 
-                    new Date(t.date).getFullYear() === 2100
-                )
-                .sort((a, b) => (a.counterValue || 0) - (b.counterValue || 0));
+        const unpaidEmis = transactions
+            .filter(t => 
+                t.employeeId === employeeId && 
+                t.recurringId && 
+                new Date(t.date).getFullYear() === 2100
+            )
+            .sort((a, b) => (a.counterValue || 0) - (b.counterValue || 0));
 
-            if (unpaidEmis.length > 0) {
-                const nextEmiToSchedule = unpaidEmis[0];
-                return prev.map(t =>
-                    t.id === nextEmiToSchedule.id ? { ...t, date: new Date().toISOString() } : t
-                );
-            }
+        if (unpaidEmis.length > 0) {
+            nextEmiToSchedule = unpaidEmis[0];
+            const nextEmiDate = new Date(now.getTime() + 1000); // 1 second after debit clear
             
-            return prev;
-        });
-
+            finalTransactions = finalTransactions.map(t =>
+                t.id === nextEmiToSchedule!.id 
+                    ? { ...t, date: nextEmiDate.toISOString() } 
+                    : t
+            );
+        }
+        
+        setTransactions(finalTransactions);
+        
         return true;
-    }, [employees, creditCategories, addTransaction, setTransactions]);
+    }, [employees, transactions, creditCategories, setTransactions]);
     
     const clearMultipleEmployeeDebits = useCallback((employeeIds: string[]): number => {
         const employeesToClear = employees.filter(emp => employeeIds.includes(emp.id) && emp.balance < 0);
@@ -768,3 +776,4 @@ export const EmployeeProvider = ({ children }: { children: React.ReactNode }) =>
         </EmployeeContext.Provider>
     );
 };
+
