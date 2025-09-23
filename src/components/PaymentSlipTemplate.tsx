@@ -20,8 +20,6 @@ export type CompanyDetails = {
 export type DeductionItem = {
     name: string;
     amount: number;
-    counterValue?: number;
-    totalInstallments?: number;
 };
 
 export type PaymentSlipData = {
@@ -64,12 +62,6 @@ const formatDate = (dateString: string) => {
 }
 
 const DeductionName = ({ deduction }: { deduction: DeductionItem }) => {
-    if (deduction.counterValue) {
-        if (deduction.totalInstallments) {
-            return `${deduction.name} (${deduction.counterValue} of ${deduction.totalInstallments})`;
-        }
-        return `${deduction.name} #${deduction.counterValue}`;
-    }
     return deduction.name;
 };
 

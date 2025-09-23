@@ -64,8 +64,6 @@ export type Transaction = {
     categoryColor?: string;
     signatureData?: string;
     remark?: string;
-    counterValue?: number;
-    totalInstallments?: number;
     attachmentDataUrl?: string;
     attachmentName?: string;
     isDiscarded?: boolean;
@@ -74,7 +72,6 @@ export type Transaction = {
 
 export type NewTransactionData = Omit<Transaction, 'id'> & { 
     attachmentFile?: File;
-    recurring?: RecurringSettings;
 };
 export type UpdateTransactionData = Partial<Omit<Transaction, 'id'>> & { id: string, attachmentFile?: File };
 
@@ -112,15 +109,6 @@ export type StoredSlip = {
   signatureTimestamp?: string;
 };
 
-export type PendingInstallment = {
-    employee: Employee;
-    category: TransactionCategory;
-    lastCounterValue: number;
-    nextCounterValue: number;
-    totalInstallments?: number;
-};
-
-
 export type Reminder = {
   id: string;
   title: string;
@@ -133,14 +121,3 @@ export type Reminder = {
 
 export type NewReminderData = Omit<Reminder, 'id' | 'isCompleted'> & { attachmentFile?: File };
 export type UpdateReminderData = Partial<Omit<Reminder, 'id' | 'isCompleted'>> & { id: string, attachmentFile?: File };
-
-
-export type RecurringSettings = {
-    enabled: boolean;
-    firstPaymentDate: string;
-    firstPaymentTime: string;
-    numberOfInstallments?: number;
-    frequency: 'weekly' | '15-days' | 'monthly';
-}
-
-    

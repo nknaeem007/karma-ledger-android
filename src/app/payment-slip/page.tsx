@@ -22,10 +22,10 @@ import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Separator } from '@/components/ui/separator';
 import { EmployeeContext } from '@/context/EmployeeContext';
-import type { Employee, DeductionItem as IDeductionItem, Transaction } from '@/lib/types';
-import { PlusCircle, Trash2, IndianRupee, FileImage, Loader2, GalleryVertical, DownloadCloud, Coins } from 'lucide-react';
+import type { Employee, Transaction } from '@/lib/types';
+import { PlusCircle, Trash2, IndianRupee, FileImage, Loader2, GalleryVertical } from 'lucide-react';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow, TableFooter as UiTableFooter } from '@/components/ui/table';
-import { PaymentSlipTemplate, type PaymentSlipData } from '@/components/PaymentSlipTemplate';
+import { PaymentSlipTemplate, type PaymentSlipData, DeductionItem } from '@/components/PaymentSlipTemplate';
 import { useToast } from '@/hooks/use-toast';
 import Link from 'next/link';
 import {
@@ -39,17 +39,13 @@ import {
   AlertDialogTitle,
 } from "@/components/ui/alert-dialog";
 import type { StoredSlip } from '@/lib/types';
-import { format, startOfMonth, endOfMonth, parse, getMonth, getYear } from 'date-fns';
-import { ScrollArea } from '@/components/ui/scroll-area';
+import { format } from 'date-fns';
 
 const DynamicEmployeeSelector = dynamic(() => import('@/components/client/EmployeeSelector'), { ssr: false });
 
 const deductionSchema = z.object({
     name: z.string().min(1, 'Deduction name is required.'),
     amount: z.coerce.number().min(0, 'Amount must be positive.'),
-    isAuto: z.boolean().optional(),
-    counterValue: z.number().optional(),
-    totalInstallments: z.number().optional(),
 });
 
 const paymentSlipSchema = z.object({
@@ -70,7 +66,7 @@ type CalculatedTotals = {
 
 
 const PaymentSlipPageComponent = () => {
-  const { employees, saveSlip, paymentSlipTemplate, companyDetails, paymentSlips, transactions } = React.useContext(EmployeeContext);
+  const { employees, saveSlip, paymentSlipTemplate, companyDetails, paymentSlips } = React.useContext(EmployeeContext);
   const { toast } = useToast();
   const [calculatedTotals, setCalculatedTotals] = React.useState<CalculatedTotals>({
     earnings: 0,
@@ -98,65 +94,13 @@ const PaymentSlipPageComponent = () => {
     },
   });
 
-  const { register, control, handleSubmit, watch, formState: { errors }, reset, getValues, setValue } = form;
+  const { register, control, handleSubmit, watch, formState: { errors }, setValue } = form;
   
 
-  const { fields, append, remove, replace } = useFieldArray({
+  const { fields, append, remove } = useFieldArray({
     control,
     name: 'deductions',
   });
-  
-  const watchedEmployeeId = watch('employeeId');
-
-  React.useEffect(() => {
-    if (!watchedEmployeeId) {
-        replace([]);
-        return;
-    }
-
-    const employeeTransactions = transactions.filter(t => t.employeeId === watchedEmployeeId && !t.isDiscarded);
-
-    // Find the date of the last "debit clear" transaction
-    const lastSettlement = employeeTransactions
-        .filter(t => t.note === 'Debit Cleared' || t.note === 'Bulk Debit Cleared')
-        .sort((a, b) => new Date(b.date).getTime() - new Date(a.date).getTime())[0];
-
-    const lastSettlementDate = lastSettlement ? new Date(lastSettlement.date) : null;
-    
-    // Filter transactions that happened after the last settlement
-    const relevantTransactions = lastSettlementDate 
-        ? employeeTransactions.filter(t => new Date(t.date) > lastSettlementDate)
-        : employeeTransactions;
-
-    const categoryBalances: { [key: string]: { name: string, balance: number } } = {};
-
-    relevantTransactions.forEach(t => {
-        if (!t.categoryId) return;
-
-        if (!categoryBalances[t.categoryId]) {
-            categoryBalances[t.categoryId] = { name: t.categoryName || 'Unknown Category', balance: 0 };
-        }
-
-        if (t.type === 'Debit') {
-            categoryBalances[t.categoryId].balance += t.amount;
-        } else if (t.type === 'Credit') {
-            // Credits should also be considered only after the last settlement
-            categoryBalances[t.categoryId].balance -= t.amount;
-        }
-    });
-
-    const outstandingDeductions = Object.values(categoryBalances)
-        .filter(cat => cat.balance > 0)
-        .map(cat => ({
-            name: cat.name,
-            amount: cat.balance,
-            isAuto: true,
-        }));
-
-    replace(outstandingDeductions);
-
-}, [watchedEmployeeId, transactions, replace]);
-
 
   React.useEffect(() => {
     const subscription = watch((values, { name, type }) => {
@@ -214,8 +158,6 @@ const PaymentSlipPageComponent = () => {
         deductions: filteredDeductions.map(d => ({
             name: d.name,
             amount: d.amount,
-            counterValue: d.counterValue,
-            totalInstallments: d.totalInstallments,
         })),
         totals: {
           earnings,
@@ -433,7 +375,6 @@ const PaymentSlipPageComponent = () => {
                                           {...register(`deductions.${index}.name`)}
                                           placeholder="Deduction Name"
                                           className="h-9"
-                                          readOnly={field.isAuto}
                                       />
                                   </TableCell>
                                   <TableCell className="p-2">
@@ -463,7 +404,6 @@ const PaymentSlipPageComponent = () => {
                                         size="icon" 
                                         className="h-8 w-8" 
                                         onClick={() => remove(index)}
-                                        disabled={field.isAuto}
                                       >
                                         <Trash2 className="h-4 w-4 text-destructive" />
                                       </Button>
@@ -545,13 +485,3 @@ const PaymentSlipPageComponent = () => {
   );
 }
 export default React.memo(PaymentSlipPageComponent);
-
-
-
-
-
-
-
-
-
-    

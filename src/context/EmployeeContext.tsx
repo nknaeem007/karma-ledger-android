@@ -4,7 +4,7 @@
 
 import React, { createContext, useState, ReactNode, useEffect, useCallback, useMemo } from 'react';
 import { useDataPersistence } from '@/hooks/useDataPersistence';
-import type { Employee, NewEmployeeData, Transaction, NewTransactionData, UpdateTransactionData, TransactionCategory, NewCategoryData, TransactionSplit, AutoBackupSettings, StoredSlip, PendingInstallment, ProtectedAction, PasswordSettings, Reminder, NewReminderData, UpdateReminderData, CompanyDetails } from '@/lib/types';
+import type { Employee, NewEmployeeData, Transaction, NewTransactionData, UpdateTransactionData, TransactionCategory, NewCategoryData, TransactionSplit, AutoBackupSettings, StoredSlip, ProtectedAction, PasswordSettings, Reminder, NewReminderData, UpdateReminderData, CompanyDetails } from '@/lib/types';
 import { initialCategories, initialEmployeesRaw, initialTransactions } from '@/lib/initial-data';
 import { addDays, addMonths, parseISO } from 'date-fns';
 
@@ -22,7 +22,6 @@ interface EmployeeContextType {
     clearEmployeeDebit: (employeeId: string) => boolean;
     clearMultipleEmployeeDebits: (employeeIds: string[]) => number;
     updateAndSplitTransaction: (originalTransactionId: string, masterData: Omit<NewTransactionData, 'employeeId' | 'amount'>, splits: TransactionSplit[]) => void;
-    getPendingInstallments: () => PendingInstallment[];
     reminders: Reminder[];
     addReminder: (reminderData: NewReminderData) => Promise<void>;
     updateReminder: (reminderData: UpdateReminderData) => Promise<void>;
@@ -80,7 +79,6 @@ export const EmployeeContext = createContext<EmployeeContextType>({
     clearEmployeeDebit: () => false,
     clearMultipleEmployeeDebits: () => 0,
     updateAndSplitTransaction: () => {},
-    getPendingInstallments: () => [],
     reminders: [],
     addReminder: async () => {},
     updateReminder: async () => {},
@@ -425,7 +423,7 @@ export const EmployeeProvider = ({ children }: { children: React.ReactNode }) =>
                 restData = rData;
             }
 
-            const { attachmentFile, recurring, ...finalRestData } = restData as (Omit<NewTransactionData, 'employeeId'|'employeeIds'|'attachmentFile'> & {attachmentFile?: File});
+            const { attachmentFile, ...finalRestData } = restData as (Omit<NewTransactionData, 'employeeId'|'employeeIds'|'attachmentFile'> & {attachmentFile?: File});
 
             const processTransactions = (attachmentDataUrl?: string, attachmentName?: string) => {
                  setTransactions(prevTransactions => {
@@ -436,78 +434,22 @@ export const EmployeeProvider = ({ children }: { children: React.ReactNode }) =>
                      const category = finalRestData.type === 'Credit' 
                             ? creditCategories.find(c => c.id === finalRestData.categoryId) 
                             : debitCategories.find(c => c.id === finalRestData.categoryId);
-
-                    if (recurring?.enabled && employeeIdList.length > 0) {
-                        const { firstPaymentDate, firstPaymentTime, numberOfInstallments, frequency } = recurring;
-                        let currentDate = parseISO(firstPaymentDate);
-                        const [hours, minutes] = firstPaymentTime.split(':').map(Number);
-                        currentDate.setHours(hours, minutes);
-
-                        for (let i = 1; i <= numberOfInstallments; i++) {
-                            const note = `${finalRestData.note || category?.name || 'Installment'} (${i} of ${numberOfInstallments})`;
-                            
-                             employeeIdList.forEach(employeeId => {
-                                transactionsToAdd.push({
-                                    ...finalRestData,
-                                    employeeId,
-                                    id: `t${Math.random().toString(36).substr(2, 9)}`,
-                                    date: currentDate.toISOString(),
-                                    note: note,
-                                    counterValue: i,
-                                    totalInstallments: numberOfInstallments,
-                                    categoryId: category?.id,
-                                    categoryName: category?.name,
-                                    categoryIcon: category?.icon,
-                                    categoryColor: category?.color,
-                                    attachmentDataUrl,
-                                    attachmentName,
-                                });
-                            });
-                            
-                            if (frequency === 'weekly') currentDate = addDays(currentDate, 7);
-                            else if (frequency === '15-days') currentDate = addDays(currentDate, 15);
-                            else if (frequency === 'monthly') currentDate = addMonths(currentDate, 1);
-                        }
-                    } else {
-                        employeeIdList.forEach(employeeId => {
-                            let finalNote = finalRestData.note;
-                            let counterValue: number | undefined;
-                            
-                            if (category?.hasCounter) {
-                                if (finalRestData.counterValue) {
-                                    counterValue = finalRestData.counterValue;
-                                } else {
-                                    const existingCount = prevTransactions
-                                        .filter(pt => pt.employeeId === employeeId && pt.categoryId === finalRestData.categoryId)
-                                        .reduce((max, curr) => Math.max(max, curr.counterValue || 0), 0);
-                                    counterValue = existingCount + 1;
-                                }
-
-                                if (!finalRestData.note) {
-                                    if (finalRestData.totalInstallments) {
-                                        finalNote = `${category.name} (${counterValue} of ${finalRestData.totalInstallments})`;
-                                    } else {
-                                        finalNote = `${category.name} #${counterValue}`;
-                                    }
-                                }
-                            }
-                            
-                            transactionsToAdd.push({
-                                ...finalRestData,
-                                employeeId,
-                                id: `t${Math.random().toString(36).substr(2, 9)}`,
-                                date: finalRestData.date || new Date().toISOString(),
-                                note: finalNote || "",
-                                counterValue: counterValue,
-                                categoryId: category?.id,
-                                categoryName: category?.name,
-                                categoryIcon: category?.icon,
-                                categoryColor: category?.color,
-                                attachmentDataUrl,
-                                attachmentName,
-                            });
+                    
+                    employeeIdList.forEach(employeeId => {
+                        transactionsToAdd.push({
+                            ...finalRestData,
+                            employeeId,
+                            id: `t${Math.random().toString(36).substr(2, 9)}`,
+                            date: finalRestData.date || new Date().toISOString(),
+                            note: finalRestData.note || "",
+                            categoryId: category?.id,
+                            categoryName: category?.name,
+                            categoryIcon: category?.icon,
+                            categoryColor: category?.color,
+                            attachmentDataUrl,
+                            attachmentName,
                         });
-                    }
+                    });
                     
                     return [...transactionsToAdd, ...prevTransactions];
                 });
@@ -643,41 +585,6 @@ export const EmployeeProvider = ({ children }: { children: React.ReactNode }) =>
         return employeesToClear.length;
     }, [creditCategories, employees, addTransaction]);
 
-    const getPendingInstallments = useCallback((): PendingInstallment[] => {
-        const counterCategories = [...creditCategories, ...debitCategories].filter(c => c.hasCounter);
-        if (counterCategories.length === 0) return [];
-    
-        const pending: PendingInstallment[] = [];
-    
-        for (const employee of rawEmployees) {
-            for (const category of counterCategories) {
-                const employeeTransactionsForCategory = transactions
-                    .filter(t => t.employeeId === employee.id && t.categoryId === category.id)
-                    .sort((a, b) => (b.counterValue || 0) - (a.counterValue || 0));
-
-                const lastTransaction = employeeTransactionsForCategory[0];
-    
-                if (lastTransaction) {
-                    const lastCounter = lastTransaction.counterValue || 0;
-                    const totalInstallments = lastTransaction.totalInstallments;
-
-                    if (totalInstallments && lastCounter >= totalInstallments) {
-                        continue; // All installments paid, so no reminder needed
-                    }
-
-                    pending.push({
-                        employee: employee as Employee,
-                        category: category,
-                        lastCounterValue: lastCounter,
-                        nextCounterValue: lastCounter + 1,
-                        totalInstallments: totalInstallments,
-                    });
-                }
-            }
-        }
-        return pending.sort((a, b) => a.employee.name.localeCompare(b.employee.name));
-    }, [creditCategories, debitCategories, rawEmployees, transactions]);
-
     const resetAllData = useCallback(async () => {
         await backupData();
         setRawEmployees([]);
@@ -775,7 +682,7 @@ export const EmployeeProvider = ({ children }: { children: React.ReactNode }) =>
     const contextValue = useMemo(() => ({
         employees, addEmployee, updateEmployee, deleteEmployee, toggleIgnoreEmployee,
         transactions, addTransaction, updateTransaction, deleteTransaction, toggleTransactionDiscard, clearEmployeeDebit,
-        clearMultipleEmployeeDebits, updateAndSplitTransaction, getPendingInstallments,
+        clearMultipleEmployeeDebits, updateAndSplitTransaction,
         reminders, addReminder, updateReminder, deleteReminder, toggleReminderCompletion,
         paymentSlips, saveSlip, updateSlips,
         restoreData, backupData, resetAllData, creditCategories, debitCategories,
@@ -787,7 +694,7 @@ export const EmployeeProvider = ({ children }: { children: React.ReactNode }) =>
     }), [
         employees, addEmployee, updateEmployee, deleteEmployee, toggleIgnoreEmployee,
         transactions, addTransaction, updateTransaction, deleteTransaction, toggleTransactionDiscard, clearEmployeeDebit,
-        clearMultipleEmployeeDebits, updateAndSplitTransaction, getPendingInstallments,
+        clearMultipleEmployeeDebits, updateAndSplitTransaction,
         reminders, addReminder, updateReminder, deleteReminder, toggleReminderCompletion,
         paymentSlips, saveSlip, updateSlips,
         restoreData, backupData, resetAllData, creditCategories, debitCategories,
