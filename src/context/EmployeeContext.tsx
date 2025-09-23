@@ -587,9 +587,8 @@ export const EmployeeProvider = ({ children }: { children: React.ReactNode }) =>
         setTransactions(currentTransactions => {
             const settlementCategory = creditCategories.find(c => c.name.toLowerCase().includes('settlement'));
             const clearTime = new Date();
-            const newTransactions = [...currentTransactions];
+            let newTransactions = [...currentTransactions];
 
-            // 1. Create the settlement transaction
             const settlementTransaction: Transaction = {
                 employeeId: employeeId,
                 type: 'Credit',
@@ -604,7 +603,6 @@ export const EmployeeProvider = ({ children }: { children: React.ReactNode }) =>
             };
             newTransactions.push(settlementTransaction);
 
-            // 2. Find the next unscheduled EMI for this employee
             const unpaidEmis = newTransactions
                 .filter(t => 
                     t.employeeId === employeeId && 
@@ -613,11 +611,9 @@ export const EmployeeProvider = ({ children }: { children: React.ReactNode }) =>
                 )
                 .sort((a, b) => (a.counterValue || 0) - (b.counterValue || 0));
 
-            // 3. If an unscheduled EMI exists, update its date
             if (unpaidEmis.length > 0) {
                 const nextEmiToSchedule = unpaidEmis[0];
-                const nextEmiDate = new Date(clearTime.getTime() + 1000); // 1 second after debit clear
-                
+                const nextEmiDate = new Date(clearTime.getTime() + 1000); 
                 const emiIndex = newTransactions.findIndex(t => t.id === nextEmiToSchedule.id);
                 if (emiIndex > -1) {
                     newTransactions[emiIndex] = {

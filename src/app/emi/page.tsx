@@ -26,11 +26,10 @@ import {
 } from '@/components/ui/form';
 import { Textarea } from '@/components/ui/textarea';
 import { useToast } from '@/hooks/use-toast';
-import { Loader2, IndianRupee, Clock, Tag, icons, Banknote, Repeat, Calendar } from 'lucide-react';
+import { Loader2, IndianRupee, Tag, icons, Banknote, Repeat } from 'lucide-react';
 import { EmployeeContext, NewTransactionData } from '@/context/EmployeeContext';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import dynamic from 'next/dynamic';
-import { format } from 'date-fns';
 
 const MultiSelect = dynamic(() => import('@/components/ui/multi-select'), { ssr: false });
 
@@ -40,21 +39,6 @@ const formSchema = z.object({
   note: z.string().optional(),
   categoryId: z.string().min(1, "Category is required."),
   installments: z.coerce.number().min(1, "Must have at least 1 installment.").max(120, "Cannot exceed 120 installments."),
-  frequency: z.enum(['default', 'daily', 'weekly', 'every_15_days', 'monthly']),
-  scheduleType: z.enum(['default', 'custom']),
-  startDate: z.string().optional(),
-  startTime: z.string().optional(),
-}).refine(data => {
-    if (data.scheduleType === 'custom') {
-        return !!data.startDate && !!data.startTime && !isNaN(Date.parse(data.startDate)) && data.frequency !== 'default';
-    }
-    if(data.scheduleType === 'default') {
-        return data.frequency === 'default';
-    }
-    return true;
-}, {
-    message: "For custom scheduling, you must select a frequency other than 'Default' and provide a start date/time. For default scheduling, frequency must also be 'Default'.",
-    path: ["scheduleType"],
 });
 
 type EmiFormValues = z.infer<typeof formSchema>;
@@ -75,27 +59,16 @@ const EmiPage = () => {
             note: '',
             categoryId: counterCategories.find(c => c.name.toLowerCase().includes('loan'))?.id || counterCategories[0]?.id || '',
             installments: 12,
-            frequency: 'default',
-            scheduleType: 'default',
-            startDate: format(new Date(), "yyyy-MM-dd"),
-            startTime: format(new Date(), "HH:mm"),
         }
     });
-
-    const watchedScheduleType = form.watch('scheduleType');
-
+    
     useEffect(() => {
         if (counterCategories.length > 0) {
             const defaultCategory = counterCategories.find(c => c.name.toLowerCase().includes('loan'))?.id || counterCategories[0]?.id || '';
             form.setValue('categoryId', defaultCategory);
         }
     }, [counterCategories, form]);
-    
-     useEffect(() => {
-        if(watchedScheduleType === 'default') {
-            form.setValue('frequency', 'default');
-        }
-    }, [watchedScheduleType, form]);
+
 
     const onSubmit = async (values: EmiFormValues) => {
         setIsLoading(true);
@@ -110,10 +83,8 @@ const EmiPage = () => {
             recurring: {
                 isRecurring: true,
                 installments: values.installments,
-                frequency: values.frequency,
-                scheduleType: values.scheduleType,
-                startDate: values.startDate,
-                startTime: values.startTime,
+                frequency: 'default',
+                scheduleType: 'default',
             }
         };
 
@@ -146,7 +117,7 @@ const EmiPage = () => {
             <h1 className="text-xl font-bold font-headline flex items-center gap-2">
                 <Banknote/> Add Recurring EMI
             </h1>
-            <p className="text-sm text-muted-foreground">Schedule automated debit transactions for loans or advances.</p>
+            <p className="text-sm text-muted-foreground">Schedule automated debit transactions for loans or advances. These EMIs will be triggered when an employee's debit balance is cleared.</p>
         </div>
 
         <Form {...form}>
@@ -260,91 +231,6 @@ const EmiPage = () => {
                                 </FormItem>
                             )}
                         />
-                        <div className="grid grid-cols-2 gap-4">
-                            <FormField
-                                control={form.control}
-                                name="scheduleType"
-                                render={({ field }) => (
-                                    <FormItem>
-                                    <FormLabel>Scheduling Type</FormLabel>
-                                    <Select onValueChange={field.onChange} defaultValue={field.value}>
-                                        <FormControl>
-                                            <SelectTrigger>
-                                                <SelectValue placeholder="Select scheduling type"/>
-                                            </SelectTrigger>
-                                        </FormControl>
-                                        <SelectContent>
-                                            <SelectItem value="default">Default (Automatic)</SelectItem>
-                                            <SelectItem value="custom">Custom Date</SelectItem>
-                                        </SelectContent>
-                                    </Select>
-                                    <FormMessage />
-                                    </FormItem>
-                                )}
-                            />
-                            {watchedScheduleType === 'custom' && (
-                                <FormField
-                                    control={form.control}
-                                    name="frequency"
-                                    render={({ field }) => (
-                                        <FormItem>
-                                        <FormLabel>Frequency</FormLabel>
-                                        <Select onValueChange={field.onChange} defaultValue={field.value}>
-                                            <FormControl>
-                                                <SelectTrigger>
-                                                    <SelectValue placeholder="Select frequency"/>
-                                                </SelectTrigger>
-                                            </FormControl>
-                                            <SelectContent>
-                                                <SelectItem value="daily">Daily</SelectItem>
-                                                <SelectItem value="weekly">Weekly</SelectItem>
-                                                <SelectItem value="every_15_days">Every 15 Days</SelectItem>
-                                                <SelectItem value="monthly">Monthly</SelectItem>
-                                            </SelectContent>
-                                        </Select>
-                                        <FormMessage />
-                                        </FormItem>
-                                    )}
-                                />
-                             )}
-                        </div>
-                        
-                        {watchedScheduleType === 'custom' && (
-                             <div className="grid grid-cols-2 gap-4">
-                                <FormField
-                                    control={form.control}
-                                    name="startDate"
-                                    render={({ field }) => (
-                                        <FormItem>
-                                            <FormLabel>First Payment Date</FormLabel>
-                                            <div className="relative">
-                                                <Calendar className="absolute left-2.5 top-2.5 h-4 w-4 text-muted-foreground" />
-                                                <FormControl>
-                                                    <Input type="date" className="pl-8" {...field} />
-                                                </FormControl>
-                                            </div>
-                                            <FormMessage />
-                                        </FormItem>
-                                    )}
-                                />
-                                <FormField
-                                    control={form.control}
-                                    name="startTime"
-                                    render={({ field }) => (
-                                        <FormItem>
-                                        <FormLabel>Payment Time</FormLabel>
-                                        <div className="relative">
-                                            <Clock className="absolute left-2.5 top-2.5 h-4 w-4 text-muted-foreground" />
-                                            <FormControl>
-                                                <Input type="time" className="pl-8" {...field} />
-                                            </FormControl>
-                                        </div>
-                                        <FormMessage />
-                                        </FormItem>
-                                    )}
-                                />
-                            </div>
-                        )}
                     </CardContent>
                     <CardFooter>
                          <Button type="submit" disabled={isLoading || counterCategories.length === 0} className="w-full">
