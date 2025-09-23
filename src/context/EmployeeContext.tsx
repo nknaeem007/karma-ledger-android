@@ -437,7 +437,7 @@ export const EmployeeProvider = ({ children }: { children: React.ReactNode }) =>
                         const installments = recurring?.isRecurring ? (recurring.installments || 1) : 1;
 
                         for (let i = 0; i < installments; i++) {
-                            const transactionDate = recurring?.isRecurring
+                             const transactionDate = recurring?.isRecurring
                                 ? new Date(2100, 0, i + 1, 0, 0, 0)
                                 : new Date(restData.date);
                             
@@ -449,7 +449,7 @@ export const EmployeeProvider = ({ children }: { children: React.ReactNode }) =>
                                 id: `t${Math.random().toString(36).substr(2, 9)}`,
                                 date: transactionDate.toISOString(),
                                 note: restData.note || '',
-                                counterValue: recurring?.isRecurring ? i + 1 : counterValue,
+                                counterValue: recurring?.isRecurring ? i + 1 : undefined,
                                 totalInstallments: installments,
                                 categoryId: category?.id,
                                 categoryName: category?.name,
@@ -550,14 +550,11 @@ export const EmployeeProvider = ({ children }: { children: React.ReactNode }) =>
     
     const forceCloseEmi = useCallback((recurringId: string) => {
         setTransactions(prev => {
-            const now = new Date();
             return prev.filter(t => {
-                // Keep the transaction if it's not part of the specified EMI schedule
                 if (t.recurringId !== recurringId) {
                     return true;
                 }
-                // Keep transactions from the schedule that have already been paid (date is in the past)
-                return new Date(t.date) < now;
+                return new Date(t.date).getFullYear() !== 2100;
             });
         });
     }, [setTransactions]);
@@ -567,12 +564,12 @@ export const EmployeeProvider = ({ children }: { children: React.ReactNode }) =>
         if (!employee || employee.balance >= 0) {
             return false;
         }
-
+    
         setTransactions(currentTransactions => {
             const settlementCategory = creditCategories.find(c => c.name.toLowerCase().includes('settlement'));
             const clearTime = new Date();
-            let newTransactions = [...currentTransactions];
-
+    
+            // 1. Create the settlement transaction
             const settlementTransaction: Transaction = {
                 employeeId: employeeId,
                 type: 'Credit',
@@ -585,30 +582,37 @@ export const EmployeeProvider = ({ children }: { children: React.ReactNode }) =>
                 categoryColor: settlementCategory?.color,
                 id: `t${Date.now()}_${Math.random()}`,
             };
-            newTransactions.push(settlementTransaction);
-            
-            const unpaidEmis = newTransactions
+    
+            // 2. Add the settlement transaction to a temporary list
+            const transactionsWithSettlement = [...currentTransactions, settlementTransaction];
+    
+            // 3. Find the next pending EMI from the full transaction list for that employee
+            const unpaidEmis = transactionsWithSettlement
                 .filter(t => 
                     t.employeeId === employeeId && 
                     t.recurringId &&
                     new Date(t.date).getFullYear() === 2100
                 )
                 .sort((a, b) => (a.counterValue || 0) - (b.counterValue || 0));
-
+    
             if (unpaidEmis.length > 0) {
                 const nextEmiToSchedule = unpaidEmis[0];
-                // Set the next EMI's date to 1 second after the debit was cleared
-                const nextEmiDate = new Date(clearTime.getTime() + 1000); 
-                const emiIndex = newTransactions.findIndex(t => t.id === nextEmiToSchedule.id);
-                if (emiIndex > -1) {
-                    newTransactions[emiIndex] = {
-                        ...newTransactions[emiIndex],
-                        date: nextEmiDate.toISOString()
-                    };
-                }
+                const nextEmiDate = new Date(clearTime.getTime() + 1000); // 1 second after clearance
+    
+                // 4. Create the final list by mapping over the list that includes the settlement
+                return transactionsWithSettlement.map(t => {
+                    if (t.id === nextEmiToSchedule.id) {
+                        return {
+                            ...t,
+                            date: nextEmiDate.toISOString()
+                        };
+                    }
+                    return t;
+                });
             }
             
-            return newTransactions;
+            // 5. If no EMIs to schedule, just return the list with the settlement
+            return transactionsWithSettlement;
         });
         
         return true;
