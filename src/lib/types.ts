@@ -55,7 +55,8 @@ export type RecurringTransactionConfig = {
     isRecurring: boolean;
     installments: number;
     frequency: 'weekly' | 'every_15_days' | 'monthly';
-    startDate: string; // ISO string for date and time
+    startDate: string;
+    startTime: string;
 };
 
 export type Transaction = {
@@ -132,3 +133,6 @@ export type Reminder = {
 
 export type NewReminderData = Omit<Reminder, 'id' | 'isCompleted'> & { attachmentFile?: File };
 export type UpdateReminderData = Partial<Omit<Reminder, 'id' | 'isCompleted'>> & { id: string, attachmentFile?: File };
+
+
+    

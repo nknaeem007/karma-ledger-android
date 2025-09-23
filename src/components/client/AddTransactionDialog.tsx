@@ -53,8 +53,6 @@ const formSchema = z.object({
   employeeIds: z.array(z.string()).min(1, "Please select at least one employee."),
   type: z.enum(['Credit', 'Debit']),
   amount: z.coerce.number().positive({ message: 'Amount must be positive.' }),
-  date: z.string().refine((val) => !isNaN(Date.parse(val)), { message: "Please enter a valid date." }),
-  time: z.string().regex(/^([0-1]?[0-9]|2[0-3]):[0-5][0-9]$/, { message: "Invalid time format (HH:MM)"}),
   note: z.string().optional(),
   categoryId: z.string().optional(),
   attachmentFile: z.any().optional(),
@@ -64,7 +62,7 @@ const formSchema = z.object({
       frequency: z.enum(['weekly', 'every_15_days', 'monthly']).optional(),
       startDate: z.string().optional(),
       startTime: z.string().optional(),
-  }).optional(),
+  }),
 });
 
 
@@ -228,39 +226,7 @@ const FormFields = React.memo(({ form, employeeOptions, categoryOptions }: { for
                     </FormItem>
                 )}
             />
-            {!showRecurring ? (
-                <div className="grid grid-cols-2 gap-4">
-                    <FormField
-                        control={form.control}
-                        name="date"
-                        render={({ field }) => (
-                            <FormItem>
-                            <FormLabel>Date</FormLabel>
-                            <FormControl>
-                                <Input type="date" {...field} />
-                            </FormControl>
-                            <FormMessage />
-                            </FormItem>
-                        )}
-                        />
-                    <FormField
-                        control={form.control}
-                        name="time"
-                        render={({ field }) => (
-                            <FormItem>
-                            <FormLabel>Time</FormLabel>
-                            <div className="relative">
-                                <Clock className="absolute left-2.5 top-2.5 h-4 w-4 text-muted-foreground" />
-                                <FormControl>
-                                    <Input type="time" className="pl-8" {...field} />
-                                </FormControl>
-                            </div>
-                            <FormMessage />
-                            </FormItem>
-                        )}
-                        />
-                </div>
-             ) : (
+            {showRecurring && (
                 <div className="space-y-4 pt-2">
                     <Separator/>
                      <FormField
@@ -375,10 +341,8 @@ const AddTransactionDialog = ({ type, open: openProp, onOpenChange, trigger: tri
   const defaultFormValues = {
       employeeIds: employeeId ? [employeeId] : [],
       type: type,
-      amount: prefill?.amount || '',
+      amount: prefill?.amount || undefined,
       note: prefill?.note || '',
-      date: format(new Date(), "yyyy-MM-dd"),
-      time: format(new Date(), "HH:mm"),
       categoryId: prefill?.categoryId || "uncategorized",
       attachmentFile: undefined,
       recurring: {
@@ -405,7 +369,7 @@ const AddTransactionDialog = ({ type, open: openProp, onOpenChange, trigger: tri
         ...defaultFormValues,
         employeeIds: employeeId ? [employeeId] : [],
         type: type,
-        amount: prefill?.amount || '',
+        amount: prefill?.amount || undefined,
         note: prefill?.note || '',
         categoryId: prefill?.categoryId || 'uncategorized',
       });
@@ -425,8 +389,8 @@ const AddTransactionDialog = ({ type, open: openProp, onOpenChange, trigger: tri
         combinedStartDateTime.setHours(startHours, startMinutes);
         date = combinedStartDateTime.toISOString();
     } else {
-        const [hours, minutes] = values.time.split(':').map(Number);
-        const combinedDateTime = parseISO(values.date);
+        const [hours, minutes] = (form.getValues('recurring.startTime') || '00:00').split(':').map(Number);
+        const combinedDateTime = parseISO(form.getValues('recurring.startDate') || format(new Date(), "yyyy-MM-dd"));
         combinedDateTime.setHours(hours, minutes);
         date = combinedDateTime.toISOString();
     }
@@ -455,7 +419,7 @@ const AddTransactionDialog = ({ type, open: openProp, onOpenChange, trigger: tri
     } finally {
         setIsLoading(false);
     }
-  }, [addTransaction, toast, setOpen]);
+  }, [addTransaction, toast, setOpen, form]);
 
   const isCredit = form.watch('type') === 'Credit';
 
@@ -537,3 +501,6 @@ const AddTransactionDialog = ({ type, open: openProp, onOpenChange, trigger: tri
   );
 };
 export default React.memo(AddTransactionDialog);
+
+
+    
