@@ -76,10 +76,16 @@ const EmiRecordsPage = () => {
             if (!employee) return;
 
             const now = new Date();
-            const paidInstallments = scheduleTransactions.filter(t => new Date(t.date) <= now).length;
-            const totalInstallments = firstTransaction.totalInstallments || scheduleTransactions.length;
+            // Filter out placeholder transactions before calculating progress
+            const activeAndPaidTransactions = scheduleTransactions.filter(t => new Date(t.date).getFullYear() !== 2100);
             
-            if (paidInstallments >= totalInstallments) return;
+            const paidInstallments = activeAndPaidTransactions.filter(t => new Date(t.date) <= now).length;
+            const totalInstallments = firstTransaction.totalInstallments || 0;
+            
+            // Only show schedules that are not fully paid and are not fully in the future
+            if (paidInstallments >= totalInstallments && totalInstallments > 0) return;
+            if (activeAndPaidTransactions.length === 0 && scheduleTransactions.every(t => new Date(t.date).getFullYear() === 2100)) return;
+
 
             if (!schedulesByEmployee[employee.id]) {
                 schedulesByEmployee[employee.id] = [];
@@ -93,7 +99,7 @@ const EmiRecordsPage = () => {
                 paidInstallments,
                 totalInstallments,
                 progress: (paidInstallments / totalInstallments) * 100,
-                installments: scheduleTransactions.sort((a,b) => new Date(a.date).getTime() - new Date(b.date).getTime())
+                installments: activeAndPaidTransactions.sort((a,b) => new Date(a.date).getTime() - new Date(b.date).getTime())
             });
         });
 
@@ -225,6 +231,11 @@ const EmiRecordsPage = () => {
                                                                         </div>
                                                                     )
                                                                 })}
+                                                                 {schedule.installments.length === 0 && (
+                                                                    <div className="text-center text-muted-foreground text-xs py-4">
+                                                                        No active installments. Future payments will appear here once scheduled.
+                                                                    </div>
+                                                                )}
                                                                 </div>
                                                             </ScrollArea>
                                                         </CardContent>
@@ -244,3 +255,5 @@ const EmiRecordsPage = () => {
 }
 
 export default EmiRecordsPage;
+
+    
