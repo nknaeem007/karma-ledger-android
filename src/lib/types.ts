@@ -80,12 +80,18 @@ export type Transaction = {
     recurringId?: string; // To group recurring transactions
 };
 
-export type NewTransactionData = Omit<Transaction, 'id'> & { 
+export type NewTransactionData = {
+    employeeIds: string[];
+    type: 'Credit' | 'Debit';
+    amount: number;
+    date: string;
+    note?: string;
+    categoryId?: string;
     attachmentFile?: File;
     recurring?: RecurringTransactionConfig;
 };
 
-export type UpdateTransactionData = Partial<Omit<Transaction, 'id'>> & { id: string, attachmentFile?: File };
+export type UpdateTransactionData = Partial<Omit<Transaction, 'id' | 'employeeId'>> & { id: string, employeeId: string, attachmentFile?: File };
 
 
 export type TransactionCategory = {
@@ -133,6 +139,3 @@ export type Reminder = {
 
 export type NewReminderData = Omit<Reminder, 'id' | 'isCompleted'> & { attachmentFile?: File };
 export type UpdateReminderData = Partial<Omit<Reminder, 'id' | 'isCompleted'>> & { id: string, attachmentFile?: File };
-
-
-    

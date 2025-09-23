@@ -13,5 +13,6 @@ export {
     GalleryVertical, 
     LogOut, 
     Bell,
-    Repeat
+    Repeat,
+    Banknote
 } from 'lucide-react';

@@ -15,13 +15,13 @@ interface EmployeeContextType {
     deleteEmployee: (employeeId: string) => void;
     toggleIgnoreEmployee: (employeeId: string) => void;
     transactions: Transaction[];
-    addTransaction: (transactionData: (Omit<NewTransactionData, 'employeeId'> & { employeeIds: string[] }) | NewTransactionData) => Promise<void>;
+    addTransaction: (transactionData: NewTransactionData) => Promise<void>;
     updateTransaction: (transactionData: UpdateTransactionData) => Promise<void>;
     deleteTransaction: (transactionId: string) => void;
     toggleTransactionDiscard: (transactionId: string, remark?: string) => void;
     clearEmployeeDebit: (employeeId: string) => boolean;
     clearMultipleEmployeeDebits: (employeeIds: string[]) => number;
-    updateAndSplitTransaction: (originalTransactionId: string, masterData: Omit<NewTransactionData, 'employeeId' | 'amount'>, splits: TransactionSplit[]) => void;
+    updateAndSplitTransaction: (originalTransactionId: string, masterData: Omit<NewTransactionData, 'employeeId' | 'amount' | 'employeeIds'>, splits: TransactionSplit[]) => void;
     reminders: Reminder[];
     addReminder: (reminderData: NewReminderData) => Promise<void>;
     updateReminder: (reminderData: UpdateReminderData) => Promise<void>;
@@ -407,32 +407,34 @@ export const EmployeeProvider = ({ children }: { children: React.ReactNode }) =>
 
     const addTransaction = useCallback((transactionData: NewTransactionData) => {
         return new Promise<void>((resolve, reject) => {
-            const { employeeIds, recurring, attachmentFile, ...restData } = transactionData as any;
+            const { employeeIds, recurring, attachmentFile, ...restData } = transactionData;
 
             const processTransactions = (attachmentDataUrl?: string, attachmentName?: string) => {
                 setTransactions(prevTransactions => {
-                    const transactionsToAdd: Transaction[] = [];
+                    let transactionsToAdd: Transaction[] = [];
                     const category = restData.type === 'Credit'
                         ? creditCategories.find(c => c.id === restData.categoryId)
                         : debitCategories.find(c => c.id === restData.categoryId);
-                    const recurringId = `rec_${Date.now()}`;
+                    const recurringId = recurring?.isRecurring ? `rec_${Date.now()}` : undefined;
 
-                    if (recurring?.isRecurring && recurring.installments && recurring.frequency && recurring.startDate) {
-                        for (const employeeId of employeeIds) {
-                            let currentCounter = 0;
-                             if(category?.hasCounter) {
-                                const employeeCategoryTransactions = prevTransactions.filter(
-                                    t => t.employeeId === employeeId && t.categoryId === category.id
-                                );
-                                currentCounter = employeeCategoryTransactions.length;
-                            }
-                            
-                            for (let i = 0; i < recurring.installments; i++) {
-                                let transactionDate;
+                    for (const employeeId of employeeIds) {
+                        let counterStart = 0;
+                        if (category?.hasCounter) {
+                            const employeeCategoryTransactions = prevTransactions.filter(
+                                t => t.employeeId === employeeId && t.categoryId === category.id && !t.recurringId
+                            );
+                            const recurringGroups = new Set(employeeCategoryTransactions.map(t => t.recurringId).filter(Boolean));
+                            counterStart = employeeCategoryTransactions.filter(t=>!t.recurringId).length + recurringGroups.size;
+                        }
+
+                        const installments = recurring?.isRecurring ? (recurring.installments || 1) : 1;
+
+                        for (let i = 0; i < installments; i++) {
+                            let transactionDate;
+                            if (recurring?.isRecurring && recurring.startDate) {
                                 const baseDate = parseISO(recurring.startDate);
                                 const [hours, minutes] = (recurring.startTime || "00:00").split(':').map(Number);
                                 const startDate = set(baseDate, { hours, minutes });
-
 
                                 if (recurring.frequency === 'weekly') {
                                     transactionDate = addDays(startDate, i * 7);
@@ -441,48 +443,26 @@ export const EmployeeProvider = ({ children }: { children: React.ReactNode }) =>
                                 } else { // monthly
                                     transactionDate = addMonths(startDate, i);
                                 }
-                                
-                                const counterValue = (category?.hasCounter) ? currentCounter + i + 1 : undefined;
+                            } else {
+                                transactionDate = new Date(restData.date);
+                            }
+                            
+                            const counterValue = category?.hasCounter ? counterStart + i + 1 : undefined;
 
-                                transactionsToAdd.push({
-                                    ...restData,
-                                    employeeId,
-                                    id: `t${Math.random().toString(36).substr(2, 9)}`,
-                                    date: transactionDate.toISOString(),
-                                    note: restData.note || '',
-                                    counterValue,
-                                    categoryId: category?.id,
-                                    categoryName: category?.name,
-                                    categoryIcon: category?.icon,
-                                    categoryColor: category?.color,
-                                    attachmentDataUrl,
-                                    attachmentName,
-                                    recurringId,
-                                });
-                            }
-                        }
-                    } else {
-                        for (const employeeId of employeeIds) {
-                             let counterValue: number | undefined = undefined;
-                            if (category?.hasCounter) {
-                                const employeeCategoryTransactions = prevTransactions.filter(
-                                    t => t.employeeId === employeeId && t.categoryId === category.id
-                                );
-                                counterValue = employeeCategoryTransactions.length + 1;
-                            }
                             transactionsToAdd.push({
                                 ...restData,
                                 employeeId,
                                 id: `t${Math.random().toString(36).substr(2, 9)}`,
-                                date: restData.date || new Date().toISOString(),
+                                date: transactionDate.toISOString(),
                                 note: restData.note || '',
-                                counterValue,
+                                counterValue: recurring?.isRecurring ? i + 1 : counterValue,
                                 categoryId: category?.id,
                                 categoryName: category?.name,
                                 categoryIcon: category?.icon,
                                 categoryColor: category?.color,
                                 attachmentDataUrl,
                                 attachmentName,
+                                recurringId,
                             });
                         }
                     }
@@ -559,10 +539,10 @@ export const EmployeeProvider = ({ children }: { children: React.ReactNode }) =>
         }));
     }, [setTransactions]);
 
-    const updateAndSplitTransaction = useCallback((originalTransactionId: string, masterData: Omit<NewTransactionData, 'employeeId' | 'amount'>, splits: TransactionSplit[]) => {
+    const updateAndSplitTransaction = useCallback((originalTransactionId: string, masterData: Omit<NewTransactionData, 'employeeId' | 'amount' | 'employeeIds'>, splits: TransactionSplit[]) => {
         setTransactions(prev => {
             const newFullTransactions: Transaction[] = splits.map(split => ({
-                ...(masterData as Transaction),
+                ...(masterData as Omit<Transaction, 'id'| 'employeeId' | 'amount'>),
                 employeeId: split.employeeId,
                 amount: split.amount,
                 id: `t${Math.random().toString(36).substr(2, 9)}`,
@@ -582,18 +562,15 @@ export const EmployeeProvider = ({ children }: { children: React.ReactNode }) =>
         const settlementCategory = creditCategories.find(c => c.name.toLowerCase().includes('settlement'));
 
         const settlementTransaction: NewTransactionData = {
-            employeeId: employeeId,
+            employeeIds: [employeeId],
             type: 'Credit',
             amount: Math.abs(employee.balance),
             date: new Date().toISOString(),
             note: 'Debit Cleared',
             categoryId: settlementCategory?.id,
-            categoryName: settlementCategory?.name || 'Settlement',
-            categoryIcon: settlementCategory?.icon || 'ShieldCheck',
-            categoryColor: settlementCategory?.color || '#22c55e',
         };
 
-        addTransaction({...(settlementTransaction as any), employeeIds: [employeeId] });
+        addTransaction(settlementTransaction);
         return true;
     }, [employees, creditCategories, addTransaction]);
     
@@ -604,15 +581,12 @@ export const EmployeeProvider = ({ children }: { children: React.ReactNode }) =>
         const settlementCategory = creditCategories.find(c => c.name.toLowerCase().includes('settlement'));
 
         const transactionsToCreate: NewTransactionData[] = employeesToClear.map(emp => ({
-            employeeId: emp.id,
+            employeeIds: [emp.id],
             type: 'Credit' as const,
             amount: Math.abs(emp.balance),
             date: new Date().toISOString(),
             note: 'Bulk Debit Cleared',
             categoryId: settlementCategory?.id,
-            categoryName: settlementCategory?.name || 'Settlement',
-            categoryIcon: settlementCategory?.icon || 'ShieldCheck',
-            categoryColor: settlementCategory?.color || '#22c55e',
         }));
         
         transactionsToCreate.forEach(t => addTransaction(t));
@@ -747,6 +721,3 @@ export const EmployeeProvider = ({ children }: { children: React.ReactNode }) =>
         </EmployeeContext.Provider>
     );
 };
-
-
-    

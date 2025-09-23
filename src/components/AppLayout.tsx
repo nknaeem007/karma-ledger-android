@@ -19,6 +19,7 @@ import {
   GalleryVertical,
   LogOut,
   Bell,
+  Banknote,
 } from 'lucide-react';
 import {
   Sidebar,
@@ -61,6 +62,7 @@ const menuItems = [
   { href: '/payment-slip', label: 'Generate Slip', icon: Scale },
   { href: '/gallery', label: 'Gallery', icon: GalleryVertical },
   { href: '/bulk-advance', label: 'Bulk Advance', icon: Users },
+  { href: '/emi', label: 'Add EMI', icon: Banknote },
 ];
 
 function AppLayoutContent({ children }: { children: React.ReactNode }) {
@@ -239,6 +241,12 @@ function AppLayoutContent({ children }: { children: React.ReactNode }) {
                         <DropdownMenuItem>
                             <Users className="mr-2 h-4 w-4" />
                             <span>Bulk Advance</span>
+                        </DropdownMenuItem>
+                    </Link>
+                    <Link href="/emi">
+                        <DropdownMenuItem>
+                            <Banknote className="mr-2 h-4 w-4" />
+                            <span>Add EMI</span>
                         </DropdownMenuItem>
                     </Link>
                     <DropdownMenuItem onSelect={() => setIsAddEmployeeDialogOpen(true)}>
