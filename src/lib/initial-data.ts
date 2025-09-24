@@ -88,7 +88,6 @@ export const initialCategories = {
         { id: 'food', name: 'Food & Drinks', icon: 'UtensilsCrossed' as const, color: '#db2777', hasCounter: false },
         { id: 'loan', name: 'Loan EMI', icon: 'Banknote' as const, color: '#ef4444', hasCounter: true },
         { id: 'other', name: 'Other Deduction', icon: 'CircleOff' as const, color: '#8b5cf6', hasCounter: false },
-        { id: 'negative_balance', name: 'Salary Shortfall', icon: 'AlertTriangle' as const, color: '#f43f5e', hasCounter: false },
     ]
 };
 

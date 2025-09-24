@@ -49,10 +49,10 @@ const EmiRecordsPage = () => {
         }
     }, [emiRecordSearch, employees]);
 
-    const handleCancelEmi = (recurringId: string, employeeName: string, categoryName: string) => {
+    const handleForceCloseEmi = (recurringId: string, employeeName: string, categoryName: string) => {
         forceCloseEmi(recurringId);
         toast({
-            title: "EMI Schedule Cancelled",
+            title: "EMI Schedule Closed",
             description: `All future installments for ${categoryName} for ${employeeName} have been cancelled.`
         });
     }
@@ -75,13 +75,12 @@ const EmiRecordsPage = () => {
             const employee = employees.find(e => e.id === firstTransaction.employeeId);
             if (!employee) return;
 
-            const now = new Date();
             // All transactions for this recurringId, including future ones
             const allInstallments = scheduleTransactions;
-            const paidInstallments = allInstallments.filter(t => new Date(t.date) <= now && new Date(t.date).getFullYear() !== 2100).length;
+            const paidInstallments = allInstallments.filter(t => new Date(t.date) <= new Date() && new Date(t.date).getFullYear() !== 2100).length;
             const totalInstallments = firstTransaction.totalInstallments || 0;
             
-            const hasPendingInstallments = allInstallments.some(t => new Date(t.date).getFullYear() === 2100) || allInstallments.some(t => new Date(t.date) > now);
+            const hasPendingInstallments = allInstallments.some(t => new Date(t.date).getFullYear() === 2100);
 
             // Only show schedules that are not fully paid
             if (paidInstallments >= totalInstallments && totalInstallments > 0) return;
@@ -195,14 +194,14 @@ const EmiRecordsPage = () => {
                                                                     </DropdownMenuTrigger>
                                                                     <DropdownMenuContent>
                                                                          <PasswordPromptDialog
-                                                                            title="Cancel EMI Schedule?"
+                                                                            title="Force Close EMI Schedule?"
                                                                             description={`This will cancel all remaining unpaid installments for this EMI. This action cannot be undone.`}
-                                                                            onConfirm={() => handleCancelEmi(schedule.recurringId, employee.name, schedule.categoryName)}
+                                                                            onConfirm={() => handleForceCloseEmi(schedule.recurringId, employee.name, schedule.categoryName)}
                                                                             action="forceCloseEmi"
                                                                         >
                                                                             <DropdownMenuItem className="text-destructive" onSelect={(e) => e.preventDefault()}>
-                                                                                <Trash2 className="mr-2 h-4 w-4" />
-                                                                                <span>Cancel Schedule</span>
+                                                                                <ShieldX className="mr-2 h-4 w-4" />
+                                                                                <span>Force Close</span>
                                                                             </DropdownMenuItem>
                                                                         </PasswordPromptDialog>
                                                                     </DropdownMenuContent>
@@ -257,5 +256,3 @@ const EmiRecordsPage = () => {
 }
 
 export default EmiRecordsPage;
-
-    

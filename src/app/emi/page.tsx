@@ -39,6 +39,18 @@ const formSchema = z.object({
   note: z.string().optional(),
   categoryId: z.string().min(1, "Category is required."),
   installments: z.coerce.number().min(1, "Must have at least 1 installment.").max(120, "Cannot exceed 120 installments."),
+  schedulingType: z.enum(['default', 'scheduled']),
+  frequency: z.enum(['daily', 'weekly', 'every_15_days', 'monthly']).optional(),
+  startDate: z.string().optional(),
+  startTime: z.string().optional(),
+}).refine(data => {
+    if (data.schedulingType === 'scheduled') {
+        return data.frequency && data.startDate && data.startTime;
+    }
+    return true;
+}, {
+    message: "Frequency, start date, and time are required for scheduled EMIs.",
+    path: ["schedulingType"],
 });
 
 type EmiFormValues = z.infer<typeof formSchema>;
@@ -59,6 +71,7 @@ const EmiPage = () => {
             note: '',
             categoryId: counterCategories.find(c => c.name.toLowerCase().includes('loan'))?.id || counterCategories[0]?.id || '',
             installments: 12,
+            schedulingType: 'default',
         }
     });
     
@@ -83,7 +96,10 @@ const EmiPage = () => {
             recurring: {
                 isRecurring: true,
                 installments: values.installments,
-                scheduleType: 'default',
+                scheduleType: values.schedulingType,
+                frequency: values.frequency,
+                startDate: values.startDate,
+                startTime: values.startTime,
             }
         };
 
@@ -116,7 +132,7 @@ const EmiPage = () => {
             <h1 className="text-xl font-bold font-headline flex items-center gap-2">
                 <Banknote/> Add Recurring EMI
             </h1>
-            <p className="text-sm text-muted-foreground">Schedule automated debit transactions for loans or advances. These EMIs will be triggered when an employee's debit balance is cleared.</p>
+            <p className="text-sm text-muted-foreground">Schedule automated debit transactions for loans or advances.</p>
         </div>
 
         <Form {...form}>
@@ -249,6 +265,4 @@ const EmiPage = () => {
 }
 
 export default EmiPage;
-    
-
     

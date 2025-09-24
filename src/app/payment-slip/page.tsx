@@ -66,7 +66,7 @@ type CalculatedTotals = {
 
 
 const PaymentSlipPageComponent = () => {
-  const { employees, transactions, saveSlip, paymentSlipTemplate, companyDetails, paymentSlips, addTransaction, debitCategories } = React.useContext(EmployeeContext);
+  const { employees, transactions, saveSlip, paymentSlipTemplate, companyDetails, paymentSlips } = React.useContext(EmployeeContext);
   const { toast } = useToast();
   const [calculatedTotals, setCalculatedTotals] = React.useState<CalculatedTotals>({
     earnings: 0,
@@ -94,53 +94,17 @@ const PaymentSlipPageComponent = () => {
     },
   });
 
-  const { register, control, handleSubmit, watch, formState: { errors }, setValue, getValues } = form;
+  const { register, control, handleSubmit, watch, formState: { errors }, setValue } = form;
   
 
-  const { fields, append, remove, update } = useFieldArray({
+  const { fields, append, remove } = useFieldArray({
     control,
     name: 'deductions',
   });
 
-  const watchedEmployeeId = watch('employeeId');
-  
-  const stableAppend = React.useCallback(append, []);
-  const stableRemove = React.useCallback(remove, []);
-  const stableUpdate = React.useCallback(update, []);
-
-  React.useEffect(() => {
-    if (!watchedEmployeeId) return;
-
-    const advanceCategory = debitCategories.find(c => c.name.toLowerCase().includes('advance'));
-    if (!advanceCategory) return;
-    
-    const employeeTransactions = transactions.filter(t => t.employeeId === watchedEmployeeId && t.categoryId === advanceCategory.id);
-    
-    const advanceBalance = employeeTransactions.reduce((acc, t) => {
-        if (t.type === 'Debit') return acc + t.amount;
-        if (t.type === 'Credit') return acc - t.amount;
-        return acc;
-    }, 0);
-    
-    const advanceDeductionIndex = fields.findIndex(f => f.name.toLowerCase().includes('advance'));
-
-    if (advanceBalance > 0) {
-        if (advanceDeductionIndex > -1) {
-            stableUpdate(advanceDeductionIndex, { name: 'Salary Advance', amount: advanceBalance });
-        } else {
-            stableAppend({ name: 'Salary Advance', amount: advanceBalance });
-        }
-    } else {
-        if (advanceDeductionIndex > -1) {
-            stableRemove(advanceDeductionIndex);
-        }
-    }
-  }, [watchedEmployeeId, transactions, debitCategories, fields, stableAppend, stableRemove, stableUpdate]);
-
-
   React.useEffect(() => {
     const subscription = watch((values, { name, type }) => {
-      const currentVals = getValues();
+      const currentVals = form.getValues();
       const hours = parseFloat(String(currentVals.hoursWorked || 0));
       const rate = parseFloat(String(currentVals.hourlyRate || 0));
       const earnings = hours * rate;
@@ -152,9 +116,9 @@ const PaymentSlipPageComponent = () => {
     });
 
     return () => subscription.unsubscribe();
-  }, [watch, getValues]);
+  }, [form, watch]);
   
-  const handleRateChange = React.useCallback((source: 'hourly' | '8-hour' | '12-hour', value: number) => {
+  const handleRateChange = (source: 'hourly' | '8-hour' | '12-hour', value: number) => {
       if (isNaN(value) || value < 0) value = 0;
       let newHourlyRate = 0;
       if (source === 'hourly') {
@@ -165,11 +129,11 @@ const PaymentSlipPageComponent = () => {
           newHourlyRate = value / 12;
       }
       setValue('hourlyRate', newHourlyRate);
-  }, [setValue]);
+  };
   
   const watchedHourlyRate = watch('hourlyRate');
 
-  const onSubmit = React.useCallback(async (data: PaymentSlipFormValues) => {
+  const onSubmit = async (data: PaymentSlipFormValues) => {
     const employee = employees.find(e => e.id === data.employeeId);
     if (!employee) {
         toast({ variant: 'destructive', title: 'Error', description: 'Selected employee not found.' });
@@ -202,24 +166,6 @@ const PaymentSlipPageComponent = () => {
         },
         generationDate: new Date().toISOString(),
     };
-    
-    if (net < 0) {
-      const shortfallCategory = debitCategories.find(c => c.name.toLowerCase().includes('shortfall'));
-      if(shortfallCategory){
-          await addTransaction({
-            employeeIds: [employee.id],
-            type: 'Debit',
-            amount: Math.abs(net),
-            date: new Date().toISOString(),
-            note: `Salary Shortfall for ${formatDate(data.payPeriod)}`,
-            categoryId: shortfallCategory.id,
-          });
-          toast({
-            title: "Debit Recorded",
-            description: `A debit of ₹${Math.abs(net).toLocaleString()} for salary shortfall has been added to ${employee.name}'s account.`,
-          });
-      }
-    }
 
     const duplicate = paymentSlips.find(slip => 
         slip.data.employee.id === finalData.employee.id && 
@@ -233,32 +179,32 @@ const PaymentSlipPageComponent = () => {
     } else {
         setSlipDataForCapture(finalData);
     }
-  }, [employees, companyDetails, toast, paymentSlips, addTransaction, debitCategories]);
+  };
   
-  const handleOverwrite = React.useCallback(() => {
+  const handleOverwrite = () => {
     if (pendingSlipData) {
         setSlipDataForCapture(pendingSlipData);
     }
     setOverwriteAlertOpen(false);
     setPendingSlipData(null);
-  }, [pendingSlipData]);
+  };
 
-  const handleSaveAsNew = React.useCallback(() => {
+  const handleSaveAsNew = () => {
     if (pendingSlipData) {
         setExistingSlipId(null);
         setSlipDataForCapture(pendingSlipData);
     }
     setOverwriteAlertOpen(false);
     setPendingSlipData(null);
-  }, [pendingSlipData]);
+  };
 
-  const saveSlipToGallery = React.useCallback((imageData: string, data: PaymentSlipData) => {
+  const saveSlipToGallery = (imageData: string, data: PaymentSlipData) => {
       const newSlip: StoredSlip = {
           id: existingSlipId || `slip_${new Date().getTime()}`,
           imageData,
           data,
           timestamp: new Date().toISOString(),
-          status: data.totals.net < 0 ? 'Debit' : 'Pending',
+          status: 'Pending',
       };
       
       saveSlip(newSlip, existingSlipId || undefined);
@@ -267,7 +213,7 @@ const PaymentSlipPageComponent = () => {
           title: "Saved to Gallery",
           description: `The payment slip for ${data.employee.name} has been saved.`,
       });
-  }, [existingSlipId, toast, saveSlip]);
+  };
 
   React.useEffect(() => {
     const generateImage = async () => {
@@ -312,7 +258,7 @@ const PaymentSlipPageComponent = () => {
         const timer = setTimeout(generateImage, 100);
         return () => clearTimeout(timer);
     }
-  }, [slipDataForCapture, toast, saveSlipToGallery]);
+  }, [slipDataForCapture, toast, saveSlip, existingSlipId]);
 
   const formatDate = (dateString: string) => {
     // Input format is "YYYY-MM"

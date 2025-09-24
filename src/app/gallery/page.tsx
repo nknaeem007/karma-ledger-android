@@ -17,7 +17,7 @@ import {
 } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
-import { Search, FileDown, Eye, Trash2, CheckCircle2, AlertCircle, XCircle, Hourglass, MoreVertical, Share2, Signature, Filter, MinusCircle } from 'lucide-react';
+import { Search, FileDown, Eye, Trash2, CheckCircle2, AlertCircle, XCircle, Hourglass, MoreVertical, Share2, Signature, Filter } from 'lucide-react';
 import {
   Dialog,
   DialogContent,
@@ -54,7 +54,6 @@ const statusConfig: { [key in SlipStatus]: { icon: React.ElementType, color: str
     Pending: { icon: Hourglass, color: 'bg-yellow-500/80', label: 'Pending' },
     Hold: { icon: XCircle, color: 'bg-red-500/80', label: 'On Hold' },
     'Partially Paid': { icon: AlertCircle, color: 'bg-blue-500/80', label: 'Partially Paid' },
-    Debit: { icon: MinusCircle, color: 'bg-orange-500/80', label: 'Debit' },
 };
 
 
@@ -460,7 +459,7 @@ export default function GalleryPage() {
                                 )}
                                 <DropdownMenuSeparator/>
                                 {Object.keys(statusConfig).map(status => {
-                                    if (slip.status === status || status === 'Debit') return null;
+                                    if (slip.status === status) return null;
                                     const Icon = statusConfig[status as SlipStatus].icon;
                                     const promptAction = 'changeSlipStatus';
                                     const isPaymentAction = status === 'Paid' || status === 'Partially Paid';
@@ -528,7 +527,7 @@ export default function GalleryPage() {
                         <Button variant="secondary" size="icon" className="m-1 h-8 w-8 sm:h-9 sm:w-9" onClick={() => handleDownloadPdf(slip)}>
                            <FileDown className="h-4 w-4" />
                         </Button>
-                        {slip.status !== 'Paid' && slip.status !== 'Debit' && (
+                        {slip.status !== 'Paid' && (
                             <Button variant="secondary" size="icon" className="m-1 h-8 w-8 sm:h-9 sm:w-9" onClick={() => handleChangeStatus(slip.id, 'Paid')}>
                                <Signature className="h-4 w-4" />
                             </Button>
@@ -592,5 +591,3 @@ export default function GalleryPage() {
     </>
   );
 }
-
-    
