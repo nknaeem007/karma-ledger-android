@@ -17,7 +17,7 @@ import {
 } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
-import { Search, FileDown, Eye, Trash2, CheckCircle2, AlertCircle, XCircle, Hourglass, MoreVertical, Share2, Signature, Filter } from 'lucide-react';
+import { Search, FileDown, Eye, Trash2, CheckCircle2, AlertCircle, XCircle, Hourglass, MoreVertical, Share2, Signature, Filter, Flag } from 'lucide-react';
 import {
   Dialog,
   DialogContent,
@@ -54,6 +54,7 @@ const statusConfig: { [key in SlipStatus]: { icon: React.ElementType, color: str
     Pending: { icon: Hourglass, color: 'bg-yellow-500/80', label: 'Pending' },
     Minus: { icon: XCircle, color: 'bg-red-500/80', label: 'Minus' },
     'Partially Paid': { icon: AlertCircle, color: 'bg-blue-500/80', label: 'Partially Paid' },
+    Hold: { icon: Flag, color: 'bg-orange-500/80', label: 'Hold' },
 };
 
 
@@ -591,5 +592,3 @@ export default function GalleryPage() {
     </>
   );
 }
-
-    

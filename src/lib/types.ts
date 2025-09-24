@@ -104,7 +104,7 @@ export type AutoBackupSettings = {
     time: string;
 };
 
-export type SlipStatus = 'Paid' | 'Pending' | 'Minus' | 'Partially Paid';
+export type SlipStatus = 'Paid' | 'Pending' | 'Minus' | 'Partially Paid' | 'Hold';
 
 export type StoredSlip = {
   id: string;
