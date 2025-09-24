@@ -415,24 +415,25 @@ export const EmployeeProvider = ({ children }: { children: React.ReactNode }) =>
     const addTransaction = useCallback((transactionData: NewTransactionData) => {
         return new Promise<void>((resolve, reject) => {
             const { employeeIds, recurring, attachmentFile, ...restData } = transactionData;
-            const isRecurring = recurring?.isRecurring || false;
             
             const processTransactions = (attachmentDataUrl?: string, attachmentName?: string) => {
                 setTransactions(prevTransactions => {
-                    let transactionsToAdd: Transaction[] = [];
+                    let newTransactions: Transaction[] = [];
                     const category = restData.type === 'Credit'
                         ? creditCategories.find(c => c.id === restData.categoryId)
                         : debitCategories.find(c => c.id === restData.categoryId);
+
+                    const isRecurring = recurring?.isRecurring || false;
                     const recurringId = isRecurring ? `rec_${Date.now()}_${Math.random()}` : undefined;
 
                     for (const employeeId of employeeIds) {
-                         const installments = isRecurring ? (recurring.installments || 1) : 1;
+                        const installments = isRecurring ? (recurring.installments || 1) : 1;
                         for (let i = 0; i < installments; i++) {
-                             const transactionDate = isRecurring
+                            const transactionDate = isRecurring
                                 ? new Date(2100, 0, i + 1, 0, 0, 0)
                                 : new Date(restData.date);
 
-                            transactionsToAdd.push({
+                            const newTransaction: Transaction = {
                                 ...restData,
                                 employeeId,
                                 id: `t${Math.random().toString(36).substr(2, 9)}_${i}`,
@@ -447,10 +448,11 @@ export const EmployeeProvider = ({ children }: { children: React.ReactNode }) =>
                                 attachmentDataUrl,
                                 attachmentName,
                                 recurringId,
-                            });
+                            };
+                            newTransactions.push(newTransaction);
                         }
                     }
-                    return [...transactionsToAdd, ...prevTransactions];
+                    return [...newTransactions, ...prevTransactions];
                 });
                 resolve();
             }
@@ -542,61 +544,70 @@ export const EmployeeProvider = ({ children }: { children: React.ReactNode }) =>
     }, [setTransactions]);
 
     const clearEmployeeDebit = useCallback((employeeId: string): boolean => {
-        const employee = employees.find(e => e.id === employeeId);
-        if (!employee || employee.balance >= 0) {
-            return false;
-        }
+        const currentBalance = calculateBalances(rawEmployees, transactions)
+            .find(e => e.id === employeeId)?.balance || 0;
+
+        if (currentBalance >= 0) return false;
 
         const settlementCategory = creditCategories.find(c => c.name.toLowerCase().includes('settlement'));
         const clearTime = new Date();
 
-        addTransaction({
+        const settlementTransaction: Transaction = {
             employeeIds: [employeeId],
-            type: 'Credit',
-            amount: Math.abs(employee.balance),
+            type: 'Credit' as const,
+            amount: Math.abs(currentBalance),
             date: clearTime.toISOString(),
             note: 'Debit Cleared',
             categoryId: settlementCategory?.id,
-        }).then(() => {
-            // Find next due EMI and schedule it
-            const nextEmi = transactions
-                .filter(t => 
-                    t.employeeId === employeeId && 
-                    t.recurringId &&
-                    new Date(t.date).getFullYear() === 2100
-                )
-                .sort((a, b) => (a.counterValue || 0) - (b.counterValue || 0))[0];
+            categoryName: settlementCategory?.name,
+            categoryIcon: settlementCategory?.icon,
+            categoryColor: settlementCategory?.color,
+            id: `t${Date.now()}_${employeeId}`,
+            employeeId: employeeId,
+        };
 
-            if (nextEmi) {
-                const nextEmiDate = new Date(clearTime.getTime() + 1000); // 1 second after clearance
-                updateTransaction({
-                    ...nextEmi,
-                    date: nextEmiDate.toISOString()
-                });
-            }
-        });
+        const updatedTransactions = [...transactions, settlementTransaction];
+        
+        const nextEmi = updatedTransactions
+            .filter(t => 
+                t.employeeId === employeeId && 
+                t.recurringId &&
+                new Date(t.date).getFullYear() === 2100
+            )
+            .sort((a, b) => (a.counterValue || 0) - (b.counterValue || 0))[0];
+
+        if (nextEmi) {
+            const nextEmiDate = new Date(clearTime.getTime() + 1000); // 1 second after clearance
+            const finalTransactions = updatedTransactions.map(t => t.id === nextEmi.id ? { ...t, date: nextEmiDate.toISOString() } : t);
+            setTransactions(finalTransactions);
+        } else {
+            setTransactions(updatedTransactions);
+        }
         
         return true;
-    }, [employees, addTransaction, transactions, updateTransaction, creditCategories]);
+    }, [rawEmployees, transactions, creditCategories, setTransactions]);
     
     const clearMultipleEmployeeDebits = useCallback((employeeIds: string[]): number => {
-        const employeesToClear = employees.filter(emp => employeeIds.includes(emp.id) && emp.balance < 0);
+        const balances = new Map<string, number>();
+        employees.forEach(e => balances.set(e.id, e.balance));
+        
+        const employeesToClear = employeeIds.filter(id => (balances.get(id) || 0) < 0);
         if (employeesToClear.length === 0) return 0;
     
         const settlementCategory = creditCategories.find(c => c.name.toLowerCase().includes('settlement'));
 
-        const newTransactions: Transaction[] = employeesToClear.map(emp => ({
-            employeeIds: [emp.id],
+        const newTransactions: Transaction[] = employeesToClear.map(empId => ({
+            employeeIds: [empId],
             type: 'Credit' as const,
-            amount: Math.abs(emp.balance),
+            amount: Math.abs(balances.get(empId) || 0),
             date: new Date().toISOString(),
             note: 'Bulk Debit Cleared',
             categoryId: settlementCategory?.id,
             categoryName: settlementCategory?.name,
             categoryIcon: settlementCategory?.icon,
             categoryColor: settlementCategory?.color,
-            id: `t${Date.now()}_${emp.id}`,
-            employeeId: emp.id
+            id: `t${Date.now()}_${empId}`,
+            employeeId: empId
         }));
         
         setTransactions(prev => [...prev, ...newTransactions]);
