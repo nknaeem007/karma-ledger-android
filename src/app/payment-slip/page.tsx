@@ -95,10 +95,10 @@ const PaymentSlipPageComponent = () => {
     },
   });
 
-  const { register, control, handleSubmit, watch, formState: { errors }, setValue, getValues, reset } = form;
+  const { register, control, handleSubmit, watch, formState: { errors }, setValue, getValues, reset, replace } = form;
   
 
-  const { fields, append, remove, replace } = useFieldArray({
+  const { fields, append, remove } = useFieldArray({
     control,
     name: 'deductions',
   });
@@ -113,56 +113,51 @@ const PaymentSlipPageComponent = () => {
 
   React.useEffect(() => {
     if (selectedEmployee) {
+        // 1. Find all transactions for the employee and sort them by date.
         const employeeTransactions = transactions
             .filter(t => t.employeeId === selectedEmployee.id && !t.isDiscarded)
             .sort((a,b) => new Date(a.date).getTime() - new Date(b.date).getTime());
 
+        // 2. Find the date of the most recent "Debit Cleared" transaction.
         const lastClearTransaction = employeeTransactions
             .filter(t => t.note === 'Debit Cleared' || t.note === 'Bulk Debit Cleared')
             .pop();
         
         const lastClearDate = lastClearTransaction ? new Date(lastClearTransaction.date) : null;
         
+        // 3. Only consider transactions that happened AFTER the last clear date.
         const relevantTransactions = lastClearDate
             ? employeeTransactions.filter(t => new Date(t.date) > lastClearDate)
             : employeeTransactions;
 
         const newDeductions: { name: string, amount: number }[] = [];
 
-        debitCategories.forEach(category => {
-            const categoryTransactions = relevantTransactions.filter(
-                t => t.categoryId === category.id
+        // 4. Calculate balances for each debit category individually.
+        const allCategories = [...debitCategories, {id: 'uncategorized', name: 'Uncategorized Debit', icon: 'Tag', color: '#64748b'}];
+        
+        allCategories.forEach(category => {
+            const categoryId = category.id === 'uncategorized' ? undefined : category.id;
+
+            const categoryDebits = relevantTransactions.filter(
+                t => t.type === 'Debit' && (t.categoryId || undefined) === categoryId
             );
 
-            if (categoryTransactions.length > 0) {
-                const categoryBalance = categoryTransactions.reduce((acc, t) => {
-                    if (t.type === 'Debit') {
-                        return acc + t.amount;
-                    }
-                    if (t.type === 'Credit') {
-                        return acc - t.amount;
-                    }
-                    return acc;
-                }, 0);
+            const categoryCredits = relevantTransactions.filter(
+                t => t.type === 'Credit' && (t.categoryId || undefined) === categoryId
+            );
 
-                if (categoryBalance > 0) {
-                    newDeductions.push({
-                        name: category.name,
-                        amount: categoryBalance,
-                    });
-                }
+            const totalDebits = categoryDebits.reduce((sum, t) => sum + t.amount, 0);
+            const totalCredits = categoryCredits.reduce((sum, t) => sum + t.amount, 0);
+
+            const categoryBalance = totalDebits - totalCredits;
+
+            if (categoryBalance > 0.01) { // Use a small epsilon to avoid floating point issues
+                newDeductions.push({
+                    name: category.name,
+                    amount: categoryBalance,
+                });
             }
         });
-        
-        // Also account for debits without a category
-        const uncategorizedDebits = relevantTransactions.filter(t => !t.categoryId && t.type === 'Debit');
-        const uncategorizedCredits = relevantTransactions.filter(t => !t.categoryId && t.type === 'Credit');
-        const uncategorizedDebitTotal = uncategorizedDebits.reduce((sum, t) => sum + t.amount, 0);
-        const uncategorizedCreditTotal = uncategorizedCredits.reduce((sum, t) => sum + t.amount, 0);
-        const uncategorizedBalance = uncategorizedDebitTotal - uncategorizedCreditTotal;
-        if(uncategorizedBalance > 0) {
-            newDeductions.push({ name: 'Uncategorized Debit', amount: uncategorizedBalance });
-        }
         
         replace(newDeductions);
     } else {
