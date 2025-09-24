@@ -144,9 +144,8 @@ function AppLayoutContent({ children }: { children: React.ReactNode }) {
            <SidebarMenu className="p-2">
             {menuItems.map(item => (
                 <SidebarMenuItem key={item.href}>
-                    <Link href={item.href} passHref legacyBehavior>
+                    <Link href={item.href}>
                       <SidebarMenuButton
-                          as="a"
                           isActive={pathname === item.href}
                           tooltip={{ children: item.label }}
                       >
@@ -161,8 +160,8 @@ function AppLayoutContent({ children }: { children: React.ReactNode }) {
         <SidebarFooter>
            <SidebarMenu className="p-2">
                 <SidebarMenuItem>
-                    <Link href="/settings" passHref legacyBehavior>
-                        <SidebarMenuButton as="a" isActive={pathname === '/settings'} tooltip={{children: "Settings"}}>
+                    <Link href="/settings">
+                        <SidebarMenuButton isActive={pathname === '/settings'} tooltip={{children: "Settings"}}>
                             <Settings/>
                             <span>Settings</span>
                         </SidebarMenuButton>
@@ -194,7 +193,7 @@ function AppLayoutContent({ children }: { children: React.ReactNode }) {
         </SidebarFooter>
       </Sidebar>
       <SidebarInset>
-        <header className="sticky top-0 z-30 flex h-14 items-center justify-between gap-4 border-b bg-background/95 px-4 backdrop-blur-sm sm:static sm:h-auto sm:border-0 sm:bg-transparent sm:px-6">
+        <header className="sticky top-0 z-30 flex h-14 items-center justify-between gap-4 border-b bg-background/95 px-4 backdrop-blur-sm sm:static sm:h-auto sm:border-0 sm:bg-transparent sm:px-6 md:justify-end">
             <div className="flex items-center gap-2">
                 <SidebarTrigger className="md:hidden" />
                 <h1 className="text-base font-semibold md:hidden">Karma Ledger</h1>
