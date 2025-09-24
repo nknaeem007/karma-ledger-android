@@ -52,7 +52,7 @@ import { EmployeeContext } from '@/context/EmployeeContext';
 const statusConfig: { [key in SlipStatus]: { icon: React.ElementType, color: string, label: string } } = {
     Paid: { icon: CheckCircle2, color: 'bg-green-500/80', label: 'Paid' },
     Pending: { icon: Hourglass, color: 'bg-yellow-500/80', label: 'Pending' },
-    Hold: { icon: XCircle, color: 'bg-red-500/80', label: 'On Hold' },
+    Minus: { icon: XCircle, color: 'bg-red-500/80', label: 'Minus' },
     'Partially Paid': { icon: AlertCircle, color: 'bg-blue-500/80', label: 'Partially Paid' },
 };
 

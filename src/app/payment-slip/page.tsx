@@ -1,4 +1,5 @@
 
+
 "use client";
 
 import * as React from 'react';
@@ -301,7 +302,7 @@ const PaymentSlipPageComponent = () => {
           imageData,
           data,
           timestamp: new Date().toISOString(),
-          status: data.totals.net < 0 ? 'Hold' : 'Pending',
+          status: data.totals.net < 0 ? 'Minus' : 'Pending',
       };
       
       saveSlip(newSlip, existingSlipId || undefined);
