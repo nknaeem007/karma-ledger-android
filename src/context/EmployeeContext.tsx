@@ -1,5 +1,4 @@
 
-
 "use client";
 
 import React, { createContext, useState, ReactNode, useEffect, useCallback, useMemo } from 'react';
@@ -497,14 +496,19 @@ export const EmployeeProvider = ({ children }: { children: React.ReactNode }) =>
     const updateAndSplitTransaction = useCallback((originalTransactionId: string, masterData: Omit<NewTransactionData, 'employeeId' | 'amount' | 'employeeIds'>, splits: TransactionSplit[]) => {
         setTransactions(prev => {
             const newFullTransactions: Transaction[] = splits.map(split => ({
-                ...(masterData as Omit<Transaction, 'id'| 'employeeId' | 'amount'>),
-                employeeId: split.employeeId,
-                amount: split.amount,
                 id: `t${Math.random().toString(36).substr(2, 9)}`,
                 date: masterData.date || new Date().toISOString(),
+                note: masterData.note || '',
+                type: masterData.type,
+                employeeId: split.employeeId,
+                amount: split.amount,
+                categoryId: masterData.categoryId,
+                categoryName: masterData.categoryName,
+                categoryIcon: masterData.categoryIcon,
+                categoryColor: masterData.categoryColor,
             }));
             const filtered = prev.filter(t => t.id !== originalTransactionId);
-            return [...newFullTransactions, ...filtered];
+            return [...filtered, ...newFullTransactions];
         });
     }, [setTransactions]);
 
@@ -656,5 +660,7 @@ export const EmployeeProvider = ({ children }: { children: React.ReactNode }) =>
         </EmployeeContext.Provider>
     );
 };
+
+    
 
     
