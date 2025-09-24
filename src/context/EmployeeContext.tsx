@@ -27,6 +27,7 @@ interface EmployeeContextType {
     paymentSlips: StoredSlip[];
     saveSlip: (slip: StoredSlip, overwriteId?: string) => void;
     updateSlips: (slips: StoredSlip[]) => void;
+    clearMultipleEmployeeDebits: (employeeIds: string[]) => void;
     restoreData: (file: File) => Promise<boolean>;
     backupData: () => Promise<void>;
     resetAllData: () => Promise<void>;
@@ -51,12 +52,10 @@ interface EmployeeContextType {
     setAppIcon: (icon: string | null) => void;
     autoBackupSettings: AutoBackupSettings;
     setAutoBackupSettings: (settings: AutoBackupSettings) => void;
-    emiRecordSearch: string;
-    setEmiRecordSearch: (searchTerm: string) => void;
 }
 
 const defaultPasswordSettings: PasswordSettings = {
-    protectedActions: ['deleteEmployee', 'deleteTransaction', 'clearDebit', 'resetData', 'deleteSlip', 'changeSlipStatus', 'forceCloseEmi'],
+    protectedActions: ['deleteEmployee', 'deleteTransaction', 'clearDebit', 'resetData', 'deleteSlip', 'changeSlipStatus'],
     securityQuestions: [{ question: '', answer: '' }],
 };
 
@@ -84,6 +83,7 @@ export const EmployeeContext = createContext<EmployeeContextType>({
     paymentSlips: [],
     saveSlip: () => {},
     updateSlips: () => {},
+    clearMultipleEmployeeDebits: () => {},
     restoreData: async () => false,
     backupData: async () => {},
     resetAllData: async () => {},
@@ -108,8 +108,6 @@ export const EmployeeContext = createContext<EmployeeContextType>({
     setAppIcon: () => {},
     autoBackupSettings: defaultAutoBackupSettings,
     setAutoBackupSettings: () => {},
-    emiRecordSearch: '',
-    setEmiRecordSearch: () => {},
 });
 
 const calculateBalances = (employees: Omit<Employee, 'balance'>[], transactions: Transaction[]): Employee[] => {
@@ -144,7 +142,6 @@ export const EmployeeProvider = ({ children }: { children: React.ReactNode }) =>
     const { data: appIcon, setData: setAppIcon } = useDataPersistence<string | null>('appIcon', null);
     const { data: autoBackupSettings, setData: setAutoBackupSettings } = useDataPersistence<AutoBackupSettings>('autoBackupSettings', defaultAutoBackupSettings);
     const { data: showReminders, setData: setShowReminders } = useDataPersistence<boolean>('showReminders', false);
-    const [emiRecordSearch, setEmiRecordSearch] = useState('');
 
     const creditCategories = categories.credit;
     const debitCategories = categories.debit;
@@ -616,33 +613,54 @@ export const EmployeeProvider = ({ children }: { children: React.ReactNode }) =>
     const updateSlips = useCallback((slips: StoredSlip[]) => {
         setPaymentSlips(slips);
     }, [setPaymentSlips]);
+    
+    const clearMultipleEmployeeDebits = useCallback((employeeIds: string[]) => {
+        const employeesToClear = employees.filter(e => employeeIds.includes(e.id) && e.balance < 0);
+        if (employeesToClear.length === 0) return;
+
+        const settlementCategory = creditCategories.find(c => c.name.toLowerCase().includes('settlement'));
+
+        const newTransactions: Transaction[] = employeesToClear.map(employee => ({
+            id: `t${Math.random().toString(36).substr(2, 9)}`,
+            employeeId: employee.id,
+            type: 'Credit',
+            amount: Math.abs(employee.balance),
+            date: new Date().toISOString(),
+            note: 'Bulk Debit Cleared',
+            categoryId: settlementCategory?.id,
+            categoryName: settlementCategory?.name || 'Settlement',
+            categoryIcon: settlementCategory?.icon || 'ShieldCheck',
+            categoryColor: settlementCategory?.color || '#3b82f6',
+        }));
+
+        setTransactions(prev => [...newTransactions, ...prev]);
+
+    }, [employees, creditCategories, setTransactions]);
 
     const contextValue = useMemo(() => ({
         employees, addEmployee, updateEmployee, deleteEmployee, toggleIgnoreEmployee,
         transactions, addTransaction, updateTransaction, deleteTransaction, toggleTransactionDiscard,
         updateAndSplitTransaction,
         reminders, addReminder, updateReminder, deleteReminder, toggleReminderCompletion,
-        paymentSlips, saveSlip, updateSlips,
+        paymentSlips, saveSlip, updateSlips, clearMultipleEmployeeDebits,
         restoreData, backupData, resetAllData, creditCategories, debitCategories,
         addCategory, updateCategory, deleteCategory, adminPassword, setAdminPassword,
         passwordSettings, setPasswordSettings, showReminders, toggleReminders,
         accentColor, setAccentColor, paymentSlipTemplate, setPaymentSlipTemplate,
         companyDetails, setCompanyDetails, appIcon, setAppIcon,
         autoBackupSettings, setAutoBackupSettings,
-        emiRecordSearch, setEmiRecordSearch,
     }), [
         employees, addEmployee, updateEmployee, deleteEmployee, toggleIgnoreEmployee,
         transactions, addTransaction, updateTransaction, deleteTransaction, toggleTransactionDiscard,
         updateAndSplitTransaction,
         reminders, addReminder, updateReminder, deleteReminder, toggleReminderCompletion,
-        paymentSlips, saveSlip, updateSlips,
+        paymentSlips, saveSlip, updateSlips, clearMultipleEmployeeDebits,
         restoreData, backupData, resetAllData, creditCategories, debitCategories,
         addCategory, updateCategory, deleteCategory, adminPassword, setAdminPassword,
         passwordSettings, setPasswordSettings, showReminders, toggleReminders,
         accentColor, setAccentColor, paymentSlipTemplate, setPaymentSlipTemplate,
         companyDetails, setCompanyDetails, appIcon, setAppIcon,
-        autoBackupSettings, setAutoBackupSettings,
-        emiRecordSearch
+        autoBackupSettings
     ]);
 
 

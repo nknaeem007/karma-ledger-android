@@ -14,8 +14,7 @@ export type ProtectedAction =
     | 'clearDebit'
     | 'changeSlipStatus'
     | 'deleteSlip'
-    | 'resetData'
-    | 'forceCloseEmi';
+    | 'resetData';
 
 export type SecurityQuestion = {
     question: string;
@@ -52,11 +51,6 @@ export type NewEmployeeData = {
     avatarFile?: File;
 };
 
-export type RecurringTransactionConfig = {
-    isRecurring: boolean;
-    installments: number;
-};
-
 export type Transaction = {
     id: string;
     employeeId: string;
@@ -74,9 +68,6 @@ export type Transaction = {
     attachmentName?: string;
     isDiscarded?: boolean;
     discardRemark?: string;
-    counterValue?: number;
-    totalInstallments?: number;
-    recurringId?: string; // To group recurring transactions
 };
 
 export type NewTransactionData = {

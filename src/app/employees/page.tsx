@@ -4,7 +4,7 @@
 
 import React, { useContext, useState, useMemo, useCallback } from 'react';
 import { unstable_noStore as noStore } from 'next/cache';
-import { Search, Plus, ShieldX, EyeOff, Trash2, MoreVertical, RotateCw, Filter, Edit } from 'lucide-react';
+import { Search, Plus, ShieldX, EyeOff, Trash2, MoreVertical, RotateCw, Filter, Edit, CheckCircle } from 'lucide-react';
 import {
   Card,
   CardContent,
@@ -45,13 +45,14 @@ const AddEmployeeDialog = dynamic(() => import('@/components/client/AddEmployeeD
 
 const EmployeesPage = () => {
   noStore();
-  const { employees, deleteEmployee, toggleIgnoreEmployee } = useContext(EmployeeContext);
+  const { employees, deleteEmployee, toggleIgnoreEmployee, clearMultipleEmployeeDebits } = useContext(EmployeeContext);
   const { toast } = useToast();
   const [searchTerm, setSearchTerm] = useState('');
   const [selectedEmployeeIds, setSelectedEmployeeIds] = useState<string[]>([]);
   const [isAddEmployeeDialogOpen, setIsAddEmployeeDialogOpen] = useState(false);
   const [statusFilter, setStatusFilter] = useState('all');
   const [editingEmployee, setEditingEmployee] = useState<Employee | null>(null);
+  const [recentlyCleared, setRecentlyCleared] = useState<string[]>([]);
 
 
   const filteredEmployees = useMemo(() => {
@@ -108,20 +109,51 @@ const EmployeesPage = () => {
     
   const closeEditDialog = useCallback(() => setEditingEmployee(null), []);
 
+  const selectedDebitEmployees = useMemo(() => {
+    return selectedEmployeeIds.map(id => employees.find(e => e.id === id)).filter(e => e && e.balance < 0);
+  }, [selectedEmployeeIds, employees]);
+
+  const handleBulkClearDebit = useCallback(() => {
+    if (selectedDebitEmployees.length > 0) {
+      const idsToClear = selectedDebitEmployees.map(e => e!.id);
+      clearMultipleEmployeeDebits(idsToClear);
+      setRecentlyCleared(idsToClear);
+      setSelectedEmployeeIds([]);
+      toast({
+        title: 'Debits Cleared',
+        description: `Successfully cleared debits for ${idsToClear.length} employee(s).`,
+      });
+      setTimeout(() => setRecentlyCleared([]), 2000);
+    }
+  }, [selectedDebitEmployees, clearMultipleEmployeeDebits, toast]);
+
   return (
     <>
     <div className="flex flex-col gap-4">
-      <div className="flex justify-between items-center">
+      <div className="flex justify-between items-center gap-2 flex-wrap">
         <div>
           <h1 className="text-xl font-bold font-headline">Employees</h1>
           <p className="text-sm text-muted-foreground">Manage your workforce with ease.</p>
         </div>
-        <AddEmployeeDialog open={isAddEmployeeDialogOpen} onOpenChange={setIsAddEmployeeDialogOpen} trigger={
-            <Button size="sm">
-                <Plus className="mr-2 h-4 w-4" />
-                Add Employee
-            </Button>
-        } />
+        <div className="flex gap-2">
+            <PasswordPromptDialog
+                title="Are you absolutely sure?"
+                description={`This will clear the debit balance for ${selectedDebitEmployees.length} employee(s). This action creates a new credit transaction for each.`}
+                onConfirm={handleBulkClearDebit}
+                action="clearDebit"
+            >
+                <Button variant="outline" size="sm" disabled={selectedDebitEmployees.length === 0}>
+                    <CheckCircle className="mr-2 h-4 w-4 text-green-500" />
+                    Clear Debit ({selectedDebitEmployees.length})
+                </Button>
+            </PasswordPromptDialog>
+            <AddEmployeeDialog open={isAddEmployeeDialogOpen} onOpenChange={setIsAddEmployeeDialogOpen} trigger={
+                <Button size="sm">
+                    <Plus className="mr-2 h-4 w-4" />
+                    Add Employee
+                </Button>
+            } />
+        </div>
       </div>
       <Card>
         <CardHeader className="p-4">
@@ -171,7 +203,14 @@ const EmployeesPage = () => {
             </TableHeader>
             <TableBody>
               {filteredEmployees.map(employee => (
-                <TableRow key={employee.id} data-state={selectedEmployeeIds.includes(employee.id) && "selected"} className={cn(employee.isIgnored && 'bg-muted/50')}>
+                <TableRow 
+                    key={employee.id} 
+                    data-state={selectedEmployeeIds.includes(employee.id) && "selected"} 
+                    className={cn(
+                        employee.isIgnored && 'bg-muted/50',
+                        recentlyCleared.includes(employee.id) && 'bg-green-100 dark:bg-green-900/30 transition-colors duration-1000'
+                    )}
+                >
                   <TableCell className="p-0 text-center w-10">
                      <Checkbox
                         className="m-2"
