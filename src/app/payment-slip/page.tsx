@@ -118,6 +118,7 @@ const PaymentSlipPageComponent = () => {
         .filter(t => t.employeeId === selectedEmployee.id && !t.isDiscarded)
         .sort((a, b) => new Date(a.date).getTime() - new Date(b.date).getTime());
   
+      // Find the date of the last "Debit Cleared" transaction for this employee
       const lastClearTransaction = employeeTransactions
         .filter(t => t.note === 'Debit Cleared' || t.note === 'Bulk Debit Cleared')
         .pop();
@@ -126,59 +127,24 @@ const PaymentSlipPageComponent = () => {
         ? employeeTransactions.filter(t => new Date(t.date) > new Date(lastClearTransaction.date))
         : employeeTransactions;
 
-      let outstandingDebits: { name: string; amount: number }[] = [];
-      let generalCredits = 0;
-
-      transactionsToConsider.forEach(t => {
-          if (t.type === 'Debit') {
-              outstandingDebits.push({ name: t.categoryName || 'Uncategorized Debit', amount: t.amount });
-          } else if (t.type === 'Credit' && !t.categoryId) {
-              generalCredits += t.amount;
-          } else if (t.type === 'Credit' && t.categoryId) {
-              // This is a credit against a specific category, so it reduces that debit
-              let found = false;
-              for(let i = 0; i < outstandingDebits.length; i++) {
-                  if (outstandingDebits[i].name === t.categoryName) {
-                      outstandingDebits[i].amount -= t.amount;
-                      found = true;
-                      break;
-                  }
-              }
-              if(!found){ // This case handles if a category credit exists without a prior debit in the period
-                  outstandingDebits.push({name: t.categoryName!, amount: -t.amount });
-              }
+      const balanceSinceLastClear = transactionsToConsider.reduce((acc, t) => {
+          if (t.type === 'Credit') {
+              return acc + t.amount;
+          } else {
+              return acc - t.amount;
           }
-      });
+      }, 0);
       
-      // Sort debits from largest to smallest to apply general credits efficiently
-      outstandingDebits.sort((a, b) => b.amount - a.amount);
-      
-      // Apply general credits to the sorted debits
-      for (let i = 0; i < outstandingDebits.length && generalCredits > 0; i++) {
-          if(outstandingDebits[i].amount > 0) {
-            const deduction = Math.min(generalCredits, outstandingDebits[i].amount);
-            outstandingDebits[i].amount -= deduction;
-            generalCredits -= deduction;
-          }
+      let newDeductions: DeductionItem[] = [];
+      if (balanceSinceLastClear < 0) {
+        newDeductions.push({
+          name: "Outstanding Dues",
+          amount: Math.abs(balanceSinceLastClear)
+        })
       }
-
-      // Group by name and sum amounts
-      const groupedDebits: { [key: string]: number } = {};
-      outstandingDebits.forEach(d => {
-        if (d.amount > 0) {
-            if (!groupedDebits[d.name]) {
-                groupedDebits[d.name] = 0;
-            }
-            groupedDebits[d.name] += d.amount;
-        }
-      });
-
-      const newDeductions: DeductionItem[] = Object.entries(groupedDebits).map(([name, amount]) => ({
-          name,
-          amount,
-      }));
-
+      
       replace(newDeductions);
+
     } else {
       replace([]);
     }
@@ -596,6 +562,7 @@ const PaymentSlipPageComponent = () => {
   );
 }
 export default React.memo(PaymentSlipPageComponent);
+
 
 
 
