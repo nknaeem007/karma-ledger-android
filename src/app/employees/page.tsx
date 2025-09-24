@@ -129,8 +129,7 @@ const EmployeesPage = () => {
   const handleBulkClearDebit = useCallback(() => {
     if (selectedDebitEmployees.length > 0) {
       const idsToClear = selectedDebitEmployees.map(e => e!.id);
-      const settlementTransactions = clearMultipleEmployeeDebits(idsToClear);
-      addTransactions(settlementTransactions);
+      clearMultipleEmployeeDebits(idsToClear);
       setRecentlyCleared(idsToClear);
       setSelectedEmployeeIds([]);
       toast({
@@ -139,7 +138,7 @@ const EmployeesPage = () => {
       });
       setTimeout(() => setRecentlyCleared([]), 2000);
     }
-  }, [selectedDebitEmployees, clearMultipleEmployeeDebits, addTransactions, toast]);
+  }, [selectedDebitEmployees, clearMultipleEmployeeDebits, toast]);
 
   return (
     <>
@@ -153,44 +152,31 @@ const EmployeesPage = () => {
       <Card>
         <CardHeader className="p-4 space-y-4">
             <div className="flex flex-col sm:flex-row gap-2 justify-between items-center">
-                <div className="relative w-full sm:max-w-xs">
-                    <Search className="absolute left-2.5 top-2.5 h-4 w-4 text-muted-foreground" />
-                    <Input
-                        placeholder="Search employees..."
-                        className="pl-8 h-9"
-                        value={searchTerm}
-                        onChange={(e) => setSearchTerm(e.target.value)}
-                    />
-                </div>
-                 <div className="flex gap-2">
+                <div className="flex w-full sm:max-w-sm border rounded-lg">
+                    <div className="relative flex-grow">
+                        <Search className="absolute left-2.5 top-2.5 h-4 w-4 text-muted-foreground" />
+                        <Input
+                            placeholder="Search employees..."
+                            className="pl-8 h-9 border-0 rounded-r-none focus-visible:ring-0"
+                            value={searchTerm}
+                            onChange={(e) => setSearchTerm(e.target.value)}
+                        />
+                    </div>
                      <DropdownMenu>
                         <DropdownMenuTrigger asChild>
-                            <Button variant="outline" size="sm" className="h-9">
-                                <Filter className="mr-2 h-4 w-4" />
-                                <span>Status: {statusFilter === 'all' ? 'All' : statusFilter}</span>
+                            <Button variant="ghost" size="icon" className="h-9 w-10 rounded-l-none border-l">
+                                <Filter className="h-4 w-4" />
                             </Button>
                         </DropdownMenuTrigger>
-                        <DropdownMenuContent className="w-56">
+                        <DropdownMenuContent className="w-56" align="end">
                             <DropdownMenuLabel>Filter by Status</DropdownMenuLabel>
-                            <DropdownMenuSeparator />
                             <DropdownMenuRadioGroup value={statusFilter} onValueChange={setStatusFilter}>
                                 <DropdownMenuRadioItem value="all">All</DropdownMenuRadioItem>
                                 <DropdownMenuRadioItem value="active">Active</DropdownMenuRadioItem>
                                 <DropdownMenuRadioItem value="ignored">Ignored</DropdownMenuRadioItem>
                             </DropdownMenuRadioGroup>
-                        </DropdownMenuContent>
-                    </DropdownMenu>
-                    
-                     <DropdownMenu>
-                        <DropdownMenuTrigger asChild>
-                             <Button variant="outline" size="sm" className="h-9">
-                                <Building className="mr-2 h-4 w-4" />
-                                <span>Company: {companyFilter}</span>
-                            </Button>
-                        </DropdownMenuTrigger>
-                        <DropdownMenuContent className="w-56">
-                            <DropdownMenuLabel>Filter by Company</DropdownMenuLabel>
-                            <DropdownMenuSeparator />
+                             <DropdownMenuSeparator />
+                             <DropdownMenuLabel>Filter by Company</DropdownMenuLabel>
                             <DropdownMenuRadioGroup value={companyFilter} onValueChange={setCompanyFilter}>
                                 <DropdownMenuRadioItem value="all">All Companies</DropdownMenuRadioItem>
                                 {uniqueCompanies.map(company => (
@@ -335,3 +321,6 @@ export default React.memo(EmployeesPage);
 
     
 
+
+
+    
