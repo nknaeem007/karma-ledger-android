@@ -127,35 +127,38 @@ const PaymentSlipPageComponent = () => {
           ? employeeTransactions.filter(t => new Date(t.date) > lastClearDate)
           : employeeTransactions;
 
-      const categoryBalances: { [key: string]: number } = {};
+      let newDeductions: DeductionItem[] = [];
 
-      relevantTransactions.forEach(t => {
-        if (t.categoryId) {
-            const currentBalance = categoryBalances[t.categoryId] || 0;
-            if (t.type === 'Debit') {
-                categoryBalances[t.categoryId] = currentBalance + t.amount;
+      if (lastClearTransaction) {
+        // If a settlement exists, show itemized deductions for transactions after it
+        const categoryBalances: { [key: string]: number } = {};
+        relevantTransactions.forEach(t => {
+            if(t.type === 'Debit') {
+                const key = t.categoryId || 'uncategorized';
+                categoryBalances[key] = (categoryBalances[key] || 0) + t.amount;
             } else if (t.type === 'Credit') {
-                categoryBalances[t.categoryId] = currentBalance - t.amount;
+                const key = t.categoryId || 'uncategorized';
+                categoryBalances[key] = (categoryBalances[key] || 0) - t.amount;
             }
-        } else if(t.type === 'Debit') {
-            // Handle uncategorized debits
-            const uncategorizedKey = 'uncategorized_debit';
-            categoryBalances[uncategorizedKey] = (categoryBalances[uncategorizedKey] || 0) + t.amount;
-        }
-      });
-      
-      const newDeductions: DeductionItem[] = [];
-      
-      for(const categoryId in categoryBalances) {
+        });
+
+         for(const categoryId in categoryBalances) {
           const balance = categoryBalances[categoryId];
-          if(balance > 0.01) {
+          if(balance > 0.01) { // Only add if there's a positive debit balance
               const category = debitCategories.find(c => c.id === categoryId);
-              if (category) {
-                  newDeductions.push({ name: category.name, amount: balance });
-              } else if (categoryId === 'uncategorized_debit') {
-                  newDeductions.push({ name: 'Uncategorized Debits', amount: balance });
-              }
+              newDeductions.push({ name: category?.name || 'Uncategorized Debits', amount: balance });
           }
+        }
+
+      } else {
+        // If no settlement, show a single outstanding balance
+        const totalBalance = relevantTransactions.reduce((acc, t) => {
+            return acc + (t.type === 'Credit' ? t.amount : -t.amount);
+        }, 0);
+
+        if (totalBalance < 0) {
+            newDeductions.push({ name: 'Outstanding Balance', amount: Math.abs(totalBalance) });
+        }
       }
 
       replace(newDeductions);
