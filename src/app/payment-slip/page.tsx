@@ -1,5 +1,4 @@
 
-
 "use client";
 
 import * as React from 'react';
@@ -23,7 +22,7 @@ import { Label } from '@/components/ui/label';
 import { Separator } from '@/components/ui/separator';
 import { EmployeeContext } from '@/context/EmployeeContext';
 import type { Employee, Transaction } from '@/lib/types';
-import { PlusCircle, Trash2, IndianRupee, FileImage, Loader2, GalleryVertical } from 'lucide-react';
+import { PlusCircle, Trash2, IndianRupee, FileImage, Loader2, GalleryVertical, Download } from 'lucide-react';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow, TableFooter as UiTableFooter } from '@/components/ui/table';
 import { PaymentSlipTemplate, type PaymentSlipData, DeductionItem } from '@/components/PaymentSlipTemplate';
 import { useToast } from '@/hooks/use-toast';
@@ -135,6 +134,63 @@ const PaymentSlipPageComponent = () => {
   };
   
   const watchedHourlyRate = watch('hourlyRate');
+
+  const handleFetchAdvance = React.useCallback(() => {
+    const employeeId = getValues('employeeId');
+    if (!employeeId) {
+        toast({
+            variant: 'destructive',
+            title: 'No Employee Selected',
+            description: 'Please select an employee first.',
+        });
+        return;
+    }
+
+    const advanceCategory = debitCategories.find(c => c.name.toLowerCase().includes('advance'));
+    if (!advanceCategory) {
+        toast({
+            title: 'Advance Category Not Found',
+            description: 'Could not find a debit category for advances.',
+        });
+        return;
+    }
+
+    const employeeTransactions = transactions.filter(t => t.employeeId === employeeId);
+    
+    let totalAdvance = 0;
+    employeeTransactions.forEach(t => {
+      if (t.categoryId === advanceCategory.id) {
+          if (t.type === 'Debit') totalAdvance += t.amount;
+          if (t.type === 'Credit') totalAdvance -= t.amount;
+      }
+    });
+
+    const advanceBalance = Math.max(0, totalAdvance);
+
+    const currentDeductions = getValues('deductions');
+    const advanceDeductionIndex = currentDeductions.findIndex(d => d.name.toLowerCase().includes('advance'));
+
+    if (advanceBalance > 0) {
+        if (advanceDeductionIndex > -1) {
+            update(advanceDeductionIndex, { ...currentDeductions[advanceDeductionIndex], amount: advanceBalance });
+        } else {
+            append({ name: 'Salary Advance', amount: advanceBalance });
+        }
+        toast({
+            title: 'Advance Fetched',
+            description: `Outstanding advance of ₹${advanceBalance.toLocaleString()} added to deductions.`,
+        });
+    } else {
+        if (advanceDeductionIndex > -1) {
+            remove(advanceDeductionIndex);
+        }
+        toast({
+            title: 'No Advance Due',
+            description: 'This employee has no outstanding advance balance.',
+        });
+    }
+  }, [getValues, debitCategories, transactions, toast, update, append, remove]);
+
 
   const onSubmit = async (data: PaymentSlipFormValues) => {
     const employee = employees.find(e => e.id === data.employeeId);
@@ -365,15 +421,27 @@ const PaymentSlipPageComponent = () => {
                       <div className="space-y-2">
                       <div className="flex justify-between items-center">
                           <h3 className="font-medium text-sm">Deductions</h3>
-                          <Button
-                              type="button"
-                              variant="outline"
-                              size="sm"
-                              onClick={() => append({ name: '', amount: 0 })}
-                              >
-                              <PlusCircle className="mr-2 h-4 w-4" />
-                              Add Custom
-                          </Button>
+                          <div className="flex gap-2">
+                              <Button
+                                  type="button"
+                                  variant="outline"
+                                  size="sm"
+                                  onClick={handleFetchAdvance}
+                                  disabled={!selectedEmployeeId}
+                                  >
+                                  <Download className="mr-2 h-4 w-4" />
+                                  Fetch Advance
+                              </Button>
+                              <Button
+                                  type="button"
+                                  variant="outline"
+                                  size="sm"
+                                  onClick={() => append({ name: '', amount: 0 })}
+                                  >
+                                  <PlusCircle className="mr-2 h-4 w-4" />
+                                  Add Custom
+                              </Button>
+                          </div>
                       </div>
                       {fields.length > 0 ? (
                           <div className="border rounded-lg">
@@ -503,3 +571,5 @@ const PaymentSlipPageComponent = () => {
   );
 }
 export default React.memo(PaymentSlipPageComponent);
+
+    
