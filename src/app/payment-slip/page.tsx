@@ -121,19 +121,16 @@ const PaymentSlipPageComponent = () => {
         .filter(t => t.note === 'Debit Cleared' || t.note === 'Bulk Debit Cleared')
         .pop();
       
-      const lastClearDate = lastClearTransaction ? new Date(lastClearTransaction.date) : null;
-
-      const relevantTransactions = lastClearDate
-          ? employeeTransactions.filter(t => new Date(t.date) > lastClearDate)
-          : employeeTransactions;
-
       let newDeductions: DeductionItem[] = [];
 
       if (lastClearTransaction) {
         // If a settlement exists, show itemized deductions for transactions after it
+        const lastClearDate = new Date(lastClearTransaction.date);
+        const relevantTransactions = employeeTransactions.filter(t => new Date(t.date) > lastClearDate);
+        
         const categoryBalances: { [key: string]: number } = {};
         relevantTransactions.forEach(t => {
-            if(t.type === 'Debit') {
+            if (t.type === 'Debit') {
                 const key = t.categoryId || 'uncategorized';
                 categoryBalances[key] = (categoryBalances[key] || 0) + t.amount;
             } else if (t.type === 'Credit') {
@@ -149,10 +146,9 @@ const PaymentSlipPageComponent = () => {
               newDeductions.push({ name: category?.name || 'Uncategorized Debits', amount: balance });
           }
         }
-
       } else {
         // If no settlement, show a single outstanding balance
-        const totalBalance = relevantTransactions.reduce((acc, t) => {
+        const totalBalance = employeeTransactions.reduce((acc, t) => {
             return acc + (t.type === 'Credit' ? t.amount : -t.amount);
         }, 0);
 
