@@ -1,4 +1,5 @@
 
+
 "use client";
 
 import React, { createContext, useState, ReactNode, useEffect, useCallback, useMemo } from 'react';
@@ -652,22 +653,47 @@ export const EmployeeProvider = ({ children }: { children: React.ReactNode }) =>
 
         const settlementCategory = creditCategories.find(c => c.name.toLowerCase().includes('settlement'));
 
-        const newTransactions: Transaction[] = employeesToClear.map(employee => ({
-            id: `t${Math.random().toString(36).substr(2, 9)}`,
-            employeeId: employee.id,
-            type: 'Credit',
-            amount: Math.abs(employee.balance),
-            date: new Date().toISOString(),
-            note: 'Debit Cleared',
-            categoryId: settlementCategory?.id,
-            categoryName: settlementCategory?.name || 'Settlement',
-            categoryIcon: settlementCategory?.icon || 'ShieldCheck',
-            categoryColor: settlementCategory?.color || '#3b82f6',
-        }));
+        const newTransactions: Transaction[] = [];
+        let updatedTransactions = [...transactions];
 
-        setTransactions(prev => [...newTransactions, ...prev]);
+        employeesToClear.forEach(employee => {
+            // 1. Create settlement transaction
+            newTransactions.push({
+                id: `t${Math.random().toString(36).substr(2, 9)}`,
+                employeeId: employee.id,
+                type: 'Credit',
+                amount: Math.abs(employee.balance),
+                date: new Date().toISOString(),
+                note: 'Debit Cleared',
+                categoryId: settlementCategory?.id,
+                categoryName: settlementCategory?.name || 'Settlement',
+                categoryIcon: settlementCategory?.icon || 'ShieldCheck',
+                categoryColor: settlementCategory?.color || '#3b82f6',
+            });
 
-    }, [employees, creditCategories, setTransactions]);
+            // 2. Find and activate next pending EMI ("Default Debit")
+            const pendingEmis = updatedTransactions
+                .filter(t => 
+                    t.employeeId === employee.id &&
+                    t.recurringId &&
+                    new Date(t.date).getFullYear() === 2100
+                )
+                .sort((a, b) => (a.counterValue || 0) - (b.counterValue || 0));
+
+            if (pendingEmis.length > 0) {
+                const nextEmi = pendingEmis[0];
+                updatedTransactions = updatedTransactions.map(t => 
+                    t.id === nextEmi.id 
+                    ? { ...t, date: new Date().toISOString() } 
+                    : t
+                );
+            }
+        });
+        
+        setTransactions([...newTransactions, ...updatedTransactions]);
+
+    }, [employees, creditCategories, transactions, setTransactions]);
+
 
     const forceCloseEmi = useCallback((recurringId: string) => {
         setTransactions(prev => 
