@@ -4,7 +4,7 @@
 
 import React, { useContext, useState, useMemo, useCallback } from 'react';
 import { unstable_noStore as noStore } from 'next/cache';
-import { Search, Plus, ShieldX, EyeOff, Trash2, MoreVertical, RotateCw, Filter, Edit, CheckCircle, Ban } from 'lucide-react';
+import { Search, Plus, ShieldX, EyeOff, Trash2, MoreVertical, RotateCw, Filter, Edit, CheckCircle, Ban, Building } from 'lucide-react';
 import {
   Card,
   CardContent,
@@ -51,17 +51,30 @@ const EmployeesPage = () => {
   const [selectedEmployeeIds, setSelectedEmployeeIds] = useState<string[]>([]);
   const [isAddEmployeeDialogOpen, setIsAddEmployeeDialogOpen] = useState(false);
   const [statusFilter, setStatusFilter] = useState('all');
+  const [companyFilter, setCompanyFilter] = useState('all');
   const [editingEmployee, setEditingEmployee] = useState<Employee | null>(null);
   const [recentlyCleared, setRecentlyCleared] = useState<string[]>([]);
+
+
+  const uniqueCompanies = useMemo(() => {
+    const companies = new Set<string>();
+    employees.forEach(employee => {
+      if (employee.company) {
+        companies.add(employee.company);
+      }
+    });
+    return Array.from(companies);
+  }, [employees]);
 
 
   const filteredEmployees = useMemo(() => {
     return employees.filter(employee => {
         const searchMatch = employee.name.toLowerCase().includes(searchTerm.toLowerCase());
         const statusMatch = statusFilter === 'all' || (statusFilter === 'ignored' ? employee.isIgnored : !employee.isIgnored);
-        return searchMatch && statusMatch;
+        const companyMatch = companyFilter === 'all' || employee.company === companyFilter;
+        return searchMatch && statusMatch && companyMatch;
     });
-  }, [employees, searchTerm, statusFilter]);
+  }, [employees, searchTerm, statusFilter, companyFilter]);
 
 
   const handleSelectAll = useCallback((checked: boolean) => {
@@ -148,14 +161,17 @@ const EmployeesPage = () => {
                         value={searchTerm}
                         onChange={(e) => setSearchTerm(e.target.value)}
                     />
+                </div>
+                 <div className="flex gap-2">
                      <DropdownMenu>
                         <DropdownMenuTrigger asChild>
-                            <Button variant="ghost" size="icon" className="h-8 w-8 absolute right-0.5 top-0.5">
-                                <Filter className="h-4 w-4" />
+                            <Button variant="outline" size="sm" className="h-9">
+                                <Filter className="mr-2 h-4 w-4" />
+                                <span>Status: {statusFilter === 'all' ? 'All' : statusFilter}</span>
                             </Button>
                         </DropdownMenuTrigger>
                         <DropdownMenuContent className="w-56">
-                            <DropdownMenuLabel>Show Employees</DropdownMenuLabel>
+                            <DropdownMenuLabel>Filter by Status</DropdownMenuLabel>
                             <DropdownMenuSeparator />
                             <DropdownMenuRadioGroup value={statusFilter} onValueChange={setStatusFilter}>
                                 <DropdownMenuRadioItem value="all">All</DropdownMenuRadioItem>
@@ -164,7 +180,26 @@ const EmployeesPage = () => {
                             </DropdownMenuRadioGroup>
                         </DropdownMenuContent>
                     </DropdownMenu>
-                </div>
+                    
+                     <DropdownMenu>
+                        <DropdownMenuTrigger asChild>
+                             <Button variant="outline" size="sm" className="h-9">
+                                <Building className="mr-2 h-4 w-4" />
+                                <span>Company: {companyFilter}</span>
+                            </Button>
+                        </DropdownMenuTrigger>
+                        <DropdownMenuContent className="w-56">
+                            <DropdownMenuLabel>Filter by Company</DropdownMenuLabel>
+                            <DropdownMenuSeparator />
+                            <DropdownMenuRadioGroup value={companyFilter} onValueChange={setCompanyFilter}>
+                                <DropdownMenuRadioItem value="all">All Companies</DropdownMenuRadioItem>
+                                {uniqueCompanies.map(company => (
+                                    <DropdownMenuRadioItem key={company} value={company}>{company}</DropdownMenuRadioItem>
+                                ))}
+                            </DropdownMenuRadioGroup>
+                        </DropdownMenuContent>
+                    </DropdownMenu>
+                 </div>
             </div>
             <div className="flex flex-wrap gap-2">
               <AddEmployeeDialog open={isAddEmployeeDialogOpen} onOpenChange={setIsAddEmployeeDialogOpen} trigger={
@@ -299,3 +334,4 @@ export default React.memo(EmployeesPage);
     
 
     
+
