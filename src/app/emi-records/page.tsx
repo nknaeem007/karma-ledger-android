@@ -1,5 +1,4 @@
 
-
 "use client";
 
 import React, { useContext, useMemo, useState, useEffect } from 'react';
@@ -77,13 +76,13 @@ const EmiRecordsPage = () => {
 
             // All transactions for this recurringId, including future ones
             const allInstallments = scheduleTransactions;
-            const paidInstallments = allInstallments.filter(t => new Date(t.date) <= new Date() && new Date(t.date).getFullYear() !== 2100).length;
+            const paidInstallments = allInstallments.filter(t => new Date(t.date).getFullYear() !== 2100).length;
             const totalInstallments = firstTransaction.totalInstallments || 0;
             
             const hasPendingInstallments = allInstallments.some(t => new Date(t.date).getFullYear() === 2100);
 
-            // Only show schedules that are not fully paid
-            if (paidInstallments >= totalInstallments && totalInstallments > 0) return;
+            // Only show schedules that have pending installments
+            if (!hasPendingInstallments) return;
 
 
             if (!schedulesByEmployee[employee.id]) {
@@ -145,7 +144,7 @@ const EmiRecordsPage = () => {
                     <CardContent className="py-20 text-center text-muted-foreground">
                         <p>No active EMI schedules found.</p>
                         <p className="text-xs">
-                            {employees.length > 0 && transactions.some(t => t.recurringId) ? 'Try adjusting your search term.' : 'Create a new EMI from the EMI page.'}
+                            {employees.length > 0 && transactions.some(t => t.recurringId) ? 'Try adjusting your search term.' : 'No recurring transactions have been created.'}
                         </p>
                     </CardContent>
                 </Card>
@@ -256,3 +255,5 @@ const EmiRecordsPage = () => {
 }
 
 export default EmiRecordsPage;
+
+    

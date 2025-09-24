@@ -14,7 +14,8 @@ export type ProtectedAction =
     | 'clearDebit'
     | 'changeSlipStatus'
     | 'deleteSlip'
-    | 'resetData';
+    | 'resetData'
+    | 'forceCloseEmi';
 
 export type SecurityQuestion = {
     question: string;
@@ -68,6 +69,9 @@ export type Transaction = {
     attachmentName?: string;
     isDiscarded?: boolean;
     discardRemark?: string;
+    recurringId?: string;
+    counterValue?: number;
+    totalInstallments?: number;
 };
 
 export type NewTransactionData = {
@@ -104,7 +108,7 @@ export type AutoBackupSettings = {
     time: string;
 };
 
-export type SlipStatus = 'Paid' | 'Pending' | 'Hold' | 'Partially Paid' | 'Debit';
+export type SlipStatus = 'Paid' | 'Pending' | 'Hold' | 'Partially Paid';
 
 export type StoredSlip = {
   id: string;
@@ -133,5 +137,8 @@ export type UpdateReminderData = Partial<Omit<Reminder, 'id' | 'isCompleted'>> &
     
 
     
+
+    
+
 
     

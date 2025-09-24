@@ -42,6 +42,16 @@ interface EmployeeContextType {
     emiRecordSearch: string;
     setEmiRecordSearch: (search: string) => void;
     forceCloseEmi: (recurringId: string) => void;
+    accentColor: string;
+    setAccentColor: (color: string) => void;
+    paymentSlipTemplate: string;
+    setPaymentSlipTemplate: (template: string) => void;
+    companyDetails: CompanyDetails;
+    setCompanyDetails: (details: CompanyDetails) => void;
+    appIcon: string | null;
+    setAppIcon: (icon: string | null) => void;
+    autoBackupSettings: AutoBackupSettings;
+    setAutoBackupSettings: (settings: AutoBackupSettings) => void;
 }
 
 const defaultPasswordSettings: PasswordSettings = {
@@ -89,6 +99,16 @@ export const EmployeeContext = createContext<EmployeeContextType>({
     emiRecordSearch: '',
     setEmiRecordSearch: () => {},
     forceCloseEmi: () => {},
+    accentColor: '195 90% 50%',
+    setAccentColor: () => {},
+    paymentSlipTemplate: 'template1',
+    setPaymentSlipTemplate: () => {},
+    companyDetails: defaultCompanyDetails,
+    setCompanyDetails: () => {},
+    appIcon: null,
+    setAppIcon: () => {},
+    autoBackupSettings: defaultAutoBackupSettings,
+    setAutoBackupSettings: () => {},
 });
 
 const calculateBalances = (employees: Omit<Employee, 'balance'>[], transactions: Transaction[]): Employee[] => {
@@ -678,7 +698,9 @@ export const EmployeeProvider = ({ children }: { children: React.ReactNode }) =>
         addCategory, updateCategory, deleteCategory, adminPassword, setAdminPassword,
         passwordSettings, setPasswordSettings, accentColor, setAccentColor, paymentSlipTemplate, setPaymentSlipTemplate,
         companyDetails, setCompanyDetails, appIcon, setAppIcon,
-        autoBackupSettings, emiRecordSearch, forceCloseEmi
+        autoBackupSettings, setAutoBackupSettings,
+        emiRecordSearch, setEmiRecordSearch,
+        forceCloseEmi
     ]);
 
 
@@ -688,3 +710,5 @@ export const EmployeeProvider = ({ children }: { children: React.ReactNode }) =>
         </EmployeeContext.Provider>
     );
 };
+
+    
