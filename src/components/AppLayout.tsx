@@ -49,6 +49,7 @@ import {
 import { Separator } from './ui/separator';
 import { cn } from '@/lib/utils';
 import { useIsMobile } from '@/hooks/use-mobile';
+import { useOrientation } from '@/hooks/useOrientation';
 import dynamic from 'next/dynamic';
 import { EmployeeProvider, EmployeeContext } from '@/context/EmployeeContext';
 import { ClientOnly } from './client/ClientOnly';
@@ -73,6 +74,7 @@ function AppLayoutContent({ children }: { children: React.ReactNode }) {
   const [transactionDialogType, setTransactionDialogType] = useState<'Credit' | 'Debit' | null>(null);
   const [isAddEmployeeDialogOpen, setIsAddEmployeeDialogOpen] = useState(false);
   const isMobile = useIsMobile();
+  const orientation = useOrientation();
   const [isFabVisible, setIsFabVisible] = useState(true);
   const inactivityTimerRef = React.useRef<NodeJS.Timeout | null>(null);
   const { employees, transactions, paymentSlips, reminders, toggleReminderCompletion } = useContext(EmployeeContext);
@@ -126,6 +128,9 @@ function AppLayoutContent({ children }: { children: React.ReactNode }) {
      { href: '/analyze', label: 'Analyze', icon: PieChart },
      { href: '/settings', label: 'Settings', icon: Settings },
   ];
+  
+  const showBottomNav = isMobile || (!isMobile && orientation === 'portrait');
+
 
   return (
     <SidebarProvider>
@@ -226,7 +231,7 @@ function AppLayoutContent({ children }: { children: React.ReactNode }) {
         </main>
         
         {/* Bottom Navigation */}
-        {isMobile && (
+        {showBottomNav && (
             <div className="fixed bottom-0 left-0 right-0 h-16 bg-background/95 backdrop-blur-sm border-t z-40 flex justify-around items-center">
                 {bottomNavItems.map(item => (
                     <Link href={item.href} key={item.href} className={cn(
@@ -243,7 +248,7 @@ function AppLayoutContent({ children }: { children: React.ReactNode }) {
         {/* Global Floating Action Button */}
         <div className={cn(
           "fixed right-4 z-50 transition-opacity duration-300",
-          isMobile ? "bottom-20" : "bottom-4",
+          showBottomNav ? "bottom-20" : "bottom-4",
           isFabVisible ? "opacity-100" : "opacity-0 pointer-events-none"
         )}>
             <DropdownMenu>
