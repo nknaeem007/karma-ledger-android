@@ -95,10 +95,10 @@ const PaymentSlipPageComponent = () => {
     },
   });
 
-  const { register, control, handleSubmit, watch, formState: { errors }, setValue, getValues, reset, replace } = form;
+  const { register, control, handleSubmit, watch, formState: { errors }, setValue, getValues, reset } = form;
   
 
-  const { fields, append, remove } = useFieldArray({
+  const { fields, append, remove, replace } = useFieldArray({
     control,
     name: 'deductions',
   });
@@ -588,5 +588,3 @@ const PaymentSlipPageComponent = () => {
   );
 }
 export default React.memo(PaymentSlipPageComponent);
-
-    
