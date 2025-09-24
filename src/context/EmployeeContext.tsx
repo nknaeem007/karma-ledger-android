@@ -673,15 +673,12 @@ export const EmployeeProvider = ({ children }: { children: React.ReactNode }) =>
                 });
 
                 // 2. Find and activate the next pending EMI for this employee
-                const allEmployeeEmis = updatedTransactions
-                    .filter(t => t.employeeId === employee.id && t.recurringId)
-                    .sort((a, b) => (a.counterValue || 0) - (b.counterValue || 0));
+                const nextEmiToActivate = updatedTransactions.find(t =>
+                    t.employeeId === employee.id &&
+                    t.recurringId &&
+                    new Date(t.date).getFullYear() === 2100 // Is a placeholder
+                );
                 
-                const paidEmis = allEmployeeEmis.filter(t => new Date(t.date).getFullYear() !== 2100);
-                const lastPaidCounter = Math.max(0, ...paidEmis.map(t => t.counterValue || 0));
-
-                const nextEmiToActivate = allEmployeeEmis.find(t => t.counterValue === lastPaidCounter + 1);
-
                 if (nextEmiToActivate) {
                     updatedTransactions = updatedTransactions.map(t =>
                         t.id === nextEmiToActivate.id
