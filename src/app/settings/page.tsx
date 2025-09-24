@@ -33,16 +33,12 @@ import { ClientOnly } from '@/components/client/ClientOnly';
 
 export const dynamic = 'force-dynamic';
 
-const accentColors = [
-  { name: 'Cyan', hsl: '195 90% 50%' },
-  { name: 'Blue', hsl: '221 83% 53%' },
-  { name: 'Green', hsl: '142 71% 45%' },
-  { name: 'Orange', hsl: '25 95% 53%' },
-  { name: 'Purple', hsl: '262 83% 58%' },
-  { name: 'Red', hsl: '0 84% 60%' },
-  { name: 'Yellow', hsl: '48 96% 53%' },
-  { name: 'Pink', hsl: '340 82% 52%' },
+const themes = [
+  { name: 'Default', id: 'default', primary: 'hsl(195 90% 50%)', background: 'hsl(0 0% 100%)', card: 'hsl(0 0% 100%)' },
+  { name: 'Ocean', id: 'ocean', primary: 'hsl(221 83% 53%)', background: 'hsl(210 40% 98%)', card: 'hsl(210 40% 100%)' },
+  { name: 'Forest', id: 'forest', primary: 'hsl(142 71% 35%)', background: 'hsl(40 33% 97%)', card: 'hsl(40 33% 100%)' },
 ];
+
 
 const categoryColors = [
     '#3b82f6', '#8b5cf6', '#ec4899', '#f97316',
@@ -329,8 +325,8 @@ export default function SettingsPage() {
         setAdminPassword,
         passwordSettings,
         setPasswordSettings,
-        accentColor,
-        setAccentColor,
+        appTheme,
+        setAppTheme,
         paymentSlipTemplate,
         setPaymentSlipTemplate,
         companyDetails,
@@ -341,7 +337,7 @@ export default function SettingsPage() {
         setAutoBackupSettings,
     } = useContext(EmployeeContext);
 
-    const { theme, setTheme } = useTheme();
+    const { theme: mode, setTheme: setMode } = useTheme();
     const [currentPassword, setCurrentPassword] = useState('');
     const [newPassword, setNewPassword] = useState('');
     const [confirmNewPassword, setConfirmNewPassword] = useState('');
@@ -355,9 +351,9 @@ export default function SettingsPage() {
         setLocalPasswordSettings(passwordSettings);
     }, [passwordSettings]);
 
-    const handleAccentColorChange = (newColor: string) => {
-        setAccentColor(newColor);
-        toast({ title: 'Accent Color Updated', description: `The primary color has been changed.` });
+    const handleThemeChange = (newTheme: string) => {
+        setAppTheme(newTheme);
+        toast({ title: 'Theme Updated', description: `Switched to the ${themes.find(t => t.id === newTheme)?.name} theme.` });
     };
 
     const handleTemplateChange = (templateId: string) => {
@@ -531,62 +527,42 @@ export default function SettingsPage() {
                         </CardHeader>
                         <CardContent className="space-y-6">
                             <div className="space-y-2">
-                                <Label>Theme</Label>
+                                <Label>Color Mode</Label>
                                 <ClientOnly>
                                     <RadioGroup
-                                        value={theme}
-                                        onValueChange={setTheme}
-                                        className="grid grid-cols-3 gap-4 pt-2"
+                                        value={mode}
+                                        onValueChange={setMode}
+                                        className="grid grid-cols-3 gap-2 md:gap-4 pt-2"
                                         >
-                                        <Label className="[&:has([data-state=checked])>div]:border-primary">
+                                        <Label className="[&:has([data-state=checked])>div]:border-primary cursor-pointer">
                                             <RadioGroupItem value="light" className="sr-only" />
                                             <div className="items-center rounded-md border-2 border-muted p-1 hover:border-accent">
                                                 <div className="space-y-2 rounded-sm bg-[#ecedef] p-2">
-                                                    <div className="space-y-2 rounded-md bg-white p-2 shadow-sm">
                                                     <div className="h-2 w-[80px] rounded-lg bg-[#ecedef]" />
                                                     <div className="h-2 w-[100px] rounded-lg bg-[#ecedef]" />
-                                                    </div>
-                                                    <div className="flex items-center space-x-2 rounded-md bg-white p-2 shadow-sm">
-                                                    <div className="h-4 w-4 rounded-full bg-[#ecedef]" />
-                                                    <div className="h-2 w-[100px] rounded-lg bg-[#ecedef]" />
-                                                    </div>
-                                                    <div className="flex items-center space-x-2 rounded-md bg-white p-2 shadow-sm">
-                                                    <div className="h-4 w-4 rounded-full bg-[#ecedef]" />
-                                                    <div className="h-2 w-[100px] rounded-lg bg-[#ecedef]" />
-                                                    </div>
                                                 </div>
                                             </div>
                                             <span className="block w-full p-2 text-center font-normal">
                                             Light
                                             </span>
                                         </Label>
-                                        <Label className="[&:has([data-state=checked])>div]:border-primary">
+                                        <Label className="[&:has([data-state=checked])>div]:border-primary cursor-pointer">
                                             <RadioGroupItem value="dark" className="sr-only" />
                                             <div className="items-center rounded-md border-2 border-muted bg-popover p-1 hover:bg-accent hover:text-accent-foreground">
                                                 <div className="space-y-2 rounded-sm bg-slate-950 p-2">
-                                                    <div className="space-y-2 rounded-md bg-slate-800 p-2 shadow-sm">
                                                     <div className="h-2 w-[80px] rounded-lg bg-slate-400" />
                                                     <div className="h-2 w-[100px] rounded-lg bg-slate-400" />
-                                                    </div>
-                                                    <div className="flex items-center space-x-2 rounded-md bg-slate-800 p-2 shadow-sm">
-                                                    <div className="h-4 w-4 rounded-full bg-slate-400" />
-                                                    <div className="h-2 w-[100px] rounded-lg bg-slate-400" />
-                                                    </div>
-                                                    <div className="flex items-center space-x-2 rounded-md bg-slate-800 p-2 shadow-sm">
-                                                    <div className="h-4 w-4 rounded-full bg-slate-400" />
-                                                    <div className="h-2 w-[100px] rounded-lg bg-slate-400" />
-                                                    </div>
                                                 </div>
                                             </div>
                                             <span className="block w-full p-2 text-center font-normal">
                                             Dark
                                             </span>
                                         </Label>
-                                         <Label className="[&:has([data-state=checked])>div]:border-primary">
+                                         <Label className="[&:has([data-state=checked])>div]:border-primary cursor-pointer">
                                             <RadioGroupItem value="system" className="sr-only" />
                                             <div className="items-center rounded-md border-2 border-muted bg-popover p-1 hover:bg-accent hover:text-accent-foreground">
-                                                <div className="flex h-full items-center justify-center p-6">
-                                                    <Smartphone className="h-10 w-10 text-muted-foreground"/>
+                                                <div className="flex h-full items-center justify-center py-2">
+                                                    <Smartphone className="h-6 w-6 text-muted-foreground"/>
                                                 </div>
                                             </div>
                                             <span className="block w-full p-2 text-center font-normal">
@@ -598,22 +574,25 @@ export default function SettingsPage() {
                             </div>
 
                             <div className="space-y-2">
-                                <Label>Accent Color</Label>
-                                <div className="grid grid-cols-4 sm:grid-cols-8 gap-2 pt-2">
-                                    {accentColors.map((color) => (
-                                        <Button
-                                            key={color.hsl}
-                                            variant="outline"
-                                            size="icon"
-                                            className={cn("h-10 w-10 rounded-full", accentColor === color.hsl && 'border-4 border-primary/80')}
-                                            style={{ backgroundColor: `hsl(${color.hsl})` }}
-                                            onClick={() => handleAccentColorChange(color.hsl)}
-                                        >
-                                            {accentColor === color.hsl && <Check className="h-5 w-5 text-primary-foreground" />}
-                                            <span className="sr-only">{color.name}</span>
-                                        </Button>
+                                <Label>Theme</Label>
+                                <RadioGroup
+                                    value={appTheme}
+                                    onValueChange={handleThemeChange}
+                                    className="grid grid-cols-3 gap-2 md:gap-4 pt-2"
+                                >
+                                    {themes.map((t) => (
+                                        <Label key={t.id} className="[&:has([data-state=checked])>div]:border-primary cursor-pointer">
+                                            <RadioGroupItem value={t.id} className="sr-only" />
+                                            <div className="items-center rounded-md border-2 border-muted p-1 hover:border-accent">
+                                                <div className="flex items-center gap-2 rounded-sm p-2" style={{backgroundColor: t.background}}>
+                                                    <div className="h-4 w-4 rounded-full" style={{backgroundColor: t.primary}}/>
+                                                    <div className="h-2 flex-1 rounded-lg" style={{backgroundColor: t.card}}/>
+                                                </div>
+                                            </div>
+                                            <span className="block w-full p-2 text-center font-normal">{t.name}</span>
+                                        </Label>
                                     ))}
-                                </div>
+                                </RadioGroup>
                             </div>
                             
                              <div className="space-y-2">

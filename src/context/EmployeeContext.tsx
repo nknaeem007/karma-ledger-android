@@ -41,8 +41,8 @@ interface EmployeeContextType {
     setAdminPassword: (password: string | null) => void;
     passwordSettings: PasswordSettings;
     setPasswordSettings: (settings: PasswordSettings) => void;
-    accentColor: string;
-    setAccentColor: (color: string) => void;
+    appTheme: string;
+    setAppTheme: (theme: string) => void;
     paymentSlipTemplate: string;
     setPaymentSlipTemplate: (template: string) => void;
     companyDetails: CompanyDetails;
@@ -96,8 +96,8 @@ export const EmployeeContext = createContext<EmployeeContextType>({
     setAdminPassword: () => {},
     passwordSettings: defaultPasswordSettings,
     setPasswordSettings: () => {},
-    accentColor: '195 90% 50%',
-    setAccentColor: () => {},
+    appTheme: 'default',
+    setAppTheme: () => {},
     paymentSlipTemplate: 'template1',
     setPaymentSlipTemplate: () => {},
     companyDetails: defaultCompanyDetails,
@@ -134,7 +134,7 @@ export const EmployeeProvider = ({ children }: { children: React.ReactNode }) =>
     const { data: passwordSettings, setData: setPasswordSettings } = useDataPersistence<PasswordSettings>('passwordSettings', defaultPasswordSettings);
     const { data: reminders, setData: setReminders } = useDataPersistence<Reminder[]>('reminders', []);
     const { data: paymentSlips, setData: setPaymentSlips } = useDataPersistence<StoredSlip[]>('paymentSlips', []);
-    const { data: accentColor, setData: setAccentColor } = useDataPersistence<string>('accentColor', '195 90% 50%');
+    const { data: appTheme, setData: setAppTheme } = useDataPersistence<string>('appTheme', 'default');
     const { data: paymentSlipTemplate, setData: setPaymentSlipTemplate } = useDataPersistence<string>('paymentSlipTemplate', 'template1');
     const { data: companyDetails, setData: setCompanyDetails } = useDataPersistence<CompanyDetails>('companyDetails', defaultCompanyDetails);
     const { data: appIcon, setData: setAppIcon } = useDataPersistence<string | null>('appIcon', null);
@@ -142,14 +142,7 @@ export const EmployeeProvider = ({ children }: { children: React.ReactNode }) =>
 
     const creditCategories = categories.credit;
     const debitCategories = categories.debit;
-
-    useEffect(() => {
-        const root = window.document.documentElement;
-        root.style.setProperty('--primary', accentColor);
-        root.style.setProperty('--accent', accentColor);
-        root.style.setProperty('--ring', accentColor);
-    }, [accentColor]);
-
+    
     const employees = useMemo(() => calculateBalances(rawEmployees, transactions), [rawEmployees, transactions]);
 
     const backupData = useCallback(async () => {
@@ -164,7 +157,7 @@ export const EmployeeProvider = ({ children }: { children: React.ReactNode }) =>
             paymentSlips,
             adminPassword,
             passwordSettings,
-            accentColor,
+            appTheme,
             paymentSlipTemplate,
             companyDetails,
             appIcon,
@@ -184,7 +177,7 @@ export const EmployeeProvider = ({ children }: { children: React.ReactNode }) =>
         document.body.removeChild(link);
         URL.revokeObjectURL(url);
 
-    }, [rawEmployees, transactions, creditCategories, debitCategories, reminders, paymentSlips, adminPassword, passwordSettings, accentColor, paymentSlipTemplate, companyDetails, appIcon, autoBackupSettings]);
+    }, [rawEmployees, transactions, creditCategories, debitCategories, reminders, paymentSlips, adminPassword, passwordSettings, appTheme, paymentSlipTemplate, companyDetails, appIcon, autoBackupSettings]);
 
     const restoreData = useCallback(async (file: File): Promise<boolean> => {
         const JSZip = (await import('jszip')).default;
@@ -208,7 +201,7 @@ export const EmployeeProvider = ({ children }: { children: React.ReactNode }) =>
             setPaymentSlips(data.paymentSlips || []);
             setAdminPassword(data.adminPassword || null);
             setPasswordSettings(data.passwordSettings || defaultPasswordSettings);
-            setAccentColor(data.accentColor || '195 90% 50%');
+            setAppTheme(data.appTheme || 'default');
             setPaymentSlipTemplate(data.paymentSlipTemplate || 'template1');
             setCompanyDetails(data.companyDetails || defaultCompanyDetails);
             setAppIcon(data.appIcon || null);
@@ -222,7 +215,7 @@ export const EmployeeProvider = ({ children }: { children: React.ReactNode }) =>
         }
     }, [
         setRawEmployees, setTransactions, setReminders, setCategories, setPaymentSlips,
-        setAdminPassword, setPasswordSettings, setAccentColor, setPaymentSlipTemplate,
+        setAdminPassword, setPasswordSettings, setAppTheme, setPaymentSlipTemplate,
         setCompanyDetails, setAppIcon, setAutoBackupSettings
     ]);
 
@@ -656,7 +649,7 @@ export const EmployeeProvider = ({ children }: { children: React.ReactNode }) =>
         paymentSlips, saveSlip, updateSlips, clearMultipleEmployeeDebits, 
         restoreData, backupData, resetAllData, creditCategories, debitCategories,
         addCategory, updateCategory, deleteCategory, adminPassword, setAdminPassword,
-        passwordSettings, setPasswordSettings, accentColor, setAccentColor, paymentSlipTemplate, setPaymentSlipTemplate,
+        passwordSettings, setPasswordSettings, appTheme, setAppTheme, paymentSlipTemplate, setPaymentSlipTemplate,
         companyDetails, setCompanyDetails, appIcon, setAppIcon,
         autoBackupSettings, setAutoBackupSettings,
     }), [
@@ -667,7 +660,7 @@ export const EmployeeProvider = ({ children }: { children: React.ReactNode }) =>
         paymentSlips, saveSlip, updateSlips, clearMultipleEmployeeDebits, 
         restoreData, backupData, resetAllData, creditCategories, debitCategories,
         addCategory, updateCategory, deleteCategory, adminPassword, setAdminPassword,
-        passwordSettings, setPasswordSettings, accentColor, setAccentColor, paymentSlipTemplate, setPaymentSlipTemplate,
+        passwordSettings, setPasswordSettings, appTheme, setAppTheme, paymentSlipTemplate, setPaymentSlipTemplate,
         companyDetails, setCompanyDetails, appIcon, setAppIcon,
         autoBackupSettings, setAutoBackupSettings,
     ]);

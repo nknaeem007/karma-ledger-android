@@ -1,10 +1,24 @@
 
 
+'use client'
+
 import './globals.css';
 import { Toaster } from "@/components/ui/toaster";
 import { ThemeProvider } from 'next-themes';
-import React from 'react';
+import React, { useContext, useEffect } from 'react';
 import { AppLayout } from '@/components/AppLayout';
+import { EmployeeContext } from '@/context/EmployeeContext';
+
+function ThemedBody({ children }: { children: React.ReactNode }) {
+    const { appTheme } = useContext(EmployeeContext);
+    
+    useEffect(() => {
+        document.body.classList.remove('theme-default', 'theme-ocean', 'theme-forest');
+        document.body.classList.add(`theme-${appTheme}`);
+    }, [appTheme]);
+
+    return <>{children}</>;
+}
 
 
 export default function RootLayout({
@@ -30,7 +44,9 @@ export default function RootLayout({
             disableTransitionOnChange
           >
             <AppLayout>
-              {children}
+              <ThemedBody>
+                {children}
+              </ThemedBody>
             </AppLayout>
           </ThemeProvider>
         <Toaster />
@@ -38,5 +54,3 @@ export default function RootLayout({
     </html>
   );
 }
-
-    
