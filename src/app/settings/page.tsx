@@ -1135,12 +1135,12 @@ export default function SettingsPage() {
     }
 
     return (
-        <div className="flex flex-col gap-4 md:gap-6">
+        <div className="flex flex-col gap-6">
             <div>
                 <h1 className="text-2xl md:text-3xl font-bold font-headline">Settings</h1>
                 <p className="text-sm md:text-base text-muted-foreground">Manage your account and application settings.</p>
             </div>
-            <div className="grid md:grid-cols-[220px_1fr] lg:grid-cols-[280px_1fr] gap-6 md:gap-10 items-start">
+            <div className="grid md:grid-cols-[220px_1fr] lg:grid-cols-[280px_1fr] gap-6 items-start">
                  <nav className="hidden md:flex flex-col gap-1 md:sticky md:top-4">
                     {navItems.map(item => (
                         <Button
@@ -1161,5 +1161,3 @@ export default function SettingsPage() {
         </div>
     );
 }
-
-    
