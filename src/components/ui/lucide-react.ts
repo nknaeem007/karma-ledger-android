@@ -14,5 +14,9 @@ export {
     LogOut, 
     Bell,
     Repeat,
-    Banknote
+    Banknote,
+    History,
+    ShieldQuestion,
 } from 'lucide-react';
+
+    
