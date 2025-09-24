@@ -86,25 +86,6 @@ const EmployeeTransactionList = React.memo(({
     onSplit: (transaction: Transaction) => void;
     onToggleDiscard: (transaction: Transaction, remark?: string) => void;
 }) => {
-    
-    const runningBalanceTransactions = useMemo(() => {
-        if (!employee) return [];
-
-        let currentBalance = employee.balance;
-        
-        return transactions.map(transaction => {
-            const balanceAfter = currentBalance;
-            const change = transaction.type === 'Credit' ? transaction.amount : -transaction.amount;
-            
-            if (!transaction.isDiscarded) {
-                // To get the balance *before* this transaction, we reverse the operation
-                currentBalance = currentBalance - change;
-            }
-
-            return { ...transaction, balanceAfter };
-        });
-    }, [transactions, employee]);
-
 
     if (transactions.length === 0) {
         return <div className="text-center py-8 text-muted-foreground">No transactions yet.</div>;
@@ -112,7 +93,7 @@ const EmployeeTransactionList = React.memo(({
     
     return (
         <div className="space-y-0.5">
-            {runningBalanceTransactions.map((transaction) => {
+            {transactions.map((transaction) => {
                  const CategoryIcon = transaction.categoryIcon ? icons[transaction.categoryIcon] : (transaction.type === 'Credit' ? ArrowUpRight : ArrowDownLeft);
                  const isBulkAdvance = transaction.note === 'Bulk Advance';
                  const isBulkDebitClear = transaction.note === 'Bulk Debit Cleared' || transaction.note === 'Debit Cleared';
@@ -136,16 +117,10 @@ const EmployeeTransactionList = React.memo(({
                             {transaction.isDiscarded && <Ban className="h-3 w-3 text-destructive" />}
                           </div>
                         </div>
-                        <div className={cn("text-right font-mono text-xs pr-2 w-24", transaction.isDiscarded && "line-through text-muted-foreground")}>
+                        <div className={cn("text-right font-mono text-xs pr-2 w-28", transaction.isDiscarded && "line-through text-muted-foreground")}>
                            <span className={transaction.type === 'Credit' ? 'text-green-500' : 'text-red-500'}>
                                 {transaction.type === 'Credit' ? '+' : '-'}₹{transaction.amount.toLocaleString('en-IN')}
                            </span>
-                        </div>
-                        <div className={cn("text-right font-mono text-xs pr-2 w-24", transaction.isDiscarded && "line-through text-muted-foreground")}>
-                           <span className={transaction.balanceAfter >= 0 ? 'text-green-600' : 'text-red-600'}>
-                                ₹{Math.abs(transaction.balanceAfter).toLocaleString('en-IN')}
-                           </span>
-                           <span className="text-[10px] ml-1">{transaction.balanceAfter >= 0 ? 'Cr' : 'Dr'}</span>
                         </div>
                         <DropdownMenu>
                             <DropdownMenuTrigger asChild>
@@ -450,8 +425,7 @@ const EmployeeDetailPage = () => {
                     <CardHeader className="p-3 flex flex-row items-center justify-between">
                         <CardTitle className="text-sm font-semibold">Transaction History</CardTitle>
                         <div className="flex text-xs font-medium text-muted-foreground">
-                            <div className="w-24 text-right pr-2">Amount</div>
-                            <div className="w-24 text-right pr-2">Balance</div>
+                            <div className="w-28 text-right pr-2">Amount</div>
                              <div className="w-6"></div>
                         </div>
                     </CardHeader>
@@ -503,5 +477,7 @@ export default React.memo(EmployeeDetailPage);
     
 
 
+
+    
 
     
