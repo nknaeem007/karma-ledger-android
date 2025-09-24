@@ -120,42 +120,6 @@ const PaymentSlipPageComponent = () => {
     return () => subscription.unsubscribe();
   }, [form, watch, getValues]);
 
-  React.useEffect(() => {
-    if (!selectedEmployeeId) return;
-
-    const advanceCategory = debitCategories.find(c => c.name.toLowerCase().includes('advance'));
-    if (!advanceCategory) return;
-    
-    const advanceTransactions = transactions.filter(
-        t => t.employeeId === selectedEmployeeId && t.categoryId === advanceCategory.id
-    );
-    
-    const advanceBalance = advanceTransactions.reduce((acc, t) => {
-        if (t.type === 'Debit') return acc + t.amount;
-        if (t.type === 'Credit') return acc - t.amount;
-        return acc;
-    }, 0);
-
-    const advanceDeductionIndex = fields.findIndex(
-      (field) => field.name === advanceCategory.name
-    );
-
-    if (advanceBalance > 0) {
-      const newDeduction = { name: advanceCategory.name, amount: advanceBalance };
-      if (advanceDeductionIndex > -1) {
-        // If the amount is different, update it.
-        if (fields[advanceDeductionIndex].amount !== advanceBalance) {
-          update(advanceDeductionIndex, newDeduction);
-        }
-      } else {
-        append(newDeduction);
-      }
-    } else {
-      if (advanceDeductionIndex > -1) {
-        remove(advanceDeductionIndex);
-      }
-    }
-  }, [selectedEmployeeId, transactions, debitCategories, fields, append, remove, update]);
   
   const handleRateChange = (source: 'hourly' | '8-hour' | '12-hour', value: number) => {
       if (isNaN(value) || value < 0) value = 0;
