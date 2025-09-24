@@ -135,61 +135,48 @@ const PaymentSlipPageComponent = () => {
   
   const watchedHourlyRate = watch('hourlyRate');
 
-  const handleFetchAdvance = React.useCallback(() => {
+  const handleFetchDebits = React.useCallback(() => {
     const employeeId = getValues('employeeId');
     if (!employeeId) {
-        toast({
-            variant: 'destructive',
-            title: 'No Employee Selected',
-            description: 'Please select an employee first.',
-        });
-        return;
-    }
-
-    const advanceCategory = debitCategories.find(c => c.name.toLowerCase().includes('advance'));
-    if (!advanceCategory) {
-        toast({
-            title: 'Advance Category Not Found',
-            description: 'Could not find a debit category for advances.',
-        });
+        toast({ variant: 'destructive', title: 'No Employee Selected', description: 'Please select an employee first.' });
         return;
     }
 
     const employeeTransactions = transactions.filter(t => t.employeeId === employeeId);
     
-    let totalAdvance = 0;
+    // Calculate balance per debit category
+    const categoryBalances = new Map<string, number>();
     employeeTransactions.forEach(t => {
-      if (t.categoryId === advanceCategory.id) {
-          if (t.type === 'Debit') totalAdvance += t.amount;
-          if (t.type === 'Credit') totalAdvance -= t.amount;
+      const category = debitCategories.find(c => c.id === t.categoryId);
+      if (category) {
+          const currentBalance = categoryBalances.get(category.id) || 0;
+          const amount = t.type === 'Debit' ? t.amount : -t.amount;
+          categoryBalances.set(category.id, currentBalance + amount);
       }
     });
 
-    const advanceBalance = Math.max(0, totalAdvance);
-
     const currentDeductions = getValues('deductions');
-    const advanceDeductionIndex = currentDeductions.findIndex(d => d.name.toLowerCase().includes('advance'));
+    let debitsFetched = 0;
 
-    if (advanceBalance > 0) {
-        if (advanceDeductionIndex > -1) {
-            update(advanceDeductionIndex, { ...currentDeductions[advanceDeductionIndex], amount: advanceBalance });
-        } else {
-            append({ name: 'Salary Advance', amount: advanceBalance });
+    debitCategories.forEach(category => {
+        const balance = categoryBalances.get(category.id) || 0;
+        if (balance > 0) {
+            const deductionIndex = currentDeductions.findIndex(d => d.name === category.name);
+            if (deductionIndex > -1) {
+                update(deductionIndex, { ...currentDeductions[deductionIndex], amount: balance });
+            } else {
+                append({ name: category.name, amount: balance });
+            }
+            debitsFetched++;
         }
-        toast({
-            title: 'Advance Fetched',
-            description: `Outstanding advance of ₹${advanceBalance.toLocaleString()} added to deductions.`,
-        });
+    });
+    
+    if (debitsFetched > 0) {
+        toast({ title: 'Debits Fetched', description: `${debitsFetched} outstanding debit category/ies added to deductions.` });
     } else {
-        if (advanceDeductionIndex > -1) {
-            remove(advanceDeductionIndex);
-        }
-        toast({
-            title: 'No Advance Due',
-            description: 'This employee has no outstanding advance balance.',
-        });
+        toast({ title: 'No Debits Found', description: 'This employee has no outstanding category-based debits.' });
     }
-  }, [getValues, debitCategories, transactions, toast, update, append, remove]);
+  }, [getValues, transactions, debitCategories, toast, append, update]);
 
 
   const onSubmit = async (data: PaymentSlipFormValues) => {
@@ -263,7 +250,7 @@ const PaymentSlipPageComponent = () => {
           imageData,
           data,
           timestamp: new Date().toISOString(),
-          status: data.totals.net < 0 ? 'Debit' : 'Pending',
+          status: data.totals.net < 0 ? 'Hold' : 'Pending',
       };
       
       saveSlip(newSlip, existingSlipId || undefined);
@@ -426,11 +413,11 @@ const PaymentSlipPageComponent = () => {
                                   type="button"
                                   variant="outline"
                                   size="sm"
-                                  onClick={handleFetchAdvance}
+                                  onClick={handleFetchDebits}
                                   disabled={!selectedEmployeeId}
                                   >
                                   <Download className="mr-2 h-4 w-4" />
-                                  Fetch Advance
+                                  Fetch Debits
                               </Button>
                               <Button
                                   type="button"
@@ -571,5 +558,3 @@ const PaymentSlipPageComponent = () => {
   );
 }
 export default React.memo(PaymentSlipPageComponent);
-
-    
