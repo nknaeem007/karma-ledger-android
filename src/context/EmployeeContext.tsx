@@ -658,13 +658,14 @@ export const EmployeeProvider = ({ children }: { children: React.ReactNode }) =>
             const newTransactions: Transaction[] = [];
 
             employeesToClear.forEach(employee => {
+                const settlementTime = new Date();
                 // 1. Create settlement transaction for the current negative balance
                 newTransactions.push({
                     id: `t${Math.random().toString(36).substr(2, 9)}`,
                     employeeId: employee.id,
                     type: 'Credit',
                     amount: Math.abs(employee.balance),
-                    date: new Date().toISOString(),
+                    date: settlementTime.toISOString(),
                     note: 'Debit Cleared',
                     categoryId: settlementCategory?.id,
                     categoryName: settlementCategory?.name || 'Settlement',
@@ -680,9 +681,10 @@ export const EmployeeProvider = ({ children }: { children: React.ReactNode }) =>
                 );
                 
                 if (nextEmiToActivate) {
+                    const emiTime = new Date(settlementTime.getTime() + 1); // 1ms after settlement
                     updatedTransactions = updatedTransactions.map(t =>
                         t.id === nextEmiToActivate.id
-                            ? { ...t, date: new Date().toISOString() }
+                            ? { ...t, date: emiTime.toISOString() }
                             : t
                     );
                 }
