@@ -66,7 +66,7 @@ type CalculatedTotals = {
 
 
 const PaymentSlipPageComponent = () => {
-  const { employees, saveSlip, paymentSlipTemplate, companyDetails, paymentSlips, addTransaction, debitCategories } = React.useContext(EmployeeContext);
+  const { employees, transactions, saveSlip, paymentSlipTemplate, companyDetails, paymentSlips, addTransaction, debitCategories } = React.useContext(EmployeeContext);
   const { toast } = useToast();
   const [calculatedTotals, setCalculatedTotals] = React.useState<CalculatedTotals>({
     earnings: 0,
@@ -97,10 +97,42 @@ const PaymentSlipPageComponent = () => {
   const { register, control, handleSubmit, watch, formState: { errors }, setValue, getValues } = form;
   
 
-  const { fields, append, remove } = useFieldArray({
+  const { fields, append, remove, update } = useFieldArray({
     control,
     name: 'deductions',
   });
+
+  const watchedEmployeeId = watch('employeeId');
+
+  React.useEffect(() => {
+    if (!watchedEmployeeId) return;
+
+    const advanceCategory = debitCategories.find(c => c.name.toLowerCase().includes('advance'));
+    if (!advanceCategory) return;
+    
+    const employeeTransactions = transactions.filter(t => t.employeeId === watchedEmployeeId && t.categoryId === advanceCategory.id);
+    
+    const advanceBalance = employeeTransactions.reduce((acc, t) => {
+        if (t.type === 'Debit') return acc + t.amount;
+        if (t.type === 'Credit') return acc - t.amount;
+        return acc;
+    }, 0);
+    
+    const advanceDeductionIndex = fields.findIndex(f => f.name.toLowerCase().includes('advance'));
+
+    if (advanceBalance > 0) {
+        if (advanceDeductionIndex > -1) {
+            update(advanceDeductionIndex, { name: 'Salary Advance', amount: advanceBalance });
+        } else {
+            append({ name: 'Salary Advance', amount: advanceBalance });
+        }
+    } else {
+        if (advanceDeductionIndex > -1) {
+            remove(advanceDeductionIndex);
+        }
+    }
+  }, [watchedEmployeeId, transactions, debitCategories, fields, append, remove, update]);
+
 
   React.useEffect(() => {
     const subscription = watch((values, { name, type }) => {
@@ -168,19 +200,21 @@ const PaymentSlipPageComponent = () => {
     };
     
     if (net < 0) {
-      const shortfallCategory = debitCategories.find(c => c.id === 'negative_balance');
-      await addTransaction({
-        employeeIds: [employee.id],
-        type: 'Debit',
-        amount: Math.abs(net),
-        date: new Date().toISOString(),
-        note: `Salary Shortfall for ${formatDate(data.payPeriod)}`,
-        categoryId: shortfallCategory?.id,
-      });
-      toast({
-        title: "Debit Recorded",
-        description: `A debit of ₹${Math.abs(net).toLocaleString()} for salary shortfall has been added to ${employee.name}'s account.`,
-      });
+      const shortfallCategory = debitCategories.find(c => c.name.toLowerCase().includes('shortfall'));
+      if(shortfallCategory){
+          await addTransaction({
+            employeeIds: [employee.id],
+            type: 'Debit',
+            amount: Math.abs(net),
+            date: new Date().toISOString(),
+            note: `Salary Shortfall for ${formatDate(data.payPeriod)}`,
+            categoryId: shortfallCategory.id,
+          });
+          toast({
+            title: "Debit Recorded",
+            description: `A debit of ₹${Math.abs(net).toLocaleString()} for salary shortfall has been added to ${employee.name}'s account.`,
+          });
+      }
     }
 
     const duplicate = paymentSlips.find(slip => 
