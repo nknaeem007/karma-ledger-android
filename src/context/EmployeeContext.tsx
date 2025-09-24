@@ -40,9 +40,6 @@ interface EmployeeContextType {
     setAdminPassword: (password: string | null) => void;
     passwordSettings: PasswordSettings;
     setPasswordSettings: (settings: PasswordSettings) => void;
-    emiRecordSearch: string;
-    setEmiRecordSearch: (search: string) => void;
-    forceCloseEmi: (recurringId: string) => void;
     accentColor: string;
     setAccentColor: (color: string) => void;
     paymentSlipTemplate: string;
@@ -56,7 +53,7 @@ interface EmployeeContextType {
 }
 
 const defaultPasswordSettings: PasswordSettings = {
-    protectedActions: ['deleteEmployee', 'deleteTransaction', 'clearDebit', 'resetData', 'deleteSlip', 'changeSlipStatus', 'forceCloseEmi'],
+    protectedActions: ['deleteEmployee', 'deleteTransaction', 'clearDebit', 'resetData', 'deleteSlip', 'changeSlipStatus'],
     securityQuestions: [{ question: '', answer: '' }],
 };
 
@@ -97,9 +94,6 @@ export const EmployeeContext = createContext<EmployeeContextType>({
     setAdminPassword: () => {},
     passwordSettings: defaultPasswordSettings,
     setPasswordSettings: () => {},
-    emiRecordSearch: '',
-    setEmiRecordSearch: () => {},
-    forceCloseEmi: () => {},
     accentColor: '195 90% 50%',
     setAccentColor: () => {},
     paymentSlipTemplate: 'template1',
@@ -143,7 +137,6 @@ export const EmployeeProvider = ({ children }: { children: React.ReactNode }) =>
     const { data: companyDetails, setData: setCompanyDetails } = useDataPersistence<CompanyDetails>('companyDetails', defaultCompanyDetails);
     const { data: appIcon, setData: setAppIcon } = useDataPersistence<string | null>('appIcon', null);
     const { data: autoBackupSettings, setData: setAutoBackupSettings } = useDataPersistence<AutoBackupSettings>('autoBackupSettings', defaultAutoBackupSettings);
-    const [emiRecordSearch, setEmiRecordSearch] = useState('');
 
     const creditCategories = categories.credit;
     const debitCategories = categories.debit;
@@ -415,53 +408,20 @@ export const EmployeeProvider = ({ children }: { children: React.ReactNode }) =>
 
                 const now = new Date();
                 
-                const recurringOptions = (restData as any).recurring;
-                const isRecurring = recurringOptions?.isRecurring;
-
-                if (isRecurring && recurringOptions.installments > 0) {
-                    const totalInstallments = recurringOptions.installments;
-                    const recurringId = `rec_${new Date().getTime()}`;
-
-                    for (const empId of employeeIds) {
-                        for (let i = 0; i < totalInstallments; i++) {
-                            
-                            newTransactions.push({
-                                ...restData,
-                                id: `t${Math.random().toString(36).substr(2, 9)}`,
-                                employeeId: empId,
-                                date: new Date().toISOString(),
-                                isDiscarded: i > 0, // Discard all but the first installment
-                                discardRemark: i > 0 ? "Future EMI installment" : undefined,
-                                note: restData.note || '',
-                                categoryId: category?.id,
-                                categoryName: category?.name,
-                                categoryIcon: category?.icon,
-                                categoryColor: category?.color,
-                                attachmentDataUrl,
-                                attachmentName,
-                                recurringId,
-                                counterValue: i + 1,
-                                totalInstallments,
-                            });
-                        }
-                    }
-
-                } else {
-                     for (const empId of employeeIds) {
-                        newTransactions.push({
-                            ...restData,
-                            id: `t${Math.random().toString(36).substr(2, 9)}`,
-                            employeeId: empId,
-                            date: now.toISOString(),
-                            note: restData.note || '',
-                            categoryId: category?.id,
-                            categoryName: category?.name,
-                            categoryIcon: category?.icon,
-                            categoryColor: category?.color,
-                            attachmentDataUrl,
-                            attachmentName,
-                        });
-                    }
+                for (const empId of employeeIds) {
+                    newTransactions.push({
+                        ...restData,
+                        id: `t${Math.random().toString(36).substr(2, 9)}`,
+                        employeeId: empId,
+                        date: now.toISOString(),
+                        note: restData.note || '',
+                        categoryId: category?.id,
+                        categoryName: category?.name,
+                        categoryIcon: category?.icon,
+                        categoryColor: category?.color,
+                        attachmentDataUrl,
+                        attachmentName,
+                    });
                 }
                 
                 setTransactions(prev => [...newTransactions, ...prev]);
@@ -650,55 +610,22 @@ export const EmployeeProvider = ({ children }: { children: React.ReactNode }) =>
 
         const settlementCategory = creditCategories.find(c => c.name.toLowerCase().includes('settlement'));
 
-        setTransactions(prevTransactions => {
-            let updatedTransactions = [...prevTransactions];
-            const newCreditTransactions: Transaction[] = [];
+        const newCreditTransactions: Transaction[] = employeesToClear.map(employee => ({
+            id: `t${Math.random().toString(36).substr(2, 9)}`,
+            employeeId: employee.id,
+            type: 'Credit',
+            amount: Math.abs(employee.balance),
+            date: new Date().toISOString(),
+            note: 'Bulk Debit Cleared',
+            categoryId: settlementCategory?.id,
+            categoryName: settlementCategory?.name || 'Settlement',
+            categoryIcon: settlementCategory?.icon || 'ShieldCheck',
+            categoryColor: settlementCategory?.color || '#3b82f6',
+        }));
 
-            employeesToClear.forEach(employee => {
-                const settlementTime = new Date();
-                
-                // 1. Create settlement transaction for the current negative balance
-                newCreditTransactions.push({
-                    id: `t${Math.random().toString(36).substr(2, 9)}`,
-                    employeeId: employee.id,
-                    type: 'Credit',
-                    amount: Math.abs(employee.balance),
-                    date: settlementTime.toISOString(),
-                    note: 'Debit Cleared',
-                    categoryId: settlementCategory?.id,
-                    categoryName: settlementCategory?.name || 'Settlement',
-                    categoryIcon: settlementCategory?.icon || 'ShieldCheck',
-                    categoryColor: settlementCategory?.color || '#3b82f6',
-                });
+        setTransactions(prev => [...prev, ...newCreditTransactions]);
 
-                // 2. Find and activate the next pending (discarded) EMI for this employee
-                const allEmployeeEmiTxns = updatedTransactions
-                    .filter(t => t.employeeId === employee.id && t.recurringId)
-                    .sort((a,b) => (a.counterValue || 0) - (b.counterValue || 0));
-                
-                const nextEmiToActivate = allEmployeeEmiTxns.find(t => t.isDiscarded);
-                
-                if (nextEmiToActivate) {
-                    const emiTime = new Date(settlementTime.getTime() + 1); // 1ms after settlement
-                    updatedTransactions = updatedTransactions.map(t =>
-                        t.id === nextEmiToActivate.id
-                            ? { ...t, date: emiTime.toISOString(), isDiscarded: false, discardRemark: undefined }
-                            : t
-                    );
-                }
-            });
-
-            return [...newCreditTransactions, ...updatedTransactions];
-        });
     }, [employees, creditCategories, setTransactions]);
-
-
-    const forceCloseEmi = useCallback((recurringId: string) => {
-        // This will now remove all *discarded* future installments for the given recurringId
-        setTransactions(prev => 
-            prev.filter(t => t.recurringId !== recurringId || !t.isDiscarded)
-        );
-    }, [setTransactions]);
 
     const contextValue = useMemo(() => ({
         employees, addEmployee, updateEmployee, deleteEmployee, toggleIgnoreEmployee,
@@ -711,8 +638,6 @@ export const EmployeeProvider = ({ children }: { children: React.ReactNode }) =>
         passwordSettings, setPasswordSettings, accentColor, setAccentColor, paymentSlipTemplate, setPaymentSlipTemplate,
         companyDetails, setCompanyDetails, appIcon, setAppIcon,
         autoBackupSettings, setAutoBackupSettings,
-        emiRecordSearch, setEmiRecordSearch,
-        forceCloseEmi,
     }), [
         employees, addEmployee, updateEmployee, deleteEmployee, toggleIgnoreEmployee,
         transactions, addTransaction, updateTransaction, deleteTransaction, toggleTransactionDiscard,
@@ -724,8 +649,6 @@ export const EmployeeProvider = ({ children }: { children: React.ReactNode }) =>
         passwordSettings, setPasswordSettings, accentColor, setAccentColor, paymentSlipTemplate, setPaymentSlipTemplate,
         companyDetails, setCompanyDetails, appIcon, setAppIcon,
         autoBackupSettings, setAutoBackupSettings,
-        emiRecordSearch, setEmiRecordSearch,
-        forceCloseEmi
     ]);
 
 

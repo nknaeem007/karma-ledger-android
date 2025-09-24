@@ -6,7 +6,7 @@ import { useParams, useRouter } from 'next/navigation';
 import { EmployeeContext, Transaction, Employee } from '@/context/EmployeeContext';
 import { Card, CardHeader, CardTitle, CardDescription, CardContent } from "@/components/ui/card";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
-import { IndianRupee, ArrowUpRight, ArrowDownLeft, icons, Edit, Trash2, GitMerge, Lock, Signature, MoreVertical, EyeOff, RotateCw, Eye, Paperclip, Download, FileText, Ban, Info, ListCollapse } from 'lucide-react';
+import { IndianRupee, ArrowUpRight, ArrowDownLeft, icons, Edit, Trash2, GitMerge, Lock, Signature, MoreVertical, EyeOff, RotateCw, Eye, Paperclip, Download, FileText, Ban, Info } from 'lucide-react';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { format } from 'date-fns';
@@ -20,7 +20,6 @@ import { ClientOnly } from '@/components/client/ClientOnly';
 import { cn } from '@/lib/utils';
 import { Textarea } from '@/components/ui/textarea';
 import { Label } from '@/components/ui/label';
-import Link from 'next/link';
 
 const AddTransactionDialog = dynamic(() => import('@/components/client/AddTransactionDialog'), { ssr: false });
 const EditTransactionDialog = dynamic(() => import('@/components/EditTransactionDialog'), { ssr: false });
@@ -96,9 +95,6 @@ const EmployeeTransactionList = React.memo(({
                  const CategoryIcon = transaction.categoryIcon ? icons[transaction.categoryIcon] : (transaction.type === 'Credit' ? ArrowUpRight : ArrowDownLeft);
                  const isBulkAdvance = transaction.note === 'Bulk Advance';
                  const isBulkDebitClear = transaction.note === 'Bulk Debit Cleared' || transaction.note === 'Debit Cleared';
-                 const categoryDisplayName = transaction.categoryName 
-                    ? (transaction.counterValue ? `${transaction.categoryName} #${transaction.counterValue}` : transaction.categoryName)
-                    : null;
 
                  return(
                      <div key={transaction.id} className={cn("flex items-center p-1 -mx-1 rounded-lg border-b border-border/50 last:border-b-0 group", transaction.isDiscarded && "bg-destructive/10", isBulkDebitClear && "bg-blue-500/10")}>
@@ -108,7 +104,7 @@ const EmployeeTransactionList = React.memo(({
                         <div className="ml-2 flex-grow">
                           <p className={cn("font-medium text-xs leading-tight", transaction.isDiscarded && "line-through text-muted-foreground")}>{transaction.note}</p>
                           <div className="text-xs text-muted-foreground flex items-center gap-1.5">
-                            {categoryDisplayName && <Badge variant="outline" className="py-0 px-1 text-[10px] bg-yellow-500/20 text-yellow-800 border-yellow-500/50">{categoryDisplayName}</Badge>}
+                            {transaction.categoryName && <Badge variant="outline" className="py-0 px-1 text-[10px] bg-yellow-500/20 text-yellow-800 border-yellow-500/50">{transaction.categoryName}</Badge>}
                             <span>{format(new Date(transaction.date), 'dd/MM/yyyy, h:mm a')}</span>
                             {transaction.signatureData && <Signature className="h-3 w-3" />}
                             {transaction.attachmentDataUrl && <Paperclip className="h-3 w-3" />}
@@ -253,7 +249,7 @@ EmployeeTransactionList.displayName = 'EmployeeTransactionList';
 const EmployeeDetailPage = () => {
     const { id } = useParams();
     const router = useRouter();
-    const { employees, transactions, deleteTransaction, toggleTransactionDiscard, deleteEmployee, setEmiRecordSearch } = useContext(EmployeeContext);
+    const { employees, transactions, deleteTransaction, toggleTransactionDiscard, deleteEmployee } = useContext(EmployeeContext);
     const { toast } = useToast();
     const [addDialogType, setAddDialogType] = useState<'Credit' | 'Debit' | null>(null);
     const [editingTransaction, setEditingTransaction] = useState<Transaction | null>(null);
@@ -328,17 +324,6 @@ const EmployeeDetailPage = () => {
         router.push(`/employees/transactions/${transaction.id}`);
     }, [router]);
 
-    const hasEmi = useMemo(() => {
-        return transactions.some(t => t.employeeId === id && t.recurringId);
-    }, [transactions, id]);
-    
-    const goToEmiRecords = useCallback(() => {
-        if (employee) {
-            setEmiRecordSearch(employee.name);
-            router.push('/emi-records');
-        }
-    }, [employee, setEmiRecordSearch, router]);
-    
     if (!employee) {
         return (
             <div className="flex flex-col gap-6 items-center justify-center h-full">
@@ -402,15 +387,6 @@ const EmployeeDetailPage = () => {
                                         </Button>
                                     </DropdownMenuTrigger>
                                     <DropdownMenuContent>
-                                        {hasEmi && (
-                                            <>
-                                            <DropdownMenuItem onSelect={goToEmiRecords}>
-                                                <ListCollapse className="mr-2 h-4 w-4" />
-                                                <span>View EMI Records</span>
-                                            </DropdownMenuItem>
-                                            <DropdownMenuSeparator />
-                                            </>
-                                        )}
                                         <DropdownMenuItem onSelect={() => setIsEditingEmployee(true)}>
                                             <Edit className="mr-2 h-4 w-4" />
                                             <span>Edit Profile</span>

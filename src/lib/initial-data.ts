@@ -77,18 +77,16 @@ export const initialTransactions = [
 
 export const initialCategories = {
     credit: [
-        { id: 'salary', name: 'Salary', icon: 'Landmark' as const, color: '#22c55e', hasCounter: false },
-        { id: 'bonus', name: 'Bonus / Incentive', icon: 'Star' as const, color: '#f59e0b', hasCounter: false },
-        { id: 'reimbursement', name: 'Reimbursement', icon: 'Receipt' as const, color: '#14b8a6', hasCounter: false },
-        { id: 'settlement', name: 'Settlement', icon: 'ShieldCheck' as const, color: '#3b82f6', hasCounter: false },
+        { id: 'salary', name: 'Salary', icon: 'Landmark' as const, color: '#22c55e' },
+        { id: 'bonus', name: 'Bonus / Incentive', icon: 'Star' as const, color: '#f59e0b' },
+        { id: 'reimbursement', name: 'Reimbursement', icon: 'Receipt' as const, color: '#14b8a6' },
+        { id: 'settlement', name: 'Settlement', icon: 'ShieldCheck' as const, color: '#3b82f6' },
 
     ],
     debit: [
-        { id: 'advance', name: 'Salary Advance', icon: 'Coins' as const, color: '#f97316', hasCounter: false },
-        { id: 'food', name: 'Food & Drinks', icon: 'UtensilsCrossed' as const, color: '#db2777', hasCounter: false },
-        { id: 'loan', name: 'Loan EMI', icon: 'Banknote' as const, color: '#ef4444', hasCounter: true },
-        { id: 'other', name: 'Other Deduction', icon: 'CircleOff' as const, color: '#8b5cf6', hasCounter: false },
+        { id: 'advance', name: 'Salary Advance', icon: 'Coins' as const, color: '#f97316' },
+        { id: 'food', name: 'Food & Drinks', icon: 'UtensilsCrossed' as const, color: '#db2777' },
+        { id: 'loan', name: 'Loan', icon: 'Banknote' as const, color: '#ef4444' },
+        { id: 'other', name: 'Other Deduction', icon: 'CircleOff' as const, color: '#8b5cf6' },
     ]
 };
-
-    

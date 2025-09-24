@@ -69,7 +69,6 @@ const categorySchema = z.object({
     name: z.string().min(1, 'Category name is required.'),
     icon: z.string().min(1, 'Icon is required.'),
     color: z.string().optional(),
-    hasCounter: z.boolean(),
 });
 type CategoryFormValues = z.infer<typeof categorySchema>;
 
@@ -215,21 +214,6 @@ const CategoryFormFields: React.FC<{ form: ReturnType<typeof useForm<CategoryFor
                 )}
             />
         </div>
-        <FormField
-            control={form.control}
-            name="hasCounter"
-            render={({ field }) => (
-                <FormItem>
-                    <div className="flex items-center space-x-2">
-                        <Switch id="counter-switch" checked={field.value} onCheckedChange={field.onChange} />
-                        <Label htmlFor="counter-switch">Enable Counter</Label>
-                    </div>
-                    <p className="text-xs text-muted-foreground pt-1">
-                        Track installments for this category (e.g., for EMIs).
-                    </p>
-                </FormItem>
-            )}
-        />
     </div>
 );
 
@@ -243,7 +227,6 @@ function CategoryDialog({ type, category, onSave, children }: CategoryDialogProp
             name: '',
             icon: 'Package',
             color: categoryColors[0],
-            hasCounter: false,
         },
     });
 
@@ -253,7 +236,6 @@ function CategoryDialog({ type, category, onSave, children }: CategoryDialogProp
                 name: category?.name || '',
                 icon: category?.icon || 'Package',
                 color: category?.color || categoryColors[0],
-                hasCounter: category?.hasCounter || false,
             });
         }
     }, [isOpen, category, form]);
@@ -306,7 +288,6 @@ const protectedActionOptions: { id: ProtectedAction, label: string }[] = [
     { id: 'deleteSlip', label: 'Delete Payment Slip' },
     { id: 'clearDebit', label: 'Clear Debit Balance' },
     { id: 'changeSlipStatus', label: 'Change Slip Status' },
-    { id: 'forceCloseEmi', label: 'Force Close EMI'},
     { id: 'resetData', label: 'Reset All Data' },
 ];
 
@@ -433,7 +414,6 @@ export default function SettingsPage() {
             name: newValues.name, 
             icon: newValues.icon as keyof typeof icons, 
             color: newValues.color,
-            hasCounter: newValues.hasCounter,
         };
         
         if (id) { 

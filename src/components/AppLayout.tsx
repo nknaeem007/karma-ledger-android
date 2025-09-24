@@ -63,8 +63,6 @@ const menuItems = [
   { href: '/payment-slip', label: 'Generate Slip', icon: Scale },
   { href: '/gallery', label: 'Gallery', icon: GalleryVertical },
   { href: '/bulk-advance', label: 'Bulk Advance', icon: Users },
-  { href: '/emi', label: 'Add EMI', icon: Repeat },
-  { href: '/emi-records', label: 'EMI Records', icon: ListCollapse },
 ];
 
 function AppLayoutContent({ children }: { children: React.ReactNode }) {

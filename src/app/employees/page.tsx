@@ -120,8 +120,8 @@ const EmployeesPage = () => {
       setRecentlyCleared(idsToClear);
       setSelectedEmployeeIds([]);
       toast({
-        title: 'Debit Cleared & EMI Applied',
-        description: `Successfully cleared debits and applied next EMI for ${idsToClear.length} employee(s).`,
+        title: 'Debit Cleared',
+        description: `Successfully cleared debits for ${idsToClear.length} employee(s).`,
       });
       setTimeout(() => setRecentlyCleared([]), 2000);
     }
@@ -168,13 +168,13 @@ const EmployeesPage = () => {
             <div className="flex gap-2">
               <PasswordPromptDialog
                   title="Are you absolutely sure?"
-                  description={`This will clear the debit balance for ${selectedDebitEmployees.length} employee(s) and apply their next EMI payment. This action creates a new credit transaction for each.`}
+                  description={`This will clear the debit balance for ${selectedDebitEmployees.length} employee(s). This action creates a new credit transaction for each.`}
                   onConfirm={handleBulkClearDebit}
                   action="clearDebit"
               >
                   <Button variant="destructive" size="sm" disabled={selectedDebitEmployees.length === 0}>
                       <CheckCircle className="mr-2 h-4 w-4" />
-                      Clear Debit & Apply EMI ({selectedDebitEmployees.length})
+                      Clear Debit ({selectedDebitEmployees.length})
                   </Button>
               </PasswordPromptDialog>
               <AddEmployeeDialog open={isAddEmployeeDialogOpen} onOpenChange={setIsAddEmployeeDialogOpen} trigger={

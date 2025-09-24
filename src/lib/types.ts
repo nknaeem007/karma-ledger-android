@@ -13,8 +13,7 @@ export type ProtectedAction =
     | 'clearDebit'
     | 'changeSlipStatus'
     | 'deleteSlip'
-    | 'resetData'
-    | 'forceCloseEmi';
+    | 'resetData';
 
 export type SecurityQuestion = {
     question: string;
@@ -68,9 +67,6 @@ export type Transaction = {
     attachmentName?: string;
     isDiscarded?: boolean;
     discardRemark?: string;
-    recurringId?: string;
-    counterValue?: number;
-    totalInstallments?: number;
 };
 
 export type NewTransactionData = {
@@ -82,14 +78,6 @@ export type NewTransactionData = {
     note?: string;
     categoryId?: string;
     attachmentFile?: File;
-    recurring?: {
-        isRecurring: boolean;
-        installments: number;
-        scheduleType?: 'default' | 'scheduled';
-        frequency?: 'daily' | 'weekly' | 'every_15_days' | 'monthly';
-        startDate?: string;
-        startTime?: string;
-    };
 };
 
 export type UpdateTransactionData = Partial<Omit<Transaction, 'id' | 'employeeId'>> & { id: string, employeeId: string, attachmentFile?: File };
