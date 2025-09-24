@@ -66,7 +66,7 @@ type CalculatedTotals = {
 
 
 const PaymentSlipPageComponent = () => {
-  const { employees, transactions, saveSlip, paymentSlipTemplate, companyDetails, paymentSlips, debitCategories } = React.useContext(EmployeeContext);
+  const { employees, transactions, saveSlip, paymentSlipTemplate, companyDetails, paymentSlips, debitCategories, addTransaction } = React.useContext(EmployeeContext);
   const { toast } = useToast();
   const [selectedEmployee, setSelectedEmployee] = React.useState<Employee | null>(null);
   const [calculatedTotals, setCalculatedTotals] = React.useState<CalculatedTotals>({
@@ -221,6 +221,12 @@ const PaymentSlipPageComponent = () => {
   
   const watchedHourlyRate = watch('hourlyRate');
 
+  const formatDate = (dateString: string) => {
+    const [year, month] = dateString.split('-');
+    const date = new Date(parseInt(year), parseInt(month) - 1);
+    return format(date, 'MMMM yyyy');
+  }
+
   const prepareAndCheckDuplicate = (data: PaymentSlipFormValues) => {
       const employee = employees.find(e => e.id === data.employeeId);
       if (!employee) {
@@ -240,6 +246,22 @@ const PaymentSlipPageComponent = () => {
           totals: { earnings, deductions: deductionsTotal, net },
           generationDate: new Date().toISOString(),
       };
+
+      if (finalData.totals.net < 0) {
+          const otherDeductionCategory = debitCategories.find(c => c.id === 'other');
+          addTransaction({
+              employeeIds: [finalData.employee.id],
+              type: 'Debit',
+              amount: Math.abs(finalData.totals.net),
+              date: new Date().toISOString(),
+              note: `Negative balance from ${formatDate(finalData.payPeriod)} payslip`,
+              categoryId: otherDeductionCategory?.id || 'other',
+          });
+          toast({
+              title: 'Negative Balance Recorded',
+              description: `A debit of ₹${Math.abs(finalData.totals.net).toLocaleString()} has been added for ${finalData.employee.name}.`,
+          });
+      }
 
       const duplicate = paymentSlips.find(slip => slip.data.employee.id === finalData.employee.id && slip.data.payPeriod === finalData.payPeriod);
       if (duplicate) {
@@ -334,12 +356,6 @@ const PaymentSlipPageComponent = () => {
     }
   }, [slipDataForCapture, toast, saveSlipToGallery]);
 
-
-  const formatDate = (dateString: string) => {
-    const [year, month] = dateString.split('-');
-    const date = new Date(parseInt(year), parseInt(month) - 1);
-    return format(date, 'MMMM yyyy');
-  }
 
   return (
     <>

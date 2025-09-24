@@ -65,6 +65,14 @@ const DeductionName = ({ deduction }: { deduction: DeductionItem }) => {
     return deduction.name;
 };
 
+const MinusStamp = () => (
+    <div className="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2">
+        <div className="border-8 border-red-500 text-red-500 rounded-lg p-8 transform -rotate-12 opacity-20">
+            <h1 className="text-9xl font-black tracking-widest">MINUS</h1>
+        </div>
+    </div>
+);
+
 export function PaymentSlipTemplate({ data, templateId }: PaymentSlipTemplateProps) {
 
     const printStyles = `
@@ -103,14 +111,16 @@ export function PaymentSlipTemplate({ data, templateId }: PaymentSlipTemplatePro
     };
 
     const isThermal = templateId === 'template5';
+    const isNegative = data.totals.net < 0;
 
     return (
         <>
             <style>{printStyles}</style>
             <div className={cn(
-                "bg-white text-black p-8 font-sans",
+                "bg-white text-black p-8 font-sans relative",
                 isThermal ? 'thermal-80mm' : 'a4-page'
             )}>
+                {isNegative && !isThermal && <MinusStamp />}
                 {templates[templateId] || <ModernTemplate data={data} />}
             </div>
         </>
@@ -242,7 +252,7 @@ const ModernTemplate = ({ data }: { data: PaymentSlipData }) => {
                     </div>
                     <div className={cn("flex justify-between p-4 rounded-b-lg", isNegative ? "bg-red-600 text-white" : "bg-primary text-white")}>
                         <span className="text-lg font-bold">{isNegative ? 'Amount Due' : 'Net Pay'}</span>
-                        <span className="text-lg font-bold font-mono">{currencyFormatter.format(totals.net)}</span>
+                        <span className="text-lg font-bold font-mono">{currencyFormatter.format(Math.abs(totals.net))}</span>
                     </div>
                 </div>
             </footer>
@@ -298,7 +308,7 @@ const ClassicTemplate = ({ data }: { data: PaymentSlipData }) => {
                         <div className="flex justify-between"><span>Deductions:</span> <span className="font-mono">{currencyFormatter.format(totals.deductions)}</span></div>
                         <div className="flex justify-between font-bold text-lg border-t border-gray-400 pt-2 mt-2">
                             <span>{isNegative ? 'Amount Due:' : 'Net Pay:'}</span>
-                            <span className={cn("font-mono", isNegative && "text-red-600")}>{currencyFormatter.format(totals.net)}</span>
+                            <span className={cn("font-mono", isNegative && "text-red-600")}>{currencyFormatter.format(Math.abs(totals.net))}</span>
                         </div>
                     </div>
                 </div>
@@ -355,7 +365,7 @@ const MinimalTemplate = ({ data }: { data: PaymentSlipData }) => {
             </div>
             <div className={cn("flex justify-between items-center p-4 rounded-md mt-auto", isNegative ? "bg-red-100" : "bg-gray-100")}>
                 <h2 className={cn("text-lg font-semibold", isNegative && "text-red-700")}>{isNegative ? 'Amount Due' : 'Net Pay'}</h2>
-                <p className={cn("text-xl font-bold font-mono", isNegative && "text-red-700")}>{currencyFormatter.format(totals.net)}</p>
+                <p className={cn("text-xl font-bold font-mono", isNegative && "text-red-700")}>{currencyFormatter.format(Math.abs(totals.net))}</p>
             </div>
             <footer className="text-center text-xs text-gray-400">
                  {generationDate && <p>Generated on {format(new Date(generationDate), 'PPp')}</p>}
@@ -435,7 +445,7 @@ const CorporateTemplate = ({ data }: { data: PaymentSlipData }) => {
                     <div className={cn("w-1/3 p-4 rounded-lg", isNegative ? "bg-red-100" : "bg-blue-50")}>
                         <div className={cn("flex justify-between text-lg font-bold", isNegative && "text-red-700")}>
                             <span>{isNegative ? 'AMOUNT DUE' : 'NET PAY'}</span>
-                            <span className="font-mono">{currencyFormatter.format(totals.net)}</span>
+                            <span className="font-mono">{currencyFormatter.format(Math.abs(totals.net))}</span>
                         </div>
                     </div>
                 </div>
@@ -484,7 +494,7 @@ const CompactTemplate = ({ data }: { data: PaymentSlipData }) => {
              <hr className="border-dashed my-2" />
              <div className={cn("flex justify-between font-bold text-sm p-2 mt-2", isNegative ? "bg-red-600 text-white" : "bg-black text-white")}>
                 <span>{isNegative ? 'AMOUNT DUE:' : 'NET PAY:'}</span>
-                <span>{currencyFormatter.format(totals.net)}</span>
+                <span>{currencyFormatter.format(Math.abs(totals.net))}</span>
             </div>
             {data.signatureData && (
                 <div className="mt-4 flex flex-col items-center">
@@ -502,5 +512,3 @@ const CompactTemplate = ({ data }: { data: PaymentSlipData }) => {
         </div>
     );
 };
-
-    
