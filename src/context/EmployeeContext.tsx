@@ -415,8 +415,11 @@ export const EmployeeProvider = ({ children }: { children: React.ReactNode }) =>
 
     const addTransaction = useCallback((transactionData: NewTransactionData) => {
         return new Promise<void>((resolve, reject) => {
-            const { employeeIds, recurring, attachmentFile, ...restData } = transactionData;
+            const { employeeIds: rawEmployeeIds, recurring, attachmentFile, ...restData } = transactionData;
             
+            // Handle both single employeeId string and array of strings
+            const employeeIds = Array.isArray(rawEmployeeIds) ? rawEmployeeIds : [rawEmployeeIds];
+
             const isRecurring = recurring?.isRecurring || false;
             
             const processTransactions = (attachmentDataUrl?: string, attachmentName?: string) => {
@@ -565,9 +568,9 @@ export const EmployeeProvider = ({ children }: { children: React.ReactNode }) =>
             id: `t${Date.now()}_${Math.random()}`,
         };
 
-        let nextTransactions = [...transactions, settlementTransaction];
+        let tempTransactions = [...transactions, settlementTransaction];
 
-        const unpaidEmis = nextTransactions
+        const unpaidEmis = tempTransactions
             .filter(t => 
                 t.employeeId === employeeId && 
                 t.recurringId &&
@@ -579,7 +582,7 @@ export const EmployeeProvider = ({ children }: { children: React.ReactNode }) =>
             const nextEmiToSchedule = unpaidEmis[0];
             const nextEmiDate = new Date(clearTime.getTime() + 1000); // 1 second after clearance
 
-            nextTransactions = nextTransactions.map(t => {
+            tempTransactions = tempTransactions.map(t => {
                 if (t.id === nextEmiToSchedule.id) {
                     return { ...t, date: nextEmiDate.toISOString() };
                 }
@@ -587,7 +590,7 @@ export const EmployeeProvider = ({ children }: { children: React.ReactNode }) =>
             });
         }
         
-        setTransactions(nextTransactions);
+        setTransactions(tempTransactions);
         
         return true;
     }, [employees, creditCategories, transactions, setTransactions]);
@@ -699,7 +702,7 @@ export const EmployeeProvider = ({ children }: { children: React.ReactNode }) =>
                 const index = prev.findIndex(s => s.id === overwriteId);
                 if (index !== -1) {
                     const newSlips = [...prev];
-                    newSlips[index] = { ...slip, id: overwriteId, status: prev[index].status }; // Preserve status
+                    newSlips[index] = { ...slip, id: overwriteId, status: slip.totals.net < 0 ? 'Debit' : (prev[index].status !== 'Paid' ? 'Pending' : 'Paid') }; // Preserve paid status
                     return newSlips;
                 }
             }
