@@ -1,5 +1,4 @@
 
-
 "use client";
 
 import React, { useState, useContext, useMemo, useCallback } from 'react';
@@ -7,7 +6,7 @@ import { useParams, useRouter } from 'next/navigation';
 import { EmployeeContext, Transaction, Employee } from '@/context/EmployeeContext';
 import { Card, CardHeader, CardTitle, CardDescription, CardContent } from "@/components/ui/card";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
-import { IndianRupee, ArrowUpRight, ArrowDownLeft, icons, Edit, Trash2, GitMerge, Lock, Signature, MoreVertical, EyeOff, RotateCw, Eye, Paperclip, Download, FileText, Ban, Info } from 'lucide-react';
+import { IndianRupee, ArrowUpRight, ArrowDownLeft, icons, Edit, Trash2, GitMerge, Lock, Signature, MoreVertical, EyeOff, RotateCw, Eye, Paperclip, Download, FileText, Ban, Info, ListCollapse } from 'lucide-react';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { format } from 'date-fns';
@@ -328,6 +327,17 @@ const EmployeeDetailPage = () => {
     const handleSplitRequest = useCallback((transaction: Transaction) => {
         router.push(`/employees/transactions/${transaction.id}`);
     }, [router]);
+
+    const hasEmi = useMemo(() => {
+        return transactions.some(t => t.employeeId === id && t.recurringId);
+    }, [transactions, id]);
+    
+    const goToEmiRecords = useCallback(() => {
+        if (employee) {
+            setEmiRecordSearch(employee.name);
+            router.push('/emi-records');
+        }
+    }, [employee, setEmiRecordSearch, router]);
     
     if (!employee) {
         return (
@@ -392,6 +402,15 @@ const EmployeeDetailPage = () => {
                                         </Button>
                                     </DropdownMenuTrigger>
                                     <DropdownMenuContent>
+                                        {hasEmi && (
+                                            <>
+                                            <DropdownMenuItem onSelect={goToEmiRecords}>
+                                                <ListCollapse className="mr-2 h-4 w-4" />
+                                                <span>View EMI Records</span>
+                                            </DropdownMenuItem>
+                                            <DropdownMenuSeparator />
+                                            </>
+                                        )}
                                         <DropdownMenuItem onSelect={() => setIsEditingEmployee(true)}>
                                             <Edit className="mr-2 h-4 w-4" />
                                             <span>Edit Profile</span>
@@ -473,11 +492,3 @@ const EmployeeDetailPage = () => {
     )
 };
 export default React.memo(EmployeeDetailPage);
-
-    
-
-
-
-    
-
-    

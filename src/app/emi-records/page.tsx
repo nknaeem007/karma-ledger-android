@@ -255,5 +255,3 @@ const EmiRecordsPage = () => {
 }
 
 export default EmiRecordsPage;
-
-    

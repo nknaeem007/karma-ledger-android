@@ -1,5 +1,4 @@
 
-
 "use client";
 
 import React, { useState, useContext, useMemo, useEffect } from 'react';
@@ -265,6 +264,4 @@ const EmiPage = () => {
 }
 
 export default EmiPage;
-    
-
     
