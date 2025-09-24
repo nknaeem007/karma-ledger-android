@@ -113,6 +113,47 @@ const PaymentSlipPageComponent = () => {
         replace([]);
     }
   }, [watchedEmployeeId, employees, replace]);
+  
+  React.useEffect(() => {
+    if (selectedEmployee) {
+      const lastSettlement = transactions
+        .filter(
+          (t) =>
+            t.employeeId === selectedEmployee.id &&
+            (t.note === 'Bulk Debit Cleared' || t.note === 'Debit Cleared')
+        )
+        .sort((a, b) => new Date(b.date).getTime() - new Date(a.date).getTime())[0];
+
+      const transactionsSinceSettlement = transactions.filter((t) => {
+        if (t.employeeId !== selectedEmployee.id) return false;
+        if (lastSettlement) {
+          return new Date(t.date) > new Date(lastSettlement.date);
+        }
+        return true;
+      });
+
+      const outstandingBalance = transactionsSinceSettlement.reduce(
+        (acc, t) => acc + (t.type === 'Credit' ? -t.amount : t.amount),
+        0
+      );
+
+      const existingDeductions = getValues('deductions');
+      const otherDeductions = existingDeductions.filter(
+        (d) => d.name !== 'Outstanding Dues'
+      );
+
+      if (outstandingBalance > 0) {
+        replace([
+          ...otherDeductions,
+          { name: 'Outstanding Dues', amount: outstandingBalance },
+        ]);
+      } else {
+        replace(otherDeductions);
+      }
+    } else {
+      replace([]);
+    }
+  }, [selectedEmployee, transactions, replace, getValues]);
 
 
   React.useEffect(() => {
@@ -526,6 +567,7 @@ const PaymentSlipPageComponent = () => {
   );
 }
 export default React.memo(PaymentSlipPageComponent);
+
 
 
 
