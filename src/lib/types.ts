@@ -1,5 +1,4 @@
 
-
 import type { icons } from 'lucide-react';
 import type { PaymentSlipData as IPaymentSlipData, CompanyDetails as ICompanyDetails } from '@/components/PaymentSlipTemplate';
 
@@ -81,6 +80,7 @@ export type NewTransactionData = {
     note?: string;
     categoryId?: string;
     attachmentFile?: File;
+    installments?: number;
 };
 
 export type UpdateTransactionData = Partial<Omit<Transaction, 'id' | 'employeeId'>> & { id: string, employeeId: string, attachmentFile?: File };
@@ -91,6 +91,7 @@ export type TransactionCategory = {
     name: string;
     icon: keyof typeof icons;
     color?: string;
+    hasCounter?: boolean;
 }
 export type NewCategoryData = Omit<TransactionCategory, 'id'>;
 

@@ -65,6 +65,7 @@ const menuItems = [
   { href: '/payment-slip', label: 'Generate Slip', icon: Scale },
   { href: '/gallery', label: 'Gallery', icon: GalleryVertical },
   { href: '/bulk-advance', label: 'Bulk Advance', icon: Users },
+  { href: '/installment-loan', label: 'Installment Loan', icon: Repeat },
 ];
 
 function AppLayoutContent({ children }: { children: React.ReactNode }) {

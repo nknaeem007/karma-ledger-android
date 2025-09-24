@@ -1,11 +1,11 @@
 
-
 "use client";
 
 import React, { createContext, useState, ReactNode, useEffect, useCallback, useMemo } from 'react';
 import { useDataPersistence } from '@/hooks/useDataPersistence';
 import type { Employee, NewEmployeeData, Transaction, NewTransactionData, UpdateTransactionData, TransactionCategory, NewCategoryData, TransactionSplit, AutoBackupSettings, StoredSlip, ProtectedAction, PasswordSettings, Reminder, NewReminderData, UpdateReminderData, CompanyDetails } from '@/lib/types';
 import { initialCategories, initialEmployeesRaw, initialTransactions } from '@/lib/initial-data';
+import { addMonths } from 'date-fns';
 
 interface EmployeeContextType {
     employees: Employee[];
@@ -397,31 +397,69 @@ export const EmployeeProvider = ({ children }: { children: React.ReactNode }) =>
     }, [setReminders]);
 
      const addTransaction = useCallback((transactionData: NewTransactionData) => {
-        const employeeIds = transactionData.employeeIds || [];
-        
+        const { attachmentFile, installments, ...restData } = transactionData;
+        const employeeIds = restData.employeeIds || [];
+
         return new Promise<void>((resolve, reject) => {
-            const { attachmentFile, ...restData } = transactionData;
-            
             const processTransactions = (attachmentDataUrl?: string, attachmentName?: string) => {
                 let newTransactions: Transaction[] = [];
                 const category = restData.type === 'Credit'
                     ? creditCategories.find(c => c.id === restData.categoryId)
                     : debitCategories.find(c => c.id === restData.categoryId);
-                
+
                 for (const empId of employeeIds) {
-                    newTransactions.push({
-                        ...restData,
-                        id: `t${Math.random().toString(36).substr(2, 9)}`,
-                        employeeId: empId,
-                        date: 'date' in restData ? restData.date : new Date().toISOString(),
-                        note: restData.note || '',
-                        categoryId: category?.id,
-                        categoryName: category?.name,
-                        categoryIcon: category?.icon,
-                        categoryColor: category?.color,
-                        attachmentDataUrl,
-                        attachmentName,
-                    });
+                    // If it's a counter category with installments, create multiple transactions
+                    if (category?.hasCounter && installments && installments > 0) {
+                        const installmentAmount = restData.amount / installments;
+                        // Initial Debit Transaction for the full loan amount
+                        newTransactions.push({
+                             id: `t${Math.random().toString(36).substr(2, 9)}`,
+                            employeeId: empId,
+                            type: 'Debit',
+                            amount: restData.amount,
+                            date: new Date().toISOString(),
+                            note: `${category.name || 'Loan'} (Total)`,
+                            categoryId: category.id,
+                            categoryName: category.name,
+                            categoryIcon: category.icon,
+                            categoryColor: category.color,
+                        });
+
+                        // Create dormant credit transactions for each installment
+                        for (let i = 1; i <= installments; i++) {
+                            newTransactions.push({
+                                id: `t${Math.random().toString(36).substr(2, 9)}`,
+                                employeeId: empId,
+                                type: 'Credit',
+                                amount: installmentAmount,
+                                date: addMonths(new Date(), i).toISOString(),
+                                note: `${category.name || 'Installment'} (${i}/${installments})`,
+                                categoryId: category.id,
+                                categoryName: category.name,
+                                categoryIcon: category.icon,
+                                categoryColor: category.color,
+                                isDiscarded: true, // Mark as dormant
+                                counterValue: i,
+                                totalCount: installments,
+                            });
+                        }
+                    } else {
+                         // Standard single transaction
+                        newTransactions.push({
+                            id: `t${Math.random().toString(36).substr(2, 9)}`,
+                            employeeId: empId,
+                            type: restData.type,
+                            amount: restData.amount,
+                            date: 'date' in restData ? restData.date : new Date().toISOString(),
+                            note: restData.note || '',
+                            categoryId: category?.id,
+                            categoryName: category?.name,
+                            categoryIcon: category?.icon,
+                            categoryColor: category?.color,
+                            attachmentDataUrl,
+                            attachmentName,
+                        });
+                    }
                 }
                 
                 setTransactions(prev => [...prev, ...newTransactions]);
@@ -667,8 +705,3 @@ export const EmployeeProvider = ({ children }: { children: React.ReactNode }) =>
         </EmployeeContext.Provider>
     );
 };
-
-    
-
-    
-

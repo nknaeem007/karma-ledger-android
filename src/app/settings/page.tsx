@@ -69,6 +69,7 @@ const categorySchema = z.object({
     name: z.string().min(1, 'Category name is required.'),
     icon: z.string().min(1, 'Icon is required.'),
     color: z.string().optional(),
+    hasCounter: z.boolean().optional(),
 });
 type CategoryFormValues = z.infer<typeof categorySchema>;
 
@@ -214,6 +215,26 @@ const CategoryFormFields: React.FC<{ form: ReturnType<typeof useForm<CategoryFor
                 )}
             />
         </div>
+        <FormField
+            control={form.control}
+            name="hasCounter"
+            render={({ field }) => (
+                <FormItem className="flex flex-row items-center justify-between rounded-lg border p-3 shadow-sm">
+                    <div className="space-y-0.5">
+                        <FormLabel>Enable installment counter</FormLabel>
+                        <DialogDescription>
+                            Use for EMI or loan payments with serial numbers.
+                        </DialogDescription>
+                    </div>
+                    <FormControl>
+                        <Switch
+                            checked={field.value}
+                            onCheckedChange={field.onChange}
+                        />
+                    </FormControl>
+                </FormItem>
+            )}
+        />
     </div>
 );
 
@@ -227,6 +248,7 @@ function CategoryDialog({ type, category, onSave, children }: CategoryDialogProp
             name: '',
             icon: 'Package',
             color: categoryColors[0],
+            hasCounter: false,
         },
     });
 
@@ -236,6 +258,7 @@ function CategoryDialog({ type, category, onSave, children }: CategoryDialogProp
                 name: category?.name || '',
                 icon: category?.icon || 'Package',
                 color: category?.color || categoryColors[0],
+                hasCounter: category?.hasCounter || false,
             });
         }
     }, [isOpen, category, form]);
@@ -414,6 +437,7 @@ export default function SettingsPage() {
             name: newValues.name, 
             icon: newValues.icon as keyof typeof icons, 
             color: newValues.color,
+            hasCounter: newValues.hasCounter,
         };
         
         if (id) { 
