@@ -126,65 +126,63 @@ const PaymentSlipPageComponent = () => {
         ? employeeTransactions.filter(t => new Date(t.date) > new Date(lastClearTransaction.date))
         : employeeTransactions;
 
-        const categoryBalances: { [key: string]: { name: string, balance: number } } = {};
-        let uncategorizedCredit = 0;
+      let outstandingDebits: { name: string; amount: number }[] = [];
+      let generalCredits = 0;
 
-        transactionsToConsider.forEach(t => {
-            const categoryId = t.categoryId;
+      transactionsToConsider.forEach(t => {
+          if (t.type === 'Debit') {
+              outstandingDebits.push({ name: t.categoryName || 'Uncategorized Debit', amount: t.amount });
+          } else if (t.type === 'Credit' && !t.categoryId) {
+              generalCredits += t.amount;
+          } else if (t.type === 'Credit' && t.categoryId) {
+              // This is a credit against a specific category, so it reduces that debit
+              let found = false;
+              for(let i = 0; i < outstandingDebits.length; i++) {
+                  if (outstandingDebits[i].name === t.categoryName) {
+                      outstandingDebits[i].amount -= t.amount;
+                      found = true;
+                      break;
+                  }
+              }
+              if(!found){ // This case handles if a category credit exists without a prior debit in the period
+                  outstandingDebits.push({name: t.categoryName!, amount: -t.amount });
+              }
+          }
+      });
+      
+      // Sort debits from largest to smallest to apply general credits efficiently
+      outstandingDebits.sort((a, b) => b.amount - a.amount);
+      
+      // Apply general credits to the sorted debits
+      for (let i = 0; i < outstandingDebits.length && generalCredits > 0; i++) {
+          if(outstandingDebits[i].amount > 0) {
+            const deduction = Math.min(generalCredits, outstandingDebits[i].amount);
+            outstandingDebits[i].amount -= deduction;
+            generalCredits -= deduction;
+          }
+      }
 
-            if (t.type === 'Credit' && !categoryId) {
-                uncategorizedCredit += t.amount;
-                return;
+      // Group by name and sum amounts
+      const groupedDebits: { [key: string]: number } = {};
+      outstandingDebits.forEach(d => {
+        if (d.amount > 0) {
+            if (!groupedDebits[d.name]) {
+                groupedDebits[d.name] = 0;
             }
-
-            if (categoryId) {
-                if (!categoryBalances[categoryId]) {
-                    const categoryInfo = debitCategories.find(c => c.id === categoryId);
-                    if (categoryInfo) {
-                        categoryBalances[categoryId] = { name: categoryInfo.name, balance: 0 };
-                    } else if (t.categoryName) {
-                         categoryBalances[categoryId] = { name: t.categoryName, balance: 0 };
-                    }
-                }
-                
-                if (categoryBalances[categoryId]) {
-                    const amount = t.type === 'Debit' ? t.amount : -t.amount;
-                    categoryBalances[categoryId].balance += amount;
-                }
-            } else if (t.type === 'Debit') { // Uncategorized Debit
-                if (!categoryBalances['uncategorized_debit']) {
-                    categoryBalances['uncategorized_debit'] = { name: 'Uncategorized Debit', balance: 0 };
-                }
-                categoryBalances['uncategorized_debit'].balance += t.amount;
-            }
-        });
-        
-         // Apply uncategorized credits to the debit balances, starting with the largest
-        if (uncategorizedCredit > 0) {
-            const sortedDebitCategories = Object.keys(categoryBalances)
-                .filter(catId => categoryBalances[catId].balance > 0)
-                .sort((a, b) => categoryBalances[b].balance - categoryBalances[a].balance);
-            
-            for (const catId of sortedDebitCategories) {
-                if (uncategorizedCredit <= 0) break;
-                const deduction = Math.min(uncategorizedCredit, categoryBalances[catId].balance);
-                categoryBalances[catId].balance -= deduction;
-                uncategorizedCredit -= deduction;
-            }
+            groupedDebits[d.name] += d.amount;
         }
+      });
 
-        const newDeductions: DeductionItem[] = Object.values(categoryBalances)
-            .filter(cat => cat.balance > 0)
-            .map(cat => ({
-                name: cat.name,
-                amount: cat.balance,
-            }));
+      const newDeductions: DeductionItem[] = Object.entries(groupedDebits).map(([name, amount]) => ({
+          name,
+          amount,
+      }));
 
       replace(newDeductions);
     } else {
       replace([]);
     }
-  }, [selectedEmployee, transactions, replace, debitCategories]);
+  }, [selectedEmployee, transactions, replace]);
 
 
   React.useEffect(() => {
@@ -598,5 +596,6 @@ const PaymentSlipPageComponent = () => {
   );
 }
 export default React.memo(PaymentSlipPageComponent);
+
 
 
