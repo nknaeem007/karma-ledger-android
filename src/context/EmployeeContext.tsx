@@ -27,6 +27,7 @@ interface EmployeeContextType {
     saveSlip: (slip: StoredSlip, overwriteId?: string) => void;
     updateSlips: (slips: StoredSlip[]) => void;
     clearMultipleEmployeeDebits: (employeeIds: string[]) => void;
+    forceCloseAllAccounts: () => void;
     restoreData: (file: File) => Promise<boolean>;
     backupData: () => Promise<void>;
     resetAllData: () => Promise<void>;
@@ -81,6 +82,7 @@ export const EmployeeContext = createContext<EmployeeContextType>({
     saveSlip: () => {},
     updateSlips: () => {},
     clearMultipleEmployeeDebits: () => {},
+    forceCloseAllAccounts: () => {},
     restoreData: async () => false,
     backupData: async () => {},
     resetAllData: async () => {},
@@ -624,12 +626,45 @@ export const EmployeeProvider = ({ children }: { children: React.ReactNode }) =>
 
     }, [employees, creditCategories, setTransactions]);
 
+    const forceCloseAllAccounts = useCallback(() => {
+        let newTransactions: Transaction[] = [];
+        const settlementCreditCategory = creditCategories.find(c => c.name.toLowerCase().includes('settlement'));
+        const settlementDebitCategory = debitCategories.find(c => c.name.toLowerCase().includes('settlement'));
+        const now = new Date();
+
+        employees.forEach((employee, index) => {
+            if (employee.balance !== 0) {
+                const isDebit = employee.balance < 0;
+                const settlementCategory = isDebit ? settlementCreditCategory : settlementDebitCategory;
+                
+                newTransactions.push({
+                    id: `t${now.getTime() + index}`,
+                    employeeId: employee.id,
+                    type: isDebit ? 'Credit' : 'Debit',
+                    amount: Math.abs(employee.balance),
+                    date: new Date(now.getTime() + index).toISOString(), // Stagger timestamps slightly
+                    note: 'Account Force Closed',
+                    categoryId: settlementCategory?.id,
+                    categoryName: settlementCategory?.name || 'Settlement',
+                    categoryIcon: settlementCategory?.icon || 'ShieldCheck',
+                    categoryColor: settlementCategory?.color || '#64748b',
+                });
+            }
+        });
+
+        // Also remove any future, discarded EMI installments
+        const remainingTransactions = transactions.filter(t => !t.isDiscarded);
+
+        setTransactions([...remainingTransactions, ...newTransactions]);
+
+    }, [employees, transactions, creditCategories, debitCategories, setTransactions]);
+
     const contextValue = useMemo(() => ({
         employees, addEmployee, updateEmployee, deleteEmployee, toggleIgnoreEmployee,
         transactions, addTransaction, updateTransaction, deleteTransaction, toggleTransactionDiscard,
         updateAndSplitTransaction,
         reminders, addReminder, updateReminder, deleteReminder, toggleReminderCompletion,
-        paymentSlips, saveSlip, updateSlips, clearMultipleEmployeeDebits,
+        paymentSlips, saveSlip, updateSlips, clearMultipleEmployeeDebits, forceCloseAllAccounts,
         restoreData, backupData, resetAllData, creditCategories, debitCategories,
         addCategory, updateCategory, deleteCategory, adminPassword, setAdminPassword,
         passwordSettings, setPasswordSettings, accentColor, setAccentColor, paymentSlipTemplate, setPaymentSlipTemplate,
@@ -640,7 +675,7 @@ export const EmployeeProvider = ({ children }: { children: React.ReactNode }) =>
         transactions, addTransaction, updateTransaction, deleteTransaction, toggleTransactionDiscard,
         updateAndSplitTransaction,
         reminders, addReminder, updateReminder, deleteReminder, toggleReminderCompletion,
-        paymentSlips, saveSlip, updateSlips, clearMultipleEmployeeDebits,
+        paymentSlips, saveSlip, updateSlips, clearMultipleEmployeeDebits, forceCloseAllAccounts,
         restoreData, backupData, resetAllData, creditCategories, debitCategories,
         addCategory, updateCategory, deleteCategory, adminPassword, setAdminPassword,
         passwordSettings, setPasswordSettings, accentColor, setAccentColor, paymentSlipTemplate, setPaymentSlipTemplate,
