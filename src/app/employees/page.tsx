@@ -135,28 +135,9 @@ const EmployeesPage = () => {
           <h1 className="text-xl font-bold font-headline">Employees</h1>
           <p className="text-sm text-muted-foreground">Manage your workforce with ease.</p>
         </div>
-        <div className="flex gap-2">
-            <PasswordPromptDialog
-                title="Are you absolutely sure?"
-                description={`This will clear the debit balance for ${selectedDebitEmployees.length} employee(s). This action creates a new credit transaction for each.`}
-                onConfirm={handleBulkClearDebit}
-                action="clearDebit"
-            >
-                <Button variant="outline" size="sm" disabled={selectedDebitEmployees.length === 0}>
-                    <CheckCircle className="mr-2 h-4 w-4 text-green-500" />
-                    Clear Debit ({selectedDebitEmployees.length})
-                </Button>
-            </PasswordPromptDialog>
-            <AddEmployeeDialog open={isAddEmployeeDialogOpen} onOpenChange={setIsAddEmployeeDialogOpen} trigger={
-                <Button size="sm">
-                    <Plus className="mr-2 h-4 w-4" />
-                    Add Employee
-                </Button>
-            } />
-        </div>
       </div>
       <Card>
-        <CardHeader className="p-4">
+        <CardHeader className="p-4 space-y-4">
             <div className="flex flex-col sm:flex-row gap-2 justify-between items-center">
                 <div className="relative w-full sm:max-w-xs">
                     <Search className="absolute left-2.5 top-2.5 h-4 w-4 text-muted-foreground" />
@@ -184,6 +165,25 @@ const EmployeesPage = () => {
                     </DropdownMenu>
                 </div>
             </div>
+            <div className="flex gap-2">
+              <PasswordPromptDialog
+                  title="Are you absolutely sure?"
+                  description={`This will clear the debit balance for ${selectedDebitEmployees.length} employee(s). This action creates a new credit transaction for each.`}
+                  onConfirm={handleBulkClearDebit}
+                  action="clearDebit"
+              >
+                  <Button variant="destructive" size="sm" disabled={selectedDebitEmployees.length === 0}>
+                      <CheckCircle className="mr-2 h-4 w-4" />
+                      Clear Debit ({selectedDebitEmployees.length})
+                  </Button>
+              </PasswordPromptDialog>
+              <AddEmployeeDialog open={isAddEmployeeDialogOpen} onOpenChange={setIsAddEmployeeDialogOpen} trigger={
+                  <Button size="sm">
+                      <Plus className="mr-2 h-4 w-4" />
+                      Add Employee
+                  </Button>
+              } />
+          </div>
         </CardHeader>
         <CardContent className="!p-0">
           <Table>
@@ -208,7 +208,7 @@ const EmployeesPage = () => {
                     data-state={selectedEmployeeIds.includes(employee.id) && "selected"} 
                     className={cn(
                         employee.isIgnored && 'bg-muted/50',
-                        recentlyCleared.includes(employee.id) && 'bg-green-100 dark:bg-green-900/30 transition-colors duration-1000'
+                        recentlyCleared.includes(employee.id) && 'bg-blue-100 dark:bg-blue-900/30 transition-colors duration-1000'
                     )}
                 >
                   <TableCell className="p-0 text-center w-10">
