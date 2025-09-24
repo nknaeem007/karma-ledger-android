@@ -91,7 +91,6 @@ export type TransactionCategory = {
     name: string;
     icon: keyof typeof icons;
     color?: string;
-    hasCounter?: boolean;
 }
 export type NewCategoryData = Omit<TransactionCategory, 'id'>;
 

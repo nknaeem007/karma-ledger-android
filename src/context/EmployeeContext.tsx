@@ -640,7 +640,7 @@ export const EmployeeProvider = ({ children }: { children: React.ReactNode }) =>
         employees, addEmployee, updateEmployee, deleteEmployee, toggleIgnoreEmployee,
         transactions, addTransaction, updateTransaction, deleteTransaction, toggleTransactionDiscard,
         updateAndSplitTransaction,
-        reminders, addReminder, updateReminder, deleteReminder, toggleReminderCompletion,
+        reminders, addReminder, updateReminder, updateReminder, deleteReminder, toggleReminderCompletion,
         paymentSlips, saveSlip, updateSlips, clearMultipleEmployeeDebits, 
         restoreData, backupData, resetAllData, creditCategories, debitCategories,
         addCategory, updateCategory, deleteCategory, adminPassword, setAdminPassword,
