@@ -1,10 +1,9 @@
 
-
 "use client";
 
 import React, { useContext, useState, useMemo, useCallback } from 'react';
 import { unstable_noStore as noStore } from 'next/cache';
-import { Search, Plus, ShieldX, EyeOff, Trash2, MoreVertical, RotateCw, Filter, Edit, CheckCircle, Ban, Building } from 'lucide-react';
+import { Search, Plus, ShieldX, EyeOff, Trash2, MoreVertical, RotateCw, Filter, Edit, CheckCircle, Ban, Building, ChevronDown } from 'lucide-react';
 import {
   Card,
   CardContent,
@@ -152,21 +151,23 @@ const EmployeesPage = () => {
       </div>
       <Card>
         <CardHeader className="p-4 space-y-4">
-            <div className="flex flex-col sm:flex-row gap-2 justify-between items-center">
-                <div className="flex w-full sm:max-w-sm border rounded-lg">
-                    <div className="relative flex-grow">
-                        <Search className="absolute left-2.5 top-2.5 h-4 w-4 text-muted-foreground" />
-                        <Input
-                            placeholder="Search employees..."
-                            className="pl-8 h-9 border-0 rounded-r-none focus-visible:ring-0"
-                            value={searchTerm}
-                            onChange={(e) => setSearchTerm(e.target.value)}
-                        />
-                    </div>
-                     <DropdownMenu>
+            <div className="flex flex-col sm:flex-row gap-2 justify-between items-start">
+                 <div className="relative w-full sm:max-w-xs">
+                    <Search className="absolute left-2.5 top-2.5 h-4 w-4 text-muted-foreground" />
+                    <Input
+                        placeholder="Search employees..."
+                        className="pl-8 h-9"
+                        value={searchTerm}
+                        onChange={(e) => setSearchTerm(e.target.value)}
+                    />
+                </div>
+                 <div className="flex flex-wrap gap-2">
+                    <DropdownMenu>
                         <DropdownMenuTrigger asChild>
-                            <Button variant="ghost" size="icon" className="h-9 w-10 rounded-l-none border-l">
-                                <Filter className="h-4 w-4" />
+                            <Button variant="outline" size="sm" className="h-9 w-full sm:w-auto">
+                                <Filter className="mr-2 h-4 w-4" />
+                                <span>Status: {statusFilter.charAt(0).toUpperCase() + statusFilter.slice(1)}</span>
+                                <ChevronDown className="ml-2 h-4 w-4" />
                             </Button>
                         </DropdownMenuTrigger>
                         <DropdownMenuContent className="w-56" align="end">
@@ -177,7 +178,19 @@ const EmployeesPage = () => {
                                     <DropdownMenuRadioItem value="active">Active</DropdownMenuRadioItem>
                                     <DropdownMenuRadioItem value="ignored">Ignored</DropdownMenuRadioItem>
                                 </DropdownMenuRadioGroup>
-                                 <DropdownMenuSeparator />
+                            </ScrollArea>
+                        </DropdownMenuContent>
+                    </DropdownMenu>
+                    <DropdownMenu>
+                        <DropdownMenuTrigger asChild>
+                             <Button variant="outline" size="sm" className="h-9 w-full sm:w-auto">
+                                <Building className="mr-2 h-4 w-4" />
+                                <span>Company: {companyFilter === 'all' ? 'All' : companyFilter}</span>
+                                <ChevronDown className="ml-2 h-4 w-4" />
+                            </Button>
+                        </DropdownMenuTrigger>
+                        <DropdownMenuContent className="w-56" align="end">
+                           <ScrollArea className="max-h-72">
                                  <DropdownMenuLabel>Filter by Company</DropdownMenuLabel>
                                 <DropdownMenuRadioGroup value={companyFilter} onValueChange={setCompanyFilter}>
                                     <DropdownMenuRadioItem value="all">All Companies</DropdownMenuRadioItem>
@@ -319,11 +332,5 @@ const EmployeesPage = () => {
   )
 };
 export default React.memo(EmployeesPage);
-
-    
-
-    
-
-
 
     
