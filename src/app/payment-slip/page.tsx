@@ -103,6 +103,10 @@ const PaymentSlipPageComponent = () => {
   });
 
   const watchedEmployeeId = watch('employeeId');
+  
+  const stableAppend = React.useCallback(append, []);
+  const stableRemove = React.useCallback(remove, []);
+  const stableUpdate = React.useCallback(update, []);
 
   React.useEffect(() => {
     if (!watchedEmployeeId) return;
@@ -122,16 +126,16 @@ const PaymentSlipPageComponent = () => {
 
     if (advanceBalance > 0) {
         if (advanceDeductionIndex > -1) {
-            update(advanceDeductionIndex, { name: 'Salary Advance', amount: advanceBalance });
+            stableUpdate(advanceDeductionIndex, { name: 'Salary Advance', amount: advanceBalance });
         } else {
-            append({ name: 'Salary Advance', amount: advanceBalance });
+            stableAppend({ name: 'Salary Advance', amount: advanceBalance });
         }
     } else {
         if (advanceDeductionIndex > -1) {
-            remove(advanceDeductionIndex);
+            stableRemove(advanceDeductionIndex);
         }
     }
-  }, [watchedEmployeeId, transactions, debitCategories, fields, append, remove, update]);
+  }, [watchedEmployeeId, transactions, debitCategories, fields, stableAppend, stableRemove, stableUpdate]);
 
 
   React.useEffect(() => {
@@ -543,5 +547,3 @@ const PaymentSlipPageComponent = () => {
   );
 }
 export default React.memo(PaymentSlipPageComponent);
-
-    
