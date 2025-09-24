@@ -37,6 +37,9 @@ const themes = [
   { name: 'Default', id: 'default', primary: 'hsl(195 90% 50%)', background: 'hsl(0 0% 100%)', card: 'hsl(0 0% 100%)' },
   { name: 'Ocean', id: 'ocean', primary: 'hsl(221 83% 53%)', background: 'hsl(210 40% 98%)', card: 'hsl(210 40% 100%)' },
   { name: 'Forest', id: 'forest', primary: 'hsl(142 71% 35%)', background: 'hsl(40 33% 97%)', card: 'hsl(40 33% 100%)' },
+  { name: 'Sunset', id: 'sunset', primary: 'hsl(350 85% 60%)', background: 'hsl(20 50% 98%)', card: 'hsl(20 50% 100%)' },
+  { name: 'Mint', id: 'mint', primary: 'hsl(160 70% 40%)', background: 'hsl(150 40% 98%)', card: 'hsl(150 40% 100%)' },
+  { name: 'Desert', id: 'desert', primary: 'hsl(25 85% 55%)', background: 'hsl(35 70% 97%)', card: 'hsl(35 70% 100%)' },
 ];
 
 
@@ -532,7 +535,7 @@ export default function SettingsPage() {
                                     <RadioGroup
                                         value={mode}
                                         onValueChange={setMode}
-                                        className="grid grid-cols-3 gap-2 md:gap-4 pt-2"
+                                        className="grid grid-cols-2 sm:grid-cols-3 gap-2 md:gap-4 pt-2"
                                         >
                                         <Label className="[&:has([data-state=checked])>div]:border-primary cursor-pointer">
                                             <RadioGroupItem value="light" className="sr-only" />
@@ -578,7 +581,7 @@ export default function SettingsPage() {
                                 <RadioGroup
                                     value={appTheme}
                                     onValueChange={handleThemeChange}
-                                    className="grid grid-cols-3 gap-2 md:gap-4 pt-2"
+                                    className="grid grid-cols-2 sm:grid-cols-3 gap-2 md:gap-4 pt-2"
                                 >
                                     {themes.map((t) => (
                                         <Label key={t.id} className="[&:has([data-state=checked])>div]:border-primary cursor-pointer">

@@ -13,7 +13,7 @@ function ThemedBody({ children }: { children: React.ReactNode }) {
     const { appTheme } = useContext(EmployeeContext);
     
     useEffect(() => {
-        document.body.classList.remove('theme-default', 'theme-ocean', 'theme-forest');
+        document.body.classList.remove('theme-default', 'theme-ocean', 'theme-forest', 'theme-sunset', 'theme-mint', 'theme-desert');
         document.body.classList.add(`theme-${appTheme}`);
     }, [appTheme]);
 
