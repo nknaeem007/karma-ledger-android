@@ -80,14 +80,14 @@ const DashboardPage = () => {
   
 
   return (
-    <div className="flex flex-col gap-4">
+    <div className="flex flex-col gap-4 md:gap-6">
       <div className="flex items-center justify-center gap-2">
-          <Button variant="outline" size="icon" className="h-8 w-8" onClick={handlePreviousDay}>
+          <Button variant="outline" size="icon" className="h-8 w-8 md:h-9 md:w-9" onClick={handlePreviousDay}>
               <ChevronLeft className="h-4 w-4" />
           </Button>
           <Popover open={isCustomPopoverOpen} onOpenChange={setIsCustomPopoverOpen}>
               <PopoverTrigger asChild>
-                  <Button variant="outline" size="sm" className="h-8 gap-1 w-full max-w-xs justify-center">
+                  <Button variant="outline" size="sm" className="h-8 md:h-9 gap-1 w-full max-w-sm justify-center">
                   <CalendarIcon className="h-4 w-4 mr-1 hidden sm:inline-block" />
                       {!date ? 'Loading...' : date.from ? (
                           date.to && date.from !== date.to ? (
@@ -114,17 +114,17 @@ const DashboardPage = () => {
                   />
               </PopoverContent>
           </Popover>
-              <Button variant="outline" size="icon" className="h-8 w-8" onClick={handleNextDay}>
+              <Button variant="outline" size="icon" className="h-8 w-8 md:h-9 md:w-9" onClick={handleNextDay}>
               <ChevronRight className="h-4 w-4" />
               </Button>
       </div>
       
-       <div className="grid grid-cols-1 md:gap-4">
+       <div className="grid grid-cols-1 md:gap-6">
         <Card>
-          <CardHeader className="p-3 pb-2">
-            <CardTitle className="text-base">Recent Transactions</CardTitle>
+          <CardHeader className="p-3 pb-2 md:p-4">
+            <CardTitle className="text-base md:text-lg">Recent Transactions</CardTitle>
           </CardHeader>
-          <CardContent className="p-2">
+          <CardContent className="p-2 md:p-4">
               <div className="space-y-1">
                 {filteredTransactions.length > 0 ? filteredTransactions.slice(0, 15).map((transaction) => {
                   const employee = getEmployeeInfo(transaction.employeeId);
@@ -132,7 +132,7 @@ const DashboardPage = () => {
                   return (
                     <Link href={`/employees/${employee.id}`} key={transaction.id} className="block">
                         <div className="flex items-center p-2 -mx-2 rounded-lg hover:bg-muted/50 transition-colors">
-                          <Avatar className="h-8 w-8 sm:h-10 sm:w-10">
+                          <Avatar className="h-9 w-9 sm:h-10 sm:w-10">
                             <AvatarImage src={employee.avatarDataUrl || employee.avatar} alt={employee.name} data-ai-hint="person portrait" />
                             <AvatarFallback>{employee.initials}</AvatarFallback>
                           </Avatar>
@@ -164,3 +164,5 @@ const DashboardPage = () => {
   );
 };
 export default React.memo(DashboardPage);
+
+    

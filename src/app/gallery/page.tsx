@@ -286,10 +286,10 @@ export default function GalleryPage() {
 
   return (
     <>
-    <div className="flex flex-col gap-4">
+    <div className="flex flex-col gap-4 md:gap-6">
       <div>
-        <h1 className="text-xl font-bold font-headline">Payment Slip Gallery</h1>
-        <p className="text-xs text-muted-foreground">
+        <h1 className="text-xl md:text-2xl font-bold font-headline">Payment Slip Gallery</h1>
+        <p className="text-xs md:text-sm text-muted-foreground">
           Browse, view, and download previously generated payment slips.
         </p>
       </div>
@@ -364,7 +364,7 @@ export default function GalleryPage() {
           )}
 
           {filteredSlips.length > 0 ? (
-            <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 gap-2 p-2 sm:gap-4 sm:p-4">
+            <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 xl:grid-cols-6 gap-2 p-2 sm:gap-4 sm:p-4">
               {filteredSlips.map((slip) => {
                 const StatusIcon = statusConfig[slip.status]?.icon || Hourglass;
                 const statusColor = statusConfig[slip.status]?.color || 'bg-gray-500/80';
@@ -591,3 +591,5 @@ export default function GalleryPage() {
     </>
   );
 }
+
+    

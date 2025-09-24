@@ -302,7 +302,7 @@ const AddEmployeeDialog = ({ open: openProp, onOpenChange: onOpenChangeProp, tri
       <DialogTrigger asChild>
         {trigger}
       </DialogTrigger>
-      <DialogContent className="max-w-sm">
+      <DialogContent className="sm:max-w-md">
         <DialogHeader>
           <DialogTitle className="text-lg">{title}</DialogTitle>
           <DialogDescription>{description}</DialogDescription>
@@ -330,3 +330,5 @@ const AddEmployeeDialog = ({ open: openProp, onOpenChange: onOpenChangeProp, tri
 }
 
 export default React.memo(AddEmployeeDialog);
+
+    

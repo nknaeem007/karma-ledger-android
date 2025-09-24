@@ -142,11 +142,11 @@ const EmployeesPage = () => {
 
   return (
     <>
-    <div className="flex flex-col gap-4">
+    <div className="flex flex-col gap-4 md:gap-6">
       <div className="flex justify-between items-center gap-2 flex-wrap">
         <div>
-          <h1 className="text-xl font-bold font-headline">Employees</h1>
-          <p className="text-sm text-muted-foreground">Manage your workforce with ease.</p>
+          <h1 className="text-xl md:text-2xl font-bold font-headline">Employees</h1>
+          <p className="text-sm md:text-base text-muted-foreground">Manage your workforce with ease.</p>
         </div>
       </div>
       <Card>
@@ -227,16 +227,16 @@ const EmployeesPage = () => {
           <Table>
             <TableHeader>
               <TableRow>
-                <TableHead className="py-2 w-10 text-center">
+                <TableHead className="py-2 w-12 text-center">
                    <Checkbox
                     checked={isAllFilteredSelected}
                     onCheckedChange={(checked) => handleSelectAll(Boolean(checked))}
                     aria-label="Select all"
                   />
                 </TableHead>
-                <TableHead className="px-2 py-2">Employee</TableHead>
-                <TableHead className="text-right px-2 py-2">Balance</TableHead>
-                <TableHead className="w-10"></TableHead>
+                <TableHead className="px-2 py-2 md:px-4">Employee</TableHead>
+                <TableHead className="text-right px-2 py-2 md:px-4">Balance</TableHead>
+                <TableHead className="w-12"></TableHead>
               </TableRow>
             </TableHeader>
             <TableBody>
@@ -249,37 +249,37 @@ const EmployeesPage = () => {
                         recentlyCleared.includes(employee.id) && 'bg-blue-100 dark:bg-blue-900/30 transition-colors duration-1000'
                     )}
                 >
-                  <TableCell className="p-0 text-center w-10">
+                  <TableCell className="p-0 text-center w-12">
                      <Checkbox
-                        className="m-2"
+                        className="m-3"
                         checked={selectedEmployeeIds.includes(employee.id)}
                         onCheckedChange={(checked) => handleSelectEmployee(employee.id, !!checked)}
                         aria-label={`Select ${employee.name}`}
                       />
                   </TableCell>
-                  <TableCell className="p-1 px-2">
-                    <Link href={`/employees/${employee.id}`} className="flex items-center gap-2 hover:underline" onClick={(e) => e.stopPropagation()}>
-                      <Avatar className="h-6 w-6 border">
+                  <TableCell className="p-2 md:p-4">
+                    <Link href={`/employees/${employee.id}`} className="flex items-center gap-3 hover:underline" onClick={(e) => e.stopPropagation()}>
+                      <Avatar className="h-8 w-8 md:h-9 md:w-9 border">
                         <AvatarImage src={employee.avatarDataUrl || employee.avatar} alt={employee.name} data-ai-hint="person portrait" />
-                        <AvatarFallback className="text-[10px]">{employee.initials}</AvatarFallback>
+                        <AvatarFallback className="text-xs">{employee.initials}</AvatarFallback>
                       </Avatar>
                       <div>
-                        <p className={cn("font-medium text-xs leading-tight", employee.isIgnored && "text-muted-foreground line-through")}>{employee.name}</p>
-                        <p className="text-[10px] text-muted-foreground">{employee.company} - {employee.group}</p>
+                        <p className={cn("font-medium text-sm leading-tight", employee.isIgnored && "text-muted-foreground line-through")}>{employee.name}</p>
+                        <p className="text-xs text-muted-foreground">{employee.company} - {employee.group}</p>
                       </div>
                     </Link>
                   </TableCell>
-                  <TableCell className="text-right p-1 px-2">
+                  <TableCell className="text-right p-2 md:p-4">
                     <Link href={`/employees/${employee.id}`} className="block" onClick={(e) => e.stopPropagation()}>
-                      <p className={`font-mono text-xs font-semibold ${employee.balance >= 0 ? 'text-green-500' : 'text-red-500'}`}>
+                      <p className={`font-mono text-sm font-semibold ${employee.balance >= 0 ? 'text-green-500' : 'text-red-500'}`}>
                         ₹{Math.abs(employee.balance).toLocaleString('en-IN', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
                       </p>
                     </Link>
                   </TableCell>
-                  <TableCell className="p-0 text-center w-10">
+                  <TableCell className="p-0 text-center w-12">
                     <DropdownMenu>
                       <DropdownMenuTrigger asChild>
-                         <Button variant="ghost" size="icon" className="h-8 w-8">
+                         <Button variant="ghost" size="icon" className="h-9 w-9">
                              <MoreVertical className="h-4 w-4" />
                          </Button>
                       </DropdownMenuTrigger>
@@ -332,7 +332,5 @@ const EmployeesPage = () => {
   )
 };
 export default React.memo(EmployeesPage);
-
-    
 
     

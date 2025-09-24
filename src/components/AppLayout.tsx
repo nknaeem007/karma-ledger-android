@@ -74,11 +74,11 @@ function AppLayoutContent({ children }: { children: React.ReactNode }) {
   const isMobile = useIsMobile();
   const [isFabVisible, setIsFabVisible] = useState(true);
   const inactivityTimerRef = React.useRef<NodeJS.Timeout | null>(null);
-  const { employees, transactions, showReminders, toggleReminders } = useContext(EmployeeContext);
+  const { employees, transactions, paymentSlips, reminders, toggleReminderCompletion } = useContext(EmployeeContext);
 
   const totalDebit = React.useMemo(() => {
     return transactions
-        .filter(t => t.type === 'Debit')
+        .filter(t => t.type === 'Debit' && !t.isDiscarded)
         .reduce((sum, t) => sum + t.amount, 0);
   }, [transactions]);
   
@@ -213,12 +213,14 @@ function AppLayoutContent({ children }: { children: React.ReactNode }) {
                         <GalleryVertical className="h-4 w-4" />
                     </Button>
                 </Link>
-                <Button variant={showReminders ? "secondary" : "ghost"} size="icon" className="h-7 w-7" onClick={toggleReminders}>
-                    <History className="h-4 w-4" />
-                </Button>
+                <Link href="/reminders" passHref>
+                    <Button variant={pathname === '/reminders' ? "secondary" : "ghost"} size="icon" className="h-7 w-7">
+                        <Bell className="h-4 w-4" />
+                    </Button>
+                </Link>
             </div>
         </header>
-        <main className="flex-1 p-4 sm:p-6 pb-24">
+        <main className="flex-1 p-4 sm:px-6 sm:py-4 md:py-6 pb-24">
             {children}
         </main>
         
@@ -301,3 +303,5 @@ export function AppLayout({ children }: { children: React.ReactNode }) {
         </EmployeeProvider>
     )
 }
+
+    

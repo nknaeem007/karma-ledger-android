@@ -99,14 +99,14 @@ const EmployeeTransactionList = React.memo(({
                  const categoryWithCounter = transaction.categoryName && transaction.counter ? `${transaction.categoryName} (${transaction.counter})` : transaction.categoryName;
 
                  return(
-                     <div key={transaction.id} className={cn("flex items-center p-1 -mx-1 rounded-lg border-b border-border/50 last:border-b-0 group", transaction.isDiscarded && "bg-destructive/10", isBulkDebitClear && "bg-blue-500/10")}>
-                        <div className="flex items-center justify-center w-7 h-7 rounded-full" style={{ backgroundColor: transaction.categoryColor ? `${transaction.categoryColor}20` : (transaction.type === 'Credit' ? 'hsl(var(--chart-2) / 0.2)' : 'hsl(var(--chart-5) / 0.2)') }}>
-                            <CategoryIcon className={cn("h-4 w-4", transaction.isDiscarded && "opacity-50")} style={{ color: transaction.categoryColor || (transaction.type === 'Credit' ? 'hsl(var(--chart-2))' : 'hsl(var(--chart-5))') }} />
+                     <div key={transaction.id} className={cn("flex items-center p-1 md:p-2 -mx-1 rounded-lg border-b border-border/50 last:border-b-0 group", transaction.isDiscarded && "bg-destructive/10", isBulkDebitClear && "bg-blue-500/10")}>
+                        <div className="flex items-center justify-center w-8 h-8 md:w-9 md:h-9 rounded-full" style={{ backgroundColor: transaction.categoryColor ? `${transaction.categoryColor}20` : (transaction.type === 'Credit' ? 'hsl(var(--chart-2) / 0.2)' : 'hsl(var(--chart-5) / 0.2)') }}>
+                            <CategoryIcon className={cn("h-4 w-4 md:h-5 md:w-5", transaction.isDiscarded && "opacity-50")} style={{ color: transaction.categoryColor || (transaction.type === 'Credit' ? 'hsl(var(--chart-2))' : 'hsl(var(--chart-5))') }} />
                         </div>
-                        <div className="ml-2 flex-grow flex flex-col justify-center">
-                            <p className={cn("font-medium text-xs leading-tight truncate", transaction.isDiscarded && "line-through text-muted-foreground")}>{transaction.note}</p>
-                            <div className="flex items-baseline gap-x-1.5 text-xs text-muted-foreground">
-                                {categoryWithCounter && <Badge variant="outline" className="py-0 px-1 text-[10px] bg-yellow-500/20 text-yellow-800 border-yellow-500/50 whitespace-nowrap">{categoryWithCounter}</Badge>}
+                        <div className="ml-2 flex-grow overflow-hidden">
+                            <p className={cn("font-medium text-sm leading-tight truncate", transaction.isDiscarded && "line-through text-muted-foreground")}>{transaction.note}</p>
+                            <div className="flex items-baseline gap-x-2 text-xs text-muted-foreground">
+                                {categoryWithCounter && <Badge variant="outline" className="py-0 px-1.5 text-[10px] bg-yellow-500/20 text-yellow-800 border-yellow-500/50 whitespace-nowrap">{categoryWithCounter}</Badge>}
                                 <span className="whitespace-nowrap">{format(new Date(transaction.date), 'dd/MM, h:mma')}</span>
                                 <div className="flex items-center gap-1.5">
                                     {transaction.signatureData && <Signature className="h-3 w-3" />}
@@ -116,14 +116,14 @@ const EmployeeTransactionList = React.memo(({
                                 </div>
                             </div>
                         </div>
-                        <div className={cn("text-right font-mono text-xs pr-2 w-28", transaction.isDiscarded && "line-through text-muted-foreground")}>
+                        <div className={cn("text-right font-mono text-sm md:text-base pr-2 w-28", transaction.isDiscarded && "line-through text-muted-foreground")}>
                            <span className={transaction.type === 'Credit' ? 'text-green-500' : 'text-red-500'}>
                                 {transaction.type === 'Credit' ? '+' : '-'}₹{transaction.amount.toLocaleString('en-IN')}
                            </span>
                         </div>
                         <DropdownMenu>
                             <DropdownMenuTrigger asChild>
-                                <Button variant="ghost" size="icon" className="h-6 w-6 opacity-50 group-hover:opacity-100">
+                                <Button variant="ghost" size="icon" className="h-7 w-7 md:h-8 md:w-8 opacity-50 group-hover:opacity-100">
                                     <MoreVertical className="h-4 w-4"/>
                                 </Button>
                             </DropdownMenuTrigger>
@@ -342,13 +342,13 @@ const EmployeeDetailPage = () => {
     }
 
     return (
-        <div className="grid grid-cols-1 md:grid-cols-3 gap-4 pb-24">
-            <div className="md:col-span-1 flex flex-col gap-4">
+        <div className="grid grid-cols-1 md:grid-cols-3 gap-4 md:gap-6 pb-24">
+            <div className="md:col-span-1 flex flex-col gap-4 md:gap-6">
                 <Card>
-                    <CardHeader className="p-3">
+                    <CardHeader className="p-4 md:p-5">
                         <div className="flex flex-row items-center gap-3">
                             <div className="relative group">
-                                <Avatar className="h-9 w-9 border">
+                                <Avatar className="h-10 w-10 md:h-12 md:w-12 border">
                                     <AvatarImage src={employee.avatarDataUrl || employee.avatar} alt={employee.name} data-ai-hint="person portrait"/>
                                     <AvatarFallback>{employee.initials}</AvatarFallback>
                                 </Avatar>
@@ -356,7 +356,7 @@ const EmployeeDetailPage = () => {
                                 <Dialog>
                                     <DialogTrigger asChild>
                                         <div className="absolute inset-0 bg-black/50 flex items-center justify-center rounded-full opacity-0 group-hover:opacity-100 transition-opacity cursor-pointer">
-                                            <Eye className="h-4 w-4 text-white" />
+                                            <Eye className="h-5 w-5 text-white" />
                                         </div>
                                     </DialogTrigger>
                                     <DialogContent className="max-w-md">
@@ -371,11 +371,11 @@ const EmployeeDetailPage = () => {
                                 )}
                             </div>
                             <div className="flex-1">
-                                <CardTitle className="text-sm font-semibold leading-none">{employee.name}</CardTitle>
-                                <CardDescription className="text-xs text-muted-foreground">{employee.company} - {employee.group}</CardDescription>
+                                <CardTitle className="text-base md:text-lg font-semibold leading-none">{employee.name}</CardTitle>
+                                <CardDescription className="text-xs md:text-sm text-muted-foreground">{employee.company} - {employee.group}</CardDescription>
                                 <div className="mt-1 flex items-center gap-1">
-                                    <IndianRupee className="h-3 w-3 text-muted-foreground" />
-                                    <span className={`text-sm font-bold ${employee.balance >= 0 ? 'text-green-500' : 'text-red-500'}`}>
+                                    <IndianRupee className="h-4 w-4 text-muted-foreground" />
+                                    <span className={`text-base md:text-lg font-bold ${employee.balance >= 0 ? 'text-green-500' : 'text-red-500'}`}>
                                         {Math.abs(employee.balance).toLocaleString('en-IN', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
                                     </span>
                                 </div>
@@ -421,14 +421,14 @@ const EmployeeDetailPage = () => {
 
             <div className="md:col-span-2">
                 <Card>
-                    <CardHeader className="p-3 flex flex-row items-center justify-between">
-                        <CardTitle className="text-sm font-semibold">Transaction History</CardTitle>
-                        <div className="flex text-xs font-medium text-muted-foreground">
+                    <CardHeader className="p-3 md:p-4 flex flex-row items-center justify-between">
+                        <CardTitle className="text-base font-semibold">Transaction History</CardTitle>
+                        <div className="flex text-sm font-medium text-muted-foreground">
                             <div className="w-28 text-right pr-2">Amount</div>
-                             <div className="w-6"></div>
+                             <div className="w-7 md:w-8"></div>
                         </div>
                     </CardHeader>
-                    <CardContent className="px-2 pb-2">
+                    <CardContent className="px-2 md:px-4 pb-2 md:pb-4">
                         <ClientOnly>
                             <EmployeeTransactionList 
                                 transactions={employeeTransactions} 
@@ -474,3 +474,5 @@ const EmployeeDetailPage = () => {
 export default React.memo(EmployeeDetailPage);
 
 
+
+    
