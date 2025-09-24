@@ -66,7 +66,7 @@ type CalculatedTotals = {
 
 
 const PaymentSlipPageComponent = () => {
-  const { employees, transactions, saveSlip, paymentSlipTemplate, companyDetails, paymentSlips } = React.useContext(EmployeeContext);
+  const { employees, transactions, saveSlip, paymentSlipTemplate, companyDetails, paymentSlips, debitCategories } = React.useContext(EmployeeContext);
   const { toast } = useToast();
   const [selectedEmployee, setSelectedEmployee] = React.useState<Employee | null>(null);
   const [calculatedTotals, setCalculatedTotals] = React.useState<CalculatedTotals>({
@@ -108,10 +108,7 @@ const PaymentSlipPageComponent = () => {
   React.useEffect(() => {
     const employee = employees.find(e => e.id === watchedEmployeeId);
     setSelectedEmployee(employee || null);
-    if (!watchedEmployeeId) {
-      reset(); // Clear form if no employee is selected
-    }
-  }, [watchedEmployeeId, employees, reset]);
+  }, [watchedEmployeeId, employees]);
 
 
   React.useEffect(() => {
@@ -130,29 +127,48 @@ const PaymentSlipPageComponent = () => {
             ? employeeTransactions.filter(t => new Date(t.date) > lastClearDate)
             : employeeTransactions;
 
-        const debitBalances: { [key: string]: { name: string, amount: number } } = {};
+        const newDeductions: { name: string, amount: number }[] = [];
 
-        relevantTransactions.forEach(t => {
-            const categoryId = t.categoryId || 'uncategorized';
-            if (!debitBalances[categoryId]) {
-                debitBalances[categoryId] = { name: t.categoryName || 'Uncategorized Debit', amount: 0 };
-            }
-            if (t.type === 'Debit') {
-                debitBalances[categoryId].amount += t.amount;
-            } else if (t.type === 'Credit') {
-                debitBalances[categoryId].amount -= t.amount;
+        debitCategories.forEach(category => {
+            const categoryTransactions = relevantTransactions.filter(
+                t => t.categoryId === category.id
+            );
+
+            if (categoryTransactions.length > 0) {
+                const categoryBalance = categoryTransactions.reduce((acc, t) => {
+                    if (t.type === 'Debit') {
+                        return acc + t.amount;
+                    }
+                    if (t.type === 'Credit') {
+                        return acc - t.amount;
+                    }
+                    return acc;
+                }, 0);
+
+                if (categoryBalance > 0) {
+                    newDeductions.push({
+                        name: category.name,
+                        amount: categoryBalance,
+                    });
+                }
             }
         });
-
-        const newDeductions = Object.values(debitBalances)
-            .filter(d => d.amount > 0)
-            .map(d => ({ name: d.name, amount: d.amount }));
-
+        
+        // Also account for debits without a category
+        const uncategorizedDebits = relevantTransactions.filter(t => !t.categoryId && t.type === 'Debit');
+        const uncategorizedCredits = relevantTransactions.filter(t => !t.categoryId && t.type === 'Credit');
+        const uncategorizedDebitTotal = uncategorizedDebits.reduce((sum, t) => sum + t.amount, 0);
+        const uncategorizedCreditTotal = uncategorizedCredits.reduce((sum, t) => sum + t.amount, 0);
+        const uncategorizedBalance = uncategorizedDebitTotal - uncategorizedCreditTotal;
+        if(uncategorizedBalance > 0) {
+            newDeductions.push({ name: 'Uncategorized Debit', amount: uncategorizedBalance });
+        }
+        
         replace(newDeductions);
     } else {
         replace([]);
     }
-  }, [selectedEmployee, transactions, replace]);
+  }, [selectedEmployee, transactions, replace, debitCategories]);
 
 
   React.useEffect(() => {
@@ -373,7 +389,12 @@ const PaymentSlipPageComponent = () => {
                                       instanceId={employeeSelectorId}
                                       employees={employees}
                                       value={field.value || ''}
-                                      onChange={field.onChange}
+                                      onChange={(value) => {
+                                        field.onChange(value);
+                                        if(!value) { // Reset deductions if employee is cleared
+                                            replace([]);
+                                        }
+                                      }}
                                   />
                               )}
                           />
@@ -503,7 +524,7 @@ const PaymentSlipPageComponent = () => {
                           </Table>
                           </div>
                       ) : (
-                          <div className="text-center py-4 text-muted-foreground bg-muted/50 rounded-lg text-sm">No deductions added.</div>
+                          <div className="text-center py-4 text-muted-foreground bg-muted/50 rounded-lg text-sm">No deductions to show.</div>
                       )}
                       </div>
 
@@ -572,3 +593,5 @@ const PaymentSlipPageComponent = () => {
   );
 }
 export default React.memo(PaymentSlipPageComponent);
+
+    
