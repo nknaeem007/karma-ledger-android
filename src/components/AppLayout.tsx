@@ -62,8 +62,6 @@ const menuItems = [
   { href: '/analyze', label: 'Analyze', icon: PieChart },
   { href: '/reminders', label: 'Reminders', icon: Bell },
   { href: '/send-sms', label: 'Send SMS', icon: MessageSquareText },
-  { href: '/add-emi', label: 'Add EMI', icon: Banknote },
-  { href: '/emi-records', label: 'EMI Records', icon: History },
   { href: '/payment-slip', label: 'Generate Slip', icon: Scale },
   { href: '/gallery', label: 'Gallery', icon: GalleryVertical },
   { href: '/bulk-advance', label: 'Bulk Advance', icon: Users },
@@ -251,13 +249,6 @@ function AppLayoutContent({ children }: { children: React.ReactNode }) {
                         <UserPlus className="mr-2 h-4 w-4" />
                         <span>Add Employee</span>
                     </DropdownMenuItem>
-                     <DropdownMenuSeparator />
-                     <Link href="/add-emi">
-                        <DropdownMenuItem>
-                            <Banknote className="mr-2 h-4 w-4" />
-                            <span>Add EMI</span>
-                        </DropdownMenuItem>
-                    </Link>
                 </DropdownMenuContent>
             </DropdownMenu>
         </div>
@@ -290,5 +281,3 @@ export function AppLayout({ children }: { children: React.ReactNode }) {
         </EmployeeProvider>
     )
 }
-
-    

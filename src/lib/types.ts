@@ -80,9 +80,6 @@ export type NewTransactionData = {
     note?: string;
     categoryId?: string;
     attachmentFile?: File;
-    counterValue?: number;
-    totalCount?: number;
-    isDiscarded?: boolean;
 };
 
 export type UpdateTransactionData = Partial<Omit<Transaction, 'id' | 'employeeId'>> & { id: string, employeeId: string, attachmentFile?: File };
@@ -93,7 +90,6 @@ export type TransactionCategory = {
     name: string;
     icon: keyof typeof icons;
     color?: string;
-    hasCounter?: boolean;
 }
 export type NewCategoryData = Omit<TransactionCategory, 'id'>;
 
@@ -133,5 +129,3 @@ export type Reminder = {
 
 export type NewReminderData = Omit<Reminder, 'id' | 'isCompleted'> & { attachmentFile?: File };
 export type UpdateReminderData = Partial<Omit<Reminder, 'id' | 'isCompleted'>> & { id: string, attachmentFile?: File };
-
-    

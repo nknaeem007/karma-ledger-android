@@ -5,7 +5,6 @@ import React, { createContext, useState, ReactNode, useEffect, useCallback, useM
 import { useDataPersistence } from '@/hooks/useDataPersistence';
 import type { Employee, NewEmployeeData, Transaction, NewTransactionData, UpdateTransactionData, TransactionCategory, NewCategoryData, TransactionSplit, AutoBackupSettings, StoredSlip, ProtectedAction, PasswordSettings, Reminder, NewReminderData, UpdateReminderData, CompanyDetails } from '@/lib/types';
 import { initialCategories, initialEmployeesRaw, initialTransactions } from '@/lib/initial-data';
-import { addMilliseconds } from 'date-fns';
 
 interface EmployeeContextType {
     employees: Employee[];
@@ -405,15 +404,13 @@ export const EmployeeProvider = ({ children }: { children: React.ReactNode }) =>
                 const category = restData.type === 'Credit'
                     ? creditCategories.find(c => c.id === restData.categoryId)
                     : debitCategories.find(c => c.id === restData.categoryId);
-
-                const now = new Date();
                 
                 for (const empId of employeeIds) {
                     newTransactions.push({
                         ...restData,
                         id: `t${Math.random().toString(36).substr(2, 9)}`,
                         employeeId: empId,
-                        date: 'date' in restData ? restData.date : now.toISOString(),
+                        date: 'date' in restData ? restData.date : new Date().toISOString(),
                         note: restData.note || '',
                         categoryId: category?.id,
                         categoryName: category?.name,
@@ -610,14 +607,12 @@ export const EmployeeProvider = ({ children }: { children: React.ReactNode }) =>
 
         const settlementCategory = creditCategories.find(c => c.name.toLowerCase().includes('settlement'));
 
-        const settlementTime = new Date();
-
         const newCreditTransactions: Transaction[] = employeesToClear.map(employee => ({
             id: `t${Math.random().toString(36).substr(2, 9)}`,
             employeeId: employee.id,
             type: 'Credit',
             amount: Math.abs(employee.balance),
-            date: settlementTime.toISOString(),
+            date: new Date().toISOString(),
             note: 'Debit Cleared',
             categoryId: settlementCategory?.id,
             categoryName: settlementCategory?.name || 'Settlement',
@@ -625,42 +620,7 @@ export const EmployeeProvider = ({ children }: { children: React.ReactNode }) =>
             categoryColor: settlementCategory?.color || '#3b82f6',
         }));
         
-        setTransactions(currentTransactions => {
-            let updatedTransactions = [...currentTransactions, ...newCreditTransactions];
-            
-            for (const employee of employeesToClear) {
-                // Find all EMI schedules for the employee
-                const emiSchedules = updatedTransactions
-                    .filter(t => t.employeeId === employee.id && t.categoryId?.startsWith('emi_'))
-                    .reduce((acc, t) => {
-                        const key = `${t.categoryId}-${t.note?.split(' (Installment')[0]}`;
-                        if (!acc[key]) acc[key] = [];
-                        acc[key].push(t);
-                        return acc;
-                    }, {} as Record<string, Transaction[]>);
-
-                Object.values(emiSchedules).forEach(scheduleInstallments => {
-                    const lastPaid = scheduleInstallments
-                        .filter(t => !t.isDiscarded)
-                        .sort((a,b) => b.counterValue! - a.counterValue!)[0];
-
-                    const nextCounter = (lastPaid?.counterValue || 0) + 1;
-                    
-                    const nextInstallment = scheduleInstallments.find(t => t.counterValue === nextCounter && t.isDiscarded);
-                    
-                    if (nextInstallment) {
-                        const emiTime = addMilliseconds(settlementTime, 100);
-                        updatedTransactions = updatedTransactions.map(t =>
-                            t.id === nextInstallment.id
-                                ? { ...t, isDiscarded: false, date: emiTime.toISOString() }
-                                : t
-                        );
-                    }
-                });
-            }
-
-            return updatedTransactions;
-        });
+        setTransactions(currentTransactions => [...currentTransactions, ...newCreditTransactions]);
 
     }, [employees, creditCategories, setTransactions]);
 
@@ -695,5 +655,3 @@ export const EmployeeProvider = ({ children }: { children: React.ReactNode }) =>
         </EmployeeContext.Provider>
     );
 };
-
-    
