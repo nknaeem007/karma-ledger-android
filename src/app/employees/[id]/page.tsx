@@ -1,4 +1,5 @@
 
+
 "use client";
 
 import React, { useState, useContext, useMemo, useCallback } from 'react';
@@ -104,13 +105,15 @@ const EmployeeTransactionList = React.memo(({
                         </div>
                         <div className="ml-2 flex-grow">
                           <p className={cn("font-medium text-xs leading-tight", transaction.isDiscarded && "line-through text-muted-foreground")}>{transaction.note}</p>
-                          <div className="text-xs text-muted-foreground flex items-center gap-1.5">
+                          <div className="text-xs text-muted-foreground flex flex-wrap items-center gap-x-1.5 gap-y-1 mt-1">
                             {categoryWithCounter && <Badge variant="outline" className="py-0 px-1 text-[10px] bg-yellow-500/20 text-yellow-800 border-yellow-500/50">{categoryWithCounter}</Badge>}
                             <span>{format(new Date(transaction.date), 'dd/MM/yyyy, h:mm a')}</span>
-                            {transaction.signatureData && <Signature className="h-3 w-3" />}
-                            {transaction.attachmentDataUrl && <Paperclip className="h-3 w-3" />}
-                            {transaction.remark && <FileText className="h-3 w-3" />}
-                            {transaction.isDiscarded && <Ban className="h-3 w-3 text-destructive" />}
+                            <div className="flex items-center gap-1.5">
+                                {transaction.signatureData && <Signature className="h-3 w-3" />}
+                                {transaction.attachmentDataUrl && <Paperclip className="h-3 w-3" />}
+                                {transaction.remark && <FileText className="h-3 w-3" />}
+                                {transaction.isDiscarded && <Ban className="h-3 w-3 text-destructive" />}
+                            </div>
                           </div>
                         </div>
                         <div className={cn("text-right font-mono text-xs pr-2 w-28", transaction.isDiscarded && "line-through text-muted-foreground")}>
@@ -469,3 +472,4 @@ const EmployeeDetailPage = () => {
     )
 };
 export default React.memo(EmployeeDetailPage);
+
