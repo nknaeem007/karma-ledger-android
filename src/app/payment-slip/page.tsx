@@ -123,29 +123,46 @@ const PaymentSlipPageComponent = () => {
       
       const lastClearDate = lastClearTransaction ? new Date(lastClearTransaction.date) : null;
 
-      let balanceToConsider = 0;
+      const relevantTransactions = lastClearDate
+          ? employeeTransactions.filter(t => new Date(t.date) > lastClearDate)
+          : employeeTransactions;
 
-      if(lastClearDate) {
-        // If a settlement exists, calculate balance only from transactions AFTER it
-        const recentTransactions = employeeTransactions.filter(t => new Date(t.date) > lastClearDate);
-        balanceToConsider = recentTransactions.reduce((acc, t) => {
-            return acc + (t.type === 'Credit' ? -t.amount : t.amount);
-        }, 0);
-      } else {
-        // If no settlement, use the total balance
-        balanceToConsider = selectedEmployee.balance < 0 ? Math.abs(selectedEmployee.balance) : 0;
-      }
+      const categoryBalances: { [key: string]: number } = {};
+
+      relevantTransactions.forEach(t => {
+        if (t.categoryId) {
+            const currentBalance = categoryBalances[t.categoryId] || 0;
+            if (t.type === 'Debit') {
+                categoryBalances[t.categoryId] = currentBalance + t.amount;
+            } else if (t.type === 'Credit') {
+                categoryBalances[t.categoryId] = currentBalance - t.amount;
+            }
+        } else if(t.type === 'Debit') {
+            // Handle uncategorized debits
+            const uncategorizedKey = 'uncategorized_debit';
+            categoryBalances[uncategorizedKey] = (categoryBalances[uncategorizedKey] || 0) + t.amount;
+        }
+      });
       
       const newDeductions: DeductionItem[] = [];
-      if (balanceToConsider > 0.01) {
-          newDeductions.push({ name: 'Outstanding Balance', amount: balanceToConsider });
+      
+      for(const categoryId in categoryBalances) {
+          const balance = categoryBalances[categoryId];
+          if(balance > 0.01) {
+              const category = debitCategories.find(c => c.id === categoryId);
+              if (category) {
+                  newDeductions.push({ name: category.name, amount: balance });
+              } else if (categoryId === 'uncategorized_debit') {
+                  newDeductions.push({ name: 'Uncategorized Debits', amount: balance });
+              }
+          }
       }
-      replace(newDeductions);
 
+      replace(newDeductions);
     } else {
       replace([]);
     }
-  }, [selectedEmployee, transactions, replace]);
+  }, [selectedEmployee, transactions, replace, debitCategories]);
 
 
   React.useEffect(() => {
