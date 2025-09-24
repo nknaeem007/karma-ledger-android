@@ -95,6 +95,7 @@ const EmployeeTransactionList = React.memo(({
                  const CategoryIcon = transaction.categoryIcon ? icons[transaction.categoryIcon] : (transaction.type === 'Credit' ? ArrowUpRight : ArrowDownLeft);
                  const isBulkAdvance = transaction.note === 'Bulk Advance';
                  const isBulkDebitClear = transaction.note === 'Bulk Debit Cleared' || transaction.note === 'Debit Cleared';
+                 const noteWithCounter = transaction.counter ? `${transaction.note} (${transaction.counter})` : transaction.note;
 
                  return(
                      <div key={transaction.id} className={cn("flex items-center p-1 -mx-1 rounded-lg border-b border-border/50 last:border-b-0 group", transaction.isDiscarded && "bg-destructive/10", isBulkDebitClear && "bg-blue-500/10")}>
@@ -102,7 +103,7 @@ const EmployeeTransactionList = React.memo(({
                             <CategoryIcon className={cn("h-4 w-4", transaction.isDiscarded && "opacity-50")} style={{ color: transaction.categoryColor || (transaction.type === 'Credit' ? 'hsl(var(--chart-2))' : 'hsl(var(--chart-5))') }} />
                         </div>
                         <div className="ml-2 flex-grow">
-                          <p className={cn("font-medium text-xs leading-tight", transaction.isDiscarded && "line-through text-muted-foreground")}>{transaction.note}</p>
+                          <p className={cn("font-medium text-xs leading-tight", transaction.isDiscarded && "line-through text-muted-foreground")}>{noteWithCounter}</p>
                           <div className="text-xs text-muted-foreground flex items-center gap-1.5">
                             {transaction.categoryName && <Badge variant="outline" className="py-0 px-1 text-[10px] bg-yellow-500/20 text-yellow-800 border-yellow-500/50">{transaction.categoryName}</Badge>}
                             <span>{format(new Date(transaction.date), 'dd/MM/yyyy, h:mm a')}</span>

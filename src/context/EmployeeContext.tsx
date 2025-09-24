@@ -402,29 +402,41 @@ export const EmployeeProvider = ({ children }: { children: React.ReactNode }) =>
 
         return new Promise<void>((resolve, reject) => {
             const processTransactions = (attachmentDataUrl?: string, attachmentName?: string) => {
-                let newTransactions: Transaction[] = [];
-                const category = restData.type === 'Credit'
-                    ? creditCategories.find(c => c.id === restData.categoryId)
-                    : debitCategories.find(c => c.id === restData.categoryId);
-
-                for (const empId of employeeIds) {
-                    newTransactions.push({
-                        id: `t${Math.random().toString(36).substr(2, 9)}`,
-                        employeeId: empId,
-                        type: restData.type,
-                        amount: restData.amount,
-                        date: 'date' in restData ? restData.date : new Date().toISOString(),
-                        note: restData.note || '',
-                        categoryId: category?.id,
-                        categoryName: category?.name,
-                        categoryIcon: category?.icon,
-                        categoryColor: category?.color,
-                        attachmentDataUrl,
-                        attachmentName,
-                    });
-                }
                 
-                setTransactions(prev => [...prev, ...newTransactions]);
+                setTransactions(prevTransactions => {
+                    let newTransactions: Transaction[] = [];
+                    const category = restData.type === 'Credit'
+                        ? creditCategories.find(c => c.id === restData.categoryId)
+                        : debitCategories.find(c => c.id === restData.categoryId);
+
+                    for (const empId of employeeIds) {
+                        let counter;
+                        if (category?.hasCounter) {
+                            const employeeTransactions = prevTransactions.filter(
+                                t => t.employeeId === empId && t.categoryId === category.id
+                            );
+                            const maxCounter = employeeTransactions.reduce((max, t) => Math.max(max, t.counter || 0), 0);
+                            counter = maxCounter + 1;
+                        }
+
+                        newTransactions.push({
+                            id: `t${Math.random().toString(36).substr(2, 9)}`,
+                            employeeId: empId,
+                            type: restData.type,
+                            amount: restData.amount,
+                            date: 'date' in restData ? restData.date : new Date().toISOString(),
+                            note: restData.note || category?.name || '',
+                            counter,
+                            categoryId: category?.id,
+                            categoryName: category?.name,
+                            categoryIcon: category?.icon,
+                            categoryColor: category?.color,
+                            attachmentDataUrl,
+                            attachmentName,
+                        });
+                    }
+                    return [...prevTransactions, ...newTransactions];
+                });
                 resolve();
             }
 

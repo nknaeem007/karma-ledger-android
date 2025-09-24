@@ -57,6 +57,7 @@ export type Transaction = {
     amount: number;
     date: string | Date;
     note: string;
+    counter?: number;
     categoryId?: string;
     categoryName?: string;
     categoryIcon?: keyof typeof icons;
