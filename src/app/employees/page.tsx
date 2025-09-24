@@ -4,7 +4,7 @@
 
 import React, { useContext, useState, useMemo, useCallback } from 'react';
 import { unstable_noStore as noStore } from 'next/cache';
-import { Search, Plus, ShieldX, EyeOff, Trash2, MoreVertical, RotateCw, Filter, Edit, CheckCircle, Zap } from 'lucide-react';
+import { Search, Plus, ShieldX, EyeOff, Trash2, MoreVertical, RotateCw, Filter, Edit, CheckCircle } from 'lucide-react';
 import {
   Card,
   CardContent,
@@ -39,14 +39,13 @@ import { useToast } from '@/hooks/use-toast';
 import dynamic from 'next/dynamic';
 import { cn } from '@/lib/utils';
 import { PasswordPromptDialog } from '@/components/PasswordPromptDialog';
-import { Separator } from '@/components/ui/separator';
 
 const AddEmployeeDialog = dynamic(() => import('@/components/client/AddEmployeeDialog'), { ssr: false });
 
 
 const EmployeesPage = () => {
   noStore();
-  const { employees, deleteEmployee, toggleIgnoreEmployee, clearMultipleEmployeeDebits, forceCloseAllAccounts } = useContext(EmployeeContext);
+  const { employees, deleteEmployee, toggleIgnoreEmployee, clearMultipleEmployeeDebits } = useContext(EmployeeContext);
   const { toast } = useToast();
   const [searchTerm, setSearchTerm] = useState('');
   const [selectedEmployeeIds, setSelectedEmployeeIds] = useState<string[]>([]);
@@ -127,14 +126,6 @@ const EmployeesPage = () => {
       setTimeout(() => setRecentlyCleared([]), 2000);
     }
   }, [selectedDebitEmployees, clearMultipleEmployeeDebits, toast]);
-  
-  const handleForceCloseAll = useCallback(() => {
-      forceCloseAllAccounts();
-      toast({
-          title: "All Accounts Closed",
-          description: "All employee balances have been set to zero and future EMIs cleared."
-      })
-  }, [forceCloseAllAccounts, toast]);
 
   return (
     <>
@@ -191,18 +182,6 @@ const EmployeesPage = () => {
                       <CheckCircle className="mr-2 h-4 w-4" />
                       Clear Selected Debits ({selectedDebitEmployees.length})
                   </Button>
-              </PasswordPromptDialog>
-              <Separator orientation="vertical" className="h-6" />
-              <PasswordPromptDialog
-                  title="Force Close All Accounts?"
-                  description={`This will permanently set ALL employee balances to zero and delete all future EMI installments. This action is irreversible.`}
-                  onConfirm={handleForceCloseAll}
-                  action="resetData" // Using a high-security action
-              >
-                 <Button variant="destructive" size="sm">
-                    <Zap className="mr-2 h-4 w-4" />
-                    Force Close All
-                </Button>
               </PasswordPromptDialog>
           </div>
         </CardHeader>
@@ -315,3 +294,5 @@ const EmployeesPage = () => {
   )
 };
 export default React.memo(EmployeesPage);
+
+    
