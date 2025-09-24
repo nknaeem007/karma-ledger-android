@@ -45,7 +45,7 @@ const AddEmployeeDialog = dynamic(() => import('@/components/client/AddEmployeeD
 
 const EmployeesPage = () => {
   noStore();
-  const { employees, clearMultipleEmployeeDebits, deleteEmployee, toggleIgnoreEmployee } = useContext(EmployeeContext);
+  const { employees, deleteEmployee, toggleIgnoreEmployee } = useContext(EmployeeContext);
   const { toast } = useToast();
   const [searchTerm, setSearchTerm] = useState('');
   const [selectedEmployeeIds, setSelectedEmployeeIds] = useState<string[]>([]);
@@ -62,13 +62,6 @@ const EmployeesPage = () => {
     });
   }, [employees, searchTerm, statusFilter]);
 
-
-  const selectedWithDebit = useMemo(() => {
-    return selectedEmployeeIds.filter(id => {
-      const emp = employees.find(e => e.id === id);
-      return emp && emp.balance < 0;
-    }).length;
-  }, [selectedEmployeeIds, employees]);
 
   const handleSelectAll = useCallback((checked: boolean) => {
     if (checked) {
@@ -87,22 +80,6 @@ const EmployeesPage = () => {
   }, []);
 
   const isAllFilteredSelected = useMemo(() => filteredEmployees.length > 0 && selectedEmployeeIds.length === filteredEmployees.length, [filteredEmployees, selectedEmployeeIds]);
-
-  const handleClearDebits = useCallback(() => {
-    const clearedCount = clearMultipleEmployeeDebits(selectedEmployeeIds);
-    if (clearedCount > 0) {
-      toast({
-          title: 'Debits Cleared',
-          description: `Successfully cleared debit balances for ${clearedCount} employee(s).`,
-      });
-    } else {
-       toast({
-          title: 'No Debits to Clear',
-          description: 'None of the selected employees had a debit balance.',
-      });
-    }
-    setSelectedEmployeeIds([]);
-  }, [clearMultipleEmployeeDebits, selectedEmployeeIds, toast]);
 
   const handleDeleteRequest = useCallback((employeeId: string) => {
     const employee = employees.find(e => e.id === employeeId);
@@ -174,17 +151,6 @@ const EmployeesPage = () => {
                         </DropdownMenuContent>
                     </DropdownMenu>
                 </div>
-                <PasswordPromptDialog
-                  title="Are you absolutely sure?"
-                  description={`This will settle the outstanding debit for ${selectedWithDebit} selected employee(s) by creating a credit transaction for each. This action cannot be undone.`}
-                  onConfirm={handleClearDebits}
-                  action="clearDebit"
-                >
-                    <Button variant="destructive" size="sm" className="h-9 w-full sm:w-auto shrink-0" disabled={selectedWithDebit === 0}>
-                        <ShieldX className="mr-2 h-4 w-4" />
-                        Clear Debits ({selectedWithDebit})
-                    </Button>
-                </PasswordPromptDialog>
             </div>
         </CardHeader>
         <CardContent className="!p-0">

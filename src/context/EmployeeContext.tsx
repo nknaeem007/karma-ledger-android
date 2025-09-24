@@ -18,10 +18,7 @@ interface EmployeeContextType {
     updateTransaction: (transactionData: UpdateTransactionData) => Promise<void>;
     deleteTransaction: (transactionId: string) => void;
     toggleTransactionDiscard: (transactionId: string, remark?: string) => void;
-    clearEmployeeDebit: (employeeId: string) => boolean;
-    clearMultipleEmployeeDebits: (employeeIds: string[]) => number;
     updateAndSplitTransaction: (originalTransactionId: string, masterData: Omit<NewTransactionData, 'employeeId' | 'amount' | 'employeeIds'>, splits: TransactionSplit[]) => void;
-    forceCloseEmi: (recurringId: string) => void;
     reminders: Reminder[];
     addReminder: (reminderData: NewReminderData) => Promise<void>;
     updateReminder: (reminderData: UpdateReminderData) => Promise<void>;
@@ -78,10 +75,7 @@ export const EmployeeContext = createContext<EmployeeContextType>({
     updateTransaction: async () => {},
     deleteTransaction: () => {},
     toggleTransactionDiscard: () => {},
-    clearEmployeeDebit: () => false,
-    clearMultipleEmployeeDebits: () => 0,
     updateAndSplitTransaction: () => {},
-    forceCloseEmi: () => {},
     reminders: [],
     addReminder: async () => {},
     updateReminder: async () => {},
@@ -413,8 +407,11 @@ export const EmployeeProvider = ({ children }: { children: React.ReactNode }) =>
     }, [setReminders]);
 
     const addTransaction = useCallback((transactionData: NewTransactionData) => {
+        const employeeId = 'employeeId' in transactionData ? transactionData.employeeId as string : undefined;
+        const employeeIds = transactionData.employeeIds || (employeeId ? [employeeId] : []);
+        
         return new Promise<void>((resolve, reject) => {
-            const { employeeIds, recurring, attachmentFile, ...restData } = transactionData;
+            const { attachmentFile, ...restData } = transactionData;
             
             const processTransactions = (attachmentDataUrl?: string, attachmentName?: string) => {
                 setTransactions(prevTransactions => {
@@ -423,34 +420,21 @@ export const EmployeeProvider = ({ children }: { children: React.ReactNode }) =>
                         ? creditCategories.find(c => c.id === restData.categoryId)
                         : debitCategories.find(c => c.id === restData.categoryId);
 
-                    const isRecurring = recurring?.isRecurring || false;
-                    const recurringId = isRecurring ? `rec_${Date.now()}_${Math.random()}` : undefined;
-
-                    for (const employeeId of employeeIds) {
-                        const installments = isRecurring ? (recurring.installments || 1) : 1;
-                        for (let i = 0; i < installments; i++) {
-                            const transactionDate = isRecurring
-                                ? new Date(2100, 0, i + 1, 0, 0, 0)
-                                : new Date(restData.date);
-
-                            const newTransaction: Transaction = {
-                                ...restData,
-                                employeeId,
-                                id: `t${Math.random().toString(36).substr(2, 9)}_${i}`,
-                                date: transactionDate.toISOString(),
-                                note: restData.note || '',
-                                counterValue: isRecurring ? i + 1 : undefined,
-                                totalInstallments: installments,
-                                categoryId: category?.id,
-                                categoryName: category?.name,
-                                categoryIcon: category?.icon,
-                                categoryColor: category?.color,
-                                attachmentDataUrl,
-                                attachmentName,
-                                recurringId,
-                            };
-                            newTransactions.push(newTransaction);
-                        }
+                    for (const empId of employeeIds) {
+                        const newTransaction: Transaction = {
+                            ...restData,
+                            employeeId: empId,
+                            id: `t${Math.random().toString(36).substr(2, 9)}`,
+                            date: restData.date,
+                            note: restData.note || '',
+                            categoryId: category?.id,
+                            categoryName: category?.name,
+                            categoryIcon: category?.icon,
+                            categoryColor: category?.color,
+                            attachmentDataUrl,
+                            attachmentName,
+                        };
+                        newTransactions.push(newTransaction);
                     }
                     return [...newTransactions, ...prevTransactions];
                 });
@@ -538,82 +522,6 @@ export const EmployeeProvider = ({ children }: { children: React.ReactNode }) =>
             return [...newFullTransactions, ...filtered];
         });
     }, [setTransactions]);
-    
-    const forceCloseEmi = useCallback((recurringId: string) => {
-         setTransactions(prev => prev.filter(t => t.recurringId !== recurringId || new Date(t.date) < new Date()));
-    }, [setTransactions]);
-
-    const clearEmployeeDebit = useCallback((employeeId: string): boolean => {
-        const currentBalance = calculateBalances(rawEmployees, transactions)
-            .find(e => e.id === employeeId)?.balance || 0;
-
-        if (currentBalance >= 0) return false;
-
-        const settlementCategory = creditCategories.find(c => c.name.toLowerCase().includes('settlement'));
-        const clearTime = new Date();
-
-        const settlementTransaction: Transaction = {
-            employeeIds: [employeeId],
-            type: 'Credit' as const,
-            amount: Math.abs(currentBalance),
-            date: clearTime.toISOString(),
-            note: 'Debit Cleared',
-            categoryId: settlementCategory?.id,
-            categoryName: settlementCategory?.name,
-            categoryIcon: settlementCategory?.icon,
-            categoryColor: settlementCategory?.color,
-            id: `t${Date.now()}_${employeeId}`,
-            employeeId: employeeId,
-        };
-
-        const updatedTransactions = [...transactions, settlementTransaction];
-        
-        const nextEmi = updatedTransactions
-            .filter(t => 
-                t.employeeId === employeeId && 
-                t.recurringId &&
-                new Date(t.date).getFullYear() === 2100
-            )
-            .sort((a, b) => (a.counterValue || 0) - (b.counterValue || 0))[0];
-
-        if (nextEmi) {
-            const nextEmiDate = new Date(clearTime.getTime() + 1000); // 1 second after clearance
-            const finalTransactions = updatedTransactions.map(t => t.id === nextEmi.id ? { ...t, date: nextEmiDate.toISOString() } : t);
-            setTransactions(finalTransactions);
-        } else {
-            setTransactions(updatedTransactions);
-        }
-        
-        return true;
-    }, [rawEmployees, transactions, creditCategories, setTransactions]);
-    
-    const clearMultipleEmployeeDebits = useCallback((employeeIds: string[]): number => {
-        const balances = new Map<string, number>();
-        employees.forEach(e => balances.set(e.id, e.balance));
-        
-        const employeesToClear = employeeIds.filter(id => (balances.get(id) || 0) < 0);
-        if (employeesToClear.length === 0) return 0;
-    
-        const settlementCategory = creditCategories.find(c => c.name.toLowerCase().includes('settlement'));
-
-        const newTransactions: Transaction[] = employeesToClear.map(empId => ({
-            employeeIds: [empId],
-            type: 'Credit' as const,
-            amount: Math.abs(balances.get(empId) || 0),
-            date: new Date().toISOString(),
-            note: 'Bulk Debit Cleared',
-            categoryId: settlementCategory?.id,
-            categoryName: settlementCategory?.name,
-            categoryIcon: settlementCategory?.icon,
-            categoryColor: settlementCategory?.color,
-            id: `t${Date.now()}_${empId}`,
-            employeeId: empId
-        }));
-        
-        setTransactions(prev => [...prev, ...newTransactions]);
-
-        return employeesToClear.length;
-    }, [creditCategories, employees, setTransactions]);
 
     const resetAllData = useCallback(async () => {
         await backupData();
@@ -711,8 +619,8 @@ export const EmployeeProvider = ({ children }: { children: React.ReactNode }) =>
 
     const contextValue = useMemo(() => ({
         employees, addEmployee, updateEmployee, deleteEmployee, toggleIgnoreEmployee,
-        transactions, addTransaction, updateTransaction, deleteTransaction, toggleTransactionDiscard, clearEmployeeDebit,
-        clearMultipleEmployeeDebits, updateAndSplitTransaction, forceCloseEmi,
+        transactions, addTransaction, updateTransaction, deleteTransaction, toggleTransactionDiscard,
+        updateAndSplitTransaction,
         reminders, addReminder, updateReminder, deleteReminder, toggleReminderCompletion,
         paymentSlips, saveSlip, updateSlips,
         restoreData, backupData, resetAllData, creditCategories, debitCategories,
@@ -724,8 +632,8 @@ export const EmployeeProvider = ({ children }: { children: React.ReactNode }) =>
         emiRecordSearch, setEmiRecordSearch,
     }), [
         employees, addEmployee, updateEmployee, deleteEmployee, toggleIgnoreEmployee,
-        transactions, addTransaction, updateTransaction, deleteTransaction, toggleTransactionDiscard, clearEmployeeDebit,
-        clearMultipleEmployeeDebits, updateAndSplitTransaction, forceCloseEmi,
+        transactions, addTransaction, updateTransaction, deleteTransaction, toggleTransactionDiscard,
+        updateAndSplitTransaction,
         reminders, addReminder, updateReminder, deleteReminder, toggleReminderCompletion,
         paymentSlips, saveSlip, updateSlips,
         restoreData, backupData, resetAllData, creditCategories, debitCategories,

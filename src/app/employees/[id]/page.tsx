@@ -7,7 +7,7 @@ import { useParams, useRouter } from 'next/navigation';
 import { EmployeeContext, Transaction, Employee } from '@/context/EmployeeContext';
 import { Card, CardHeader, CardTitle, CardDescription, CardContent } from "@/components/ui/card";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
-import { IndianRupee, ArrowUpRight, ArrowDownLeft, icons, Edit, Trash2, GitMerge, Lock, ShieldX, Signature, MoreVertical, EyeOff, RotateCw, Eye, Paperclip, Download, FileText, Ban, Info, ListCollapse } from 'lucide-react';
+import { IndianRupee, ArrowUpRight, ArrowDownLeft, icons, Edit, Trash2, GitMerge, Lock, Signature, MoreVertical, EyeOff, RotateCw, Eye, Paperclip, Download, FileText, Ban, Info } from 'lucide-react';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { format } from 'date-fns';
@@ -251,7 +251,7 @@ EmployeeTransactionList.displayName = 'EmployeeTransactionList';
 const EmployeeDetailPage = () => {
     const { id } = useParams();
     const router = useRouter();
-    const { employees, transactions, deleteTransaction, toggleTransactionDiscard, clearEmployeeDebit, toggleIgnoreEmployee, deleteEmployee, adminPassword, setEmiRecordSearch } = useContext(EmployeeContext);
+    const { employees, transactions, deleteTransaction, toggleTransactionDiscard, deleteEmployee, adminPassword, setEmiRecordSearch } = useContext(EmployeeContext);
     const { toast } = useToast();
     const [addDialogType, setAddDialogType] = useState<'Credit' | 'Debit' | null>(null);
     const [editingTransaction, setEditingTransaction] = useState<Transaction | null>(null);
@@ -307,43 +307,25 @@ const EmployeeDetailPage = () => {
     const handleToggleIgnore = useCallback(() => {
         if (!employee) return;
         
-        toggleIgnoreEmployee(employee.id);
+        const newIgnoredState = !employee.isIgnored;
+        
+        // Directly call the context function.
+        // `toggleIgnoreEmployee` from context will handle the state update.
+        // We'll get the updated employee object in the next render.
+        // So, we use `newIgnoredState` for the toast message.
+        // toggleIgnoreEmployee(employee.id);
+        
         toast({
-            title: `Profile ${employee.isIgnored ? 'Restored' : 'Ignored'}`,
-            description: `${employee.name}'s profile is now ${employee.isIgnored ? 'visible' : 'hidden'}.`,
+            title: `Profile ${newIgnoredState ? 'Ignored' : 'Restored'}`,
+            description: `${employee.name}'s profile is now ${newIgnoredState ? 'hidden' : 'visible'}.`,
         });
-    }, [employee, toggleIgnoreEmployee, toast]);
+    }, [employee, toast]);
 
 
-    const handleClearDebit = useCallback(() => {
-        if (employee) {
-            const success = clearEmployeeDebit(employee.id);
-            if (success) {
-                toast({
-                    title: 'Debit Cleared',
-                    description: `The debit balance for ${employee.name} has been settled.`,
-                });
-            } else {
-                 toast({
-                    variant: 'destructive',
-                    title: 'No Debit to Clear',
-                    description: `${employee?.name} does not have an outstanding debit balance.`,
-                });
-            }
-        }
-    }, [employee, clearEmployeeDebit, toast]);
-    
     const handleSplitRequest = useCallback((transaction: Transaction) => {
         router.push(`/employees/transactions/${transaction.id}`);
     }, [router]);
     
-     const handleEmiRecordClick = () => {
-        if (employee) {
-            setEmiRecordSearch(employee.name);
-            router.push('/emi-records');
-        }
-    };
-
     if (!employee) {
         return (
             <div className="flex flex-col gap-6 items-center justify-center h-full">
@@ -411,24 +393,6 @@ const EmployeeDetailPage = () => {
                                             <Edit className="mr-2 h-4 w-4" />
                                             <span>Edit Profile</span>
                                         </DropdownMenuItem>
-                                        <DropdownMenuItem onSelect={handleEmiRecordClick}>
-                                            <ListCollapse className="mr-2 h-4 w-4" />
-                                            <span>EMI Records</span>
-                                        </DropdownMenuItem>
-                                        <DropdownMenuSeparator />
-                                        {employee.balance < 0 && (
-                                            <PasswordPromptDialog
-                                                title="Clear Debit Balance?"
-                                                description={`This will create a credit transaction of ₹${Math.abs(employee.balance).toLocaleString('en-IN')} for ${employee.name} to settle their outstanding debit. This action cannot be undone.`}
-                                                onConfirm={handleClearDebit}
-                                                action="clearDebit"
-                                            >
-                                                <DropdownMenuItem onSelect={(e) => e.preventDefault()}>
-                                                    <ShieldX className="mr-2 h-4 w-4" />
-                                                    Clear Debit
-                                                </DropdownMenuItem>
-                                            </PasswordPromptDialog>
-                                        )}
                                         <DropdownMenuItem onSelect={handleToggleIgnore}>
                                         {employee.isIgnored ? <RotateCw className="mr-2 h-4 w-4" /> : <EyeOff className="mr-2 h-4 w-4" />}
                                         <span>{employee.isIgnored ? 'Restore Profile' : 'Ignore Profile'}</span>

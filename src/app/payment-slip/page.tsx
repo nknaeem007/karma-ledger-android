@@ -22,7 +22,7 @@ import { Label } from '@/components/ui/label';
 import { Separator } from '@/components/ui/separator';
 import { EmployeeContext } from '@/context/EmployeeContext';
 import type { Employee, Transaction } from '@/lib/types';
-import { PlusCircle, Trash2, IndianRupee, FileImage, Loader2, GalleryVertical, Download } from 'lucide-react';
+import { PlusCircle, Trash2, IndianRupee, FileImage, Loader2, GalleryVertical } from 'lucide-react';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow, TableFooter as UiTableFooter } from '@/components/ui/table';
 import { PaymentSlipTemplate, type PaymentSlipData, DeductionItem } from '@/components/PaymentSlipTemplate';
 import { useToast } from '@/hooks/use-toast';
@@ -65,7 +65,7 @@ type CalculatedTotals = {
 
 
 const PaymentSlipPageComponent = () => {
-  const { employees, transactions, saveSlip, paymentSlipTemplate, companyDetails, paymentSlips, debitCategories } = React.useContext(EmployeeContext);
+  const { employees, transactions, saveSlip, paymentSlipTemplate, companyDetails, paymentSlips, addTransaction, debitCategories } = React.useContext(EmployeeContext);
   const { toast } = useToast();
   const [calculatedTotals, setCalculatedTotals] = React.useState<CalculatedTotals>({
     earnings: 0,
@@ -96,12 +96,11 @@ const PaymentSlipPageComponent = () => {
   const { register, control, handleSubmit, watch, formState: { errors }, setValue, getValues } = form;
   
 
-  const { fields, append, remove, update } = useFieldArray({
+  const { fields, append, remove } = useFieldArray({
     control,
     name: 'deductions',
   });
 
-  const selectedEmployeeId = watch('employeeId');
 
   React.useEffect(() => {
     const subscription = watch((values, { name, type }) => {
@@ -134,49 +133,6 @@ const PaymentSlipPageComponent = () => {
   };
   
   const watchedHourlyRate = watch('hourlyRate');
-
-  const handleFetchDebits = React.useCallback(() => {
-    const employeeId = getValues('employeeId');
-    if (!employeeId) {
-        toast({ variant: 'destructive', title: 'No Employee Selected', description: 'Please select an employee first.' });
-        return;
-    }
-
-    const employeeTransactions = transactions.filter(t => t.employeeId === employeeId);
-    
-    // Calculate balance per debit category
-    const categoryBalances = new Map<string, number>();
-    employeeTransactions.forEach(t => {
-      const category = debitCategories.find(c => c.id === t.categoryId);
-      if (category) {
-          const currentBalance = categoryBalances.get(category.id) || 0;
-          const amount = t.type === 'Debit' ? t.amount : -t.amount;
-          categoryBalances.set(category.id, currentBalance + amount);
-      }
-    });
-
-    const currentDeductions = getValues('deductions');
-    let debitsFetched = 0;
-
-    debitCategories.forEach(category => {
-        const balance = categoryBalances.get(category.id) || 0;
-        if (balance > 0) {
-            const deductionIndex = currentDeductions.findIndex(d => d.name === category.name);
-            if (deductionIndex > -1) {
-                update(deductionIndex, { ...currentDeductions[deductionIndex], amount: balance });
-            } else {
-                append({ name: category.name, amount: balance });
-            }
-            debitsFetched++;
-        }
-    });
-    
-    if (debitsFetched > 0) {
-        toast({ title: 'Debits Fetched', description: `${debitsFetched} outstanding debit category/ies added to deductions.` });
-    } else {
-        toast({ title: 'No Debits Found', description: 'This employee has no outstanding category-based debits.' });
-    }
-  }, [getValues, transactions, debitCategories, toast, append, update]);
 
 
   const onSubmit = async (data: PaymentSlipFormValues) => {
@@ -245,12 +201,13 @@ const PaymentSlipPageComponent = () => {
   };
 
   const saveSlipToGallery = (imageData: string, data: PaymentSlipData) => {
+      const shortfallCategory = debitCategories.find(c => c.name.toLowerCase().includes('shortfall'));
       const newSlip: StoredSlip = {
           id: existingSlipId || `slip_${new Date().getTime()}`,
           imageData,
           data,
           timestamp: new Date().toISOString(),
-          status: data.totals.net < 0 ? 'Hold' : 'Pending',
+          status: data.totals.net < 0 ? 'Debit' : 'Pending',
       };
       
       saveSlip(newSlip, existingSlipId || undefined);
@@ -260,13 +217,19 @@ const PaymentSlipPageComponent = () => {
           description: `The payment slip for ${data.employee.name} has been saved.`,
       });
 
-      if (data.totals.net < 0) {
-        const shortfallCategory = debitCategories.find(c => c.name.toLowerCase().includes('shortfall'));
-        if (shortfallCategory) {
-            // This part is missing, but it was not requested to be fixed here.
-            // In a real scenario, we would call addTransaction here.
-            // For now, the user only asked for fetching, not creating.
-        }
+      if (data.totals.net < 0 && shortfallCategory) {
+          addTransaction({
+              employeeIds: [data.employee.id],
+              type: 'Debit',
+              amount: Math.abs(data.totals.net),
+              note: `Salary Shortfall for ${formatDate(data.payPeriod)}`,
+              date: new Date().toISOString(),
+              categoryId: shortfallCategory.id,
+          });
+          toast({
+              title: "Shortfall Recorded",
+              description: `A debit of ₹${Math.abs(data.totals.net).toLocaleString()} has been added for ${data.employee.name}.`,
+          });
       }
   };
 
@@ -312,7 +275,7 @@ const PaymentSlipPageComponent = () => {
         const timer = setTimeout(generateImage, 100);
         return () => clearTimeout(timer);
     }
-  }, [slipDataForCapture, toast, saveSlip, existingSlipId, debitCategories]);
+  }, [slipDataForCapture, toast, saveSlipToGallery, existingSlipId]);
 
   const formatDate = (dateString: string) => {
     const [year, month] = dateString.split('-');
@@ -408,27 +371,15 @@ const PaymentSlipPageComponent = () => {
                       <div className="space-y-2">
                       <div className="flex justify-between items-center">
                           <h3 className="font-medium text-sm">Deductions</h3>
-                          <div className="flex gap-2">
-                              <Button
-                                  type="button"
-                                  variant="outline"
-                                  size="sm"
-                                  onClick={handleFetchDebits}
-                                  disabled={!selectedEmployeeId}
-                                  >
-                                  <Download className="mr-2 h-4 w-4" />
-                                  Fetch Debits
-                              </Button>
-                              <Button
-                                  type="button"
-                                  variant="outline"
-                                  size="sm"
-                                  onClick={() => append({ name: '', amount: 0 })}
-                                  >
-                                  <PlusCircle className="mr-2 h-4 w-4" />
-                                  Add Custom
-                              </Button>
-                          </div>
+                          <Button
+                            type="button"
+                            variant="outline"
+                            size="sm"
+                            onClick={() => append({ name: '', amount: 0 })}
+                          >
+                            <PlusCircle className="mr-2 h-4 w-4" />
+                            Add Deduction
+                          </Button>
                       </div>
                       {fields.length > 0 ? (
                           <div className="border rounded-lg">

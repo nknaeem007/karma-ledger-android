@@ -80,14 +80,14 @@ export type Transaction = {
 };
 
 export type NewTransactionData = {
-    employeeIds: string[];
+    employeeId?: string;
+    employeeIds?: string[];
     type: 'Credit' | 'Debit';
     amount: number;
     date: string;
     note?: string;
     categoryId?: string;
     attachmentFile?: File;
-    recurring?: RecurringTransactionConfig;
 };
 
 export type UpdateTransactionData = Partial<Omit<Transaction, 'id' | 'employeeId'>> & { id: string, employeeId: string, attachmentFile?: File };
