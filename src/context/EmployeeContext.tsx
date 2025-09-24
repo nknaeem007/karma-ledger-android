@@ -422,31 +422,19 @@ export const EmployeeProvider = ({ children }: { children: React.ReactNode }) =>
                     const category = restData.type === 'Credit'
                         ? creditCategories.find(c => c.id === restData.categoryId)
                         : debitCategories.find(c => c.id === restData.categoryId);
-                    const recurringId = recurring?.isRecurring ? `rec_${Date.now()}` : undefined;
+                    const recurringId = recurring?.isRecurring ? `rec_${Date.now()}_${Math.random()}` : undefined;
 
                     for (const employeeId of employeeIds) {
-                        let counterStart = 0;
-                        if (category?.hasCounter) {
-                            const employeeCategoryTransactions = prevTransactions.filter(
-                                t => t.employeeId === employeeId && t.categoryId === category.id && !t.recurringId
-                            );
-                            const recurringGroups = new Set(employeeCategoryTransactions.map(t => t.recurringId).filter(Boolean));
-                            counterStart = employeeCategoryTransactions.filter(t=>!t.recurringId).length + recurringGroups.size;
-                        }
-
-                        const installments = recurring?.isRecurring ? (recurring.installments || 1) : 1;
-
+                         const installments = recurring?.isRecurring ? (recurring.installments || 1) : 1;
                         for (let i = 0; i < installments; i++) {
                              const transactionDate = recurring?.isRecurring
                                 ? new Date(2100, 0, i + 1, 0, 0, 0)
                                 : new Date(restData.date);
-                            
-                            const counterValue = category?.hasCounter ? counterStart + i + 1 : undefined;
 
                             transactionsToAdd.push({
                                 ...restData,
                                 employeeId,
-                                id: `t${Math.random().toString(36).substr(2, 9)}`,
+                                id: `t${Math.random().toString(36).substr(2, 9)}_${i}`,
                                 date: transactionDate.toISOString(),
                                 note: restData.note || '',
                                 counterValue: recurring?.isRecurring ? i + 1 : undefined,
@@ -549,14 +537,7 @@ export const EmployeeProvider = ({ children }: { children: React.ReactNode }) =>
     }, [setTransactions]);
     
     const forceCloseEmi = useCallback((recurringId: string) => {
-        setTransactions(prev => {
-            return prev.filter(t => {
-                if (t.recurringId !== recurringId) {
-                    return true;
-                }
-                return new Date(t.date).getFullYear() !== 2100;
-            });
-        });
+        setTransactions(prev => prev.filter(t => t.recurringId !== recurringId || new Date(t.date).getFullYear() !== 2100));
     }, [setTransactions]);
 
     const clearEmployeeDebit = useCallback((employeeId: string): boolean => {
@@ -564,12 +545,14 @@ export const EmployeeProvider = ({ children }: { children: React.ReactNode }) =>
         if (!employee || employee.balance >= 0) {
             return false;
         }
-    
+
         setTransactions(currentTransactions => {
             const settlementCategory = creditCategories.find(c => c.name.toLowerCase().includes('settlement'));
             const clearTime = new Date();
-    
-            // 1. Create the settlement transaction
+            
+            // This is the new, combined list of transactions.
+            let nextTransactions = [...currentTransactions];
+
             const settlementTransaction: Transaction = {
                 employeeId: employeeId,
                 type: 'Credit',
@@ -582,37 +565,30 @@ export const EmployeeProvider = ({ children }: { children: React.ReactNode }) =>
                 categoryColor: settlementCategory?.color,
                 id: `t${Date.now()}_${Math.random()}`,
             };
-    
-            // 2. Add the settlement transaction to a temporary list
-            const transactionsWithSettlement = [...currentTransactions, settlementTransaction];
-    
-            // 3. Find the next pending EMI from the full transaction list for that employee
-            const unpaidEmis = transactionsWithSettlement
+            
+            nextTransactions.push(settlementTransaction);
+
+            const unpaidEmis = nextTransactions
                 .filter(t => 
                     t.employeeId === employeeId && 
                     t.recurringId &&
                     new Date(t.date).getFullYear() === 2100
                 )
                 .sort((a, b) => (a.counterValue || 0) - (b.counterValue || 0));
-    
+
             if (unpaidEmis.length > 0) {
                 const nextEmiToSchedule = unpaidEmis[0];
                 const nextEmiDate = new Date(clearTime.getTime() + 1000); // 1 second after clearance
-    
-                // 4. Create the final list by mapping over the list that includes the settlement
-                return transactionsWithSettlement.map(t => {
+
+                nextTransactions = nextTransactions.map(t => {
                     if (t.id === nextEmiToSchedule.id) {
-                        return {
-                            ...t,
-                            date: nextEmiDate.toISOString()
-                        };
+                        return { ...t, date: nextEmiDate.toISOString() };
                     }
                     return t;
                 });
             }
-            
-            // 5. If no EMIs to schedule, just return the list with the settlement
-            return transactionsWithSettlement;
+
+            return nextTransactions;
         });
         
         return true;
@@ -767,11 +743,3 @@ export const EmployeeProvider = ({ children }: { children: React.ReactNode }) =>
         </EmployeeContext.Provider>
     );
 };
-
-
-
-
-
-    
-
-    
