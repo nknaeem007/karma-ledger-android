@@ -81,10 +81,6 @@ const EmiRecordsPage = () => {
             
             const hasPendingInstallments = allInstallments.some(t => new Date(t.date).getFullYear() === 2100);
 
-            // Only show schedules that have pending installments
-            if (!hasPendingInstallments) return;
-
-
             if (!schedulesByEmployee[employee.id]) {
                 schedulesByEmployee[employee.id] = [];
             }
