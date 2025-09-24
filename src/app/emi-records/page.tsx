@@ -1,4 +1,5 @@
 
+
 "use client";
 
 import React, { useContext, useMemo, useState, useEffect } from 'react';
@@ -74,12 +75,12 @@ const EmiRecordsPage = () => {
             const employee = employees.find(e => e.id === firstTransaction.employeeId);
             if (!employee) return;
 
-            // All transactions for this recurringId, including future ones
+            // All transactions for this recurringId
             const allInstallments = scheduleTransactions;
-            const paidInstallments = allInstallments.filter(t => new Date(t.date).getFullYear() !== 2100).length;
+            const paidInstallments = allInstallments.filter(t => !t.isDiscarded).length;
             const totalInstallments = firstTransaction.totalInstallments || 0;
             
-            const hasPendingInstallments = allInstallments.some(t => new Date(t.date).getFullYear() === 2100);
+            const hasPendingInstallments = allInstallments.some(t => t.isDiscarded);
 
             if (!schedulesByEmployee[employee.id]) {
                 schedulesByEmployee[employee.id] = [];
@@ -95,7 +96,7 @@ const EmiRecordsPage = () => {
                 hasPendingInstallments,
                 progress: totalInstallments > 0 ? (paidInstallments / totalInstallments) * 100 : 0,
                 installments: allInstallments
-                    .filter(t => new Date(t.date).getFullYear() !== 2100) // Don't show placeholders in list
+                    .filter(t => !t.isDiscarded) // Don't show discarded/future installments in list
                     .sort((a,b) => new Date(a.date).getTime() - new Date(b.date).getTime())
             });
         });
@@ -216,13 +217,12 @@ const EmiRecordsPage = () => {
                                                             <ScrollArea className="h-40">
                                                                 <div className="space-y-2 pr-4">
                                                                 {schedule.installments.map((inst: any) => {
-                                                                    const isPaid = new Date(inst.date) <= new Date();
                                                                     return (
-                                                                        <div key={inst.id} className={cn("flex justify-between text-xs p-1.5 rounded-md", isPaid && "bg-green-500/10 text-green-800 dark:text-green-300")}>
+                                                                        <div key={inst.id} className={cn("flex justify-between text-xs p-1.5 rounded-md", "bg-green-500/10 text-green-800 dark:text-green-300")}>
                                                                             <p>Installment #{inst.counterValue}</p>
                                                                             <div className="flex flex-col items-end">
                                                                                 <p className="font-mono">₹{inst.amount.toLocaleString()}</p>
-                                                                                <p className={cn("text-muted-foreground", isPaid && "text-green-800/70 dark:text-green-300/70")}>{format(new Date(inst.date), 'dd/MM/yy')}</p>
+                                                                                <p className={cn("text-muted-foreground", "text-green-800/70 dark:text-green-300/70")}>{format(new Date(inst.date), 'dd/MM/yy')}</p>
                                                                             </div>
                                                                         </div>
                                                                     )
@@ -251,5 +251,3 @@ const EmiRecordsPage = () => {
 }
 
 export default EmiRecordsPage;
-
-    

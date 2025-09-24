@@ -420,21 +420,18 @@ export const EmployeeProvider = ({ children }: { children: React.ReactNode }) =>
 
                 if (isRecurring && recurringOptions.installments > 0) {
                     const totalInstallments = recurringOptions.installments;
-                    let counter = 1;
                     const recurringId = `rec_${new Date().getTime()}`;
 
-                    for (let i = 0; i < totalInstallments; i++) {
-                         for (const empId of employeeIds) {
-                            const transactionDate = new Date(now.getTime() + i * 30 * 24 * 60 * 60 * 1000); // Placeholder for monthly
+                    for (const empId of employeeIds) {
+                        for (let i = 0; i < totalInstallments; i++) {
                             
-                            // A future date to signify a scheduled/unpaid transaction
-                            const placeholderDate = new Date(2100, 0, 1);
-
                             newTransactions.push({
                                 ...restData,
                                 id: `t${Math.random().toString(36).substr(2, 9)}`,
                                 employeeId: empId,
-                                date: i === 0 ? transactionDate.toISOString() : placeholderDate.toISOString(), // Only first one is active
+                                date: new Date().toISOString(),
+                                isDiscarded: i > 0, // Discard all but the first installment
+                                discardRemark: i > 0 ? "Future EMI installment" : undefined,
                                 note: restData.note || '',
                                 categoryId: category?.id,
                                 categoryName: category?.name,
@@ -655,12 +652,13 @@ export const EmployeeProvider = ({ children }: { children: React.ReactNode }) =>
 
         setTransactions(prevTransactions => {
             let updatedTransactions = [...prevTransactions];
-            const newTransactions: Transaction[] = [];
+            const newCreditTransactions: Transaction[] = [];
 
             employeesToClear.forEach(employee => {
                 const settlementTime = new Date();
+                
                 // 1. Create settlement transaction for the current negative balance
-                newTransactions.push({
+                newCreditTransactions.push({
                     id: `t${Math.random().toString(36).substr(2, 9)}`,
                     employeeId: employee.id,
                     type: 'Credit',
@@ -673,31 +671,32 @@ export const EmployeeProvider = ({ children }: { children: React.ReactNode }) =>
                     categoryColor: settlementCategory?.color || '#3b82f6',
                 });
 
-                // 2. Find and activate the next pending EMI for this employee
-                const nextEmiToActivate = updatedTransactions.find(t =>
-                    t.employeeId === employee.id &&
-                    t.recurringId &&
-                    new Date(t.date).getFullYear() === 2100 // Is a placeholder
-                );
+                // 2. Find and activate the next pending (discarded) EMI for this employee
+                const allEmployeeEmiTxns = updatedTransactions
+                    .filter(t => t.employeeId === employee.id && t.recurringId)
+                    .sort((a,b) => (a.counterValue || 0) - (b.counterValue || 0));
+                
+                const nextEmiToActivate = allEmployeeEmiTxns.find(t => t.isDiscarded);
                 
                 if (nextEmiToActivate) {
                     const emiTime = new Date(settlementTime.getTime() + 1); // 1ms after settlement
                     updatedTransactions = updatedTransactions.map(t =>
                         t.id === nextEmiToActivate.id
-                            ? { ...t, date: emiTime.toISOString() }
+                            ? { ...t, date: emiTime.toISOString(), isDiscarded: false, discardRemark: undefined }
                             : t
                     );
                 }
             });
 
-            return [...newTransactions, ...updatedTransactions];
+            return [...newCreditTransactions, ...updatedTransactions];
         });
     }, [employees, creditCategories, setTransactions]);
 
 
     const forceCloseEmi = useCallback((recurringId: string) => {
+        // This will now remove all *discarded* future installments for the given recurringId
         setTransactions(prev => 
-            prev.filter(t => t.recurringId !== recurringId || new Date(t.date).getFullYear() !== 2100)
+            prev.filter(t => t.recurringId !== recurringId || !t.isDiscarded)
         );
     }, [setTransactions]);
 
