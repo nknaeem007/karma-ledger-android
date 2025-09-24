@@ -183,6 +183,7 @@ const SignatureFooter = ({ data }: { data: PaymentSlipData }) => {
 
 const ModernTemplate = ({ data }: { data: PaymentSlipData }) => {
     const { company, employee, payPeriod, earnings, deductions, totals, generationDate } = data;
+    const isNegative = totals.net < 0;
     return (
         <div className="border-l-8 border-primary p-10 shadow-lg bg-gray-50 rounded-lg h-full flex flex-col">
             <header className="flex justify-between items-start mb-10">
@@ -239,8 +240,8 @@ const ModernTemplate = ({ data }: { data: PaymentSlipData }) => {
                         <span className="font-semibold">Total Deductions</span>
                         <span className="font-mono text-red-600">-{currencyFormatter.format(totals.deductions)}</span>
                     </div>
-                    <div className="flex justify-between p-4 bg-primary text-white rounded-b-lg">
-                        <span className="text-lg font-bold">Net Pay</span>
+                    <div className={cn("flex justify-between p-4 rounded-b-lg", isNegative ? "bg-red-600 text-white" : "bg-primary text-white")}>
+                        <span className="text-lg font-bold">{isNegative ? 'Amount Due' : 'Net Pay'}</span>
                         <span className="text-lg font-bold font-mono">{currencyFormatter.format(totals.net)}</span>
                     </div>
                 </div>
@@ -251,6 +252,7 @@ const ModernTemplate = ({ data }: { data: PaymentSlipData }) => {
 
 const ClassicTemplate = ({ data }: { data: PaymentSlipData }) => {
     const { company, employee, payPeriod, earnings, deductions, totals, generationDate } = data;
+    const isNegative = totals.net < 0;
     return (
         <div className="p-10 border-4 border-double border-gray-700 h-full flex flex-col">
             <header className="text-center mb-10">
@@ -294,7 +296,10 @@ const ClassicTemplate = ({ data }: { data: PaymentSlipData }) => {
                     <div className="w-1/3 space-y-2 border-t-4 border-double border-gray-700 pt-4">
                         <div className="flex justify-between"><span>Gross Pay:</span> <span className="font-mono">{currencyFormatter.format(totals.earnings)}</span></div>
                         <div className="flex justify-between"><span>Deductions:</span> <span className="font-mono">{currencyFormatter.format(totals.deductions)}</span></div>
-                        <div className="flex justify-between font-bold text-lg border-t border-gray-400 pt-2 mt-2"><span>Net Pay:</span> <span className="font-mono">{currencyFormatter.format(totals.net)}</span></div>
+                        <div className="flex justify-between font-bold text-lg border-t border-gray-400 pt-2 mt-2">
+                            <span>{isNegative ? 'Amount Due:' : 'Net Pay:'}</span>
+                            <span className={cn("font-mono", isNegative && "text-red-600")}>{currencyFormatter.format(totals.net)}</span>
+                        </div>
                     </div>
                 </div>
             </section>
@@ -304,6 +309,7 @@ const ClassicTemplate = ({ data }: { data: PaymentSlipData }) => {
 
 const MinimalTemplate = ({ data }: { data: PaymentSlipData }) => {
     const { company, employee, payPeriod, earnings, deductions, totals, generationDate } = data;
+    const isNegative = totals.net < 0;
     return (
         <div className="p-12 bg-white space-y-8 font-sans h-full flex flex-col">
             <header className="flex justify-between items-start">
@@ -347,9 +353,9 @@ const MinimalTemplate = ({ data }: { data: PaymentSlipData }) => {
                 </div>
                  <SignatureFooter data={data} />
             </div>
-            <div className="flex justify-between items-center bg-gray-100 p-4 rounded-md mt-auto">
-                <h2 className="text-lg font-semibold">Net Pay</h2>
-                <p className="text-xl font-bold font-mono">{currencyFormatter.format(totals.net)}</p>
+            <div className={cn("flex justify-between items-center p-4 rounded-md mt-auto", isNegative ? "bg-red-100" : "bg-gray-100")}>
+                <h2 className={cn("text-lg font-semibold", isNegative && "text-red-700")}>{isNegative ? 'Amount Due' : 'Net Pay'}</h2>
+                <p className={cn("text-xl font-bold font-mono", isNegative && "text-red-700")}>{currencyFormatter.format(totals.net)}</p>
             </div>
             <footer className="text-center text-xs text-gray-400">
                  {generationDate && <p>Generated on {format(new Date(generationDate), 'PPp')}</p>}
@@ -360,6 +366,7 @@ const MinimalTemplate = ({ data }: { data: PaymentSlipData }) => {
 
 const CorporateTemplate = ({ data }: { data: PaymentSlipData }) => {
     const { company, employee, payPeriod, earnings, deductions, totals, generationDate } = data;
+    const isNegative = totals.net < 0;
      return (
         <div className="p-8 bg-gray-50 h-full flex flex-col">
             <div className="bg-blue-800 text-white p-4 rounded-t-lg flex justify-between items-center">
@@ -425,9 +432,9 @@ const CorporateTemplate = ({ data }: { data: PaymentSlipData }) => {
 
                  <div className="flex justify-between items-end mt-8">
                     <SignatureFooter data={data} />
-                    <div className="w-1/3 bg-blue-50 p-4 rounded-lg">
-                        <div className="flex justify-between text-lg font-bold">
-                            <span>NET PAY</span>
+                    <div className={cn("w-1/3 p-4 rounded-lg", isNegative ? "bg-red-100" : "bg-blue-50")}>
+                        <div className={cn("flex justify-between text-lg font-bold", isNegative && "text-red-700")}>
+                            <span>{isNegative ? 'AMOUNT DUE' : 'NET PAY'}</span>
                             <span className="font-mono">{currencyFormatter.format(totals.net)}</span>
                         </div>
                     </div>
@@ -442,6 +449,7 @@ const CorporateTemplate = ({ data }: { data: PaymentSlipData }) => {
 
 const CompactTemplate = ({ data }: { data: PaymentSlipData }) => {
     const { company, employee, payPeriod, earnings, deductions, totals, generationDate } = data;
+    const isNegative = totals.net < 0;
     return (
         <div className="p-2 font-mono text-xs">
             <CompanyHeader company={company} className="text-center justify-center" />
@@ -474,8 +482,8 @@ const CompactTemplate = ({ data }: { data: PaymentSlipData }) => {
                 <span>{currencyFormatter.format(totals.deductions)}</span>
             </div>
              <hr className="border-dashed my-2" />
-             <div className="flex justify-between font-bold text-sm bg-black text-white p-2 mt-2">
-                <span>NET PAY:</span>
+             <div className={cn("flex justify-between font-bold text-sm p-2 mt-2", isNegative ? "bg-red-600 text-white" : "bg-black text-white")}>
+                <span>{isNegative ? 'AMOUNT DUE:' : 'NET PAY:'}</span>
                 <span>{currencyFormatter.format(totals.net)}</span>
             </div>
             {data.signatureData && (
@@ -494,3 +502,5 @@ const CompactTemplate = ({ data }: { data: PaymentSlipData }) => {
         </div>
     );
 };
+
+    

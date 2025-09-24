@@ -66,7 +66,7 @@ type CalculatedTotals = {
 
 
 const PaymentSlipPageComponent = () => {
-  const { employees, saveSlip, paymentSlipTemplate, companyDetails, paymentSlips } = React.useContext(EmployeeContext);
+  const { employees, saveSlip, paymentSlipTemplate, companyDetails, paymentSlips, addTransaction, debitCategories } = React.useContext(EmployeeContext);
   const { toast } = useToast();
   const [calculatedTotals, setCalculatedTotals] = React.useState<CalculatedTotals>({
     earnings: 0,
@@ -94,7 +94,7 @@ const PaymentSlipPageComponent = () => {
     },
   });
 
-  const { register, control, handleSubmit, watch, formState: { errors }, setValue } = form;
+  const { register, control, handleSubmit, watch, formState: { errors }, setValue, getValues } = form;
   
 
   const { fields, append, remove } = useFieldArray({
@@ -133,7 +133,7 @@ const PaymentSlipPageComponent = () => {
   
   const watchedHourlyRate = watch('hourlyRate');
 
-  const onSubmit = React.useCallback((data: PaymentSlipFormValues) => {
+  const onSubmit = React.useCallback(async (data: PaymentSlipFormValues) => {
     const employee = employees.find(e => e.id === data.employeeId);
     if (!employee) {
         toast({ variant: 'destructive', title: 'Error', description: 'Selected employee not found.' });
@@ -167,6 +167,22 @@ const PaymentSlipPageComponent = () => {
         generationDate: new Date().toISOString(),
     };
     
+    if (net < 0) {
+      const shortfallCategory = debitCategories.find(c => c.id === 'negative_balance');
+      await addTransaction({
+        employeeIds: [employee.id],
+        type: 'Debit',
+        amount: Math.abs(net),
+        date: new Date().toISOString(),
+        note: `Salary Shortfall for ${formatDate(data.payPeriod)}`,
+        categoryId: shortfallCategory?.id,
+      });
+      toast({
+        title: "Debit Recorded",
+        description: `A debit of ₹${Math.abs(net).toLocaleString()} for salary shortfall has been added to ${employee.name}'s account.`,
+      });
+    }
+
     const duplicate = paymentSlips.find(slip => 
         slip.data.employee.id === finalData.employee.id && 
         slip.data.payPeriod === finalData.payPeriod
@@ -179,7 +195,7 @@ const PaymentSlipPageComponent = () => {
     } else {
         setSlipDataForCapture(finalData);
     }
-  }, [employees, companyDetails, toast, paymentSlips]);
+  }, [employees, companyDetails, toast, paymentSlips, addTransaction, debitCategories]);
   
   const handleOverwrite = React.useCallback(() => {
     if (pendingSlipData) {
@@ -204,7 +220,7 @@ const PaymentSlipPageComponent = () => {
           imageData,
           data,
           timestamp: new Date().toISOString(),
-          status: 'Pending',
+          status: data.totals.net < 0 ? 'Debit' : 'Pending',
       };
       
       saveSlip(newSlip, existingSlipId || undefined);
@@ -253,11 +269,19 @@ const PaymentSlipPageComponent = () => {
         }
     }
     
+    // Adding a short delay to ensure DOM is ready for capture
     if (slipDataForCapture) {
         const timer = setTimeout(generateImage, 100);
         return () => clearTimeout(timer);
     }
   }, [slipDataForCapture, toast, saveSlipToGallery]);
+
+  const formatDate = (dateString: string) => {
+    // Input format is "YYYY-MM"
+    const [year, month] = dateString.split('-');
+    const date = new Date(parseInt(year), parseInt(month) - 1);
+    return format(date, 'MMMM yyyy');
+  }
 
   return (
     <>
@@ -470,7 +494,7 @@ const PaymentSlipPageComponent = () => {
                 <AlertDialogHeader>
                 <AlertDialogTitle>Duplicate Payment Slip</AlertDialogTitle>
                 <AlertDialogDescription>
-                    A payment slip for {pendingSlipData?.employee.name} for the period {pendingSlipData?.payPeriod} already exists. Do you want to overwrite it or save this as a new one?
+                    A payment slip for {pendingSlipData?.employee.name} for the period {pendingSlipData ? formatDate(pendingSlipData.payPeriod) : ''} already exists. Do you want to overwrite it or save this as a new one?
                 </AlertDialogDescription>
                 </AlertDialogHeader>
                 <AlertDialogFooter>
@@ -485,3 +509,5 @@ const PaymentSlipPageComponent = () => {
   );
 }
 export default React.memo(PaymentSlipPageComponent);
+
+    

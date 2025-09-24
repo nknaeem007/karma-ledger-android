@@ -17,7 +17,7 @@ import {
 } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
-import { Search, FileDown, Eye, Trash2, CheckCircle2, AlertCircle, XCircle, Hourglass, MoreVertical, Share2, Signature, Filter } from 'lucide-react';
+import { Search, FileDown, Eye, Trash2, CheckCircle2, AlertCircle, XCircle, Hourglass, MoreVertical, Share2, Signature, Filter, MinusCircle } from 'lucide-react';
 import {
   Dialog,
   DialogContent,
@@ -54,6 +54,7 @@ const statusConfig: { [key in SlipStatus]: { icon: React.ElementType, color: str
     Pending: { icon: Hourglass, color: 'bg-yellow-500/80', label: 'Pending' },
     Hold: { icon: XCircle, color: 'bg-red-500/80', label: 'On Hold' },
     'Partially Paid': { icon: AlertCircle, color: 'bg-blue-500/80', label: 'Partially Paid' },
+    Debit: { icon: MinusCircle, color: 'bg-orange-500/80', label: 'Debit' },
 };
 
 
@@ -316,10 +317,9 @@ export default function GalleryPage() {
                     <DropdownMenuSeparator />
                     <DropdownMenuRadioGroup value={statusFilter} onValueChange={(v) => setStatusFilter(v as SlipStatus | 'all')}>
                         <DropdownMenuRadioItem value="all">All Statuses</DropdownMenuRadioItem>
-                        <DropdownMenuRadioItem value="Pending">Pending</DropdownMenuRadioItem>
-                        <DropdownMenuRadioItem value="Paid">Paid</DropdownMenuRadioItem>
-                        <DropdownMenuRadioItem value="Partially Paid">Partially Paid</DropdownMenuRadioItem>
-                        <DropdownMenuRadioItem value="Hold">On Hold</DropdownMenuRadioItem>
+                        {Object.entries(statusConfig).map(([status, config]) => (
+                            <DropdownMenuRadioItem key={status} value={status}>{config.label}</DropdownMenuRadioItem>
+                        ))}
                     </DropdownMenuRadioGroup>
                     {uniqueCompanies.length > 0 && (
                         <>
@@ -367,9 +367,9 @@ export default function GalleryPage() {
           {filteredSlips.length > 0 ? (
             <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 gap-2 p-2 sm:gap-4 sm:p-4">
               {filteredSlips.map((slip) => {
-                const StatusIcon = statusConfig[slip.status].icon;
-                const statusColor = statusConfig[slip.status].color;
-                const isInitialState = slip.status === 'Pending';
+                const StatusIcon = statusConfig[slip.status]?.icon || Hourglass;
+                const statusColor = statusConfig[slip.status]?.color || 'bg-gray-500/80';
+                const statusLabel = statusConfig[slip.status]?.label || 'Unknown';
 
                 return (
                   <Card key={slip.id} className={cn(
@@ -460,9 +460,9 @@ export default function GalleryPage() {
                                 )}
                                 <DropdownMenuSeparator/>
                                 {Object.keys(statusConfig).map(status => {
-                                    if (slip.status === status) return null;
+                                    if (slip.status === status || status === 'Debit') return null;
                                     const Icon = statusConfig[status as SlipStatus].icon;
-                                    const promptAction = isInitialState ? null : 'changeSlipStatus';
+                                    const promptAction = 'changeSlipStatus';
                                     const isPaymentAction = status === 'Paid' || status === 'Partially Paid';
                                     
                                     if(isPaymentAction) {
@@ -528,9 +528,11 @@ export default function GalleryPage() {
                         <Button variant="secondary" size="icon" className="m-1 h-8 w-8 sm:h-9 sm:w-9" onClick={() => handleDownloadPdf(slip)}>
                            <FileDown className="h-4 w-4" />
                         </Button>
-                        <Button variant="secondary" size="icon" className="m-1 h-8 w-8 sm:h-9 sm:w-9" onClick={() => handleChangeStatus(slip.id, 'Paid')}>
-                           <Signature className="h-4 w-4" />
-                        </Button>
+                        {slip.status !== 'Paid' && slip.status !== 'Debit' && (
+                            <Button variant="secondary" size="icon" className="m-1 h-8 w-8 sm:h-9 sm:w-9" onClick={() => handleChangeStatus(slip.id, 'Paid')}>
+                               <Signature className="h-4 w-4" />
+                            </Button>
+                        )}
                       </div>
 
                        <div className={cn(
@@ -542,7 +544,7 @@ export default function GalleryPage() {
                                 statusColor
                             )}>
                                 <StatusIcon className="h-3 w-3 sm:h-4 sm:w-4"/>
-                                <span>{statusConfig[slip.status].label}</span>
+                                <span>{statusLabel}</span>
                             </div>
                         </div>
 

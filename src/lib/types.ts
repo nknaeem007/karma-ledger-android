@@ -55,10 +55,6 @@ export type NewEmployeeData = {
 export type RecurringTransactionConfig = {
     isRecurring: boolean;
     installments: number;
-    scheduleType: 'default' | 'custom';
-    frequency?: 'default' | 'daily' | 'weekly' | 'every_15_days' | 'monthly';
-    startDate?: string;
-    startTime?: string;
 };
 
 export type Transaction = {
@@ -117,7 +113,7 @@ export type AutoBackupSettings = {
     time: string;
 };
 
-export type SlipStatus = 'Paid' | 'Pending' | 'Hold' | 'Partially Paid';
+export type SlipStatus = 'Paid' | 'Pending' | 'Hold' | 'Partially Paid' | 'Debit';
 
 export type StoredSlip = {
   id: string;
@@ -142,6 +138,8 @@ export type Reminder = {
 
 export type NewReminderData = Omit<Reminder, 'id' | 'isCompleted'> & { attachmentFile?: File };
 export type UpdateReminderData = Partial<Omit<Reminder, 'id' | 'isCompleted'>> & { id: string, attachmentFile?: File };
+
+    
 
     
 
