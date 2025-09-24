@@ -103,18 +103,18 @@ const EmployeeTransactionList = React.memo(({
                         <div className="flex items-center justify-center w-7 h-7 rounded-full" style={{ backgroundColor: transaction.categoryColor ? `${transaction.categoryColor}20` : (transaction.type === 'Credit' ? 'hsl(var(--chart-2) / 0.2)' : 'hsl(var(--chart-5) / 0.2)') }}>
                             <CategoryIcon className={cn("h-4 w-4", transaction.isDiscarded && "opacity-50")} style={{ color: transaction.categoryColor || (transaction.type === 'Credit' ? 'hsl(var(--chart-2))' : 'hsl(var(--chart-5))') }} />
                         </div>
-                        <div className="ml-2 flex-grow">
-                          <p className={cn("font-medium text-xs leading-tight", transaction.isDiscarded && "line-through text-muted-foreground")}>{transaction.note}</p>
-                          <div className="text-xs text-muted-foreground flex flex-wrap items-center gap-x-1.5 gap-y-1 mt-1">
-                            {categoryWithCounter && <Badge variant="outline" className="py-0 px-1 text-[10px] bg-yellow-500/20 text-yellow-800 border-yellow-500/50">{categoryWithCounter}</Badge>}
-                            <span>{format(new Date(transaction.date), 'dd/MM/yyyy, h:mm a')}</span>
-                            <div className="flex items-center gap-1.5">
-                                {transaction.signatureData && <Signature className="h-3 w-3" />}
-                                {transaction.attachmentDataUrl && <Paperclip className="h-3 w-3" />}
-                                {transaction.remark && <FileText className="h-3 w-3" />}
-                                {transaction.isDiscarded && <Ban className="h-3 w-3 text-destructive" />}
+                        <div className="ml-2 flex-grow flex flex-col justify-center">
+                            <p className={cn("font-medium text-xs leading-tight truncate", transaction.isDiscarded && "line-through text-muted-foreground")}>{transaction.note}</p>
+                            <div className="flex items-baseline gap-x-1.5 text-xs text-muted-foreground">
+                                {categoryWithCounter && <Badge variant="outline" className="py-0 px-1 text-[10px] bg-yellow-500/20 text-yellow-800 border-yellow-500/50 whitespace-nowrap">{categoryWithCounter}</Badge>}
+                                <span className="whitespace-nowrap">{format(new Date(transaction.date), 'dd/MM, h:mma')}</span>
+                                <div className="flex items-center gap-1.5">
+                                    {transaction.signatureData && <Signature className="h-3 w-3" />}
+                                    {transaction.attachmentDataUrl && <Paperclip className="h-3 w-3" />}
+                                    {transaction.remark && <FileText className="h-3 w-3" />}
+                                    {transaction.isDiscarded && <Ban className="h-3 w-3 text-destructive" />}
+                                </div>
                             </div>
-                          </div>
                         </div>
                         <div className={cn("text-right font-mono text-xs pr-2 w-28", transaction.isDiscarded && "line-through text-muted-foreground")}>
                            <span className={transaction.type === 'Credit' ? 'text-green-500' : 'text-red-500'}>
@@ -472,4 +472,5 @@ const EmployeeDetailPage = () => {
     )
 };
 export default React.memo(EmployeeDetailPage);
+
 
