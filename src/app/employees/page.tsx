@@ -4,7 +4,7 @@
 
 import React, { useContext, useState, useMemo, useCallback } from 'react';
 import { unstable_noStore as noStore } from 'next/cache';
-import { Search, Plus, ShieldX, EyeOff, Trash2, MoreVertical, RotateCw, Filter, Edit, CheckCircle } from 'lucide-react';
+import { Search, Plus, ShieldX, EyeOff, Trash2, MoreVertical, RotateCw, Filter, Edit, CheckCircle, Ban } from 'lucide-react';
 import {
   Card,
   CardContent,
@@ -178,9 +178,9 @@ const EmployeesPage = () => {
                   onConfirm={handleBulkClearDebit}
                   action="clearDebit"
               >
-                  <Button variant="outline" size="sm" disabled={selectedDebitEmployees.length === 0}>
-                      <CheckCircle className="mr-2 h-4 w-4" />
-                      Clear Selected Debits ({selectedDebitEmployees.length})
+                  <Button variant="destructive" size="sm" disabled={selectedDebitEmployees.length === 0}>
+                      <Ban className="mr-2 h-4 w-4" />
+                      Clear Debit
                   </Button>
               </PasswordPromptDialog>
           </div>

@@ -17,6 +17,7 @@ export {
     Banknote,
     History,
     ShieldQuestion,
+    Ban,
 } from 'lucide-react';
 
     
