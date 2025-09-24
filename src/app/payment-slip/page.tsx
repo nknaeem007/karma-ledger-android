@@ -121,47 +121,24 @@ const PaymentSlipPageComponent = () => {
         .filter(t => t.note === 'Debit Cleared' || t.note === 'Bulk Debit Cleared')
         .pop();
       
-      let newDeductions: DeductionItem[] = [];
+      const transactionsToConsider = lastClearTransaction
+        ? employeeTransactions.filter(t => new Date(t.date) > new Date(lastClearTransaction.date))
+        : employeeTransactions;
 
-      if (lastClearTransaction) {
-        // If a settlement exists, show itemized deductions for transactions after it
-        const lastClearDate = new Date(lastClearTransaction.date);
-        const relevantTransactions = employeeTransactions.filter(t => new Date(t.date) > lastClearDate);
-        
-        const categoryBalances: { [key: string]: number } = {};
-        relevantTransactions.forEach(t => {
-            if (t.type === 'Debit') {
-                const key = t.categoryId || 'uncategorized';
-                categoryBalances[key] = (categoryBalances[key] || 0) + t.amount;
-            } else if (t.type === 'Credit') {
-                const key = t.categoryId || 'uncategorized';
-                categoryBalances[key] = (categoryBalances[key] || 0) - t.amount;
-            }
-        });
+      const currentBalance = transactionsToConsider.reduce((acc, t) => {
+          return acc + (t.type === 'Credit' ? t.amount : -t.amount);
+      }, 0);
 
-         for(const categoryId in categoryBalances) {
-          const balance = categoryBalances[categoryId];
-          if(balance > 0.01) { // Only add if there's a positive debit balance
-              const category = debitCategories.find(c => c.id === categoryId);
-              newDeductions.push({ name: category?.name || 'Uncategorized Debits', amount: balance });
-          }
-        }
-      } else {
-        // If no settlement, show a single outstanding balance
-        const totalBalance = employeeTransactions.reduce((acc, t) => {
-            return acc + (t.type === 'Credit' ? t.amount : -t.amount);
-        }, 0);
-
-        if (totalBalance < 0) {
-            newDeductions.push({ name: 'Outstanding Balance', amount: Math.abs(totalBalance) });
-        }
+      const newDeductions: DeductionItem[] = [];
+      if (currentBalance < 0) {
+        newDeductions.push({ name: 'Outstanding Balance', amount: Math.abs(currentBalance) });
       }
 
       replace(newDeductions);
     } else {
       replace([]);
     }
-  }, [selectedEmployee, transactions, replace, debitCategories]);
+  }, [selectedEmployee, transactions, replace]);
 
 
   React.useEffect(() => {
@@ -225,38 +202,6 @@ const PaymentSlipPageComponent = () => {
           setSlipDataForCapture(finalData);
       }
       return finalData;
-  }
-
-  const handleGeneratePdf = (data: PaymentSlipFormValues) => {
-      const finalData = prepareAndCheckDuplicate(data);
-      if (!finalData) return;
-      
-      const pdf = new jsPDF('p', 'mm', 'a4');
-      const tempSlipElement = document.createElement('div');
-      document.body.appendChild(tempSlipElement);
-      const slipToRender = (
-        <div className="w-[210mm]">
-            <PaymentSlipTemplate data={finalData} templateId={paymentSlipTemplate} />
-        </div>
-      );
-      // Temporarily render to get HTML for canvas
-      const ReactDOM = require('react-dom');
-      ReactDOM.render(slipToRender, tempSlipElement, async () => {
-          const canvas = await html2canvas(tempSlipElement.firstChild as HTMLElement, { scale: 2, useCORS: true, allowTaint: true });
-          const imgData = canvas.toDataURL('image/jpeg', 0.9);
-          
-          const imgProps = pdf.getImageProperties(imgData);
-          const pdfWidth = pdf.internal.pageSize.getWidth();
-          const pdfHeight = (imgProps.height * pdfWidth) / imgProps.width;
-          pdf.addImage(imgData, 'JPEG', 0, 0, pdfWidth, pdfHeight);
-
-          const generationDate = finalData.generationDate ? new Date(finalData.generationDate) : new Date();
-          const formattedDate = format(generationDate, 'dd,MMM,yy');
-          const fileName = `payment-slip-${finalData.employee.name.replace(/ /g, '-')}-${formattedDate}.pdf`;
-          pdf.save(fileName);
-
-          document.body.removeChild(tempSlipElement);
-      });
   }
 
   const handleGenerateJpg = (data: PaymentSlipFormValues) => {
@@ -542,7 +487,7 @@ const PaymentSlipPageComponent = () => {
                   </div>
               </CardContent>
            </Card>
-           <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+           <div className="grid grid-cols-1 gap-4">
             <Button type="submit" className="w-full" disabled={isGenerating}>
               {isGenerating ? (
                 <Loader2 className="mr-2 h-4 w-4 animate-spin" />
@@ -550,10 +495,6 @@ const PaymentSlipPageComponent = () => {
                 <FileImage className="mr-2 h-4 w-4" />
               )}
               {isGenerating ? 'Generating...' : 'Generate & Save JPG'}
-            </Button>
-            <Button type="button" variant="secondary" onClick={handleSubmit(handleGeneratePdf)} className="w-full" disabled={isGenerating}>
-               <FileText className="mr-2 h-4 w-4" />
-               Generate & Download PDF
             </Button>
            </div>
         </form>
