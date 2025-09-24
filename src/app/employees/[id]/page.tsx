@@ -73,24 +73,46 @@ const DiscardTransactionDialog: React.FC<{
 
 const EmployeeTransactionList = React.memo(({ 
     transactions,
+    employee,
     onEdit,
     onDelete,
     onSplit,
     onToggleDiscard
  }: { 
     transactions: Transaction[],
+    employee: Employee | undefined,
     onEdit: (transaction: Transaction) => void;
     onDelete: (transaction: Transaction) => void;
     onSplit: (transaction: Transaction) => void;
     onToggleDiscard: (transaction: Transaction, remark?: string) => void;
 }) => {
+    
+    const runningBalanceTransactions = useMemo(() => {
+        if (!employee) return [];
+
+        let currentBalance = employee.balance;
+        
+        return transactions.map(transaction => {
+            const balanceAfter = currentBalance;
+            const change = transaction.type === 'Credit' ? transaction.amount : -transaction.amount;
+            
+            if (!transaction.isDiscarded) {
+                // To get the balance *before* this transaction, we reverse the operation
+                currentBalance = currentBalance - change;
+            }
+
+            return { ...transaction, balanceAfter };
+        });
+    }, [transactions, employee]);
+
+
     if (transactions.length === 0) {
         return <div className="text-center py-8 text-muted-foreground">No transactions yet.</div>;
     }
     
     return (
         <div className="space-y-0.5">
-            {transactions.map((transaction) => {
+            {runningBalanceTransactions.map((transaction) => {
                  const CategoryIcon = transaction.categoryIcon ? icons[transaction.categoryIcon] : (transaction.type === 'Credit' ? ArrowUpRight : ArrowDownLeft);
                  const isBulkAdvance = transaction.note === 'Bulk Advance';
                  const isBulkDebitClear = transaction.note === 'Bulk Debit Cleared' || transaction.note === 'Debit Cleared';
@@ -114,10 +136,16 @@ const EmployeeTransactionList = React.memo(({
                             {transaction.isDiscarded && <Ban className="h-3 w-3 text-destructive" />}
                           </div>
                         </div>
-                        <div className={cn("text-right font-mono text-xs pr-2", transaction.isDiscarded && "line-through text-muted-foreground")}>
+                        <div className={cn("text-right font-mono text-xs pr-2 w-24", transaction.isDiscarded && "line-through text-muted-foreground")}>
                            <span className={transaction.type === 'Credit' ? 'text-green-500' : 'text-red-500'}>
                                 {transaction.type === 'Credit' ? '+' : '-'}₹{transaction.amount.toLocaleString('en-IN')}
                            </span>
+                        </div>
+                        <div className={cn("text-right font-mono text-xs pr-2 w-24", transaction.isDiscarded && "line-through text-muted-foreground")}>
+                           <span className={transaction.balanceAfter >= 0 ? 'text-green-600' : 'text-red-600'}>
+                                ₹{Math.abs(transaction.balanceAfter).toLocaleString('en-IN')}
+                           </span>
+                           <span className="text-[10px] ml-1">{transaction.balanceAfter >= 0 ? 'Cr' : 'Dr'}</span>
                         </div>
                         <DropdownMenu>
                             <DropdownMenuTrigger asChild>
@@ -251,7 +279,7 @@ EmployeeTransactionList.displayName = 'EmployeeTransactionList';
 const EmployeeDetailPage = () => {
     const { id } = useParams();
     const router = useRouter();
-    const { employees, transactions, deleteTransaction, toggleTransactionDiscard, deleteEmployee, adminPassword, setEmiRecordSearch } = useContext(EmployeeContext);
+    const { employees, transactions, deleteTransaction, toggleTransactionDiscard, deleteEmployee, setEmiRecordSearch } = useContext(EmployeeContext);
     const { toast } = useToast();
     const [addDialogType, setAddDialogType] = useState<'Credit' | 'Debit' | null>(null);
     const [editingTransaction, setEditingTransaction] = useState<Transaction | null>(null);
@@ -419,13 +447,19 @@ const EmployeeDetailPage = () => {
 
             <div className="md:col-span-2">
                 <Card>
-                    <CardHeader className="p-3">
+                    <CardHeader className="p-3 flex flex-row items-center justify-between">
                         <CardTitle className="text-sm font-semibold">Transaction History</CardTitle>
+                        <div className="flex text-xs font-medium text-muted-foreground">
+                            <div className="w-24 text-right pr-2">Amount</div>
+                            <div className="w-24 text-right pr-2">Balance</div>
+                             <div className="w-6"></div>
+                        </div>
                     </CardHeader>
                     <CardContent className="px-2 pb-2">
                         <ClientOnly>
                             <EmployeeTransactionList 
                                 transactions={employeeTransactions} 
+                                employee={employee}
                                 onEdit={(transaction) => setEditingTransaction(transaction)}
                                 onDelete={handleDeleteRequest}
                                 onSplit={handleSplitRequest}
@@ -468,3 +502,6 @@ export default React.memo(EmployeeDetailPage);
 
     
 
+
+
+    
