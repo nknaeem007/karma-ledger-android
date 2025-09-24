@@ -653,46 +653,47 @@ export const EmployeeProvider = ({ children }: { children: React.ReactNode }) =>
 
         const settlementCategory = creditCategories.find(c => c.name.toLowerCase().includes('settlement'));
 
-        const newTransactions: Transaction[] = [];
-        let updatedTransactions = [...transactions];
+        setTransactions(prevTransactions => {
+            let updatedTransactions = [...prevTransactions];
+            const newTransactions: Transaction[] = [];
 
-        employeesToClear.forEach(employee => {
-            // 1. Create settlement transaction
-            newTransactions.push({
-                id: `t${Math.random().toString(36).substr(2, 9)}`,
-                employeeId: employee.id,
-                type: 'Credit',
-                amount: Math.abs(employee.balance),
-                date: new Date().toISOString(),
-                note: 'Debit Cleared',
-                categoryId: settlementCategory?.id,
-                categoryName: settlementCategory?.name || 'Settlement',
-                categoryIcon: settlementCategory?.icon || 'ShieldCheck',
-                categoryColor: settlementCategory?.color || '#3b82f6',
+            employeesToClear.forEach(employee => {
+                // 1. Create settlement transaction for the current negative balance
+                newTransactions.push({
+                    id: `t${Math.random().toString(36).substr(2, 9)}`,
+                    employeeId: employee.id,
+                    type: 'Credit',
+                    amount: Math.abs(employee.balance),
+                    date: new Date().toISOString(),
+                    note: 'Debit Cleared',
+                    categoryId: settlementCategory?.id,
+                    categoryName: settlementCategory?.name || 'Settlement',
+                    categoryIcon: settlementCategory?.icon || 'ShieldCheck',
+                    categoryColor: settlementCategory?.color || '#3b82f6',
+                });
+
+                // 2. Find and activate the next pending EMI for this employee
+                const allEmployeeEmis = updatedTransactions
+                    .filter(t => t.employeeId === employee.id && t.recurringId)
+                    .sort((a, b) => (a.counterValue || 0) - (b.counterValue || 0));
+                
+                const paidEmis = allEmployeeEmis.filter(t => new Date(t.date).getFullYear() !== 2100);
+                const lastPaidCounter = Math.max(0, ...paidEmis.map(t => t.counterValue || 0));
+
+                const nextEmiToActivate = allEmployeeEmis.find(t => t.counterValue === lastPaidCounter + 1);
+
+                if (nextEmiToActivate) {
+                    updatedTransactions = updatedTransactions.map(t =>
+                        t.id === nextEmiToActivate.id
+                            ? { ...t, date: new Date().toISOString() }
+                            : t
+                    );
+                }
             });
 
-            // 2. Find and activate next pending EMI ("Default Debit")
-            const pendingEmis = updatedTransactions
-                .filter(t => 
-                    t.employeeId === employee.id &&
-                    t.recurringId &&
-                    new Date(t.date).getFullYear() === 2100
-                )
-                .sort((a, b) => (a.counterValue || 0) - (b.counterValue || 0));
-
-            if (pendingEmis.length > 0) {
-                const nextEmi = pendingEmis[0];
-                updatedTransactions = updatedTransactions.map(t => 
-                    t.id === nextEmi.id 
-                    ? { ...t, date: new Date().toISOString() } 
-                    : t
-                );
-            }
+            return [...newTransactions, ...updatedTransactions];
         });
-        
-        setTransactions([...newTransactions, ...updatedTransactions]);
-
-    }, [employees, creditCategories, transactions, setTransactions]);
+    }, [employees, creditCategories, setTransactions]);
 
 
     const forceCloseEmi = useCallback((recurringId: string) => {
