@@ -120,6 +120,10 @@ const DashboardPage = () => {
               <ChevronRight className="h-4 w-4" />
               </Button>
       </div>
+      
+      <ClientOnly>
+        <HeaderStats/>
+      </ClientOnly>
 
        <div className="grid grid-cols-1 md:gap-4">
         <Card>

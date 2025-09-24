@@ -190,13 +190,7 @@ function AppLayoutContent({ children }: { children: React.ReactNode }) {
                 <SidebarTrigger className="md:hidden" />
                 <h1 className="text-base font-semibold md:hidden">Karma Ledger</h1>
             </div>
-            {pathname === '/' ? (
-                <ClientOnly>
-                    <HeaderStats />
-                </ClientOnly>
-            ) : (
-                <div /> // Empty div to keep the layout consistent
-            )}
+            <div />
         </header>
         <main className="flex-1 p-4 sm:p-6 pb-24">
             {children}
