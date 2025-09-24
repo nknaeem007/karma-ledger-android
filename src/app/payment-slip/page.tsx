@@ -66,7 +66,7 @@ type CalculatedTotals = {
 
 
 const PaymentSlipPageComponent = () => {
-  const { employees, transactions, saveSlip, paymentSlipTemplate, companyDetails, paymentSlips, debitCategories } = React.useContext(EmployeeContext);
+  const { employees, transactions, saveSlip, paymentSlipTemplate, companyDetails, paymentSlips } = React.useContext(EmployeeContext);
   const { toast } = useToast();
   const [selectedEmployee, setSelectedEmployee] = React.useState<Employee | null>(null);
   const [calculatedTotals, setCalculatedTotals] = React.useState<CalculatedTotals>({
@@ -113,57 +113,36 @@ const PaymentSlipPageComponent = () => {
 
   React.useEffect(() => {
     if (selectedEmployee) {
-        // 1. Find all transactions for the employee and sort them by date.
         const employeeTransactions = transactions
             .filter(t => t.employeeId === selectedEmployee.id && !t.isDiscarded)
             .sort((a,b) => new Date(a.date).getTime() - new Date(b.date).getTime());
 
-        // 2. Find the date of the most recent "Debit Cleared" transaction.
         const lastClearTransaction = employeeTransactions
             .filter(t => t.note === 'Debit Cleared' || t.note === 'Bulk Debit Cleared')
             .pop();
         
         const lastClearDate = lastClearTransaction ? new Date(lastClearTransaction.date) : null;
         
-        // 3. Only consider transactions that happened AFTER the last clear date.
         const relevantTransactions = lastClearDate
             ? employeeTransactions.filter(t => new Date(t.date) > lastClearDate)
             : employeeTransactions;
-
-        const newDeductions: { name: string, amount: number }[] = [];
-
-        // 4. Calculate balances for each debit category individually.
-        const allCategories = [...debitCategories, {id: 'uncategorized', name: 'Uncategorized Debit', icon: 'Tag', color: '#64748b'}];
         
-        allCategories.forEach(category => {
-            const categoryId = category.id === 'uncategorized' ? undefined : category.id;
+        const currentDebitBalance = relevantTransactions.reduce((acc, t) => {
+            if (t.type === 'Debit') return acc + t.amount;
+            if (t.type === 'Credit') return acc - t.amount;
+            return acc;
+        }, 0);
 
-            const categoryDebits = relevantTransactions.filter(
-                t => t.type === 'Debit' && (t.categoryId || undefined) === categoryId
-            );
-
-            const categoryCredits = relevantTransactions.filter(
-                t => t.type === 'Credit' && (t.categoryId || undefined) === categoryId
-            );
-
-            const totalDebits = categoryDebits.reduce((sum, t) => sum + t.amount, 0);
-            const totalCredits = categoryCredits.reduce((sum, t) => sum + t.amount, 0);
-
-            const categoryBalance = totalDebits - totalCredits;
-
-            if (categoryBalance > 0.01) { // Use a small epsilon to avoid floating point issues
-                newDeductions.push({
-                    name: category.name,
-                    amount: categoryBalance,
-                });
-            }
-        });
+        const newDeductions = [];
+        if (currentDebitBalance > 0.01) {
+            newDeductions.push({ name: 'Outstanding Balance', amount: currentDebitBalance });
+        }
         
         replace(newDeductions);
     } else {
         replace([]);
     }
-  }, [selectedEmployee, transactions, replace, debitCategories]);
+  }, [selectedEmployee, transactions, replace]);
 
 
   React.useEffect(() => {
