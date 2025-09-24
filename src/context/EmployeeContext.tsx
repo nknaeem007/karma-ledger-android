@@ -1,5 +1,4 @@
 
-
 "use client";
 
 import React, { createContext, useState, ReactNode, useEffect, useCallback, useMemo } from 'react';
@@ -40,22 +39,13 @@ interface EmployeeContextType {
     setAdminPassword: (password: string | null) => void;
     passwordSettings: PasswordSettings;
     setPasswordSettings: (settings: PasswordSettings) => void;
-    showReminders: boolean;
-    toggleReminders: () => void;
-    accentColor: string;
-    setAccentColor: (color: string) => void;
-    paymentSlipTemplate: string;
-    setPaymentSlipTemplate: (template: string) => void;
-    companyDetails: CompanyDetails;
-    setCompanyDetails: (details: CompanyDetails) => void;
-    appIcon: string | null;
-    setAppIcon: (icon: string | null) => void;
-    autoBackupSettings: AutoBackupSettings;
-    setAutoBackupSettings: (settings: AutoBackupSettings) => void;
+    emiRecordSearch: string;
+    setEmiRecordSearch: (search: string) => void;
+    forceCloseEmi: (recurringId: string) => void;
 }
 
 const defaultPasswordSettings: PasswordSettings = {
-    protectedActions: ['deleteEmployee', 'deleteTransaction', 'clearDebit', 'resetData', 'deleteSlip', 'changeSlipStatus'],
+    protectedActions: ['deleteEmployee', 'deleteTransaction', 'clearDebit', 'resetData', 'deleteSlip', 'changeSlipStatus', 'forceCloseEmi'],
     securityQuestions: [{ question: '', answer: '' }],
 };
 
@@ -96,18 +86,9 @@ export const EmployeeContext = createContext<EmployeeContextType>({
     setAdminPassword: () => {},
     passwordSettings: defaultPasswordSettings,
     setPasswordSettings: () => {},
-    showReminders: false,
-    toggleReminders: () => {},
-    accentColor: '195 90% 50%',
-    setAccentColor: () => {},
-    paymentSlipTemplate: 'template1',
-    setPaymentSlipTemplate: () => {},
-    companyDetails: defaultCompanyDetails,
-    setCompanyDetails: () => {},
-    appIcon: null,
-    setAppIcon: () => {},
-    autoBackupSettings: defaultAutoBackupSettings,
-    setAutoBackupSettings: () => {},
+    emiRecordSearch: '',
+    setEmiRecordSearch: () => {},
+    forceCloseEmi: () => {},
 });
 
 const calculateBalances = (employees: Omit<Employee, 'balance'>[], transactions: Transaction[]): Employee[] => {
@@ -141,12 +122,10 @@ export const EmployeeProvider = ({ children }: { children: React.ReactNode }) =>
     const { data: companyDetails, setData: setCompanyDetails } = useDataPersistence<CompanyDetails>('companyDetails', defaultCompanyDetails);
     const { data: appIcon, setData: setAppIcon } = useDataPersistence<string | null>('appIcon', null);
     const { data: autoBackupSettings, setData: setAutoBackupSettings } = useDataPersistence<AutoBackupSettings>('autoBackupSettings', defaultAutoBackupSettings);
-    const { data: showReminders, setData: setShowReminders } = useDataPersistence<boolean>('showReminders', false);
+    const [emiRecordSearch, setEmiRecordSearch] = useState('');
 
     const creditCategories = categories.credit;
     const debitCategories = categories.debit;
-
-    const toggleReminders = useCallback(() => setShowReminders(s => !s), [setShowReminders]);
 
     useEffect(() => {
         const root = window.document.documentElement;
@@ -174,7 +153,6 @@ export const EmployeeProvider = ({ children }: { children: React.ReactNode }) =>
             companyDetails,
             appIcon,
             autoBackupSettings,
-            showReminders,
         };
 
         zip.file("karma_ledger_backup.json", JSON.stringify(allData, null, 2));
@@ -190,7 +168,7 @@ export const EmployeeProvider = ({ children }: { children: React.ReactNode }) =>
         document.body.removeChild(link);
         URL.revokeObjectURL(url);
 
-    }, [rawEmployees, transactions, creditCategories, debitCategories, reminders, paymentSlips, adminPassword, passwordSettings, accentColor, paymentSlipTemplate, companyDetails, appIcon, autoBackupSettings, showReminders]);
+    }, [rawEmployees, transactions, creditCategories, debitCategories, reminders, paymentSlips, adminPassword, passwordSettings, accentColor, paymentSlipTemplate, companyDetails, appIcon, autoBackupSettings]);
 
     const restoreData = useCallback(async (file: File): Promise<boolean> => {
         const JSZip = (await import('jszip')).default;
@@ -219,7 +197,6 @@ export const EmployeeProvider = ({ children }: { children: React.ReactNode }) =>
             setCompanyDetails(data.companyDetails || defaultCompanyDetails);
             setAppIcon(data.appIcon || null);
             setAutoBackupSettings(data.autoBackupSettings || defaultAutoBackupSettings);
-            setShowReminders(data.showReminders || false);
             
             window.location.reload();
             return true;
@@ -230,7 +207,7 @@ export const EmployeeProvider = ({ children }: { children: React.ReactNode }) =>
     }, [
         setRawEmployees, setTransactions, setReminders, setCategories, setPaymentSlips,
         setAdminPassword, setPasswordSettings, setAccentColor, setPaymentSlipTemplate,
-        setCompanyDetails, setAppIcon, setAutoBackupSettings, setShowReminders
+        setCompanyDetails, setAppIcon, setAutoBackupSettings
     ]);
 
 
@@ -404,25 +381,60 @@ export const EmployeeProvider = ({ children }: { children: React.ReactNode }) =>
     }, [setReminders]);
 
     const addTransaction = useCallback((transactionData: NewTransactionData) => {
-        const employeeId = 'employeeId' in transactionData ? transactionData.employeeId as string : undefined;
-        const employeeIds = transactionData.employeeIds || (employeeId ? [employeeId] : []);
+        const employeeIds = transactionData.employeeIds || [];
         
         return new Promise<void>((resolve, reject) => {
             const { attachmentFile, ...restData } = transactionData;
             
             const processTransactions = (attachmentDataUrl?: string, attachmentName?: string) => {
-                setTransactions(prevTransactions => {
-                    let newTransactions: Transaction[] = [];
-                    const category = restData.type === 'Credit'
-                        ? creditCategories.find(c => c.id === restData.categoryId)
-                        : debitCategories.find(c => c.id === restData.categoryId);
+                let newTransactions: Transaction[] = [];
+                const category = restData.type === 'Credit'
+                    ? creditCategories.find(c => c.id === restData.categoryId)
+                    : debitCategories.find(c => c.id === restData.categoryId);
 
-                    for (const empId of employeeIds) {
-                        const newTransaction: Transaction = {
+                const now = new Date();
+                
+                const recurringOptions = (restData as any).recurring;
+                const isRecurring = recurringOptions?.isRecurring;
+
+                if (isRecurring && recurringOptions.installments > 0) {
+                    const totalInstallments = recurringOptions.installments;
+                    let counter = 1;
+                    const recurringId = `rec_${new Date().getTime()}`;
+
+                    for (let i = 0; i < totalInstallments; i++) {
+                         for (const empId of employeeIds) {
+                            const transactionDate = new Date(now.getTime() + i * 30 * 24 * 60 * 60 * 1000); // Placeholder for monthly
+                            
+                            // A future date to signify a scheduled/unpaid transaction
+                            const placeholderDate = new Date(2100, 0, 1);
+
+                            newTransactions.push({
+                                ...restData,
+                                id: `t${Math.random().toString(36).substr(2, 9)}`,
+                                employeeId: empId,
+                                date: i === 0 ? transactionDate.toISOString() : placeholderDate.toISOString(), // Only first one is active
+                                note: restData.note || '',
+                                categoryId: category?.id,
+                                categoryName: category?.name,
+                                categoryIcon: category?.icon,
+                                categoryColor: category?.color,
+                                attachmentDataUrl,
+                                attachmentName,
+                                recurringId,
+                                counterValue: i + 1,
+                                totalInstallments,
+                            });
+                        }
+                    }
+
+                } else {
+                     for (const empId of employeeIds) {
+                        newTransactions.push({
                             ...restData,
-                            employeeId: empId,
                             id: `t${Math.random().toString(36).substr(2, 9)}`,
-                            date: restData.date,
+                            employeeId: empId,
+                            date: now.toISOString(),
                             note: restData.note || '',
                             categoryId: category?.id,
                             categoryName: category?.name,
@@ -430,11 +442,11 @@ export const EmployeeProvider = ({ children }: { children: React.ReactNode }) =>
                             categoryColor: category?.color,
                             attachmentDataUrl,
                             attachmentName,
-                        };
-                        newTransactions.push(newTransaction);
+                        });
                     }
-                    return [...newTransactions, ...prevTransactions];
-                });
+                }
+                
+                setTransactions(prev => [...newTransactions, ...prev]);
                 resolve();
             }
 
@@ -626,7 +638,7 @@ export const EmployeeProvider = ({ children }: { children: React.ReactNode }) =>
             type: 'Credit',
             amount: Math.abs(employee.balance),
             date: new Date().toISOString(),
-            note: 'Bulk Debit Cleared',
+            note: 'Debit Cleared',
             categoryId: settlementCategory?.id,
             categoryName: settlementCategory?.name || 'Settlement',
             categoryIcon: settlementCategory?.icon || 'ShieldCheck',
@@ -637,6 +649,12 @@ export const EmployeeProvider = ({ children }: { children: React.ReactNode }) =>
 
     }, [employees, creditCategories, setTransactions]);
 
+    const forceCloseEmi = useCallback((recurringId: string) => {
+        setTransactions(prev => 
+            prev.filter(t => t.recurringId !== recurringId || new Date(t.date).getFullYear() !== 2100)
+        );
+    }, [setTransactions]);
+
     const contextValue = useMemo(() => ({
         employees, addEmployee, updateEmployee, deleteEmployee, toggleIgnoreEmployee,
         transactions, addTransaction, updateTransaction, deleteTransaction, toggleTransactionDiscard,
@@ -645,10 +663,11 @@ export const EmployeeProvider = ({ children }: { children: React.ReactNode }) =>
         paymentSlips, saveSlip, updateSlips, clearMultipleEmployeeDebits,
         restoreData, backupData, resetAllData, creditCategories, debitCategories,
         addCategory, updateCategory, deleteCategory, adminPassword, setAdminPassword,
-        passwordSettings, setPasswordSettings, showReminders, toggleReminders,
-        accentColor, setAccentColor, paymentSlipTemplate, setPaymentSlipTemplate,
+        passwordSettings, setPasswordSettings, accentColor, setAccentColor, paymentSlipTemplate, setPaymentSlipTemplate,
         companyDetails, setCompanyDetails, appIcon, setAppIcon,
         autoBackupSettings, setAutoBackupSettings,
+        emiRecordSearch, setEmiRecordSearch,
+        forceCloseEmi,
     }), [
         employees, addEmployee, updateEmployee, deleteEmployee, toggleIgnoreEmployee,
         transactions, addTransaction, updateTransaction, deleteTransaction, toggleTransactionDiscard,
@@ -657,10 +676,9 @@ export const EmployeeProvider = ({ children }: { children: React.ReactNode }) =>
         paymentSlips, saveSlip, updateSlips, clearMultipleEmployeeDebits,
         restoreData, backupData, resetAllData, creditCategories, debitCategories,
         addCategory, updateCategory, deleteCategory, adminPassword, setAdminPassword,
-        passwordSettings, setPasswordSettings, showReminders, toggleReminders,
-        accentColor, setAccentColor, paymentSlipTemplate, setPaymentSlipTemplate,
+        passwordSettings, setPasswordSettings, accentColor, setAccentColor, paymentSlipTemplate, setPaymentSlipTemplate,
         companyDetails, setCompanyDetails, appIcon, setAppIcon,
-        autoBackupSettings
+        autoBackupSettings, emiRecordSearch, forceCloseEmi
     ]);
 
 
