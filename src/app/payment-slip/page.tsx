@@ -66,8 +66,9 @@ type CalculatedTotals = {
 
 
 const PaymentSlipPageComponent = () => {
-  const { employees, transactions, saveSlip, paymentSlipTemplate, companyDetails, paymentSlips, debitCategories } = React.useContext(EmployeeContext);
+  const { employees, transactions, saveSlip, paymentSlipTemplate, companyDetails, paymentSlips } = React.useContext(EmployeeContext);
   const { toast } = useToast();
+  const [selectedEmployee, setSelectedEmployee] = React.useState<Employee | null>(null);
   const [calculatedTotals, setCalculatedTotals] = React.useState<CalculatedTotals>({
     earnings: 0,
     deductions: 0,
@@ -94,7 +95,7 @@ const PaymentSlipPageComponent = () => {
     },
   });
 
-  const { register, control, handleSubmit, watch, formState: { errors }, setValue, getValues } = form;
+  const { register, control, handleSubmit, watch, formState: { errors }, setValue, getValues, reset } = form;
   
 
   const { fields, append, remove, replace } = useFieldArray({
@@ -104,16 +105,40 @@ const PaymentSlipPageComponent = () => {
 
   const watchedEmployeeId = watch('employeeId');
 
-  const handleFetchDebits = React.useCallback(() => {
+  React.useEffect(() => {
+    const employee = employees.find(e => e.id === watchedEmployeeId);
+    setSelectedEmployee(employee || null);
     if (!watchedEmployeeId) {
+      reset(); // Clear form if no employee is selected
+    }
+  }, [watchedEmployeeId, employees, reset]);
+
+
+  const handleFetchDebits = React.useCallback(() => {
+    if (!selectedEmployee) {
         toast({ variant: 'destructive', title: 'No Employee Selected', description: 'Please select an employee first.' });
         return;
     }
+    
+    const employeeTransactions = transactions
+        .filter(t => t.employeeId === selectedEmployee.id && !t.isDiscarded)
+        .sort((a,b) => new Date(a.date).getTime() - new Date(b.date).getTime());
 
-    const employeeTransactions = transactions.filter(t => t.employeeId === watchedEmployeeId && !t.isDiscarded);
+    // Find the date of the last "Debit Cleared" transaction for this employee
+    const lastClearTransaction = employeeTransactions
+        .filter(t => t.note === 'Debit Cleared' || t.note === 'Bulk Debit Cleared')
+        .pop(); // .pop() gets the last one because they are sorted by date
+    
+    const lastClearDate = lastClearTransaction ? new Date(lastClearTransaction.date) : null;
+    
+    // Only consider transactions after the last clear date
+    const relevantTransactions = lastClearDate
+        ? employeeTransactions.filter(t => new Date(t.date) > lastClearDate)
+        : employeeTransactions;
+
     const debitBalances: { [key: string]: { name: string, amount: number } } = {};
 
-    employeeTransactions.forEach(t => {
+    relevantTransactions.forEach(t => {
         const categoryId = t.categoryId || 'uncategorized';
         if (!debitBalances[categoryId]) {
             debitBalances[categoryId] = { name: t.categoryName || 'Uncategorized Debit', amount: 0 };
@@ -121,6 +146,7 @@ const PaymentSlipPageComponent = () => {
         if (t.type === 'Debit') {
             debitBalances[categoryId].amount += t.amount;
         } else if (t.type === 'Credit') {
+            // Credits might reduce a specific debit category (like a loan repayment)
             debitBalances[categoryId].amount -= t.amount;
         }
     });
@@ -137,10 +163,11 @@ const PaymentSlipPageComponent = () => {
       replace([...customDeductions, ...newDeductions]);
       toast({ title: 'Debits Fetched', description: `Found and added ${newDeductions.length} outstanding debit categories.` });
     } else {
-      toast({ title: 'No Debits Found', description: 'This employee has no outstanding debits.' });
+      replace([]); // Clear deductions if no outstanding debits found
+      toast({ title: 'No Debits Found', description: 'This employee has no outstanding debits since the last settlement.' });
     }
 
-  }, [watchedEmployeeId, transactions, getValues, replace, toast]);
+  }, [selectedEmployee, transactions, getValues, replace, toast]);
 
 
   React.useEffect(() => {
@@ -259,7 +286,7 @@ const PaymentSlipPageComponent = () => {
     setPendingSlipData(null);
   };
 
-  const saveSlipToGallery = (imageData: string, data: PaymentSlipData) => {
+  const saveSlipToGallery = React.useCallback((imageData: string, data: PaymentSlipData) => {
       const newSlip: StoredSlip = {
           id: existingSlipId || `slip_${new Date().getTime()}`,
           imageData,
@@ -274,7 +301,7 @@ const PaymentSlipPageComponent = () => {
           title: "Saved to Gallery",
           description: `The payment slip for ${data.employee.name} has been saved.`,
       });
-  };
+  }, [existingSlipId, saveSlip, toast]);
 
   React.useEffect(() => {
     const generateImage = async () => {
@@ -318,7 +345,7 @@ const PaymentSlipPageComponent = () => {
         const timer = setTimeout(generateImage, 100);
         return () => clearTimeout(timer);
     }
-  }, [slipDataForCapture, toast, saveSlipToGallery, existingSlipId]);
+  }, [slipDataForCapture, toast, saveSlipToGallery]);
 
 
   const formatDate = (dateString: string) => {
@@ -416,7 +443,7 @@ const PaymentSlipPageComponent = () => {
                       <div className="flex justify-between items-center">
                           <h3 className="font-medium text-sm">Deductions</h3>
                           <div className="flex gap-2">
-                            <Button type="button" variant="outline" size="sm" onClick={handleFetchDebits} disabled={!watchedEmployeeId}>
+                            <Button type="button" variant="outline" size="sm" onClick={handleFetchDebits} disabled={!selectedEmployee}>
                               Fetch Debits
                             </Button>
                             <Button
@@ -563,5 +590,3 @@ const PaymentSlipPageComponent = () => {
   );
 }
 export default React.memo(PaymentSlipPageComponent);
-
-    
