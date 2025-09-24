@@ -152,21 +152,21 @@ const EmployeesPage = () => {
       <Card>
         <CardHeader className="p-4 space-y-4">
             <div className="flex flex-col sm:flex-row gap-2 justify-between items-start">
-                 <div className="relative w-full sm:max-w-xs">
-                    <Search className="absolute left-2.5 top-2.5 h-4 w-4 text-muted-foreground" />
-                    <Input
-                        placeholder="Search employees..."
-                        className="pl-8 h-9"
-                        value={searchTerm}
-                        onChange={(e) => setSearchTerm(e.target.value)}
-                    />
-                </div>
-                 <div className="flex flex-wrap gap-2">
+                 <div className="flex w-full sm:max-w-md border rounded-lg overflow-hidden">
+                    <div className="relative flex-grow">
+                        <Search className="absolute left-2.5 top-2.5 h-4 w-4 text-muted-foreground" />
+                        <Input
+                            placeholder="Search employees..."
+                            className="pl-8 h-9 border-0 rounded-r-none focus-visible:ring-0"
+                            value={searchTerm}
+                            onChange={(e) => setSearchTerm(e.target.value)}
+                        />
+                    </div>
                     <DropdownMenu>
                         <DropdownMenuTrigger asChild>
-                            <Button variant="outline" size="sm" className="h-9 w-full sm:w-auto">
+                            <Button variant="ghost" size="sm" className="h-9 rounded-none border-l">
                                 <Filter className="mr-2 h-4 w-4" />
-                                <span>Status: {statusFilter.charAt(0).toUpperCase() + statusFilter.slice(1)}</span>
+                                <span className="hidden sm:inline">Status</span>
                                 <ChevronDown className="ml-2 h-4 w-4" />
                             </Button>
                         </DropdownMenuTrigger>
@@ -183,9 +183,9 @@ const EmployeesPage = () => {
                     </DropdownMenu>
                     <DropdownMenu>
                         <DropdownMenuTrigger asChild>
-                             <Button variant="outline" size="sm" className="h-9 w-full sm:w-auto">
+                             <Button variant="ghost" size="sm" className="h-9 rounded-l-none border-l">
                                 <Building className="mr-2 h-4 w-4" />
-                                <span>Company: {companyFilter === 'all' ? 'All' : companyFilter}</span>
+                                <span className="hidden sm:inline">Company</span>
                                 <ChevronDown className="ml-2 h-4 w-4" />
                             </Button>
                         </DropdownMenuTrigger>
@@ -332,5 +332,7 @@ const EmployeesPage = () => {
   )
 };
 export default React.memo(EmployeesPage);
+
+    
 
     
