@@ -39,6 +39,7 @@ import { useToast } from '@/hooks/use-toast';
 import dynamic from 'next/dynamic';
 import { cn } from '@/lib/utils';
 import { PasswordPromptDialog } from '@/components/PasswordPromptDialog';
+import { ScrollArea } from '@/components/ui/scroll-area';
 
 const AddEmployeeDialog = dynamic(() => import('@/components/client/AddEmployeeDialog'), { ssr: false });
 
@@ -128,17 +129,17 @@ const EmployeesPage = () => {
 
   const handleBulkClearDebit = useCallback(() => {
     if (selectedDebitEmployees.length > 0) {
-      const idsToClear = selectedDebitEmployees.map(e => e!.id);
-      clearMultipleEmployeeDebits(idsToClear);
-      setRecentlyCleared(idsToClear);
+      const transactionsToClear = clearMultipleEmployeeDebits(selectedDebitEmployees.map(e => e!.id));
+      addTransactions(transactionsToClear);
+      setRecentlyCleared(transactionsToClear.map(t => t.employeeId));
       setSelectedEmployeeIds([]);
       toast({
         title: 'Debit Cleared',
-        description: `Successfully cleared debits for ${idsToClear.length} employee(s).`,
+        description: `Successfully cleared debits for ${transactionsToClear.length} employee(s).`,
       });
       setTimeout(() => setRecentlyCleared([]), 2000);
     }
-  }, [selectedDebitEmployees, clearMultipleEmployeeDebits, toast]);
+  }, [selectedDebitEmployees, clearMultipleEmployeeDebits, toast, addTransactions]);
 
   return (
     <>
@@ -169,20 +170,22 @@ const EmployeesPage = () => {
                             </Button>
                         </DropdownMenuTrigger>
                         <DropdownMenuContent className="w-56" align="end">
-                            <DropdownMenuLabel>Filter by Status</DropdownMenuLabel>
-                            <DropdownMenuRadioGroup value={statusFilter} onValueChange={setStatusFilter}>
-                                <DropdownMenuRadioItem value="all">All</DropdownMenuRadioItem>
-                                <DropdownMenuRadioItem value="active">Active</DropdownMenuRadioItem>
-                                <DropdownMenuRadioItem value="ignored">Ignored</DropdownMenuRadioItem>
-                            </DropdownMenuRadioGroup>
-                             <DropdownMenuSeparator />
-                             <DropdownMenuLabel>Filter by Company</DropdownMenuLabel>
-                            <DropdownMenuRadioGroup value={companyFilter} onValueChange={setCompanyFilter}>
-                                <DropdownMenuRadioItem value="all">All Companies</DropdownMenuRadioItem>
-                                {uniqueCompanies.map(company => (
-                                    <DropdownMenuRadioItem key={company} value={company}>{company}</DropdownMenuRadioItem>
-                                ))}
-                            </DropdownMenuRadioGroup>
+                            <ScrollArea className="max-h-72">
+                                <DropdownMenuLabel>Filter by Status</DropdownMenuLabel>
+                                <DropdownMenuRadioGroup value={statusFilter} onValueChange={setStatusFilter}>
+                                    <DropdownMenuRadioItem value="all">All</DropdownMenuRadioItem>
+                                    <DropdownMenuRadioItem value="active">Active</DropdownMenuRadioItem>
+                                    <DropdownMenuRadioItem value="ignored">Ignored</DropdownMenuRadioItem>
+                                </DropdownMenuRadioGroup>
+                                 <DropdownMenuSeparator />
+                                 <DropdownMenuLabel>Filter by Company</DropdownMenuLabel>
+                                <DropdownMenuRadioGroup value={companyFilter} onValueChange={setCompanyFilter}>
+                                    <DropdownMenuRadioItem value="all">All Companies</DropdownMenuRadioItem>
+                                    {uniqueCompanies.map(company => (
+                                        <DropdownMenuRadioItem key={company} value={company}>{company}</DropdownMenuRadioItem>
+                                    ))}
+                                </DropdownMenuRadioGroup>
+                            </ScrollArea>
                         </DropdownMenuContent>
                     </DropdownMenu>
                  </div>
