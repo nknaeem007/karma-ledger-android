@@ -122,50 +122,30 @@ const PaymentSlipPageComponent = () => {
         .pop();
       
       const lastClearDate = lastClearTransaction ? new Date(lastClearTransaction.date) : null;
-  
-      // Logic based on whether a settlement transaction exists
-      if (lastClearDate) {
-        // Condition 2: A settlement exists. Calculate debits by category AFTER the settlement.
+
+      let balanceToConsider = 0;
+
+      if(lastClearDate) {
+        // If a settlement exists, calculate balance only from transactions AFTER it
         const recentTransactions = employeeTransactions.filter(t => new Date(t.date) > lastClearDate);
-        const categoryBalances: { [key: string]: { name: string, amount: number } } = {};
-  
-        recentTransactions.forEach(t => {
-          if (t.type === 'Debit' && t.categoryId) {
-            if (!categoryBalances[t.categoryId]) {
-              const category = debitCategories.find(c => c.id === t.categoryId);
-              categoryBalances[t.categoryId] = { name: category?.name || 'Unknown Debit', amount: 0 };
-            }
-            categoryBalances[t.categoryId].amount += t.amount;
-          } else if (t.type === 'Credit' && t.categoryId) {
-             if (categoryBalances[t.categoryId]) {
-               categoryBalances[t.categoryId].amount -= t.amount;
-             }
-          }
-        });
-  
-        const newDeductions = Object.values(categoryBalances)
-          .filter(cat => cat.amount > 0.01)
-          .map(cat => ({ name: cat.name, amount: cat.amount }));
-        
-        replace(newDeductions);
-      } else {
-        // Condition 1: No settlement exists. Show a single "Outstanding Balance".
-        const currentDebitBalance = employeeTransactions.reduce((acc, t) => {
-          if (t.type === 'Debit') return acc + t.amount;
-          if (t.type === 'Credit') return acc - t.amount;
-          return acc;
+        balanceToConsider = recentTransactions.reduce((acc, t) => {
+            return acc + (t.type === 'Credit' ? -t.amount : t.amount);
         }, 0);
-  
-        const newDeductions: DeductionItem[] = [];
-        if (currentDebitBalance > 0.01) {
-          newDeductions.push({ name: 'Outstanding Balance', amount: currentDebitBalance });
-        }
-        replace(newDeductions);
+      } else {
+        // If no settlement, use the total balance
+        balanceToConsider = selectedEmployee.balance < 0 ? Math.abs(selectedEmployee.balance) : 0;
       }
+      
+      const newDeductions: DeductionItem[] = [];
+      if (balanceToConsider > 0.01) {
+          newDeductions.push({ name: 'Outstanding Balance', amount: balanceToConsider });
+      }
+      replace(newDeductions);
+
     } else {
       replace([]);
     }
-  }, [selectedEmployee, transactions, replace, debitCategories]);
+  }, [selectedEmployee, transactions, replace]);
 
 
   React.useEffect(() => {
