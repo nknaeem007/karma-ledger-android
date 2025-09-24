@@ -22,7 +22,7 @@ import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Separator } from '@/components/ui/separator';
 import { EmployeeContext } from '@/context/EmployeeContext';
-import type { Employee } from '@/lib/types';
+import type { Employee, DeductionItem, Transaction } from '@/lib/types';
 import { PlusCircle, Trash2, IndianRupee, FileImage, Loader2, GalleryVertical, FileText } from 'lucide-react';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow, TableFooter as UiTableFooter } from '@/components/ui/table';
 import { PaymentSlipTemplate, type PaymentSlipData } from '@/components/PaymentSlipTemplate';
@@ -66,7 +66,7 @@ type CalculatedTotals = {
 
 
 const PaymentSlipPageComponent = () => {
-  const { employees, transactions, saveSlip, paymentSlipTemplate, companyDetails, paymentSlips } = React.useContext(EmployeeContext);
+  const { employees, transactions, saveSlip, paymentSlipTemplate, companyDetails, paymentSlips, debitCategories } = React.useContext(EmployeeContext);
   const { toast } = useToast();
   const [selectedEmployee, setSelectedEmployee] = React.useState<Employee | null>(null);
   const [calculatedTotals, setCalculatedTotals] = React.useState<CalculatedTotals>({
@@ -95,7 +95,7 @@ const PaymentSlipPageComponent = () => {
     },
   });
 
-  const { register, control, handleSubmit, watch, formState: { errors }, setValue, getValues, reset } = form;
+  const { register, control, handleSubmit, watch, formState: { errors }, setValue, getValues } = form;
   
 
   const { fields, append, remove, replace } = useFieldArray({
@@ -113,36 +113,59 @@ const PaymentSlipPageComponent = () => {
 
   React.useEffect(() => {
     if (selectedEmployee) {
-        const employeeTransactions = transactions
-            .filter(t => t.employeeId === selectedEmployee.id && !t.isDiscarded)
-            .sort((a,b) => new Date(a.date).getTime() - new Date(b.date).getTime());
-
-        const lastClearTransaction = employeeTransactions
-            .filter(t => t.note === 'Debit Cleared' || t.note === 'Bulk Debit Cleared')
-            .pop();
-        
-        const lastClearDate = lastClearTransaction ? new Date(lastClearTransaction.date) : null;
-        
-        const relevantTransactions = lastClearDate
-            ? employeeTransactions.filter(t => new Date(t.date) > lastClearDate)
-            : employeeTransactions;
-        
-        const currentDebitBalance = relevantTransactions.reduce((acc, t) => {
-            if (t.type === 'Debit') return acc + t.amount;
-            if (t.type === 'Credit') return acc - t.amount;
-            return acc;
-        }, 0);
-
-        const newDeductions = [];
-        if (currentDebitBalance > 0.01) {
-            newDeductions.push({ name: 'Outstanding Balance', amount: currentDebitBalance });
-        }
+      const employeeTransactions = transactions
+        .filter(t => t.employeeId === selectedEmployee.id && !t.isDiscarded)
+        .sort((a, b) => new Date(a.date).getTime() - new Date(b.date).getTime());
+  
+      const lastClearTransaction = employeeTransactions
+        .filter(t => t.note === 'Debit Cleared' || t.note === 'Bulk Debit Cleared')
+        .pop();
+      
+      const lastClearDate = lastClearTransaction ? new Date(lastClearTransaction.date) : null;
+  
+      // Logic based on whether a settlement transaction exists
+      if (lastClearDate) {
+        // Condition 2: A settlement exists. Calculate debits by category AFTER the settlement.
+        const recentTransactions = employeeTransactions.filter(t => new Date(t.date) > lastClearDate);
+        const categoryBalances: { [key: string]: { name: string, amount: number } } = {};
+  
+        recentTransactions.forEach(t => {
+          if (t.type === 'Debit' && t.categoryId) {
+            if (!categoryBalances[t.categoryId]) {
+              const category = debitCategories.find(c => c.id === t.categoryId);
+              categoryBalances[t.categoryId] = { name: category?.name || 'Unknown Debit', amount: 0 };
+            }
+            categoryBalances[t.categoryId].amount += t.amount;
+          } else if (t.type === 'Credit' && t.categoryId) {
+             if (categoryBalances[t.categoryId]) {
+               categoryBalances[t.categoryId].amount -= t.amount;
+             }
+          }
+        });
+  
+        const newDeductions = Object.values(categoryBalances)
+          .filter(cat => cat.amount > 0.01)
+          .map(cat => ({ name: cat.name, amount: cat.amount }));
         
         replace(newDeductions);
+      } else {
+        // Condition 1: No settlement exists. Show a single "Outstanding Balance".
+        const currentDebitBalance = employeeTransactions.reduce((acc, t) => {
+          if (t.type === 'Debit') return acc + t.amount;
+          if (t.type === 'Credit') return acc - t.amount;
+          return acc;
+        }, 0);
+  
+        const newDeductions: DeductionItem[] = [];
+        if (currentDebitBalance > 0.01) {
+          newDeductions.push({ name: 'Outstanding Balance', amount: currentDebitBalance });
+        }
+        replace(newDeductions);
+      }
     } else {
-        replace([]);
+      replace([]);
     }
-  }, [selectedEmployee, transactions, replace]);
+  }, [selectedEmployee, transactions, replace, debitCategories]);
 
 
   React.useEffect(() => {
