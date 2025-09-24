@@ -45,7 +45,7 @@ const AddEmployeeDialog = dynamic(() => import('@/components/client/AddEmployeeD
 
 const EmployeesPage = () => {
   noStore();
-  const { employees, deleteEmployee, toggleIgnoreEmployee, clearMultipleEmployeeDebits } = useContext(EmployeeContext);
+  const { employees, deleteEmployee, toggleIgnoreEmployee, clearMultipleEmployeeDebits, addTransactions } = useContext(EmployeeContext);
   const { toast } = useToast();
   const [searchTerm, setSearchTerm] = useState('');
   const [selectedEmployeeIds, setSelectedEmployeeIds] = useState<string[]>([]);
@@ -116,7 +116,8 @@ const EmployeesPage = () => {
   const handleBulkClearDebit = useCallback(() => {
     if (selectedDebitEmployees.length > 0) {
       const idsToClear = selectedDebitEmployees.map(e => e!.id);
-      clearMultipleEmployeeDebits(idsToClear);
+      const settlementTransactions = clearMultipleEmployeeDebits(idsToClear);
+      addTransactions(settlementTransactions);
       setRecentlyCleared(idsToClear);
       setSelectedEmployeeIds([]);
       toast({
@@ -125,7 +126,7 @@ const EmployeesPage = () => {
       });
       setTimeout(() => setRecentlyCleared([]), 2000);
     }
-  }, [selectedDebitEmployees, clearMultipleEmployeeDebits, toast]);
+  }, [selectedDebitEmployees, clearMultipleEmployeeDebits, addTransactions, toast]);
 
   return (
     <>

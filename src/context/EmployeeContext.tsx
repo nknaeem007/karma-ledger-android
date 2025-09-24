@@ -1,4 +1,5 @@
 
+
 "use client";
 
 import React, { createContext, useState, ReactNode, useEffect, useCallback, useMemo } from 'react';
@@ -14,6 +15,7 @@ interface EmployeeContextType {
     toggleIgnoreEmployee: (employeeId: string) => void;
     transactions: Transaction[];
     addTransaction: (transactionData: NewTransactionData) => Promise<void>;
+    addTransactions: (transactions: Transaction[]) => void;
     updateTransaction: (transactionData: UpdateTransactionData) => Promise<void>;
     deleteTransaction: (transactionId: string) => void;
     toggleTransactionDiscard: (transactionId: string, remark?: string) => void;
@@ -26,7 +28,7 @@ interface EmployeeContextType {
     paymentSlips: StoredSlip[];
     saveSlip: (slip: StoredSlip, overwriteId?: string) => void;
     updateSlips: (slips: StoredSlip[]) => void;
-    clearMultipleEmployeeDebits: (employeeIds: string[]) => void;
+    clearMultipleEmployeeDebits: (employeeIds: string[]) => Transaction[];
     restoreData: (file: File) => Promise<boolean>;
     backupData: () => Promise<void>;
     resetAllData: () => Promise<void>;
@@ -68,6 +70,7 @@ export const EmployeeContext = createContext<EmployeeContextType>({
     toggleIgnoreEmployee: () => {},
     transactions: [],
     addTransaction: async () => {},
+    addTransactions: () => {},
     updateTransaction: async () => {},
     deleteTransaction: () => {},
     toggleTransactionDiscard: () => {},
@@ -80,7 +83,7 @@ export const EmployeeContext = createContext<EmployeeContextType>({
     paymentSlips: [],
     saveSlip: () => {},
     updateSlips: () => {},
-    clearMultipleEmployeeDebits: () => {},
+    clearMultipleEmployeeDebits: () => [],
     restoreData: async () => false,
     backupData: async () => {},
     resetAllData: async () => {},
@@ -438,6 +441,10 @@ export const EmployeeProvider = ({ children }: { children: React.ReactNode }) =>
         });
     }, [creditCategories, debitCategories, setTransactions]);
 
+    const addTransactions = useCallback((newTransactions: Transaction[]) => {
+      setTransactions(prev => [...prev, ...newTransactions]);
+    }, [setTransactions]);
+
     const updateTransaction = useCallback((transactionData: UpdateTransactionData) => {
         return new Promise<void>((resolve, reject) => {
             const { attachmentFile, ...restData } = transactionData as (UpdateTransactionData & { attachmentFile?: File });
@@ -606,9 +613,9 @@ export const EmployeeProvider = ({ children }: { children: React.ReactNode }) =>
         setPaymentSlips(slips);
     }, [setPaymentSlips]);
     
-    const clearMultipleEmployeeDebits = useCallback((employeeIds: string[]) => {
+    const clearMultipleEmployeeDebits = useCallback((employeeIds: string[]): Transaction[] => {
         const employeesToClear = employees.filter(e => employeeIds.includes(e.id) && e.balance < 0);
-        if (employeesToClear.length === 0) return;
+        if (employeesToClear.length === 0) return [];
 
         const settlementCategory = creditCategories.find(c => c.name.toLowerCase().includes('settlement'));
 
@@ -625,13 +632,13 @@ export const EmployeeProvider = ({ children }: { children: React.ReactNode }) =>
             categoryColor: settlementCategory?.color || '#3b82f6',
         }));
         
-        setTransactions(currentTransactions => [...currentTransactions, ...newCreditTransactions]);
+        return newCreditTransactions;
 
-    }, [employees, creditCategories, setTransactions]);
+    }, [employees, creditCategories]);
 
     const contextValue = useMemo(() => ({
         employees, addEmployee, updateEmployee, deleteEmployee, toggleIgnoreEmployee,
-        transactions, addTransaction, updateTransaction, deleteTransaction, toggleTransactionDiscard,
+        transactions, addTransaction, addTransactions, updateTransaction, deleteTransaction, toggleTransactionDiscard,
         updateAndSplitTransaction,
         reminders, addReminder, updateReminder, deleteReminder, toggleReminderCompletion,
         paymentSlips, saveSlip, updateSlips, clearMultipleEmployeeDebits, 
@@ -642,9 +649,9 @@ export const EmployeeProvider = ({ children }: { children: React.ReactNode }) =>
         autoBackupSettings, setAutoBackupSettings,
     }), [
         employees, addEmployee, updateEmployee, deleteEmployee, toggleIgnoreEmployee,
-        transactions, addTransaction, updateTransaction, deleteTransaction, toggleTransactionDiscard,
+        transactions, addTransaction, addTransactions, updateTransaction, deleteTransaction, toggleTransactionDiscard,
         updateAndSplitTransaction,
-        reminders, addReminder, updateReminder, updateReminder, deleteReminder, toggleReminderCompletion,
+        reminders, addReminder, updateReminder, deleteReminder, toggleReminderCompletion,
         paymentSlips, saveSlip, updateSlips, clearMultipleEmployeeDebits, 
         restoreData, backupData, resetAllData, creditCategories, debitCategories,
         addCategory, updateCategory, deleteCategory, adminPassword, setAdminPassword,
