@@ -120,7 +120,7 @@ const PaymentSlipPageComponent = () => {
         .filter(
           (t) =>
             t.employeeId === selectedEmployee.id &&
-            (t.note === 'Bulk Debit Cleared' || t.note === 'Debit Cleared')
+            (t.note === 'Debit Cleared')
         )
         .sort((a, b) => new Date(b.date).getTime() - new Date(a.date).getTime())[0];
 
@@ -574,3 +574,6 @@ export default React.memo(PaymentSlipPageComponent);
 
 
 
+
+
+    
