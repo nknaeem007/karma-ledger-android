@@ -28,7 +28,7 @@ interface EmployeeContextType {
     paymentSlips: StoredSlip[];
     saveSlip: (slip: StoredSlip, overwriteId?: string) => void;
     updateSlips: (slips: StoredSlip[]) => void;
-    clearMultipleEmployeeDebits: (employeeIds: string[]) => void;
+    clearMultipleEmployeeDebits: (employeeIds: string[]) => Transaction[];
     restoreData: (file: File) => Promise<boolean>;
     backupData: () => Promise<void>;
     resetAllData: () => Promise<void>;
@@ -83,7 +83,7 @@ export const EmployeeContext = createContext<EmployeeContextType>({
     paymentSlips: [],
     saveSlip: () => {},
     updateSlips: () => {},
-    clearMultipleEmployeeDebits: () => {},
+    clearMultipleEmployeeDebits: () => [],
     restoreData: async () => false,
     backupData: async () => {},
     resetAllData: async () => {},
@@ -397,7 +397,7 @@ export const EmployeeProvider = ({ children }: { children: React.ReactNode }) =>
     }, [setReminders]);
 
      const addTransaction = useCallback((transactionData: NewTransactionData) => {
-        const { attachmentFile, installments, ...restData } = transactionData;
+        const { attachmentFile, ...restData } = transactionData;
         const employeeIds = restData.employeeIds || [];
 
         return new Promise<void>((resolve, reject) => {
@@ -408,58 +408,20 @@ export const EmployeeProvider = ({ children }: { children: React.ReactNode }) =>
                     : debitCategories.find(c => c.id === restData.categoryId);
 
                 for (const empId of employeeIds) {
-                    // If it's a counter category with installments, create multiple transactions
-                    if (category?.hasCounter && installments && installments > 0) {
-                        const installmentAmount = restData.amount / installments;
-                        // Initial Debit Transaction for the full loan amount
-                        newTransactions.push({
-                             id: `t${Math.random().toString(36).substr(2, 9)}`,
-                            employeeId: empId,
-                            type: 'Debit',
-                            amount: restData.amount,
-                            date: new Date().toISOString(),
-                            note: `${category.name || 'Loan'} (Total)`,
-                            categoryId: category.id,
-                            categoryName: category.name,
-                            categoryIcon: category.icon,
-                            categoryColor: category.color,
-                        });
-
-                        // Create dormant credit transactions for each installment
-                        for (let i = 1; i <= installments; i++) {
-                            newTransactions.push({
-                                id: `t${Math.random().toString(36).substr(2, 9)}`,
-                                employeeId: empId,
-                                type: 'Credit',
-                                amount: installmentAmount,
-                                date: addMonths(new Date(), i).toISOString(),
-                                note: `${category.name || 'Installment'} (${i}/${installments})`,
-                                categoryId: category.id,
-                                categoryName: category.name,
-                                categoryIcon: category.icon,
-                                categoryColor: category.color,
-                                isDiscarded: true, // Mark as dormant
-                                counterValue: i,
-                                totalCount: installments,
-                            });
-                        }
-                    } else {
-                         // Standard single transaction
-                        newTransactions.push({
-                            id: `t${Math.random().toString(36).substr(2, 9)}`,
-                            employeeId: empId,
-                            type: restData.type,
-                            amount: restData.amount,
-                            date: 'date' in restData ? restData.date : new Date().toISOString(),
-                            note: restData.note || '',
-                            categoryId: category?.id,
-                            categoryName: category?.name,
-                            categoryIcon: category?.icon,
-                            categoryColor: category?.color,
-                            attachmentDataUrl,
-                            attachmentName,
-                        });
-                    }
+                    newTransactions.push({
+                        id: `t${Math.random().toString(36).substr(2, 9)}`,
+                        employeeId: empId,
+                        type: restData.type,
+                        amount: restData.amount,
+                        date: 'date' in restData ? restData.date : new Date().toISOString(),
+                        note: restData.note || '',
+                        categoryId: category?.id,
+                        categoryName: category?.name,
+                        categoryIcon: category?.icon,
+                        categoryColor: category?.color,
+                        attachmentDataUrl,
+                        attachmentName,
+                    });
                 }
                 
                 setTransactions(prev => [...prev, ...newTransactions]);
@@ -653,7 +615,7 @@ export const EmployeeProvider = ({ children }: { children: React.ReactNode }) =>
     
     const clearMultipleEmployeeDebits = useCallback((employeeIds: string[]) => {
         const employeesToClear = employees.filter(e => employeeIds.includes(e.id) && e.balance < 0);
-        if (employeesToClear.length === 0) return;
+        if (employeesToClear.length === 0) return [];
 
         const settlementCategory = creditCategories.find(c => c.name.toLowerCase().includes('settlement'));
 
@@ -670,9 +632,9 @@ export const EmployeeProvider = ({ children }: { children: React.ReactNode }) =>
             categoryColor: settlementCategory?.color || '#3b82f6',
         }));
         
-        addTransactions(newCreditTransactions);
+        return newCreditTransactions;
 
-    }, [employees, addTransactions, creditCategories]);
+    }, [employees, creditCategories]);
 
     const contextValue = useMemo(() => ({
         employees, addEmployee, updateEmployee, deleteEmployee, toggleIgnoreEmployee,

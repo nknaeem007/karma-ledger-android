@@ -67,8 +67,6 @@ export type Transaction = {
     attachmentName?: string;
     isDiscarded?: boolean;
     discardRemark?: string;
-    counterValue?: number;
-    totalCount?: number;
 };
 
 export type NewTransactionData = {
@@ -80,7 +78,6 @@ export type NewTransactionData = {
     note?: string;
     categoryId?: string;
     attachmentFile?: File;
-    installments?: number;
 };
 
 export type UpdateTransactionData = Partial<Omit<Transaction, 'id' | 'employeeId'>> & { id: string, employeeId: string, attachmentFile?: File };
