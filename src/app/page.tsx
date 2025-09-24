@@ -138,15 +138,15 @@ const DashboardPage = () => {
                             <AvatarImage src={employee.avatarDataUrl || employee.avatar} alt={employee.name} data-ai-hint="person portrait" />
                             <AvatarFallback>{employee.initials}</AvatarFallback>
                           </Avatar>
-                          <div className="ml-3 flex-grow">
+                          <div className="ml-3 flex-grow overflow-hidden">
                             <p className="font-medium text-sm sm:text-base">{employee.name}</p>
                             <p className="text-xs text-muted-foreground">{format(new Date(transaction.date), 'd MMM yyyy, h:mm a')}</p>
                           </div>
-                          <div className="text-right">
+                          <div className="text-right shrink-0">
                             <p className={`font-mono text-sm sm:text-base font-semibold ${transaction.type === 'Credit' ? 'text-green-500' : 'text-red-500'}`}>
                               {transaction.type === 'Credit' ? '+' : '-'}₹{transaction.amount.toLocaleString('en-IN')}
                             </p>
-                            <p className="text-xs text-muted-foreground truncate">{transaction.note}</p>
+                            <p className="text-xs text-muted-foreground truncate max-w-40">{transaction.note}</p>
                           </div>
                         </div>
                     </Link>
