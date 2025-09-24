@@ -83,6 +83,14 @@ export type NewTransactionData = {
     note?: string;
     categoryId?: string;
     attachmentFile?: File;
+    recurring?: {
+        isRecurring: boolean;
+        installments: number;
+        scheduleType?: 'default' | 'scheduled';
+        frequency?: 'daily' | 'weekly' | 'every_15_days' | 'monthly';
+        startDate?: string;
+        startTime?: string;
+    };
 };
 
 export type UpdateTransactionData = Partial<Omit<Transaction, 'id' | 'employeeId'>> & { id: string, employeeId: string, attachmentFile?: File };
@@ -140,5 +148,7 @@ export type UpdateReminderData = Partial<Omit<Reminder, 'id' | 'isCompleted'>> &
 
     
 
+
+    
 
     

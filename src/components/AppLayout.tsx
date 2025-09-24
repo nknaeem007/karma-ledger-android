@@ -21,6 +21,7 @@ import {
   Bell,
   Banknote,
   ListCollapse,
+  Repeat,
 } from 'lucide-react';
 import {
   Sidebar,
@@ -63,6 +64,7 @@ const menuItems = [
   { href: '/payment-slip', label: 'Generate Slip', icon: Scale },
   { href: '/gallery', label: 'Gallery', icon: GalleryVertical },
   { href: '/bulk-advance', label: 'Bulk Advance', icon: Users },
+  { href: '/emi', label: 'Add EMI', icon: Repeat },
   { href: '/emi-records', label: 'EMI Records', icon: ListCollapse },
 ];
 
@@ -280,5 +282,6 @@ export function AppLayout({ children }: { children: React.ReactNode }) {
         </EmployeeProvider>
     )
 }
+
 
     
