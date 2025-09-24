@@ -125,20 +125,35 @@ const PaymentSlipPageComponent = () => {
         ? employeeTransactions.filter(t => new Date(t.date) > new Date(lastClearTransaction.date))
         : employeeTransactions;
 
-      const currentBalance = transactionsToConsider.reduce((acc, t) => {
-          return acc + (t.type === 'Credit' ? t.amount : -t.amount);
-      }, 0);
+        const categoryBalances: { [key: string]: { name: string, balance: number } } = {};
 
-      const newDeductions: DeductionItem[] = [];
-      if (currentBalance < 0) {
-        newDeductions.push({ name: 'Outstanding Balance', amount: Math.abs(currentBalance) });
-      }
+        transactionsToConsider.forEach(t => {
+            const categoryId = t.categoryId || 'uncategorized';
+            if (!categoryBalances[categoryId] && t.categoryName) {
+                categoryBalances[categoryId] = { name: t.categoryName, balance: 0 };
+            }
+
+            if (categoryBalances[categoryId]) {
+                if (t.type === 'Debit') {
+                    categoryBalances[categoryId].balance += t.amount;
+                } else if (t.type === 'Credit') {
+                    categoryBalances[categoryId].balance -= t.amount;
+                }
+            }
+        });
+
+        const newDeductions: DeductionItem[] = Object.values(categoryBalances)
+            .filter(cat => cat.balance > 0)
+            .map(cat => ({
+                name: cat.name,
+                amount: cat.balance,
+            }));
 
       replace(newDeductions);
     } else {
       replace([]);
     }
-  }, [selectedEmployee, transactions, replace]);
+  }, [selectedEmployee, transactions, replace, debitCategories]);
 
 
   React.useEffect(() => {
@@ -527,3 +542,5 @@ const PaymentSlipPageComponent = () => {
   );
 }
 export default React.memo(PaymentSlipPageComponent);
+
+    
