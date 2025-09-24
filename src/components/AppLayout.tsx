@@ -51,6 +51,7 @@ import { cn } from '@/lib/utils';
 import { useIsMobile } from '@/hooks/use-mobile';
 import dynamic from 'next/dynamic';
 import { EmployeeProvider, EmployeeContext } from '@/context/EmployeeContext';
+import { ClientOnly } from './client/ClientOnly';
 
 const AddTransactionDialog = dynamic(() => import('./client/AddTransactionDialog'), { ssr: false });
 const AddEmployeeDialog = dynamic(() => import('@/components/client/AddEmployeeDialog'), { ssr: false });
@@ -143,14 +144,15 @@ function AppLayoutContent({ children }: { children: React.ReactNode }) {
            <SidebarMenu className="p-2">
             {menuItems.map(item => (
                 <SidebarMenuItem key={item.href}>
-                    <Link href={item.href}>
-                        <SidebarMenuButton
-                            isActive={pathname === item.href}
-                            tooltip={{ children: item.label }}
-                        >
-                            <item.icon />
-                            <span>{item.label}</span>
-                        </SidebarMenuButton>
+                    <Link href={item.href} passHref legacyBehavior>
+                      <SidebarMenuButton
+                          as="a"
+                          isActive={pathname === item.href}
+                          tooltip={{ children: item.label }}
+                      >
+                          <item.icon />
+                          <span>{item.label}</span>
+                      </SidebarMenuButton>
                     </Link>
                 </SidebarMenuItem>
             ))}
@@ -159,8 +161,8 @@ function AppLayoutContent({ children }: { children: React.ReactNode }) {
         <SidebarFooter>
            <SidebarMenu className="p-2">
                 <SidebarMenuItem>
-                    <Link href="/settings">
-                        <SidebarMenuButton isActive={pathname === '/settings'} tooltip={{children: "Settings"}}>
+                    <Link href="/settings" passHref legacyBehavior>
+                        <SidebarMenuButton as="a" isActive={pathname === '/settings'} tooltip={{children: "Settings"}}>
                             <Settings/>
                             <span>Settings</span>
                         </SidebarMenuButton>
@@ -303,5 +305,3 @@ export function AppLayout({ children }: { children: React.ReactNode }) {
         </EmployeeProvider>
     )
 }
-
-    
