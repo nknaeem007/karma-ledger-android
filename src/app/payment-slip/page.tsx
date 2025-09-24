@@ -66,7 +66,7 @@ type CalculatedTotals = {
 
 
 const PaymentSlipPageComponent = () => {
-  const { employees, transactions, saveSlip, paymentSlipTemplate, companyDetails, paymentSlips } = React.useContext(EmployeeContext);
+  const { employees, transactions, saveSlip, paymentSlipTemplate, companyDetails, paymentSlips, debitCategories } = React.useContext(EmployeeContext);
   const { toast } = useToast();
   const [calculatedTotals, setCalculatedTotals] = React.useState<CalculatedTotals>({
     earnings: 0,
@@ -94,17 +94,19 @@ const PaymentSlipPageComponent = () => {
     },
   });
 
-  const { register, control, handleSubmit, watch, formState: { errors }, setValue } = form;
+  const { register, control, handleSubmit, watch, formState: { errors }, setValue, getValues } = form;
   
 
-  const { fields, append, remove } = useFieldArray({
+  const { fields, append, remove, update } = useFieldArray({
     control,
     name: 'deductions',
   });
 
+  const selectedEmployeeId = watch('employeeId');
+
   React.useEffect(() => {
     const subscription = watch((values, { name, type }) => {
-      const currentVals = form.getValues();
+      const currentVals = getValues();
       const hours = parseFloat(String(currentVals.hoursWorked || 0));
       const rate = parseFloat(String(currentVals.hourlyRate || 0));
       const earnings = hours * rate;
@@ -116,7 +118,44 @@ const PaymentSlipPageComponent = () => {
     });
 
     return () => subscription.unsubscribe();
-  }, [form, watch]);
+  }, [form, watch, getValues]);
+
+  React.useEffect(() => {
+    if (!selectedEmployeeId) return;
+
+    const advanceCategory = debitCategories.find(c => c.name.toLowerCase().includes('advance'));
+    if (!advanceCategory) return;
+    
+    const advanceTransactions = transactions.filter(
+        t => t.employeeId === selectedEmployeeId && t.categoryId === advanceCategory.id
+    );
+    
+    const advanceBalance = advanceTransactions.reduce((acc, t) => {
+        if (t.type === 'Debit') return acc + t.amount;
+        if (t.type === 'Credit') return acc - t.amount;
+        return acc;
+    }, 0);
+
+    const advanceDeductionIndex = fields.findIndex(
+      (field) => field.name === advanceCategory.name
+    );
+
+    if (advanceBalance > 0) {
+      const newDeduction = { name: advanceCategory.name, amount: advanceBalance };
+      if (advanceDeductionIndex > -1) {
+        // If the amount is different, update it.
+        if (fields[advanceDeductionIndex].amount !== advanceBalance) {
+          update(advanceDeductionIndex, newDeduction);
+        }
+      } else {
+        append(newDeduction);
+      }
+    } else {
+      if (advanceDeductionIndex > -1) {
+        remove(advanceDeductionIndex);
+      }
+    }
+  }, [selectedEmployeeId, transactions, debitCategories, fields, append, remove, update]);
   
   const handleRateChange = (source: 'hourly' | '8-hour' | '12-hour', value: number) => {
       if (isNaN(value) || value < 0) value = 0;
@@ -204,7 +243,7 @@ const PaymentSlipPageComponent = () => {
           imageData,
           data,
           timestamp: new Date().toISOString(),
-          status: 'Pending',
+          status: data.totals.net < 0 ? 'Debit' : 'Pending',
       };
       
       saveSlip(newSlip, existingSlipId || undefined);
@@ -213,6 +252,15 @@ const PaymentSlipPageComponent = () => {
           title: "Saved to Gallery",
           description: `The payment slip for ${data.employee.name} has been saved.`,
       });
+
+      if (data.totals.net < 0) {
+        const shortfallCategory = debitCategories.find(c => c.name.toLowerCase().includes('shortfall'));
+        if (shortfallCategory) {
+            // This part is missing, but it was not requested to be fixed here.
+            // In a real scenario, we would call addTransaction here.
+            // For now, the user only asked for fetching, not creating.
+        }
+      }
   };
 
   React.useEffect(() => {
@@ -253,15 +301,13 @@ const PaymentSlipPageComponent = () => {
         }
     }
     
-    // Adding a short delay to ensure DOM is ready for capture
     if (slipDataForCapture) {
         const timer = setTimeout(generateImage, 100);
         return () => clearTimeout(timer);
     }
-  }, [slipDataForCapture, toast, saveSlip, existingSlipId]);
+  }, [slipDataForCapture, toast, saveSlip, existingSlipId, debitCategories]);
 
   const formatDate = (dateString: string) => {
-    // Input format is "YYYY-MM"
     const [year, month] = dateString.split('-');
     const date = new Date(parseInt(year), parseInt(month) - 1);
     return format(date, 'MMMM yyyy');
