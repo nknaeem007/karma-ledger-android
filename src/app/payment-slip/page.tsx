@@ -6,6 +6,7 @@ import { useForm, useFieldArray, Controller } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { z } from 'zod';
 import html2canvas from 'html2canvas';
+import { jsPDF } from "jspdf";
 import dynamic from 'next/dynamic';
 
 import {
@@ -21,10 +22,10 @@ import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Separator } from '@/components/ui/separator';
 import { EmployeeContext } from '@/context/EmployeeContext';
-import type { Employee, Transaction } from '@/lib/types';
-import { PlusCircle, Trash2, IndianRupee, FileImage, Loader2, GalleryVertical } from 'lucide-react';
+import type { Employee } from '@/lib/types';
+import { PlusCircle, Trash2, IndianRupee, FileImage, Loader2, GalleryVertical, FileText } from 'lucide-react';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow, TableFooter as UiTableFooter } from '@/components/ui/table';
-import { PaymentSlipTemplate, type PaymentSlipData, DeductionItem } from '@/components/PaymentSlipTemplate';
+import { PaymentSlipTemplate, type PaymentSlipData } from '@/components/PaymentSlipTemplate';
 import { useToast } from '@/hooks/use-toast';
 import Link from 'next/link';
 import {
@@ -65,7 +66,7 @@ type CalculatedTotals = {
 
 
 const PaymentSlipPageComponent = () => {
-  const { employees, transactions, saveSlip, paymentSlipTemplate, companyDetails, paymentSlips, addTransaction, debitCategories } = React.useContext(EmployeeContext);
+  const { employees, transactions, saveSlip, paymentSlipTemplate, companyDetails, paymentSlips, debitCategories } = React.useContext(EmployeeContext);
   const { toast } = useToast();
   const [calculatedTotals, setCalculatedTotals] = React.useState<CalculatedTotals>({
     earnings: 0,
@@ -96,10 +97,50 @@ const PaymentSlipPageComponent = () => {
   const { register, control, handleSubmit, watch, formState: { errors }, setValue, getValues } = form;
   
 
-  const { fields, append, remove } = useFieldArray({
+  const { fields, append, remove, replace } = useFieldArray({
     control,
     name: 'deductions',
   });
+
+  const watchedEmployeeId = watch('employeeId');
+
+  const handleFetchDebits = React.useCallback(() => {
+    if (!watchedEmployeeId) {
+        toast({ variant: 'destructive', title: 'No Employee Selected', description: 'Please select an employee first.' });
+        return;
+    }
+
+    const employeeTransactions = transactions.filter(t => t.employeeId === watchedEmployeeId && !t.isDiscarded);
+    const debitBalances: { [key: string]: { name: string, amount: number } } = {};
+
+    employeeTransactions.forEach(t => {
+        const categoryId = t.categoryId || 'uncategorized';
+        if (!debitBalances[categoryId]) {
+            debitBalances[categoryId] = { name: t.categoryName || 'Uncategorized Debit', amount: 0 };
+        }
+        if (t.type === 'Debit') {
+            debitBalances[categoryId].amount += t.amount;
+        } else if (t.type === 'Credit') {
+            debitBalances[categoryId].amount -= t.amount;
+        }
+    });
+
+    const newDeductions = Object.values(debitBalances)
+        .filter(d => d.amount > 0)
+        .map(d => ({ name: d.name, amount: d.amount }));
+
+    if (newDeductions.length > 0) {
+      // Keep existing custom deductions and replace/add fetched ones
+      const customDeductions = getValues('deductions').filter(d => 
+        !Object.values(debitBalances).some(fetched => fetched.name === d.name)
+      );
+      replace([...customDeductions, ...newDeductions]);
+      toast({ title: 'Debits Fetched', description: `Found and added ${newDeductions.length} outstanding debit categories.` });
+    } else {
+      toast({ title: 'No Debits Found', description: 'This employee has no outstanding debits.' });
+    }
+
+  }, [watchedEmployeeId, transactions, getValues, replace, toast]);
 
 
   React.useEffect(() => {
@@ -134,53 +175,71 @@ const PaymentSlipPageComponent = () => {
   
   const watchedHourlyRate = watch('hourlyRate');
 
+  const prepareAndCheckDuplicate = (data: PaymentSlipFormValues) => {
+      const employee = employees.find(e => e.id === data.employeeId);
+      if (!employee) {
+          toast({ variant: 'destructive', title: 'Error', description: 'Selected employee not found.' });
+          return null;
+      }
+      const earnings = data.hoursWorked * data.hourlyRate;
+      const filteredDeductions = data.deductions.filter(d => d.amount > 0);
+      const deductionsTotal = filteredDeductions.reduce((sum, d) => sum + d.amount, 0);
+      const net = earnings - deductionsTotal;
+      const finalData: PaymentSlipData = {
+          company: companyDetails,
+          employee: employee,
+          payPeriod: data.payPeriod,
+          earnings: { description: 'Hours Worked', hours: data.hoursWorked, rate: data.hourlyRate, total: earnings },
+          deductions: filteredDeductions,
+          totals: { earnings, deductions: deductionsTotal, net },
+          generationDate: new Date().toISOString(),
+      };
 
-  const onSubmit = async (data: PaymentSlipFormValues) => {
-    const employee = employees.find(e => e.id === data.employeeId);
-    if (!employee) {
-        toast({ variant: 'destructive', title: 'Error', description: 'Selected employee not found.' });
-        return;
-    }
+      const duplicate = paymentSlips.find(slip => slip.data.employee.id === finalData.employee.id && slip.data.payPeriod === finalData.payPeriod);
+      if (duplicate) {
+          setPendingSlipData(finalData);
+          setExistingSlipId(duplicate.id);
+          setOverwriteAlertOpen(true);
+      } else {
+          setSlipDataForCapture(finalData);
+      }
+      return finalData;
+  }
 
-    const earnings = data.hoursWorked * data.hourlyRate;
-    const filteredDeductions = data.deductions.filter(d => d.amount > 0);
-    const deductionsTotal = filteredDeductions.reduce((sum, d) => sum + d.amount, 0);
-    const net = earnings - deductionsTotal;
+  const handleGeneratePdf = (data: PaymentSlipFormValues) => {
+      const finalData = prepareAndCheckDuplicate(data);
+      if (!finalData) return;
+      
+      const pdf = new jsPDF('p', 'mm', 'a4');
+      const tempSlipElement = document.createElement('div');
+      document.body.appendChild(tempSlipElement);
+      const slipToRender = (
+        <div className="w-[210mm]">
+            <PaymentSlipTemplate data={finalData} templateId={paymentSlipTemplate} />
+        </div>
+      );
+      // Temporarily render to get HTML for canvas
+      const ReactDOM = require('react-dom');
+      ReactDOM.render(slipToRender, tempSlipElement, async () => {
+          const canvas = await html2canvas(tempSlipElement.firstChild as HTMLElement, { scale: 2, useCORS: true, allowTaint: true });
+          const imgData = canvas.toDataURL('image/jpeg', 0.9);
+          
+          const imgProps = pdf.getImageProperties(imgData);
+          const pdfWidth = pdf.internal.pageSize.getWidth();
+          const pdfHeight = (imgProps.height * pdfWidth) / imgProps.width;
+          pdf.addImage(imgData, 'JPEG', 0, 0, pdfWidth, pdfHeight);
 
-    const finalData: PaymentSlipData = {
-        company: companyDetails,
-        employee: employee,
-        payPeriod: data.payPeriod,
-        earnings: {
-            description: 'Hours Worked',
-            hours: data.hoursWorked,
-            rate: data.hourlyRate,
-            total: earnings,
-        },
-        deductions: filteredDeductions.map(d => ({
-            name: d.name,
-            amount: d.amount,
-        })),
-        totals: {
-          earnings,
-          deductions: deductionsTotal,
-          net,
-        },
-        generationDate: new Date().toISOString(),
-    };
+          const generationDate = finalData.generationDate ? new Date(finalData.generationDate) : new Date();
+          const formattedDate = format(generationDate, 'dd,MMM,yy');
+          const fileName = `payment-slip-${finalData.employee.name.replace(/ /g, '-')}-${formattedDate}.pdf`;
+          pdf.save(fileName);
 
-    const duplicate = paymentSlips.find(slip => 
-        slip.data.employee.id === finalData.employee.id && 
-        slip.data.payPeriod === finalData.payPeriod
-    );
+          document.body.removeChild(tempSlipElement);
+      });
+  }
 
-    if (duplicate) {
-        setPendingSlipData(finalData);
-        setExistingSlipId(duplicate.id);
-        setOverwriteAlertOpen(true);
-    } else {
-        setSlipDataForCapture(finalData);
-    }
+  const handleGenerateJpg = (data: PaymentSlipFormValues) => {
+      prepareAndCheckDuplicate(data);
   };
   
   const handleOverwrite = () => {
@@ -201,13 +260,12 @@ const PaymentSlipPageComponent = () => {
   };
 
   const saveSlipToGallery = (imageData: string, data: PaymentSlipData) => {
-      const shortfallCategory = debitCategories.find(c => c.name.toLowerCase().includes('shortfall'));
       const newSlip: StoredSlip = {
           id: existingSlipId || `slip_${new Date().getTime()}`,
           imageData,
           data,
           timestamp: new Date().toISOString(),
-          status: data.totals.net < 0 ? 'Debit' : 'Pending',
+          status: data.totals.net < 0 ? 'Hold' : 'Pending',
       };
       
       saveSlip(newSlip, existingSlipId || undefined);
@@ -216,21 +274,6 @@ const PaymentSlipPageComponent = () => {
           title: "Saved to Gallery",
           description: `The payment slip for ${data.employee.name} has been saved.`,
       });
-
-      if (data.totals.net < 0 && shortfallCategory) {
-          addTransaction({
-              employeeIds: [data.employee.id],
-              type: 'Debit',
-              amount: Math.abs(data.totals.net),
-              note: `Salary Shortfall for ${formatDate(data.payPeriod)}`,
-              date: new Date().toISOString(),
-              categoryId: shortfallCategory.id,
-          });
-          toast({
-              title: "Shortfall Recorded",
-              description: `A debit of ₹${Math.abs(data.totals.net).toLocaleString()} has been added for ${data.employee.name}.`,
-          });
-      }
   };
 
   React.useEffect(() => {
@@ -277,6 +320,7 @@ const PaymentSlipPageComponent = () => {
     }
   }, [slipDataForCapture, toast, saveSlipToGallery, existingSlipId]);
 
+
   const formatDate = (dateString: string) => {
     const [year, month] = dateString.split('-');
     const date = new Date(parseInt(year), parseInt(month) - 1);
@@ -299,7 +343,7 @@ const PaymentSlipPageComponent = () => {
             </Link>
         </div>
 
-        <form onSubmit={handleSubmit(onSubmit)} className="space-y-4">
+        <form onSubmit={handleSubmit(handleGenerateJpg)} className="space-y-4">
            <Card>
               <CardHeader>
                   <CardTitle className="text-lg">Payment Slip Details</CardTitle>
@@ -371,15 +415,20 @@ const PaymentSlipPageComponent = () => {
                       <div className="space-y-2">
                       <div className="flex justify-between items-center">
                           <h3 className="font-medium text-sm">Deductions</h3>
-                          <Button
-                            type="button"
-                            variant="outline"
-                            size="sm"
-                            onClick={() => append({ name: '', amount: 0 })}
-                          >
-                            <PlusCircle className="mr-2 h-4 w-4" />
-                            Add Deduction
-                          </Button>
+                          <div className="flex gap-2">
+                            <Button type="button" variant="outline" size="sm" onClick={handleFetchDebits} disabled={!watchedEmployeeId}>
+                              Fetch Debits
+                            </Button>
+                            <Button
+                              type="button"
+                              variant="outline"
+                              size="sm"
+                              onClick={() => append({ name: '', amount: 0 })}
+                            >
+                              <PlusCircle className="mr-2 h-4 w-4" />
+                              Add Custom
+                            </Button>
+                          </div>
                       </div>
                       {fields.length > 0 ? (
                           <div className="border rounded-lg">
@@ -464,13 +513,14 @@ const PaymentSlipPageComponent = () => {
                           <Separator/>
                           <div className="flex justify-between items-center bg-primary/10 p-3 rounded-lg">
                               <h3 className="text-lg font-bold text-primary">Net Pay</h3>
-                              <p className="text-xl font-bold text-primary font-mono">₹{calculatedTotals.net.toLocaleString('en-in', { minimumfractiondigits: 2, maximumfractiondigits: 2 })}</p>
+                              <p className="text-xl font-bold text-primary font-mono">₹{calculatedTotals.net.toLocaleString('en-in', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}</p>
                           </div>
                       </div>
                   </div>
               </CardContent>
            </Card>
-           <Button type="submit" className="w-full" disabled={isGenerating}>
+           <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+            <Button type="submit" className="w-full" disabled={isGenerating}>
               {isGenerating ? (
                 <Loader2 className="mr-2 h-4 w-4 animate-spin" />
               ) : (
@@ -478,6 +528,11 @@ const PaymentSlipPageComponent = () => {
               )}
               {isGenerating ? 'Generating...' : 'Generate & Save JPG'}
             </Button>
+            <Button type="button" variant="secondary" onClick={handleSubmit(handleGeneratePdf)} className="w-full" disabled={isGenerating}>
+               <FileText className="mr-2 h-4 w-4" />
+               Generate & Download PDF
+            </Button>
+           </div>
         </form>
       </div>
 
@@ -504,8 +559,9 @@ const PaymentSlipPageComponent = () => {
                 </AlertDialogFooter>
             </AlertDialogContent>
        </AlertDialog>
-
     </>
   );
 }
 export default React.memo(PaymentSlipPageComponent);
+
+    
