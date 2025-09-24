@@ -114,60 +114,45 @@ const PaymentSlipPageComponent = () => {
   }, [watchedEmployeeId, employees, reset]);
 
 
-  const handleFetchDebits = React.useCallback(() => {
-    if (!selectedEmployee) {
-        toast({ variant: 'destructive', title: 'No Employee Selected', description: 'Please select an employee first.' });
-        return;
-    }
-    
-    const employeeTransactions = transactions
-        .filter(t => t.employeeId === selectedEmployee.id && !t.isDiscarded)
-        .sort((a,b) => new Date(a.date).getTime() - new Date(b.date).getTime());
+  React.useEffect(() => {
+    if (selectedEmployee) {
+        const employeeTransactions = transactions
+            .filter(t => t.employeeId === selectedEmployee.id && !t.isDiscarded)
+            .sort((a,b) => new Date(a.date).getTime() - new Date(b.date).getTime());
 
-    // Find the date of the last "Debit Cleared" transaction for this employee
-    const lastClearTransaction = employeeTransactions
-        .filter(t => t.note === 'Debit Cleared' || t.note === 'Bulk Debit Cleared')
-        .pop(); // .pop() gets the last one because they are sorted by date
-    
-    const lastClearDate = lastClearTransaction ? new Date(lastClearTransaction.date) : null;
-    
-    // Only consider transactions after the last clear date
-    const relevantTransactions = lastClearDate
-        ? employeeTransactions.filter(t => new Date(t.date) > lastClearDate)
-        : employeeTransactions;
+        const lastClearTransaction = employeeTransactions
+            .filter(t => t.note === 'Debit Cleared' || t.note === 'Bulk Debit Cleared')
+            .pop();
+        
+        const lastClearDate = lastClearTransaction ? new Date(lastClearTransaction.date) : null;
+        
+        const relevantTransactions = lastClearDate
+            ? employeeTransactions.filter(t => new Date(t.date) > lastClearDate)
+            : employeeTransactions;
 
-    const debitBalances: { [key: string]: { name: string, amount: number } } = {};
+        const debitBalances: { [key: string]: { name: string, amount: number } } = {};
 
-    relevantTransactions.forEach(t => {
-        const categoryId = t.categoryId || 'uncategorized';
-        if (!debitBalances[categoryId]) {
-            debitBalances[categoryId] = { name: t.categoryName || 'Uncategorized Debit', amount: 0 };
-        }
-        if (t.type === 'Debit') {
-            debitBalances[categoryId].amount += t.amount;
-        } else if (t.type === 'Credit') {
-            // Credits might reduce a specific debit category (like a loan repayment)
-            debitBalances[categoryId].amount -= t.amount;
-        }
-    });
+        relevantTransactions.forEach(t => {
+            const categoryId = t.categoryId || 'uncategorized';
+            if (!debitBalances[categoryId]) {
+                debitBalances[categoryId] = { name: t.categoryName || 'Uncategorized Debit', amount: 0 };
+            }
+            if (t.type === 'Debit') {
+                debitBalances[categoryId].amount += t.amount;
+            } else if (t.type === 'Credit') {
+                debitBalances[categoryId].amount -= t.amount;
+            }
+        });
 
-    const newDeductions = Object.values(debitBalances)
-        .filter(d => d.amount > 0)
-        .map(d => ({ name: d.name, amount: d.amount }));
+        const newDeductions = Object.values(debitBalances)
+            .filter(d => d.amount > 0)
+            .map(d => ({ name: d.name, amount: d.amount }));
 
-    if (newDeductions.length > 0) {
-      // Keep existing custom deductions and replace/add fetched ones
-      const customDeductions = getValues('deductions').filter(d => 
-        !Object.values(debitBalances).some(fetched => fetched.name === d.name)
-      );
-      replace([...customDeductions, ...newDeductions]);
-      toast({ title: 'Debits Fetched', description: `Found and added ${newDeductions.length} outstanding debit categories.` });
+        replace(newDeductions);
     } else {
-      replace([]); // Clear deductions if no outstanding debits found
-      toast({ title: 'No Debits Found', description: 'This employee has no outstanding debits since the last settlement.' });
+        replace([]);
     }
-
-  }, [selectedEmployee, transactions, getValues, replace, toast]);
+  }, [selectedEmployee, transactions, replace]);
 
 
   React.useEffect(() => {
@@ -443,9 +428,6 @@ const PaymentSlipPageComponent = () => {
                       <div className="flex justify-between items-center">
                           <h3 className="font-medium text-sm">Deductions</h3>
                           <div className="flex gap-2">
-                            <Button type="button" variant="outline" size="sm" onClick={handleFetchDebits} disabled={!selectedEmployee}>
-                              Fetch Debits
-                            </Button>
                             <Button
                               type="button"
                               variant="outline"
