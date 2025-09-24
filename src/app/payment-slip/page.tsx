@@ -222,20 +222,22 @@ const PaymentSlipPageComponent = () => {
                 description: `Cleared old balance for ${employee.name} before adding new slip debit.`
             });
         }
-
-        const otherDeductionCategory = debitCategories.find(c => c.id === 'other');
-        addTransaction({
-            employeeIds: [finalData.employee.id],
-            type: 'Debit',
-            amount: Math.abs(finalData.totals.net),
-            date: new Date().toISOString(),
-            note: `Negative balance from ${formatDate(finalData.payPeriod)} payslip`,
-            categoryId: otherDeductionCategory?.id || 'other',
-        });
-        toast({
-            title: 'Negative Balance Recorded',
-            description: `A debit of ₹${Math.abs(finalData.totals.net).toLocaleString()} has been added for ${finalData.employee.name}.`,
-        });
+        // Use timeout to ensure state update for settlement happens first
+        setTimeout(() => {
+            const otherDeductionCategory = debitCategories.find(c => c.id === 'other');
+            addTransaction({
+                employeeIds: [finalData.employee.id],
+                type: 'Debit',
+                amount: Math.abs(finalData.totals.net),
+                date: new Date().toISOString(),
+                note: `Negative balance from ${formatDate(finalData.payPeriod)} payslip`,
+                categoryId: otherDeductionCategory?.id || 'other',
+            });
+            toast({
+                title: 'Negative Balance Recorded',
+                description: `A debit of ₹${Math.abs(finalData.totals.net).toLocaleString()} has been added for ${finalData.employee.name}.`,
+            });
+        }, 0);
       }
 
 
