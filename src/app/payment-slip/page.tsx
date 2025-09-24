@@ -109,46 +109,10 @@ const PaymentSlipPageComponent = () => {
   React.useEffect(() => {
     const employee = employees.find(e => e.id === watchedEmployeeId);
     setSelectedEmployee(employee || null);
-  }, [watchedEmployeeId, employees]);
-
-
-  React.useEffect(() => {
-    if (selectedEmployee) {
-      const employeeTransactions = transactions
-        .filter(t => t.employeeId === selectedEmployee.id && !t.isDiscarded)
-        .sort((a, b) => new Date(a.date).getTime() - new Date(b.date).getTime());
-  
-      // Find the date of the last "Debit Cleared" transaction for this employee
-      const lastClearTransaction = employeeTransactions
-        .filter(t => t.note === 'Debit Cleared' || t.note === 'Bulk Debit Cleared')
-        .pop();
-      
-      const transactionsToConsider = lastClearTransaction
-        ? employeeTransactions.filter(t => new Date(t.date) > new Date(lastClearTransaction.date))
-        : employeeTransactions;
-
-      const balanceSinceLastClear = transactionsToConsider.reduce((acc, t) => {
-          if (t.type === 'Credit') {
-              return acc + t.amount;
-          } else {
-              return acc - t.amount;
-          }
-      }, 0);
-      
-      let newDeductions: DeductionItem[] = [];
-      if (balanceSinceLastClear < 0) {
-        newDeductions.push({
-          name: "Outstanding Dues",
-          amount: Math.abs(balanceSinceLastClear)
-        })
-      }
-      
-      replace(newDeductions);
-
-    } else {
-      replace([]);
+    if (!employee) {
+        replace([]);
     }
-  }, [selectedEmployee, transactions, replace]);
+  }, [watchedEmployeeId, employees, replace]);
 
 
   React.useEffect(() => {
@@ -562,6 +526,7 @@ const PaymentSlipPageComponent = () => {
   );
 }
 export default React.memo(PaymentSlipPageComponent);
+
 
 
 
