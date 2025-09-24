@@ -28,7 +28,7 @@ interface EmployeeContextType {
     paymentSlips: StoredSlip[];
     saveSlip: (slip: StoredSlip, overwriteId?: string) => void;
     updateSlips: (slips: StoredSlip[]) => void;
-    clearMultipleEmployeeDebits: (employeeIds: string[]) => Transaction[];
+    clearMultipleEmployeeDebits: (employeeIds: string[]) => void;
     restoreData: (file: File) => Promise<boolean>;
     backupData: () => Promise<void>;
     resetAllData: () => Promise<void>;
@@ -83,7 +83,7 @@ export const EmployeeContext = createContext<EmployeeContextType>({
     paymentSlips: [],
     saveSlip: () => {},
     updateSlips: () => {},
-    clearMultipleEmployeeDebits: () => [],
+    clearMultipleEmployeeDebits: () => {},
     restoreData: async () => false,
     backupData: async () => {},
     resetAllData: async () => {},
@@ -613,9 +613,9 @@ export const EmployeeProvider = ({ children }: { children: React.ReactNode }) =>
         setPaymentSlips(slips);
     }, [setPaymentSlips]);
     
-    const clearMultipleEmployeeDebits = useCallback((employeeIds: string[]): Transaction[] => {
+    const clearMultipleEmployeeDebits = useCallback((employeeIds: string[]) => {
         const employeesToClear = employees.filter(e => employeeIds.includes(e.id) && e.balance < 0);
-        if (employeesToClear.length === 0) return [];
+        if (employeesToClear.length === 0) return;
 
         const settlementCategory = creditCategories.find(c => c.name.toLowerCase().includes('settlement'));
 
@@ -632,9 +632,9 @@ export const EmployeeProvider = ({ children }: { children: React.ReactNode }) =>
             categoryColor: settlementCategory?.color || '#3b82f6',
         }));
         
-        return newCreditTransactions;
+        addTransactions(newCreditTransactions);
 
-    }, [employees, creditCategories]);
+    }, [employees, addTransactions, creditCategories]);
 
     const contextValue = useMemo(() => ({
         employees, addEmployee, updateEmployee, deleteEmployee, toggleIgnoreEmployee,
@@ -671,3 +671,4 @@ export const EmployeeProvider = ({ children }: { children: React.ReactNode }) =>
     
 
     
+
