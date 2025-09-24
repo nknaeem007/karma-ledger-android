@@ -67,7 +67,7 @@ type CalculatedTotals = {
 
 
 const PaymentSlipPageComponent = () => {
-  const { employees, transactions, saveSlip, paymentSlipTemplate, companyDetails, paymentSlips, debitCategories, addTransaction } = React.useContext(EmployeeContext);
+  const { employees, transactions, saveSlip, paymentSlipTemplate, companyDetails, paymentSlips, debitCategories, addTransaction, clearMultipleEmployeeDebits } = React.useContext(EmployeeContext);
   const { toast } = useToast();
   const [selectedEmployee, setSelectedEmployee] = React.useState<Employee | null>(null);
   const [calculatedTotals, setCalculatedTotals] = React.useState<CalculatedTotals>({
@@ -249,6 +249,15 @@ const PaymentSlipPageComponent = () => {
       };
 
       if (finalData.totals.net < 0) {
+          // First, clear any existing debits for this employee
+          if (employee.balance < 0) {
+            clearMultipleEmployeeDebits([employee.id]);
+            toast({
+                title: 'Existing Debit Cleared',
+                description: `Cleared old balance for ${employee.name} before adding new slip debit.`
+            });
+          }
+
           const otherDeductionCategory = debitCategories.find(c => c.id === 'other');
           addTransaction({
               employeeIds: [finalData.employee.id],
@@ -592,3 +601,4 @@ const PaymentSlipPageComponent = () => {
   );
 }
 export default React.memo(PaymentSlipPageComponent);
+
