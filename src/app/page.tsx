@@ -23,8 +23,6 @@ import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
 import { EmployeeContext } from '@/context/EmployeeContext';
 import { Calendar } from "@/components/ui/calendar";
 import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover';
-import { ClientOnly } from '@/components/client/ClientOnly';
-import { HeaderStats } from '@/components/HeaderStats';
 
 
 const DashboardPage = () => {
@@ -121,10 +119,6 @@ const DashboardPage = () => {
               </Button>
       </div>
       
-      <ClientOnly>
-        <HeaderStats/>
-      </ClientOnly>
-
        <div className="grid grid-cols-1 md:gap-4">
         <Card>
           <CardHeader className="p-3 pb-2">

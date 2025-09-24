@@ -3,7 +3,7 @@
 
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useContext } from 'react';
 import {
   Home,
   Users,
@@ -23,6 +23,7 @@ import {
   Repeat,
   History,
   ShieldQuestion,
+  TrendingDown,
 } from 'lucide-react';
 import {
   Sidebar,
@@ -45,12 +46,11 @@ import {
   DropdownMenuTrigger,
   DropdownMenuSeparator,
 } from './ui/dropdown-menu';
+import { Separator } from './ui/separator';
 import { cn } from '@/lib/utils';
 import { useIsMobile } from '@/hooks/use-mobile';
 import dynamic from 'next/dynamic';
 import { EmployeeProvider, EmployeeContext } from '@/context/EmployeeContext';
-import { HeaderStats } from './HeaderStats';
-import { ClientOnly } from './client/ClientOnly';
 
 const AddTransactionDialog = dynamic(() => import('./client/AddTransactionDialog'), { ssr: false });
 const AddEmployeeDialog = dynamic(() => import('@/components/client/AddEmployeeDialog'), { ssr: false });
@@ -74,6 +74,13 @@ function AppLayoutContent({ children }: { children: React.ReactNode }) {
   const isMobile = useIsMobile();
   const [isFabVisible, setIsFabVisible] = useState(true);
   const inactivityTimerRef = React.useRef<NodeJS.Timeout | null>(null);
+  const { employees, transactions, showReminders, toggleReminders } = useContext(EmployeeContext);
+
+  const totalDebit = React.useMemo(() => {
+    return transactions
+        .filter(t => t.type === 'Debit')
+        .reduce((sum, t) => sum + t.amount, 0);
+  }, [transactions]);
   
     useEffect(() => {
     const savedFontSize = localStorage.getItem('fontSize');
@@ -190,7 +197,26 @@ function AppLayoutContent({ children }: { children: React.ReactNode }) {
                 <SidebarTrigger className="md:hidden" />
                 <h1 className="text-base font-semibold md:hidden">Karma Ledger</h1>
             </div>
-            <div />
+            <div className="flex items-center gap-1 sm:gap-2 border rounded-full px-2 py-1 bg-muted/50 text-sm">
+                <Link href="/employees" className="flex items-center gap-1.5 hover:text-primary px-2">
+                    <Users className="h-4 w-4 text-muted-foreground" />
+                    <span className="font-bold">{employees.length}</span>
+                </Link>
+                <Separator orientation="vertical" className="h-5" />
+                <div className="flex items-center gap-1.5 px-2">
+                    <TrendingDown className="h-4 w-4 text-red-500" />
+                    <span className="font-bold text-red-500">₹{totalDebit.toLocaleString('en-IN', { maximumFractionDigits: 0 })}</span>
+                </div>
+                <Separator orientation="vertical" className="h-5" />
+                <Link href="/gallery" passHref>
+                    <Button variant="ghost" size="icon" className="h-7 w-7">
+                        <GalleryVertical className="h-4 w-4" />
+                    </Button>
+                </Link>
+                <Button variant={showReminders ? "secondary" : "ghost"} size="icon" className="h-7 w-7" onClick={toggleReminders}>
+                    <History className="h-4 w-4" />
+                </Button>
+            </div>
         </header>
         <main className="flex-1 p-4 sm:p-6 pb-24">
             {children}
