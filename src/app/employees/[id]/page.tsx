@@ -200,7 +200,7 @@ const EmployeeTransactionList = React.memo(({
                                 
                                 {(transaction.signatureData || transaction.attachmentDataUrl) && <DropdownMenuSeparator />}
                                 
-                                {!isBulkAdvance && !transaction.isDiscarded && (
+                                {!transaction.isDiscarded && (
                                     <>
                                         <DropdownMenuItem onSelect={() => onEdit(transaction)}>
                                             <Edit className="mr-2 h-4 w-4"/>
@@ -219,14 +219,12 @@ const EmployeeTransactionList = React.memo(({
                                         <span>Restore Transaction</span>
                                     </DropdownMenuItem>
                                 ) : (
-                                    !isBulkAdvance && (
-                                        <DiscardTransactionDialog transaction={transaction} onConfirm={(remark) => onToggleDiscard(transaction, remark)}>
-                                            <DropdownMenuItem onSelect={(e) => e.preventDefault()}>
-                                                <Ban className="mr-2 h-4 w-4" />
-                                                <span>Discard</span>
-                                            </DropdownMenuItem>
-                                        </DiscardTransactionDialog>
-                                    )
+                                    <DiscardTransactionDialog transaction={transaction} onConfirm={(remark) => onToggleDiscard(transaction, remark)}>
+                                        <DropdownMenuItem onSelect={(e) => e.preventDefault()}>
+                                            <Ban className="mr-2 h-4 w-4" />
+                                            <span>Discard</span>
+                                        </DropdownMenuItem>
+                                    </DiscardTransactionDialog>
                                 )}
                                 <PasswordPromptDialog
                                     title="Delete Transaction?"
