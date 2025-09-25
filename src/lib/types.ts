@@ -72,7 +72,6 @@ export type Transaction = {
 };
 
 export type NewTransactionData = {
-    employeeId?: string;
     employeeIds?: string[];
     type: 'Credit' | 'Debit';
     amount: number;
@@ -80,6 +79,9 @@ export type NewTransactionData = {
     note?: string;
     categoryId?: string;
     attachmentFile?: File;
+    signatureData?: string;
+    remark?: string;
+    installments?: number;
 };
 
 export type UpdateTransactionData = Partial<Omit<Transaction, 'id' | 'employeeId'>> & { id: string, employeeId: string, attachmentFile?: File };

@@ -73,6 +73,8 @@ const BulkAdvancePageComponent = () => {
             date: timestamp || new Date().toISOString(),
             categoryId: advanceCategory?.id,
             attachmentFile: undefined, // Explicitly undefined if not used
+            signatureData,
+            remark,
         };
 
         try {

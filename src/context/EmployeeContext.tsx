@@ -390,8 +390,7 @@ export const EmployeeProvider = ({ children }: { children: React.ReactNode }) =>
     }, [setReminders]);
 
      const addTransaction = useCallback((transactionData: NewTransactionData) => {
-        const { attachmentFile, ...restData } = transactionData;
-        const employeeIds = restData.employeeIds || [];
+        const { attachmentFile, employeeIds, ...restData } = transactionData;
 
         return new Promise<void>((resolve, reject) => {
             const processTransactions = (attachmentDataUrl?: string, attachmentName?: string) => {
@@ -402,7 +401,7 @@ export const EmployeeProvider = ({ children }: { children: React.ReactNode }) =>
                         ? creditCategories.find(c => c.id === restData.categoryId)
                         : debitCategories.find(c => c.id === restData.categoryId);
 
-                    for (const empId of employeeIds) {
+                    for (const empId of employeeIds || []) {
                         let counter;
                         if (category?.hasCounter) {
                             const employeeTransactions = prevTransactions.filter(
@@ -417,7 +416,7 @@ export const EmployeeProvider = ({ children }: { children: React.ReactNode }) =>
                             employeeId: empId,
                             type: restData.type,
                             amount: restData.amount,
-                            date: 'date' in restData ? restData.date : new Date().toISOString(),
+                            date: restData.date,
                             note: restData.note || category?.name || '',
                             counter,
                             categoryId: category?.id,
@@ -426,6 +425,8 @@ export const EmployeeProvider = ({ children }: { children: React.ReactNode }) =>
                             categoryColor: category?.color,
                             attachmentDataUrl,
                             attachmentName,
+                            signatureData: restData.signatureData,
+                            remark: restData.remark
                         });
                     }
                     return [...prevTransactions, ...newTransactions];
@@ -672,6 +673,3 @@ export const EmployeeProvider = ({ children }: { children: React.ReactNode }) =>
         </EmployeeContext.Provider>
     );
 };
-
-
-    
