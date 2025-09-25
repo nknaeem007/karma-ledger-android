@@ -90,7 +90,7 @@ const EmployeeTransactionList = React.memo(({
     }
     
     return (
-        <div className="space-y-0.5">
+        <div className="space-y-2">
             {transactions.map((transaction) => {
                  const CategoryIcon = transaction.categoryIcon ? icons[transaction.categoryIcon] : (transaction.type === 'Credit' ? ArrowUpRight : ArrowDownLeft);
                  const isBulkAdvance = transaction.note === 'Bulk Advance';
@@ -99,147 +99,151 @@ const EmployeeTransactionList = React.memo(({
                  const categoryWithCounter = transaction.categoryName && transaction.counter ? `${transaction.categoryName} (${transaction.counter})` : transaction.categoryName;
 
                  return(
-                     <div key={transaction.id} className={cn("flex items-center p-1 md:p-2 -mx-1 rounded-lg border-b border-border/50 last:border-b-0 group", transaction.isDiscarded && "bg-destructive/10", isBulkDebitClear && "bg-blue-500/10")}>
-                        <div className="flex items-center justify-center w-8 h-8 md:w-9 md:h-9 rounded-full" style={{ backgroundColor: transaction.categoryColor ? `${transaction.categoryColor}20` : (transaction.type === 'Credit' ? 'hsl(var(--chart-2) / 0.2)' : 'hsl(var(--chart-5) / 0.2)') }}>
-                            <CategoryIcon className={cn("h-4 w-4 md:h-5 md:w-5", transaction.isDiscarded && "opacity-50")} style={{ color: transaction.categoryColor || (transaction.type === 'Credit' ? 'hsl(var(--chart-2))' : 'hsl(var(--chart-5))') }} />
+                     <div key={transaction.id} className={cn("border rounded-lg overflow-hidden group", transaction.isDiscarded && "bg-destructive/10 border-destructive/20", isBulkDebitClear && "bg-blue-500/10 border-blue-500/20")}>
+                        <div className="flex items-center p-2 bg-card">
+                            <div className="flex items-center justify-center w-8 h-8 rounded-full" style={{ backgroundColor: transaction.categoryColor ? `${transaction.categoryColor}20` : (transaction.type === 'Credit' ? 'hsl(var(--chart-2) / 0.2)' : 'hsl(var(--chart-5) / 0.2)') }}>
+                                <CategoryIcon className="h-4 w-4" style={{ color: transaction.categoryColor || (transaction.type === 'Credit' ? 'hsl(var(--chart-2))' : 'hsl(var(--chart-5))') }} />
+                            </div>
+                            <div className="ml-3 flex-grow overflow-hidden">
+                                <p className={cn("font-medium text-sm leading-tight truncate", transaction.isDiscarded && "line-through text-muted-foreground")}>{transaction.note}</p>
+                                <span className="text-xs text-muted-foreground">{format(new Date(transaction.date), 'dd/MM/yy, h:mm a')}</span>
+                            </div>
+                            <div className={cn("text-right font-mono text-sm md:text-base pr-2", transaction.isDiscarded && "line-through text-muted-foreground")}>
+                               <span className={transaction.type === 'Credit' ? 'text-green-500' : 'text-red-500'}>
+                                    {transaction.type === 'Credit' ? '+' : '-'}₹{transaction.amount.toLocaleString('en-IN')}
+                               </span>
+                            </div>
+                            <DropdownMenu>
+                                <DropdownMenuTrigger asChild>
+                                    <Button variant="ghost" size="icon" className="h-7 w-7 md:h-8 md:w-8 -mr-2">
+                                        <MoreVertical className="h-4 w-4"/>
+                                    </Button>
+                                </DropdownMenuTrigger>
+                                <DropdownMenuContent>
+                                    {transaction.isDiscarded && transaction.discardRemark && (
+                                         <Dialog>
+                                            <DialogTrigger asChild>
+                                                <DropdownMenuItem onSelect={(e) => e.preventDefault()}>
+                                                    <Info className="mr-2 h-4 w-4" />
+                                                    <span>View Discard Remark</span>
+                                                </DropdownMenuItem>
+                                            </DialogTrigger>
+                                            <DialogContent className="max-w-sm">
+                                                <DialogHeader>
+                                                    <DialogTitle>Discard Remark</DialogTitle>
+                                                </DialogHeader>
+                                                <div className="p-4 bg-muted rounded-lg space-y-2">
+                                                    <p className="text-sm">{transaction.discardRemark}</p>
+                                                </div>
+                                            </DialogContent>
+                                        </Dialog>
+                                    )}
+                                    {transaction.signatureData && (
+                                        <Dialog>
+                                            <DialogTrigger asChild>
+                                                <DropdownMenuItem onSelect={(e) => e.preventDefault()}>
+                                                    <Signature className="mr-2 h-4 w-4" />
+                                                    <span>View Signature</span>
+                                                </DropdownMenuItem>
+                                            </DialogTrigger>
+                                            <DialogContent>
+                                                <DialogHeader>
+                                                    <DialogTitle>Transaction Signature</DialogTitle>
+                                                </DialogHeader>
+                                                <div className="p-4 bg-muted rounded-lg space-y-2">
+                                                    <Image src={transaction.signatureData} alt="Signature" width={400} height={200} className="w-full h-auto rounded-md bg-white" />
+                                                    {transaction.remark && (
+                                                        <div className="pt-2">
+                                                            <p className="text-xs font-semibold text-muted-foreground">REMARK</p>
+                                                            <p className="text-sm bg-background/50 p-2 rounded-md">{transaction.remark}</p>
+                                                        </div>
+                                                    )}
+                                                </div>
+                                            </DialogContent>
+                                        </Dialog>
+                                    )}
+                                    {transaction.attachmentDataUrl && (
+                                        <Dialog>
+                                            <DialogTrigger asChild>
+                                                <DropdownMenuItem onSelect={(e) => e.preventDefault()}>
+                                                    <Paperclip className="mr-2 h-4 w-4" />
+                                                    <span>View Attachment</span>
+                                                </DropdownMenuItem>
+                                            </DialogTrigger>
+                                            <DialogContent>
+                                                <DialogHeader>
+                                                    <DialogTitle>{transaction.attachmentName || "Attachment"}</DialogTitle>
+                                                </DialogHeader>
+                                                <div className="p-4 bg-muted rounded-lg">
+                                                    <Image src={transaction.attachmentDataUrl} alt="Attachment" width={500} height={700} className="w-full h-auto max-h-[70vh] object-contain" />
+                                                </div>
+                                                 <DialogFooter>
+                                                    <Button asChild variant="outline">
+                                                        <a href={transaction.attachmentDataUrl} download={transaction.attachmentName || 'attachment'}>
+                                                            <Download className="mr-2 h-4 w-4" />
+                                                            Download
+                                                        </a>
+                                                    </Button>
+                                                </DialogFooter>
+                                            </DialogContent>
+                                        </Dialog>
+                                    )}
+                                    
+                                    {(transaction.signatureData || transaction.attachmentDataUrl || (transaction.isDiscarded && transaction.discardRemark)) && <DropdownMenuSeparator />}
+                                    
+                                    {!transaction.isDiscarded && (
+                                        <>
+                                            <DropdownMenuItem onSelect={() => onEdit(transaction)}>
+                                                <Edit className="mr-2 h-4 w-4"/>
+                                                <span>Edit</span>
+                                            </DropdownMenuItem>
+                                            <DropdownMenuItem onSelect={() => onSplit(transaction)}>
+                                                <GitMerge className="mr-2 h-4 w-4"/>
+                                                <span>Split</span>
+                                            </DropdownMenuItem>
+                                        </>
+                                    )}
+                                    
+                                     {transaction.isDiscarded ? (
+                                        <DropdownMenuItem onSelect={() => onToggleDiscard(transaction)}>
+                                            <RotateCw className="mr-2 h-4 w-4" />
+                                            <span>Restore Transaction</span>
+                                        </DropdownMenuItem>
+                                    ) : (
+                                        <DiscardTransactionDialog transaction={transaction} onConfirm={(remark) => onToggleDiscard(transaction, remark)}>
+                                            <DropdownMenuItem onSelect={(e) => e.preventDefault()}>
+                                                <Ban className="mr-2 h-4 w-4" />
+                                                <span>Discard</span>
+                                            </DropdownMenuItem>
+                                        </DiscardTransactionDialog>
+                                    )}
+                                    <PasswordPromptDialog
+                                        title="Delete Transaction?"
+                                        description="This action will permanently delete this transaction. This cannot be undone."
+                                        onConfirm={() => onDelete(transaction)}
+                                        action="deleteTransaction"
+                                    >
+                                        <DropdownMenuItem className="text-destructive" onSelect={(e) => e.preventDefault()}>
+                                                {isBulkAdvance && <Lock className="mr-2 h-4 w-4" />}
+                                            <Trash2 className="mr-2 h-4 w-4"/>
+                                            <span>Delete</span>
+                                        </DropdownMenuItem>
+                                    </PasswordPromptDialog>
+                                </DropdownMenuContent>
+                            </DropdownMenu>
                         </div>
-                        <div className="ml-2 flex-grow overflow-hidden">
-                            <p className={cn("font-medium text-sm leading-tight truncate", transaction.isDiscarded && "line-through text-muted-foreground")}>{transaction.note}</p>
-                            <div className="flex items-baseline gap-x-2 text-xs text-muted-foreground">
+                        {(categoryWithCounter || transaction.remark || transaction.signatureData || transaction.attachmentDataUrl || isSplit || transaction.isDiscarded) && (
+                             <div className="flex flex-wrap items-center gap-x-3 gap-y-1 p-2 bg-muted/50 border-t text-xs text-muted-foreground">
                                 {categoryWithCounter && <Badge variant="outline" className="py-0 px-1.5 text-[10px] bg-yellow-500/20 text-yellow-800 border-yellow-500/50 whitespace-nowrap">{categoryWithCounter}</Badge>}
-                                <span className="whitespace-nowrap">{format(new Date(transaction.date), 'dd/MM, h:mma')}</span>
-                                <div className="flex items-center gap-1.5">
-                                    {transaction.signatureData && <Signature className="h-3 w-3" />}
-                                    {transaction.attachmentDataUrl && <Paperclip className="h-3 w-3" />}
-                                    {transaction.remark && <FileText className="h-3 w-3" />}
-                                    {isSplit && <GitMerge className="h-3 w-3" />}
-                                    {transaction.isDiscarded && <Ban className="h-3 w-3 text-destructive" />}
+                                <div className="flex items-center gap-3">
+                                    {transaction.signatureData && <div className="flex items-center gap-1"><Signature className="h-3 w-3" /><span>Signed</span></div>}
+                                    {transaction.attachmentDataUrl && <div className="flex items-center gap-1"><Paperclip className="h-3 w-3" /><span>Attachment</span></div>}
+                                    {transaction.remark && <div className="flex items-center gap-1"><FileText className="h-3 w-3" /><span>Remark</span></div>}
+                                    {isSplit && <div className="flex items-center gap-1"><GitMerge className="h-3 w-3" /><span>Split</span></div>}
+                                    {transaction.isDiscarded && <div className="flex items-center gap-1 text-destructive"><Ban className="h-3 w-3" /><span>Discarded</span></div>}
                                 </div>
                             </div>
-                        </div>
-                        <div className={cn("text-right font-mono text-sm md:text-base pr-2 w-28", transaction.isDiscarded && "line-through text-muted-foreground")}>
-                           <span className={transaction.type === 'Credit' ? 'text-green-500' : 'text-red-500'}>
-                                {transaction.type === 'Credit' ? '+' : '-'}₹{transaction.amount.toLocaleString('en-IN')}
-                           </span>
-                        </div>
-                        <DropdownMenu>
-                            <DropdownMenuTrigger asChild>
-                                <Button variant="ghost" size="icon" className="h-7 w-7 md:h-8 md:w-8 opacity-50 group-hover:opacity-100">
-                                    <MoreVertical className="h-4 w-4"/>
-                                </Button>
-                            </DropdownMenuTrigger>
-                            <DropdownMenuContent>
-                                {transaction.isDiscarded && transaction.discardRemark && (
-                                     <Dialog>
-                                        <DialogTrigger asChild>
-                                            <DropdownMenuItem onSelect={(e) => e.preventDefault()}>
-                                                <Info className="mr-2 h-4 w-4" />
-                                                <span>View Discard Remark</span>
-                                            </DropdownMenuItem>
-                                        </DialogTrigger>
-                                        <DialogContent className="max-w-sm">
-                                            <DialogHeader>
-                                                <DialogTitle>Discard Remark</DialogTitle>
-                                            </DialogHeader>
-                                            <div className="p-4 bg-muted rounded-lg space-y-2">
-                                                <p className="text-sm">{transaction.discardRemark}</p>
-                                            </div>
-                                        </DialogContent>
-                                    </Dialog>
-                                )}
-                                {transaction.signatureData && (
-                                    <Dialog>
-                                        <DialogTrigger asChild>
-                                            <DropdownMenuItem onSelect={(e) => e.preventDefault()}>
-                                                <Signature className="mr-2 h-4 w-4" />
-                                                <span>View Signature</span>
-                                            </DropdownMenuItem>
-                                        </DialogTrigger>
-                                        <DialogContent>
-                                            <DialogHeader>
-                                                <DialogTitle>Transaction Signature</DialogTitle>
-                                            </DialogHeader>
-                                            <div className="p-4 bg-muted rounded-lg space-y-2">
-                                                <Image src={transaction.signatureData} alt="Signature" width={400} height={200} className="w-full h-auto rounded-md bg-white" />
-                                                {transaction.remark && (
-                                                    <div className="pt-2">
-                                                        <p className="text-xs font-semibold text-muted-foreground">REMARK</p>
-                                                        <p className="text-sm bg-background/50 p-2 rounded-md">{transaction.remark}</p>
-                                                    </div>
-                                                )}
-                                            </div>
-                                        </DialogContent>
-                                    </Dialog>
-                                )}
-                                {transaction.attachmentDataUrl && (
-                                    <Dialog>
-                                        <DialogTrigger asChild>
-                                            <DropdownMenuItem onSelect={(e) => e.preventDefault()}>
-                                                <Paperclip className="mr-2 h-4 w-4" />
-                                                <span>View Attachment</span>
-                                            </DropdownMenuItem>
-                                        </DialogTrigger>
-                                        <DialogContent>
-                                            <DialogHeader>
-                                                <DialogTitle>{transaction.attachmentName || "Attachment"}</DialogTitle>
-                                            </DialogHeader>
-                                            <div className="p-4 bg-muted rounded-lg">
-                                                <Image src={transaction.attachmentDataUrl} alt="Attachment" width={500} height={700} className="w-full h-auto max-h-[70vh] object-contain" />
-                                            </div>
-                                             <DialogFooter>
-                                                <Button asChild variant="outline">
-                                                    <a href={transaction.attachmentDataUrl} download={transaction.attachmentName || 'attachment'}>
-                                                        <Download className="mr-2 h-4 w-4" />
-                                                        Download
-                                                    </a>
-                                                </Button>
-                                            </DialogFooter>
-                                        </DialogContent>
-                                    </Dialog>
-                                )}
-                                
-                                {(transaction.signatureData || transaction.attachmentDataUrl || (transaction.isDiscarded && transaction.discardRemark)) && <DropdownMenuSeparator />}
-                                
-                                {!transaction.isDiscarded && (
-                                    <>
-                                        <DropdownMenuItem onSelect={() => onEdit(transaction)}>
-                                            <Edit className="mr-2 h-4 w-4"/>
-                                            <span>Edit</span>
-                                        </DropdownMenuItem>
-                                        <DropdownMenuItem onSelect={() => onSplit(transaction)}>
-                                            <GitMerge className="mr-2 h-4 w-4"/>
-                                            <span>Split</span>
-                                        </DropdownMenuItem>
-                                    </>
-                                )}
-                                
-                                 {transaction.isDiscarded ? (
-                                    <DropdownMenuItem onSelect={() => onToggleDiscard(transaction)}>
-                                        <RotateCw className="mr-2 h-4 w-4" />
-                                        <span>Restore Transaction</span>
-                                    </DropdownMenuItem>
-                                ) : (
-                                    <DiscardTransactionDialog transaction={transaction} onConfirm={(remark) => onToggleDiscard(transaction, remark)}>
-                                        <DropdownMenuItem onSelect={(e) => e.preventDefault()}>
-                                            <Ban className="mr-2 h-4 w-4" />
-                                            <span>Discard</span>
-                                        </DropdownMenuItem>
-                                    </DiscardTransactionDialog>
-                                )}
-                                <PasswordPromptDialog
-                                    title="Delete Transaction?"
-                                    description="This action will permanently delete this transaction. This cannot be undone."
-                                    onConfirm={() => onDelete(transaction)}
-                                    action="deleteTransaction"
-                                >
-                                    <DropdownMenuItem className="text-destructive" onSelect={(e) => e.preventDefault()}>
-                                            {isBulkAdvance && <Lock className="mr-2 h-4 w-4" />}
-                                        <Trash2 className="mr-2 h-4 w-4"/>
-                                        <span>Delete</span>
-                                    </DropdownMenuItem>
-                                </PasswordPromptDialog>
-                            </DropdownMenuContent>
-                        </DropdownMenu>
+                        )}
                     </div>
                 )
             })}
@@ -337,7 +341,7 @@ const EmployeeDetailPage = () => {
         <div className="flex flex-col gap-4 md:gap-6 pb-24">
             <Card>
                 <CardHeader>
-                    <div className="flex flex-wrap gap-4 items-center justify-between">
+                    <div className="flex flex-wrap gap-4 items-start justify-between">
                         <div className="flex items-center gap-4 flex-1">
                              <div className="relative group">
                                 <Avatar className="h-16 w-16 border">
@@ -368,16 +372,16 @@ const EmployeeDetailPage = () => {
                             </div>
                         </div>
 
-                        <div className="flex flex-col items-end gap-2">
+                        <div className="flex flex-col items-end gap-2 w-full sm:w-auto">
                              <div className="flex items-center gap-2">
                                 <IndianRupee className="h-5 w-5 text-muted-foreground" />
                                 <span className={`text-2xl font-bold ${employee.balance >= 0 ? 'text-green-500' : 'text-red-500'}`}>
                                     {Math.abs(employee.balance).toLocaleString('en-IN', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
                                 </span>
                             </div>
-                            <div className="flex items-center gap-2">
-                                <Button onClick={() => openAddDialog('Credit')} size="sm">Credit</Button>
-                                <Button onClick={() => openAddDialog('Debit')} variant="destructive" size="sm">Debit</Button>
+                            <div className="flex items-center gap-2 w-full justify-end">
+                                <Button onClick={() => openAddDialog('Credit')} size="sm" className="flex-1 sm:flex-none">Credit</Button>
+                                <Button onClick={() => openAddDialog('Debit')} variant="destructive" size="sm" className="flex-1 sm:flex-none">Debit</Button>
                                 
                                 <DropdownMenu>
                                     <DropdownMenuTrigger asChild>
@@ -416,12 +420,8 @@ const EmployeeDetailPage = () => {
 
             <div>
                 <Card>
-                    <CardHeader className="p-3 md:p-4 flex flex-row items-center justify-between">
+                    <CardHeader className="p-3 md:p-4">
                         <CardTitle className="text-base font-semibold">Transaction History</CardTitle>
-                        <div className="flex text-sm font-medium text-muted-foreground">
-                            <div className="w-28 text-right pr-2">Amount</div>
-                             <div className="w-7 md:w-8"></div>
-                        </div>
                     </CardHeader>
                     <CardContent className="px-2 md:px-4 pb-2 md:pb-4">
                         <ClientOnly>
@@ -467,5 +467,3 @@ const EmployeeDetailPage = () => {
     )
 };
 export default React.memo(EmployeeDetailPage);
-
-    
