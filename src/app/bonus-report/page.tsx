@@ -2,6 +2,8 @@
 "use client";
 
 import * as React from 'react';
+import jsPDF from 'jspdf';
+import html2canvas from 'html2canvas';
 import { EmployeeContext } from '@/context/EmployeeContext';
 import { Card, CardContent, CardHeader, CardTitle, CardDescription, CardFooter } from '@/components/ui/card';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
@@ -9,7 +11,7 @@ import { format, subDays, startOfMonth, endOfMonth } from 'date-fns';
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { Button } from '@/components/ui/button';
-import { Calendar as CalendarIcon, X, Award } from 'lucide-react';
+import { Calendar as CalendarIcon, X, Award, FileDown } from 'lucide-react';
 import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover';
 import { Calendar } from '@/components/ui/calendar';
 import type { DateRange } from 'react-day-picker';
@@ -30,6 +32,7 @@ const dateRanges = [
 
 export default function BonusReportPage() {
     const { employees, paymentSlips } = React.useContext(EmployeeContext);
+    const reportRef = React.useRef<HTMLDivElement>(null);
 
     const [filters, setFilters] = React.useState({
         dateRange: 'thismonth' as string,
@@ -89,6 +92,20 @@ export default function BonusReportPage() {
             dateRange: 'thismonth',
             customDate: undefined,
             employeeId: 'all',
+        });
+    };
+    
+    const handleDownloadPdf = () => {
+        const input = reportRef.current;
+        if (!input) return;
+
+        html2canvas(input, { scale: 2 }).then((canvas) => {
+            const imgData = canvas.toDataURL('image/png');
+            const pdf = new jsPDF('p', 'mm', 'a4');
+            const pdfWidth = pdf.internal.pageSize.getWidth();
+            const pdfHeight = (canvas.height * pdfWidth) / canvas.width;
+            pdf.addImage(imgData, 'PNG', 0, 0, pdfWidth, pdfHeight);
+            pdf.save(`bonus-report-${format(new Date(), 'yyyy-MM-dd')}.pdf`);
         });
     };
 
@@ -153,9 +170,14 @@ export default function BonusReportPage() {
                             <X className="h-4 w-4" />
                             <span className="sr-only">Reset Filters</span>
                         </Button>
+                        
+                        <Button variant="outline" size="sm" onClick={handleDownloadPdf}>
+                            <FileDown className="mr-2 h-4 w-4" />
+                            Download PDF
+                        </Button>
                     </div>
                 </CardHeader>
-                <CardContent>
+                <CardContent ref={reportRef}>
                     <Table>
                         <TableHeader>
                             <TableRow>
@@ -203,3 +225,5 @@ export default function BonusReportPage() {
         </div>
     );
 }
+
+    
