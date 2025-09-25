@@ -1,5 +1,4 @@
 
-
 "use client";
 
 import React, { useState, useContext, useMemo, useCallback } from 'react';
@@ -96,6 +95,7 @@ const EmployeeTransactionList = React.memo(({
                  const CategoryIcon = transaction.categoryIcon ? icons[transaction.categoryIcon] : (transaction.type === 'Credit' ? ArrowUpRight : ArrowDownLeft);
                  const isBulkAdvance = transaction.note === 'Bulk Advance';
                  const isBulkDebitClear = transaction.note === 'Bulk Debit Cleared' || transaction.note === 'Debit Cleared';
+                 const isSplit = transaction.note === 'Split Transaction';
                  const categoryWithCounter = transaction.categoryName && transaction.counter ? `${transaction.categoryName} (${transaction.counter})` : transaction.categoryName;
 
                  return(
@@ -112,6 +112,7 @@ const EmployeeTransactionList = React.memo(({
                                     {transaction.signatureData && <Signature className="h-3 w-3" />}
                                     {transaction.attachmentDataUrl && <Paperclip className="h-3 w-3" />}
                                     {transaction.remark && <FileText className="h-3 w-3" />}
+                                    {isSplit && <GitMerge className="h-3 w-3" />}
                                     {transaction.isDiscarded && <Ban className="h-3 w-3 text-destructive" />}
                                 </div>
                             </div>
@@ -345,8 +346,8 @@ const EmployeeDetailPage = () => {
         <div className="flex flex-col gap-4 md:gap-6 pb-24">
             <Card>
                 <CardHeader>
-                    <div className="grid grid-cols-2 gap-4 items-center">
-                        <div className="flex items-center gap-4">
+                    <div className="flex flex-wrap gap-4 items-center justify-between">
+                        <div className="flex items-center gap-4 flex-1">
                              <div className="relative group">
                                 <Avatar className="h-16 w-16 border">
                                     <AvatarImage src={employee.avatarDataUrl || employee.avatar} alt={employee.name} data-ai-hint="person portrait"/>
@@ -389,7 +390,7 @@ const EmployeeDetailPage = () => {
                                 
                                 <DropdownMenu>
                                     <DropdownMenuTrigger asChild>
-                                        <Button variant="ghost" size="icon">
+                                        <Button variant="ghost" size="icon" className="h-8 w-8 -mr-2">
                                             <MoreVertical className="h-5 w-5" />
                                         </Button>
                                     </DropdownMenuTrigger>
@@ -485,3 +486,6 @@ export default React.memo(EmployeeDetailPage);
 
 
 
+
+
+    

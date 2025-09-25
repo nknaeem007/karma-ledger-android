@@ -510,7 +510,7 @@ export const EmployeeProvider = ({ children }: { children: React.ReactNode }) =>
             const newFullTransactions: Transaction[] = splits.map(split => ({
                 id: `t${Math.random().toString(36).substr(2, 9)}`,
                 date: masterData.date || new Date().toISOString(),
-                note: masterData.note || '',
+                note: "Split Transaction",
                 type: masterData.type,
                 employeeId: split.employeeId,
                 amount: split.amount,
@@ -672,3 +672,6 @@ export const EmployeeProvider = ({ children }: { children: React.ReactNode }) =>
         </EmployeeContext.Provider>
     );
 };
+
+
+    
