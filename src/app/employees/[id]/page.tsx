@@ -198,7 +198,7 @@ const EmployeeTransactionList = React.memo(({
                                     </Dialog>
                                 )}
                                 
-                                {(transaction.signatureData || transaction.attachmentDataUrl) && <DropdownMenuSeparator />}
+                                {(transaction.signatureData || transaction.attachmentDataUrl || (transaction.isDiscarded && transaction.discardRemark)) && <DropdownMenuSeparator />}
                                 
                                 {!transaction.isDiscarded && (
                                     <>
@@ -252,7 +252,7 @@ EmployeeTransactionList.displayName = 'EmployeeTransactionList';
 const EmployeeDetailPage = () => {
     const { id } = useParams();
     const router = useRouter();
-    const { employees, transactions, deleteTransaction, toggleTransactionDiscard, deleteEmployee } = useContext(EmployeeContext);
+    const { employees, transactions, deleteTransaction, toggleTransactionDiscard, deleteEmployee, toggleIgnoreEmployee } = useContext(EmployeeContext);
     const { toast } = useToast();
     const [addDialogType, setAddDialogType] = useState<'Credit' | 'Debit' | null>(null);
     const [editingTransaction, setEditingTransaction] = useState<Transaction | null>(null);
@@ -307,20 +307,13 @@ const EmployeeDetailPage = () => {
 
     const handleToggleIgnore = useCallback(() => {
         if (!employee) return;
-        
         const newIgnoredState = !employee.isIgnored;
-        
-        // Directly call the context function.
-        // `toggleIgnoreEmployee` from context will handle the state update.
-        // We'll get the updated employee object in the next render.
-        // So, we use `newIgnoredState` for the toast message.
-        // toggleIgnoreEmployee(employee.id);
-        
+        toggleIgnoreEmployee(employee.id);
         toast({
             title: `Profile ${newIgnoredState ? 'Ignored' : 'Restored'}`,
             description: `${employee.name}'s profile is now ${newIgnoredState ? 'hidden' : 'visible'}.`,
         });
-    }, [employee, toast]);
+    }, [employee, toggleIgnoreEmployee, toast]);
 
 
     const handleSplitRequest = useCallback((transaction: Transaction) => {
@@ -474,16 +467,5 @@ const EmployeeDetailPage = () => {
     )
 };
 export default React.memo(EmployeeDetailPage);
-
-
-
-    
-
-    
-
-
-
-
-
 
     
