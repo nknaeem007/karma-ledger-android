@@ -24,7 +24,7 @@ import { Label } from '@/components/ui/label';
 import { Separator } from '@/components/ui/separator';
 import { EmployeeContext } from '@/context/EmployeeContext';
 import type { Employee, DeductionItem, Transaction } from '@/lib/types';
-import { PlusCircle, Trash2, IndianRupee, FileImage, Loader2, GalleryVertical, FileText } from 'lucide-react';
+import { PlusCircle, Trash2, IndianRupee, FileImage, Loader2, GalleryVertical, FileText, ChevronDown, icons } from 'lucide-react';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow, TableFooter as UiTableFooter } from '@/components/ui/table';
 import { PaymentSlipTemplate, type PaymentSlipData } from '@/components/PaymentSlipTemplate';
 import { useToast } from '@/hooks/use-toast';
@@ -41,6 +41,12 @@ import {
 } from "@/components/ui/alert-dialog";
 import type { StoredSlip } from '@/lib/types';
 import { format } from 'date-fns';
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuTrigger,
+} from '@/components/ui/dropdown-menu';
 
 const DynamicEmployeeSelector = dynamic(() => import('@/components/client/EmployeeSelector'), { ssr: false });
 
@@ -84,6 +90,10 @@ const PaymentSlipPageComponent = () => {
 
   const slipRef = React.useRef<HTMLDivElement>(null);
   const employeeSelectorId = React.useId();
+
+  const specialDebitCategories = React.useMemo(() =>
+    debitCategories.filter(c => c.isSpecial)
+  , [debitCategories]);
 
   const form = useForm<PaymentSlipFormValues>({
     resolver: zodResolver(paymentSlipSchema),
@@ -429,6 +439,24 @@ const PaymentSlipPageComponent = () => {
                       <div className="flex justify-between items-center">
                           <h3 className="font-medium text-sm">Deductions</h3>
                           <div className="flex gap-2">
+                            <DropdownMenu>
+                                <DropdownMenuTrigger asChild>
+                                    <Button type="button" variant="outline" size="sm">
+                                        <ChevronDown className="mr-2 h-4 w-4" /> Add Special
+                                    </Button>
+                                </DropdownMenuTrigger>
+                                <DropdownMenuContent>
+                                    {specialDebitCategories.map(cat => {
+                                        const Icon = icons[cat.icon];
+                                        return (
+                                            <DropdownMenuItem key={cat.id} onSelect={() => append({ name: cat.name, amount: 0 })}>
+                                                {Icon && <Icon className="mr-2 h-4 w-4" />}
+                                                <span>{cat.name}</span>
+                                            </DropdownMenuItem>
+                                        );
+                                    })}
+                                </DropdownMenuContent>
+                            </DropdownMenu>
                             <Button
                               type="button"
                               variant="outline"
