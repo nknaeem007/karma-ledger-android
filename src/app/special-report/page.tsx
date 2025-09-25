@@ -1,10 +1,9 @@
 
-
 "use client";
 
 import * as React from 'react';
 import { EmployeeContext } from '@/context/EmployeeContext';
-import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
+import { Card, CardContent, CardHeader, CardTitle, CardDescription, CardFooter } from '@/components/ui/card';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
 import { format, subDays, startOfWeek, endOfWeek, startOfMonth, endOfMonth } from 'date-fns';
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
@@ -226,4 +225,3 @@ export default function SpecialReportPage() {
         </div>
     );
 }
-
