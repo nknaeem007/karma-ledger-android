@@ -196,9 +196,11 @@ const EmployeeTransactionList = React.memo(({
                                         </DialogContent>
                                     </Dialog>
                                 )}
+                                
+                                {(transaction.signatureData || transaction.attachmentDataUrl) && <DropdownMenuSeparator />}
+                                
                                 {!isBulkAdvance && !transaction.isDiscarded && (
                                     <>
-                                       {(transaction.signatureData || transaction.attachmentDataUrl) && <DropdownMenuSeparator />}
                                         <DropdownMenuItem onSelect={() => onEdit(transaction)}>
                                             <Edit className="mr-2 h-4 w-4"/>
                                             <span>Edit</span>
@@ -210,8 +212,6 @@ const EmployeeTransactionList = React.memo(({
                                     </>
                                 )}
                                 
-                                {isBulkAdvance && transaction.signatureData && <DropdownMenuSeparator />}
-
                                  {transaction.isDiscarded ? (
                                     <DropdownMenuItem onSelect={() => onToggleDiscard(transaction)}>
                                         <RotateCw className="mr-2 h-4 w-4" />
@@ -481,5 +481,7 @@ export default React.memo(EmployeeDetailPage);
     
 
     
+
+
 
 
