@@ -73,7 +73,7 @@ type CalculatedTotals = {
 
 
 const PaymentSlipPageComponent = () => {
-  const { employees, transactions, saveSlip, paymentSlipTemplate, companyDetails, paymentSlips, debitCategories, addTransaction, clearMultipleEmployeeDebits } = React.useContext(EmployeeContext);
+  const { employees, transactions, saveSlip, paymentSlipTemplate, companyDetails, paymentSlips, debitCategories, addTransaction, addTransactions, clearMultipleEmployeeDebits } = React.useContext(EmployeeContext);
   const { toast } = useToast();
   const [selectedEmployee, setSelectedEmployee] = React.useState<Employee | null>(null);
   const [calculatedTotals, setCalculatedTotals] = React.useState<CalculatedTotals>({
@@ -224,9 +224,42 @@ const PaymentSlipPageComponent = () => {
           generationDate: new Date().toISOString(),
       };
 
+      // Logic to create transactions for special deductions
+      const newTransactions: Transaction[] = [];
+      let specialDeductionsTotal = 0;
+      
+      finalData.deductions.forEach(deduction => {
+          const specialCategory = specialDebitCategories.find(sc => sc.name === deduction.name);
+          if (specialCategory && deduction.amount > 0) {
+              newTransactions.push({
+                  id: `t_${new Date().getTime()}_${Math.random()}`,
+                  employeeId: finalData.employee.id,
+                  type: 'Debit',
+                  amount: deduction.amount,
+                  date: new Date().toISOString(),
+                  note: `Deduction from ${formatDate(finalData.payPeriod)} payslip`,
+                  categoryId: specialCategory.id,
+                  categoryName: specialCategory.name,
+                  categoryIcon: specialCategory.icon,
+                  categoryColor: specialCategory.color
+              });
+              specialDeductionsTotal += deduction.amount;
+          }
+      });
+      
+      if (newTransactions.length > 0) {
+          addTransactions(newTransactions);
+          toast({
+              title: 'Special Deductions Recorded',
+              description: `${newTransactions.length} transaction(s) for special categories have been added.`
+          });
+      }
+
+
       if (finalData.totals.net < 0) {
         if (employee.balance < 0) {
-            clearMultipleEmployeeDebits([employee.id]);
+            const clearedTransactions = clearMultipleEmployeeDebits([employee.id]);
+            addTransactions(clearedTransactions);
             toast({
                 title: 'Existing Debit Cleared',
                 description: `Cleared old balance for ${employee.name} before adding new slip debit.`
@@ -235,19 +268,22 @@ const PaymentSlipPageComponent = () => {
         // Use timeout to ensure state update for settlement happens first
         setTimeout(() => {
             const otherDeductionCategory = debitCategories.find(c => c.id === 'other');
-            addTransaction({
-                employeeIds: [finalData.employee.id],
-                type: 'Debit',
-                amount: Math.abs(finalData.totals.net),
-                date: new Date().toISOString(),
-                note: `Negative balance from ${formatDate(finalData.payPeriod)} payslip`,
-                categoryId: otherDeductionCategory?.id || 'other',
-            });
-            toast({
-                title: 'Negative Balance Recorded',
-                description: `A debit of ₹${Math.abs(finalData.totals.net).toLocaleString()} has been added for ${finalData.employee.name}.`,
-            });
-        }, 0);
+            const remainingNegative = Math.abs(finalData.totals.net) - specialDeductionsTotal;
+            if(remainingNegative > 0) {
+              addTransaction({
+                  employeeIds: [finalData.employee.id],
+                  type: 'Debit',
+                  amount: remainingNegative,
+                  date: new Date().toISOString(),
+                  note: `Negative balance from ${formatDate(finalData.payPeriod)} payslip`,
+                  categoryId: otherDeductionCategory?.id || 'other',
+              });
+              toast({
+                  title: 'Negative Balance Recorded',
+                  description: `A debit of ₹${remainingNegative.toLocaleString()} has been added for ${finalData.employee.name}.`,
+              });
+            }
+        }, 100);
       }
 
 
