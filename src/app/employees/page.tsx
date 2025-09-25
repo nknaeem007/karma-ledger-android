@@ -3,7 +3,7 @@
 
 import React, { useContext, useState, useMemo, useCallback } from 'react';
 import { unstable_noStore as noStore } from 'next/cache';
-import { Search, Plus, ShieldX, EyeOff, Trash2, MoreVertical, RotateCw, Filter, Edit, CheckCircle, Ban, Building, ChevronDown } from 'lucide-react';
+import { Search, Plus, EyeOff, Trash2, MoreVertical, RotateCw, Filter, Edit, Ban, Building, ChevronDown } from 'lucide-react';
 import {
   Card,
   CardContent,
@@ -39,6 +39,7 @@ import dynamic from 'next/dynamic';
 import { cn } from '@/lib/utils';
 import { PasswordPromptDialog } from '@/components/PasswordPromptDialog';
 import { ScrollArea } from '@/components/ui/scroll-area';
+import { useIsMobile } from '@/hooks/use-mobile';
 
 const AddEmployeeDialog = dynamic(() => import('@/components/client/AddEmployeeDialog'), { ssr: false });
 
@@ -54,6 +55,7 @@ const EmployeesPage = () => {
   const [companyFilter, setCompanyFilter] = useState('all');
   const [editingEmployee, setEditingEmployee] = useState<Employee | null>(null);
   const [recentlyCleared, setRecentlyCleared] = useState<string[]>([]);
+  const isMobile = useIsMobile();
 
 
   const uniqueCompanies = useMemo(() => {
@@ -139,6 +141,71 @@ const EmployeesPage = () => {
       setTimeout(() => setRecentlyCleared([]), 2000);
     }
   }, [selectedDebitEmployees, clearMultipleEmployeeDebits, toast, addTransactions]);
+  
+  const renderEmployeeItem = (employee: Employee) => {
+        const isSelected = selectedEmployeeIds.includes(employee.id);
+        
+        return (
+            <div 
+                key={employee.id} 
+                data-state={isSelected && "selected"} 
+                className={cn(
+                    "flex items-center p-2 border-b last:border-b-0 data-[state=selected]:bg-muted",
+                    employee.isIgnored && 'bg-muted/50',
+                    recentlyCleared.includes(employee.id) && 'bg-blue-100 dark:bg-blue-900/30 transition-colors duration-1000'
+                )}
+            >
+                <Checkbox
+                    className="mr-3"
+                    checked={isSelected}
+                    onCheckedChange={(checked) => handleSelectEmployee(employee.id, !!checked)}
+                    aria-label={`Select ${employee.name}`}
+                />
+                <Link href={`/employees/${employee.id}`} className="flex-1 flex items-center gap-3 hover:underline" onClick={(e) => e.stopPropagation()}>
+                    <Avatar className="h-9 w-9 border">
+                        <AvatarImage src={employee.avatarDataUrl || employee.avatar} alt={employee.name} data-ai-hint="person portrait" />
+                        <AvatarFallback className="text-xs">{employee.initials}</AvatarFallback>
+                    </Avatar>
+                    <div className="flex-1 overflow-hidden">
+                        <p className={cn("font-medium text-sm leading-tight truncate", employee.isIgnored && "text-muted-foreground line-through")}>{employee.name}</p>
+                        <p className={`font-mono text-xs font-semibold ${employee.balance >= 0 ? 'text-green-500' : 'text-red-500'}`}>
+                            ₹{Math.abs(employee.balance).toLocaleString('en-IN', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
+                        </p>
+                    </div>
+                </Link>
+                <DropdownMenu>
+                    <DropdownMenuTrigger asChild>
+                         <Button variant="ghost" size="icon" className="h-9 w-9">
+                             <MoreVertical className="h-4 w-4" />
+                         </Button>
+                    </DropdownMenuTrigger>
+                    <DropdownMenuContent>
+                        <DropdownMenuItem onSelect={() => openEditDialog(employee)}>
+                            <Edit className="mr-2 h-4 w-4" />
+                            <span>Edit</span>
+                        </DropdownMenuItem>
+                        <DropdownMenuItem onSelect={() => handleToggleIgnore(employee.id)}>
+                            {employee.isIgnored ? <RotateCw className="mr-2 h-4 w-4" /> : <EyeOff className="mr-2 h-4 w-4" />}
+                            <span>{employee.isIgnored ? 'Restore Profile' : 'Ignore Profile'}</span>
+                        </DropdownMenuItem>
+                        <DropdownMenuSeparator />
+                        <PasswordPromptDialog
+                            title="Are you absolutely sure?"
+                            description={`This action cannot be undone. This will permanently delete ${employee.name} and all their data.`}
+                            onConfirm={() => handleDeleteRequest(employee.id)}
+                            action="deleteEmployee"
+                        >
+                            <DropdownMenuItem className="text-destructive" onSelect={(e) => e.preventDefault()}>
+                                <Trash2 className="mr-2 h-4 w-4" />
+                                <span>Delete Permanently</span>
+                            </DropdownMenuItem>
+                        </PasswordPromptDialog>
+                    </DropdownMenuContent>
+                </DropdownMenu>
+            </div>
+        );
+    };
+
 
   return (
     <>
@@ -224,93 +291,99 @@ const EmployeesPage = () => {
           </div>
         </CardHeader>
         <CardContent className="!p-0">
-          <Table>
-            <TableHeader>
-              <TableRow>
-                <TableHead className="py-2 w-12 text-center">
-                   <Checkbox
-                    checked={isAllFilteredSelected}
-                    onCheckedChange={(checked) => handleSelectAll(Boolean(checked))}
-                    aria-label="Select all"
-                  />
-                </TableHead>
-                <TableHead className="px-2 py-2 md:px-4">Employee</TableHead>
-                <TableHead className="text-right px-2 py-2 md:px-4">Balance</TableHead>
-                <TableHead className="w-12"></TableHead>
-              </TableRow>
-            </TableHeader>
-            <TableBody>
-              {filteredEmployees.map(employee => (
-                <TableRow 
-                    key={employee.id} 
-                    data-state={selectedEmployeeIds.includes(employee.id) && "selected"} 
-                    className={cn(
-                        employee.isIgnored && 'bg-muted/50',
-                        recentlyCleared.includes(employee.id) && 'bg-blue-100 dark:bg-blue-900/30 transition-colors duration-1000'
-                    )}
-                >
-                  <TableCell className="p-0 text-center w-12">
-                     <Checkbox
-                        className="m-3"
-                        checked={selectedEmployeeIds.includes(employee.id)}
-                        onCheckedChange={(checked) => handleSelectEmployee(employee.id, !!checked)}
-                        aria-label={`Select ${employee.name}`}
+          {!isMobile ? (
+            <Table>
+                <TableHeader>
+                  <TableRow>
+                    <TableHead className="py-2 w-12 text-center">
+                       <Checkbox
+                        checked={isAllFilteredSelected}
+                        onCheckedChange={(checked) => handleSelectAll(Boolean(checked))}
+                        aria-label="Select all"
                       />
-                  </TableCell>
-                  <TableCell className="p-2 md:p-4">
-                    <Link href={`/employees/${employee.id}`} className="flex items-center gap-3 hover:underline" onClick={(e) => e.stopPropagation()}>
-                      <Avatar className="h-8 w-8 md:h-9 md:w-9 border">
-                        <AvatarImage src={employee.avatarDataUrl || employee.avatar} alt={employee.name} data-ai-hint="person portrait" />
-                        <AvatarFallback className="text-xs">{employee.initials}</AvatarFallback>
-                      </Avatar>
-                      <div>
-                        <p className={cn("font-medium text-sm leading-tight", employee.isIgnored && "text-muted-foreground line-through")}>{employee.name}</p>
-                        <p className="text-xs text-muted-foreground">{employee.company} - {employee.group}</p>
-                      </div>
-                    </Link>
-                  </TableCell>
-                  <TableCell className="text-right p-2 md:p-4">
-                    <Link href={`/employees/${employee.id}`} className="block" onClick={(e) => e.stopPropagation()}>
-                      <p className={`font-mono text-sm font-semibold ${employee.balance >= 0 ? 'text-green-500' : 'text-red-500'}`}>
-                        ₹{Math.abs(employee.balance).toLocaleString('en-IN', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
-                      </p>
-                    </Link>
-                  </TableCell>
-                  <TableCell className="p-0 text-center w-12">
-                    <DropdownMenu>
-                      <DropdownMenuTrigger asChild>
-                         <Button variant="ghost" size="icon" className="h-9 w-9">
-                             <MoreVertical className="h-4 w-4" />
-                         </Button>
-                      </DropdownMenuTrigger>
-                      <DropdownMenuContent>
-                        <DropdownMenuItem onSelect={() => openEditDialog(employee)}>
-                          <Edit className="mr-2 h-4 w-4" />
-                          <span>Edit</span>
-                        </DropdownMenuItem>
-                        <DropdownMenuItem onSelect={() => handleToggleIgnore(employee.id)}>
-                          {employee.isIgnored ? <RotateCw className="mr-2 h-4 w-4" /> : <EyeOff className="mr-2 h-4 w-4" />}
-                          <span>{employee.isIgnored ? 'Restore Profile' : 'Ignore Profile'}</span>
-                        </DropdownMenuItem>
-                        <DropdownMenuSeparator />
-                        <PasswordPromptDialog
-                            title="Are you absolutely sure?"
-                            description={`This action cannot be undone. This will permanently delete ${employee.name} and all their data.`}
-                            onConfirm={() => handleDeleteRequest(employee.id)}
-                            action="deleteEmployee"
-                        >
-                            <DropdownMenuItem className="text-destructive" onSelect={(e) => e.preventDefault()}>
-                                <Trash2 className="mr-2 h-4 w-4" />
-                                <span>Delete Permanently</span>
+                    </TableHead>
+                    <TableHead className="px-2 py-2 md:px-4">Employee</TableHead>
+                    <TableHead className="text-right px-2 py-2 md:px-4">Balance</TableHead>
+                    <TableHead className="w-12"></TableHead>
+                  </TableRow>
+                </TableHeader>
+                <TableBody>
+                  {filteredEmployees.map(employee => (
+                    <TableRow 
+                        key={employee.id} 
+                        data-state={selectedEmployeeIds.includes(employee.id) && "selected"} 
+                        className={cn(
+                            employee.isIgnored && 'bg-muted/50',
+                            recentlyCleared.includes(employee.id) && 'bg-blue-100 dark:bg-blue-900/30 transition-colors duration-1000'
+                        )}
+                    >
+                      <TableCell className="p-0 text-center w-12">
+                         <Checkbox
+                            className="m-3"
+                            checked={selectedEmployeeIds.includes(employee.id)}
+                            onCheckedChange={(checked) => handleSelectEmployee(employee.id, !!checked)}
+                            aria-label={`Select ${employee.name}`}
+                          />
+                      </TableCell>
+                      <TableCell className="p-2 md:p-4">
+                        <Link href={`/employees/${employee.id}`} className="flex items-center gap-3 hover:underline" onClick={(e) => e.stopPropagation()}>
+                          <Avatar className="h-8 w-8 md:h-10 md:w-10 border">
+                            <AvatarImage src={employee.avatarDataUrl || employee.avatar} alt={employee.name} data-ai-hint="person portrait" />
+                            <AvatarFallback className="text-xs">{employee.initials}</AvatarFallback>
+                          </Avatar>
+                          <div>
+                            <p className={cn("font-medium text-sm leading-tight", employee.isIgnored && "text-muted-foreground line-through")}>{employee.name}</p>
+                            <p className="text-xs text-muted-foreground">{employee.company} - {employee.group}</p>
+                          </div>
+                        </Link>
+                      </TableCell>
+                      <TableCell className="text-right p-2 md:p-4">
+                        <Link href={`/employees/${employee.id}`} className="block" onClick={(e) => e.stopPropagation()}>
+                          <p className={`font-mono text-sm font-semibold ${employee.balance >= 0 ? 'text-green-500' : 'text-red-500'}`}>
+                            ₹{Math.abs(employee.balance).toLocaleString('en-IN', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
+                          </p>
+                        </Link>
+                      </TableCell>
+                      <TableCell className="p-0 text-center w-12">
+                        <DropdownMenu>
+                          <DropdownMenuTrigger asChild>
+                             <Button variant="ghost" size="icon" className="h-9 w-9">
+                                 <MoreVertical className="h-4 w-4" />
+                             </Button>
+                          </DropdownMenuTrigger>
+                          <DropdownMenuContent>
+                            <DropdownMenuItem onSelect={() => openEditDialog(employee)}>
+                              <Edit className="mr-2 h-4 w-4" />
+                              <span>Edit</span>
                             </DropdownMenuItem>
-                        </PasswordPromptDialog>
-                      </DropdownMenuContent>
-                    </DropdownMenu>
-                  </TableCell>
-                </TableRow>
-              ))}
-            </TableBody>
-          </Table>
+                            <DropdownMenuItem onSelect={() => handleToggleIgnore(employee.id)}>
+                              {employee.isIgnored ? <RotateCw className="mr-2 h-4 w-4" /> : <EyeOff className="mr-2 h-4 w-4" />}
+                              <span>{employee.isIgnored ? 'Restore Profile' : 'Ignore Profile'}</span>
+                            </DropdownMenuItem>
+                            <DropdownMenuSeparator />
+                            <PasswordPromptDialog
+                                title="Are you absolutely sure?"
+                                description={`This action cannot be undone. This will permanently delete ${employee.name} and all their data.`}
+                                onConfirm={() => handleDeleteRequest(employee.id)}
+                                action="deleteEmployee"
+                            >
+                                <DropdownMenuItem className="text-destructive" onSelect={(e) => e.preventDefault()}>
+                                    <Trash2 className="mr-2 h-4 w-4" />
+                                    <span>Delete Permanently</span>
+                                </DropdownMenuItem>
+                            </PasswordPromptDialog>
+                          </DropdownMenuContent>
+                        </DropdownMenu>
+                      </TableCell>
+                    </TableRow>
+                  ))}
+                </TableBody>
+            </Table>
+           ) : (
+             <div className="border-t">
+                {filteredEmployees.map(renderEmployeeItem)}
+            </div>
+           )}
            {filteredEmployees.length === 0 && (
             <div className="text-center py-16 text-muted-foreground">
                 <p>No employees found.</p>
