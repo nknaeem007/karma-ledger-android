@@ -32,9 +32,11 @@ export type PaymentSlipData = {
         rate: number;
         total: number;
     };
+    bonus?: number;
     deductions: DeductionItem[];
     totals: {
           earnings: number;
+          bonus: number;
           deductions: number;
           net: number;
     };
@@ -192,7 +194,7 @@ const SignatureFooter = ({ data }: { data: PaymentSlipData }) => {
 // --- TEMPLATES ---
 
 const ModernTemplate = ({ data }: { data: PaymentSlipData }) => {
-    const { company, employee, payPeriod, earnings, deductions, totals, generationDate } = data;
+    const { company, employee, payPeriod, earnings, bonus, deductions, totals, generationDate } = data;
     const isNegative = totals.net < 0;
     return (
         <div className="border-l-8 border-primary p-10 shadow-lg bg-gray-50 rounded-lg h-full flex flex-col">
@@ -224,6 +226,13 @@ const ModernTemplate = ({ data }: { data: PaymentSlipData }) => {
                             <td className="text-right p-3 font-mono">{currencyFormatter.format(earnings.total)}</td>
                             <td className="text-right p-3 font-mono"></td>
                         </tr>
+                         {bonus && bonus > 0 && (
+                            <tr className="border-b border-gray-100">
+                                <td className="p-3">Bonus</td>
+                                <td className="text-right p-3 font-mono">{currencyFormatter.format(bonus)}</td>
+                                <td className="text-right p-3 font-mono"></td>
+                            </tr>
+                        )}
                         {deductions.map((d, i) => (
                             <tr key={i} className="border-b border-gray-100">
                                 <td className="p-3"><DeductionName deduction={d} /></td>
@@ -244,7 +253,7 @@ const ModernTemplate = ({ data }: { data: PaymentSlipData }) => {
                 <div className="w-1/2">
                     <div className="flex justify-between p-3 bg-gray-100 rounded-t-lg">
                         <span className="font-semibold">Total Earnings</span>
-                        <span className="font-mono">{currencyFormatter.format(totals.earnings)}</span>
+                        <span className="font-mono">{currencyFormatter.format(totals.earnings + totals.bonus)}</span>
                     </div>
                      <div className="flex justify-between p-3 bg-gray-100">
                         <span className="font-semibold">Total Deductions</span>
@@ -261,7 +270,7 @@ const ModernTemplate = ({ data }: { data: PaymentSlipData }) => {
 };
 
 const ClassicTemplate = ({ data }: { data: PaymentSlipData }) => {
-    const { company, employee, payPeriod, earnings, deductions, totals, generationDate } = data;
+    const { company, employee, payPeriod, earnings, bonus, deductions, totals, generationDate } = data;
     const isNegative = totals.net < 0;
     return (
         <div className="p-10 border-4 border-double border-gray-700 h-full flex flex-col">
@@ -284,6 +293,12 @@ const ClassicTemplate = ({ data }: { data: PaymentSlipData }) => {
                          <span className="text-sm"><EarningDetails earnings={earnings} /></span>
                          <span className="font-mono">{currencyFormatter.format(earnings.total)}</span>
                      </div>
+                     {bonus && bonus > 0 && (
+                        <div className="flex justify-between">
+                           <span className="text-sm">Bonus</span>
+                           <span className="font-mono">{currencyFormatter.format(bonus)}</span>
+                       </div>
+                     )}
                 </div>
                 <div>
                     <h3 className="font-bold font-serif border-b border-gray-400 mb-2 pb-1">Deductions</h3>
@@ -304,7 +319,7 @@ const ClassicTemplate = ({ data }: { data: PaymentSlipData }) => {
                         <SignatureFooter data={data} />
                     </div>
                     <div className="w-1/3 space-y-2 border-t-4 border-double border-gray-700 pt-4">
-                        <div className="flex justify-between"><span>Gross Pay:</span> <span className="font-mono">{currencyFormatter.format(totals.earnings)}</span></div>
+                        <div className="flex justify-between"><span>Gross Pay:</span> <span className="font-mono">{currencyFormatter.format(totals.earnings + totals.bonus)}</span></div>
                         <div className="flex justify-between"><span>Deductions:</span> <span className="font-mono">{currencyFormatter.format(totals.deductions)}</span></div>
                         <div className="flex justify-between font-bold text-lg border-t border-gray-400 pt-2 mt-2">
                             <span>{isNegative ? 'Amount Due:' : 'Net Pay:'}</span>
@@ -318,7 +333,7 @@ const ClassicTemplate = ({ data }: { data: PaymentSlipData }) => {
 };
 
 const MinimalTemplate = ({ data }: { data: PaymentSlipData }) => {
-    const { company, employee, payPeriod, earnings, deductions, totals, generationDate } = data;
+    const { company, employee, payPeriod, earnings, bonus, deductions, totals, generationDate } = data;
     const isNegative = totals.net < 0;
     return (
         <div className="p-12 bg-white space-y-8 font-sans h-full flex flex-col">
@@ -340,7 +355,7 @@ const MinimalTemplate = ({ data }: { data: PaymentSlipData }) => {
                 <div>
                     <div className="flex justify-between py-2 border-b">
                         <span className="text-gray-600">Gross Earnings</span>
-                        <span className="font-medium">{currencyFormatter.format(totals.earnings)}</span>
+                        <span className="font-medium">{currencyFormatter.format(totals.earnings + totals.bonus)}</span>
                     </div>
                     {earnings.hours > 0 && 
                         <div className="flex justify-between py-1 pl-4">
@@ -348,6 +363,12 @@ const MinimalTemplate = ({ data }: { data: PaymentSlipData }) => {
                             <span className="font-medium text-xs">{currencyFormatter.format(earnings.total)}</span>
                         </div>
                     }
+                    {bonus && bonus > 0 && (
+                        <div className="flex justify-between py-1 pl-4">
+                            <span className="text-gray-500 text-xs">Bonus</span>
+                            <span className="font-medium text-xs">{currencyFormatter.format(bonus)}</span>
+                        </div>
+                    )}
                 </div>
                 <div>
                      <div className="flex justify-between py-2 border-b">
@@ -375,7 +396,7 @@ const MinimalTemplate = ({ data }: { data: PaymentSlipData }) => {
 };
 
 const CorporateTemplate = ({ data }: { data: PaymentSlipData }) => {
-    const { company, employee, payPeriod, earnings, deductions, totals, generationDate } = data;
+    const { company, employee, payPeriod, earnings, bonus, deductions, totals, generationDate } = data;
     const isNegative = totals.net < 0;
      return (
         <div className="p-8 bg-gray-50 h-full flex flex-col">
@@ -410,11 +431,17 @@ const CorporateTemplate = ({ data }: { data: PaymentSlipData }) => {
                                     <td className="p-2 text-xs"><EarningDetails earnings={earnings} simple /></td>
                                     <td className="p-2 text-right font-mono">{currencyFormatter.format(earnings.total)}</td>
                                 </tr>
+                                {bonus && bonus > 0 && (
+                                    <tr>
+                                        <td className="p-2 text-xs">Bonus</td>
+                                        <td className="p-2 text-right font-mono">{currencyFormatter.format(bonus)}</td>
+                                    </tr>
+                                )}
                            </tbody>
                            <tfoot>
                                <tr className="border-t">
                                    <td className="p-2 font-bold text-right">Total Earnings</td>
-                                   <td className="p-2 text-right font-bold font-mono">{currencyFormatter.format(totals.earnings)}</td>
+                                   <td className="p-2 text-right font-bold font-mono">{currencyFormatter.format(totals.earnings + totals.bonus)}</td>
                                </tr>
                            </tfoot>
                         </table>
@@ -458,7 +485,7 @@ const CorporateTemplate = ({ data }: { data: PaymentSlipData }) => {
 };
 
 const CompactTemplate = ({ data }: { data: PaymentSlipData }) => {
-    const { company, employee, payPeriod, earnings, deductions, totals, generationDate } = data;
+    const { company, employee, payPeriod, earnings, bonus, deductions, totals, generationDate } = data;
     const isNegative = totals.net < 0;
     return (
         <div className="p-2 font-mono text-xs">
@@ -474,6 +501,12 @@ const CompactTemplate = ({ data }: { data: PaymentSlipData }) => {
                 <span className="text-[9px]"><EarningDetails earnings={earnings} /></span>
                 <span>{currencyFormatter.format(totals.earnings)}</span>
             </div>
+             {bonus && bonus > 0 && (
+                <div className="flex justify-between">
+                    <span>Bonus</span>
+                    <span>{currencyFormatter.format(bonus)}</span>
+                </div>
+            )}
             <hr className="border-dashed my-2" />
             <h2 className="font-bold underline mb-1">DEDUCTIONS</h2>
             {deductions.map((d, i) => (
@@ -485,7 +518,7 @@ const CompactTemplate = ({ data }: { data: PaymentSlipData }) => {
             <hr className="border-dashed my-2" />
             <div className="flex justify-between font-bold">
                 <span>Total Earnings:</span>
-                <span>{currencyFormatter.format(totals.earnings)}</span>
+                <span>{currencyFormatter.format(totals.earnings + totals.bonus)}</span>
             </div>
             <div className="flex justify-between font-bold">
                 <span>Total Deductions:</span>

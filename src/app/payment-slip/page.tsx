@@ -24,7 +24,7 @@ import { Label } from '@/components/ui/label';
 import { Separator } from '@/components/ui/separator';
 import { EmployeeContext } from '@/context/EmployeeContext';
 import type { Employee, DeductionItem, Transaction } from '@/lib/types';
-import { PlusCircle, Trash2, IndianRupee, FileImage, Loader2, GalleryVertical, FileText, ChevronDown, icons } from 'lucide-react';
+import { PlusCircle, Trash2, IndianRupee, FileImage, Loader2, GalleryVertical, FileText, ChevronDown, icons, Award } from 'lucide-react';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow, TableFooter as UiTableFooter } from '@/components/ui/table';
 import { PaymentSlipTemplate, type PaymentSlipData } from '@/components/PaymentSlipTemplate';
 import { useToast } from '@/hooks/use-toast';
@@ -60,6 +60,7 @@ const paymentSlipSchema = z.object({
   payPeriod: z.string().min(1, 'Pay period is required.'),
   hoursWorked: z.coerce.number().min(0, 'Hours must be positive.'),
   hourlyRate: z.coerce.number().min(0, 'Rate must be positive.'),
+  bonus: z.coerce.number().min(0, 'Bonus must be positive.').optional(),
   deductions: z.array(deductionSchema),
 });
 
@@ -67,6 +68,7 @@ type PaymentSlipFormValues = z.infer<typeof paymentSlipSchema>;
 
 type CalculatedTotals = {
     earnings: number;
+    bonus: number;
     deductions: number;
     net: number;
 };
@@ -78,6 +80,7 @@ const PaymentSlipPageComponent = () => {
   const [selectedEmployee, setSelectedEmployee] = React.useState<Employee | null>(null);
   const [calculatedTotals, setCalculatedTotals] = React.useState<CalculatedTotals>({
     earnings: 0,
+    bonus: 0,
     deductions: 0,
     net: 0,
   });
@@ -102,6 +105,7 @@ const PaymentSlipPageComponent = () => {
       payPeriod: `${new Date().getFullYear()}-${String(new Date().getMonth() + 1).padStart(2, '0')}`,
       hoursWorked: 0,
       hourlyRate: 0,
+      bonus: 0,
       deductions: [],
     },
   });
@@ -171,12 +175,13 @@ const PaymentSlipPageComponent = () => {
       const currentVals = getValues();
       const hours = parseFloat(String(currentVals.hoursWorked || 0));
       const rate = parseFloat(String(currentVals.hourlyRate || 0));
+      const bonus = parseFloat(String(currentVals.bonus || 0));
       const earnings = hours * rate;
       
       const deductionsTotal = (currentVals.deductions || []).reduce((sum, d) => sum + parseFloat(String(d.amount || 0)), 0);
-      const net = earnings - deductionsTotal;
+      const net = earnings + bonus - deductionsTotal;
 
-      setCalculatedTotals({ earnings, deductions: deductionsTotal, net });
+      setCalculatedTotals({ earnings, bonus, deductions: deductionsTotal, net });
     });
 
     return () => subscription.unsubscribe();
@@ -211,16 +216,18 @@ const PaymentSlipPageComponent = () => {
           return null;
       }
       const earnings = data.hoursWorked * data.hourlyRate;
+      const bonus = data.bonus || 0;
       const filteredDeductions = data.deductions.filter(d => d.amount > 0);
       const deductionsTotal = filteredDeductions.reduce((sum, d) => sum + d.amount, 0);
-      const net = earnings - deductionsTotal;
+      const net = earnings + bonus - deductionsTotal;
       const finalData: PaymentSlipData = {
           company: companyDetails,
           employee: employee,
           payPeriod: data.payPeriod,
           earnings: { description: 'Hours Worked', hours: data.hoursWorked, rate: data.hourlyRate, total: earnings },
+          bonus,
           deductions: filteredDeductions,
-          totals: { earnings, deductions: deductionsTotal, net },
+          totals: { earnings, bonus, deductions: deductionsTotal, net },
           generationDate: new Date().toISOString(),
       };
 
@@ -467,6 +474,13 @@ const PaymentSlipPageComponent = () => {
                                   </div>
                               </div>
                           </div>
+                          <div className="space-y-1.5">
+                              <Label htmlFor="bonus">Bonus Amount (Optional)</Label>
+                              <div className="relative flex items-center">
+                                  <Award className="absolute left-2.5 h-4 w-4 text-muted-foreground" />
+                                  <Input id="bonus" type="number" step="0.01" {...register('bonus')} placeholder="0.00" className="pl-8"/>
+                              </div>
+                          </div>
                   </div>
 
                   <Separator />
@@ -578,7 +592,7 @@ const PaymentSlipPageComponent = () => {
                       <div className="w-full max-w-sm space-y-2">
                           <div className="flex justify-between items-center text-sm">
                               <span className="font-medium">Total Earnings:</span>
-                              <span className="font-mono">₹{calculatedTotals.earnings.toLocaleString('en-IN', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}</span>
+                              <span className="font-mono">₹{(calculatedTotals.earnings + calculatedTotals.bonus).toLocaleString('en-IN', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}</span>
                           </div>
                           <div className="flex justify-between items-center text-sm">
                               <span className="font-medium">Total Deductions:</span>
@@ -633,13 +647,3 @@ const PaymentSlipPageComponent = () => {
   );
 }
 export default React.memo(PaymentSlipPageComponent);
-
-
-
-
-
-
-
-
-
-    

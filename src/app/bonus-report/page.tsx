@@ -1,0 +1,203 @@
+
+"use client";
+
+import * as React from 'react';
+import { EmployeeContext } from '@/context/EmployeeContext';
+import { Card, CardContent, CardHeader, CardTitle, CardDescription, CardFooter } from '@/components/ui/card';
+import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
+import { format, subDays, startOfMonth, endOfMonth } from 'date-fns';
+import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
+import { Button } from '@/components/ui/button';
+import { Calendar as CalendarIcon, X, Award } from 'lucide-react';
+import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover';
+import { Calendar } from '@/components/ui/calendar';
+import type { DateRange } from 'react-day-picker';
+import { cn } from '@/lib/utils';
+import dynamic from 'next/dynamic';
+
+const DynamicEmployeeSelector = dynamic(() => import('@/components/client/EmployeeSelector'), { ssr: false });
+
+const dateRanges = [
+    { label: 'Today', value: 'today' },
+    { label: 'Yesterday', value: 'yesterday' },
+    { label: 'Last 7 Days', value: 'last7' },
+    { label: 'Last 30 Days', value: 'last30' },
+    { label: 'This Month', value: 'thismonth' },
+    { label: 'Last Month', value: 'lastmonth' },
+    { label: 'Custom Range', value: 'custom' },
+];
+
+export default function BonusReportPage() {
+    const { employees, paymentSlips } = React.useContext(EmployeeContext);
+
+    const [filters, setFilters] = React.useState({
+        dateRange: 'thismonth' as string,
+        customDate: undefined as DateRange | undefined,
+        employeeId: 'all' as string,
+    });
+
+    const getDateRange = () => {
+        const now = new Date();
+        switch (filters.dateRange) {
+            case 'today':
+                return { from: now, to: now };
+            case 'yesterday':
+                const yesterday = subDays(now, 1);
+                return { from: yesterday, to: yesterday };
+            case 'last7':
+                return { from: subDays(now, 6), to: now };
+            case 'last30':
+                return { from: subDays(now, 29), to: now };
+            case 'thismonth':
+                return { from: startOfMonth(now), to: endOfMonth(now) };
+            case 'lastmonth':
+                const lastMonth = subDays(startOfMonth(now), 1);
+                return { from: startOfMonth(lastMonth), to: endOfMonth(lastMonth) };
+            case 'custom':
+                return filters.customDate || { from: undefined, to: undefined };
+            default:
+                return { from: undefined, to: undefined };
+        }
+    };
+    
+    const filteredSlipsWithBonus = React.useMemo(() => {
+        const { from, to } = getDateRange();
+        
+        return paymentSlips
+            .filter(slip => {
+                if (!slip.data.bonus || slip.data.bonus <= 0) return false;
+                if (filters.employeeId !== 'all' && slip.data.employee.id !== filters.employeeId) return false;
+                
+                const slipDate = new Date(slip.timestamp);
+                if (from && slipDate < from) return false;
+                if (to && slipDate > to) return false;
+                
+                return true;
+            })
+            .sort((a, b) => new Date(b.timestamp).getTime() - new Date(a.timestamp).getTime());
+    }, [paymentSlips, filters]);
+
+    const totalBonusAmount = React.useMemo(() => 
+        filteredSlipsWithBonus.reduce((sum, slip) => sum + (slip.data.bonus || 0), 0)
+    , [filteredSlipsWithBonus]);
+
+    const employeeSelectorId = React.useId();
+    
+    const resetFilters = () => {
+        setFilters({
+            dateRange: 'thismonth',
+            customDate: undefined,
+            employeeId: 'all',
+        });
+    };
+
+    return (
+        <div className="flex flex-col gap-4">
+             <div>
+                <h1 className="text-2xl md:text-3xl font-bold font-headline">Bonus Report</h1>
+                <p className="text-sm md:text-base text-muted-foreground">Track and analyze all bonuses paid to employees.</p>
+            </div>
+            
+            <Card>
+                <CardHeader>
+                    <div className="flex flex-wrap items-center gap-2">
+                        <Select value={filters.dateRange} onValueChange={(v) => setFilters(f => ({...f, dateRange: v, customDate: undefined}))}>
+                            <SelectTrigger className="w-full sm:w-[180px]">
+                                <SelectValue placeholder="Select date range..." />
+                            </SelectTrigger>
+                            <SelectContent>
+                                {dateRanges.map(dr => <SelectItem key={dr.value} value={dr.value}>{dr.label}</SelectItem>)}
+                            </SelectContent>
+                        </Select>
+                        
+                        {filters.dateRange === 'custom' && (
+                             <Popover>
+                                <PopoverTrigger asChild>
+                                    <Button variant="outline" className={cn("w-full sm:w-[240px] justify-start text-left font-normal", !filters.customDate && "text-muted-foreground")}>
+                                        <CalendarIcon className="mr-2 h-4 w-4" />
+                                        {filters.customDate?.from ? (
+                                            filters.customDate.to ? (
+                                                `${format(filters.customDate.from, "LLL dd, y")} - ${format(filters.customDate.to, "LLL dd, y")}`
+                                            ) : (
+                                                format(filters.customDate.from, "LLL dd, y")
+                                            )
+                                        ) : (
+                                            <span>Pick a date range</span>
+                                        )}
+                                    </Button>
+                                </PopoverTrigger>
+                                <PopoverContent className="w-auto p-0" align="start">
+                                    <Calendar
+                                        initialFocus
+                                        mode="range"
+                                        defaultMonth={filters.customDate?.from}
+                                        selected={filters.customDate}
+                                        onSelect={(range) => setFilters(f => ({...f, customDate: range}))}
+                                        numberOfMonths={2}
+                                    />
+                                </PopoverContent>
+                            </Popover>
+                        )}
+                        
+                        <div className="w-full sm:w-[240px]">
+                             <DynamicEmployeeSelector
+                                instanceId={employeeSelectorId}
+                                employees={employees}
+                                value={filters.employeeId}
+                                onChange={(v) => setFilters(f => ({...f, employeeId: v || 'all'}))}
+                            />
+                        </div>
+
+                        <Button variant="ghost" size="icon" onClick={resetFilters}>
+                            <X className="h-4 w-4" />
+                            <span className="sr-only">Reset Filters</span>
+                        </Button>
+                    </div>
+                </CardHeader>
+                <CardContent>
+                    <Table>
+                        <TableHeader>
+                            <TableRow>
+                                <TableHead>Date Paid</TableHead>
+                                <TableHead>Employee</TableHead>
+                                <TableHead>Pay Period</TableHead>
+                                <TableHead className="text-right">Bonus Amount</TableHead>
+                            </TableRow>
+                        </TableHeader>
+                        <TableBody>
+                            {filteredSlipsWithBonus.length > 0 ? (
+                                filteredSlipsWithBonus.map(slip => (
+                                    <TableRow key={slip.id}>
+                                        <TableCell className="text-xs">{format(new Date(slip.timestamp), 'dd/MM/yy, p')}</TableCell>
+                                        <TableCell>
+                                            <div className="flex items-center gap-2">
+                                                <Avatar className="h-6 w-6">
+                                                    <AvatarImage src={slip.data.employee.avatarDataUrl || slip.data.employee.avatar} />
+                                                    <AvatarFallback>{slip.data.employee.initials}</AvatarFallback>
+                                                </Avatar>
+                                                <span className="text-sm font-medium">{slip.data.employee.name}</span>
+                                            </div>
+                                        </TableCell>
+                                        <TableCell className="text-sm">{slip.data.payPeriod}</TableCell>
+                                        <TableCell className="text-right font-mono">₹{(slip.data.bonus || 0).toLocaleString('en-IN')}</TableCell>
+                                    </TableRow>
+                                ))
+                            ) : (
+                                <TableRow>
+                                    <TableCell colSpan={4} className="h-24 text-center">
+                                        No bonuses found for the selected filters.
+                                    </TableCell>
+                                </TableRow>
+                            )}
+                        </TableBody>
+                    </Table>
+                </CardContent>
+                 <CardFooter className="flex justify-end items-center gap-4 bg-muted/50 p-3">
+                    <p className="font-semibold">Total Bonus:</p>
+                    <p className="font-bold text-lg font-mono">₹{totalBonusAmount.toLocaleString('en-IN', { minimumFractionDigits: 2 })}</p>
+                </CardFooter>
+            </Card>
+        </div>
+    );
+}
