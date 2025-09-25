@@ -344,11 +344,11 @@ const EmployeeDetailPage = () => {
     return (
         <div className="flex flex-col gap-4 md:gap-6 pb-24">
             <Card>
-                <CardHeader className="p-3 md:p-5">
-                    <div className="flex flex-wrap items-center justify-between gap-3">
-                        <div className="flex items-center gap-3">
-                            <div className="relative group">
-                                <Avatar className="h-10 w-10 md:h-12 md:w-12 border">
+                <CardHeader>
+                    <div className="grid grid-cols-2 gap-4 items-center">
+                        <div className="flex items-center gap-4">
+                             <div className="relative group">
+                                <Avatar className="h-16 w-16 border">
                                     <AvatarImage src={employee.avatarDataUrl || employee.avatar} alt={employee.name} data-ai-hint="person portrait"/>
                                     <AvatarFallback>{employee.initials}</AvatarFallback>
                                 </Avatar>
@@ -356,7 +356,7 @@ const EmployeeDetailPage = () => {
                                 <Dialog>
                                     <DialogTrigger asChild>
                                         <div className="absolute inset-0 bg-black/50 flex items-center justify-center rounded-full opacity-0 group-hover:opacity-100 transition-opacity cursor-pointer">
-                                            <Eye className="h-5 w-5 text-white" />
+                                            <Eye className="h-6 w-6 text-white" />
                                         </div>
                                     </DialogTrigger>
                                     <DialogContent className="max-w-md">
@@ -371,26 +371,26 @@ const EmployeeDetailPage = () => {
                                 )}
                             </div>
                             <div className="flex-1">
-                                <CardTitle className="text-base md:text-lg font-semibold leading-none">{employee.name}</CardTitle>
-                                <CardDescription className="text-xs md:text-sm text-muted-foreground">{employee.company} - {employee.group}</CardDescription>
+                                <CardTitle className="text-xl font-semibold">{employee.name}</CardTitle>
+                                <CardDescription className="text-sm text-muted-foreground">{employee.company} - {employee.group}</CardDescription>
                             </div>
                         </div>
 
-                        <div className="flex flex-col items-end gap-2 w-full sm:w-auto">
-                            <div className="flex items-center gap-1">
-                                <IndianRupee className="h-4 w-4 text-muted-foreground" />
-                                <span className={`text-base md:text-lg font-bold ${employee.balance >= 0 ? 'text-green-500' : 'text-red-500'}`}>
+                        <div className="flex flex-col items-end gap-2">
+                             <div className="flex items-center gap-2">
+                                <IndianRupee className="h-5 w-5 text-muted-foreground" />
+                                <span className={`text-2xl font-bold ${employee.balance >= 0 ? 'text-green-500' : 'text-red-500'}`}>
                                     {Math.abs(employee.balance).toLocaleString('en-IN', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
                                 </span>
                             </div>
-                            <div className="flex items-center gap-1">
-                                <Button onClick={() => openAddDialog('Credit')} size="sm" className="h-8 px-2 text-xs">Credit</Button>
-                                <Button onClick={() => openAddDialog('Debit')} variant="destructive" size="sm" className="h-8 px-2 text-xs">Debit</Button>
+                            <div className="flex items-center gap-2">
+                                <Button onClick={() => openAddDialog('Credit')} size="sm">Credit</Button>
+                                <Button onClick={() => openAddDialog('Debit')} variant="destructive" size="sm">Debit</Button>
                                 
                                 <DropdownMenu>
                                     <DropdownMenuTrigger asChild>
-                                        <Button variant="ghost" size="icon" className="h-8 w-8">
-                                            <MoreVertical className="h-4 w-4" />
+                                        <Button variant="ghost" size="icon">
+                                            <MoreVertical className="h-5 w-5" />
                                         </Button>
                                     </DropdownMenuTrigger>
                                     <DropdownMenuContent>
@@ -481,4 +481,5 @@ export default React.memo(EmployeeDetailPage);
     
 
     
+
 
