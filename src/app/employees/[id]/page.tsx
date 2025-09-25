@@ -210,7 +210,7 @@ const EmployeeTransactionList = React.memo(({
                                     </>
                                 )}
                                 
-                                {isBulkAdvance && <DropdownMenuSeparator />}
+                                {isBulkAdvance && transaction.signatureData && <DropdownMenuSeparator />}
 
                                  {transaction.isDiscarded ? (
                                     <DropdownMenuItem onSelect={() => onToggleDiscard(transaction)}>
@@ -343,10 +343,10 @@ const EmployeeDetailPage = () => {
 
     return (
         <div className="flex flex-col gap-4 md:gap-6 pb-24">
-            <div>
-                <Card>
-                    <CardHeader className="p-4 md:p-5">
-                        <div className="flex flex-row items-center gap-3">
+            <Card>
+                <CardHeader className="p-3 md:p-5">
+                    <div className="flex flex-wrap items-center justify-between gap-3">
+                        <div className="flex items-center gap-3">
                             <div className="relative group">
                                 <Avatar className="h-10 w-10 md:h-12 md:w-12 border">
                                     <AvatarImage src={employee.avatarDataUrl || employee.avatar} alt={employee.name} data-ai-hint="person portrait"/>
@@ -373,12 +373,15 @@ const EmployeeDetailPage = () => {
                             <div className="flex-1">
                                 <CardTitle className="text-base md:text-lg font-semibold leading-none">{employee.name}</CardTitle>
                                 <CardDescription className="text-xs md:text-sm text-muted-foreground">{employee.company} - {employee.group}</CardDescription>
-                                <div className="mt-1 flex items-center gap-1">
-                                    <IndianRupee className="h-4 w-4 text-muted-foreground" />
-                                    <span className={`text-base md:text-lg font-bold ${employee.balance >= 0 ? 'text-green-500' : 'text-red-500'}`}>
-                                        {Math.abs(employee.balance).toLocaleString('en-IN', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
-                                    </span>
-                                </div>
+                            </div>
+                        </div>
+
+                        <div className="flex flex-col items-end gap-2 w-full sm:w-auto">
+                            <div className="flex items-center gap-1">
+                                <IndianRupee className="h-4 w-4 text-muted-foreground" />
+                                <span className={`text-base md:text-lg font-bold ${employee.balance >= 0 ? 'text-green-500' : 'text-red-500'}`}>
+                                    {Math.abs(employee.balance).toLocaleString('en-IN', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
+                                </span>
                             </div>
                             <div className="flex items-center gap-1">
                                 <Button onClick={() => openAddDialog('Credit')} size="sm" className="h-8 px-2 text-xs">Credit</Button>
@@ -415,9 +418,9 @@ const EmployeeDetailPage = () => {
                                 </DropdownMenu>
                             </div>
                         </div>
-                    </CardHeader>
-                </Card>
-            </div>
+                    </div>
+                </CardHeader>
+            </Card>
 
             <div>
                 <Card>
@@ -478,3 +481,4 @@ export default React.memo(EmployeeDetailPage);
     
 
     
+
