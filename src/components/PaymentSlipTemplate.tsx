@@ -32,7 +32,10 @@ export type PaymentSlipData = {
         rate: number;
         total: number;
     };
-    bonus?: number;
+    bonus?: {
+        amount: number;
+        caption?: string;
+    };
     deductions: DeductionItem[];
     totals: {
           earnings: number;
@@ -226,10 +229,10 @@ const ModernTemplate = ({ data }: { data: PaymentSlipData }) => {
                             <td className="text-right p-3 font-mono">{currencyFormatter.format(earnings.total)}</td>
                             <td className="text-right p-3 font-mono"></td>
                         </tr>
-                         {bonus && bonus > 0 && (
+                         {bonus && bonus.amount > 0 && (
                             <tr className="border-b border-gray-100">
-                                <td className="p-3">Bonus</td>
-                                <td className="text-right p-3 font-mono">{currencyFormatter.format(bonus)}</td>
+                                <td className="p-3">{bonus.caption || 'Bonus'}</td>
+                                <td className="text-right p-3 font-mono">{currencyFormatter.format(bonus.amount)}</td>
                                 <td className="text-right p-3 font-mono"></td>
                             </tr>
                         )}
@@ -293,10 +296,10 @@ const ClassicTemplate = ({ data }: { data: PaymentSlipData }) => {
                          <span className="text-sm"><EarningDetails earnings={earnings} /></span>
                          <span className="font-mono">{currencyFormatter.format(earnings.total)}</span>
                      </div>
-                     {bonus && bonus > 0 && (
+                     {bonus && bonus.amount > 0 && (
                         <div className="flex justify-between">
-                           <span className="text-sm">Bonus</span>
-                           <span className="font-mono">{currencyFormatter.format(bonus)}</span>
+                           <span className="text-sm">{bonus.caption || 'Bonus'}</span>
+                           <span className="font-mono">{currencyFormatter.format(bonus.amount)}</span>
                        </div>
                      )}
                 </div>
@@ -363,10 +366,10 @@ const MinimalTemplate = ({ data }: { data: PaymentSlipData }) => {
                             <span className="font-medium text-xs">{currencyFormatter.format(earnings.total)}</span>
                         </div>
                     }
-                    {bonus && bonus > 0 && (
+                    {bonus && bonus.amount > 0 && (
                         <div className="flex justify-between py-1 pl-4">
-                            <span className="text-gray-500 text-xs">Bonus</span>
-                            <span className="font-medium text-xs">{currencyFormatter.format(bonus)}</span>
+                            <span className="text-gray-500 text-xs">{bonus.caption || 'Bonus'}</span>
+                            <span className="font-medium text-xs">{currencyFormatter.format(bonus.amount)}</span>
                         </div>
                     )}
                 </div>
@@ -431,10 +434,10 @@ const CorporateTemplate = ({ data }: { data: PaymentSlipData }) => {
                                     <td className="p-2 text-xs"><EarningDetails earnings={earnings} simple /></td>
                                     <td className="p-2 text-right font-mono">{currencyFormatter.format(earnings.total)}</td>
                                 </tr>
-                                {bonus && bonus > 0 && (
+                                {bonus && bonus.amount > 0 && (
                                     <tr>
-                                        <td className="p-2 text-xs">Bonus</td>
-                                        <td className="p-2 text-right font-mono">{currencyFormatter.format(bonus)}</td>
+                                        <td className="p-2 text-xs">{bonus.caption || 'Bonus'}</td>
+                                        <td className="p-2 text-right font-mono">{currencyFormatter.format(bonus.amount)}</td>
                                     </tr>
                                 )}
                            </tbody>
@@ -501,10 +504,10 @@ const CompactTemplate = ({ data }: { data: PaymentSlipData }) => {
                 <span className="text-[9px]"><EarningDetails earnings={earnings} /></span>
                 <span>{currencyFormatter.format(totals.earnings)}</span>
             </div>
-             {bonus && bonus > 0 && (
+             {bonus && bonus.amount > 0 && (
                 <div className="flex justify-between">
-                    <span>Bonus</span>
-                    <span>{currencyFormatter.format(bonus)}</span>
+                    <span>{bonus.caption || 'Bonus'}</span>
+                    <span>{currencyFormatter.format(bonus.amount)}</span>
                 </div>
             )}
             <hr className="border-dashed my-2" />

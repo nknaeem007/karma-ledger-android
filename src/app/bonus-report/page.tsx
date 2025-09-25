@@ -66,7 +66,7 @@ export default function BonusReportPage() {
         
         return paymentSlips
             .filter(slip => {
-                if (!slip.data.bonus || slip.data.bonus <= 0) return false;
+                if (!slip.data.bonus || slip.data.bonus.amount <= 0) return false;
                 if (filters.employeeId !== 'all' && slip.data.employee.id !== filters.employeeId) return false;
                 
                 const slipDate = new Date(slip.timestamp);
@@ -79,7 +79,7 @@ export default function BonusReportPage() {
     }, [paymentSlips, filters]);
 
     const totalBonusAmount = React.useMemo(() => 
-        filteredSlipsWithBonus.reduce((sum, slip) => sum + (slip.data.bonus || 0), 0)
+        filteredSlipsWithBonus.reduce((sum, slip) => sum + (slip.data.bonus?.amount || 0), 0)
     , [filteredSlipsWithBonus]);
 
     const employeeSelectorId = React.useId();
@@ -162,6 +162,7 @@ export default function BonusReportPage() {
                                 <TableHead>Date Paid</TableHead>
                                 <TableHead>Employee</TableHead>
                                 <TableHead>Pay Period</TableHead>
+                                <TableHead>Bonus Caption</TableHead>
                                 <TableHead className="text-right">Bonus Amount</TableHead>
                             </TableRow>
                         </TableHeader>
@@ -180,12 +181,13 @@ export default function BonusReportPage() {
                                             </div>
                                         </TableCell>
                                         <TableCell className="text-sm">{slip.data.payPeriod}</TableCell>
-                                        <TableCell className="text-right font-mono">₹{(slip.data.bonus || 0).toLocaleString('en-IN')}</TableCell>
+                                        <TableCell className="text-sm text-muted-foreground">{slip.data.bonus?.caption || 'Bonus'}</TableCell>
+                                        <TableCell className="text-right font-mono">₹{(slip.data.bonus?.amount || 0).toLocaleString('en-IN')}</TableCell>
                                     </TableRow>
                                 ))
                             ) : (
                                 <TableRow>
-                                    <TableCell colSpan={4} className="h-24 text-center">
+                                    <TableCell colSpan={5} className="h-24 text-center">
                                         No bonuses found for the selected filters.
                                     </TableCell>
                                 </TableRow>

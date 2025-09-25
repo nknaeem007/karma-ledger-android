@@ -60,7 +60,8 @@ const paymentSlipSchema = z.object({
   payPeriod: z.string().min(1, 'Pay period is required.'),
   hoursWorked: z.coerce.number().min(0, 'Hours must be positive.'),
   hourlyRate: z.coerce.number().min(0, 'Rate must be positive.'),
-  bonus: z.coerce.number().min(0, 'Bonus must be positive.').optional(),
+  bonusAmount: z.coerce.number().min(0, 'Bonus must be positive.').optional(),
+  bonusCaption: z.string().optional(),
   deductions: z.array(deductionSchema),
 });
 
@@ -105,7 +106,8 @@ const PaymentSlipPageComponent = () => {
       payPeriod: `${new Date().getFullYear()}-${String(new Date().getMonth() + 1).padStart(2, '0')}`,
       hoursWorked: 0,
       hourlyRate: 0,
-      bonus: 0,
+      bonusAmount: 0,
+      bonusCaption: '',
       deductions: [],
     },
   });
@@ -175,7 +177,7 @@ const PaymentSlipPageComponent = () => {
       const currentVals = getValues();
       const hours = parseFloat(String(currentVals.hoursWorked || 0));
       const rate = parseFloat(String(currentVals.hourlyRate || 0));
-      const bonus = parseFloat(String(currentVals.bonus || 0));
+      const bonus = parseFloat(String(currentVals.bonusAmount || 0));
       const earnings = hours * rate;
       
       const deductionsTotal = (currentVals.deductions || []).reduce((sum, d) => sum + parseFloat(String(d.amount || 0)), 0);
@@ -216,18 +218,18 @@ const PaymentSlipPageComponent = () => {
           return null;
       }
       const earnings = data.hoursWorked * data.hourlyRate;
-      const bonus = data.bonus || 0;
+      const bonusAmount = data.bonusAmount || 0;
       const filteredDeductions = data.deductions.filter(d => d.amount > 0);
       const deductionsTotal = filteredDeductions.reduce((sum, d) => sum + d.amount, 0);
-      const net = earnings + bonus - deductionsTotal;
+      const net = earnings + bonusAmount - deductionsTotal;
       const finalData: PaymentSlipData = {
           company: companyDetails,
           employee: employee,
           payPeriod: data.payPeriod,
           earnings: { description: 'Hours Worked', hours: data.hoursWorked, rate: data.hourlyRate, total: earnings },
-          bonus,
+          bonus: bonusAmount > 0 ? { amount: bonusAmount, caption: data.bonusCaption || 'Bonus' } : undefined,
           deductions: filteredDeductions,
-          totals: { earnings, bonus, deductions: deductionsTotal, net },
+          totals: { earnings, bonus: bonusAmount, deductions: deductionsTotal, net },
           generationDate: new Date().toISOString(),
       };
 
@@ -474,12 +476,18 @@ const PaymentSlipPageComponent = () => {
                                   </div>
                               </div>
                           </div>
-                          <div className="space-y-1.5">
-                              <Label htmlFor="bonus">Bonus Amount (Optional)</Label>
-                              <div className="relative flex items-center">
-                                  <Award className="absolute left-2.5 h-4 w-4 text-muted-foreground" />
-                                  <Input id="bonus" type="number" step="0.01" {...register('bonus')} placeholder="0.00" className="pl-8"/>
-                              </div>
+                          <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                            <div className="space-y-1.5">
+                                <Label htmlFor="bonusAmount">Bonus Amount</Label>
+                                <div className="relative flex items-center">
+                                    <Award className="absolute left-2.5 h-4 w-4 text-muted-foreground" />
+                                    <Input id="bonusAmount" type="number" step="0.01" {...register('bonusAmount')} placeholder="0.00" className="pl-8"/>
+                                </div>
+                            </div>
+                             <div className="space-y-1.5">
+                                <Label htmlFor="bonusCaption">Bonus Caption</Label>
+                                <Input id="bonusCaption" {...register('bonusCaption')} placeholder="e.g. Performance Bonus" />
+                            </div>
                           </div>
                   </div>
 
