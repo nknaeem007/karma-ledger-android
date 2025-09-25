@@ -209,8 +209,8 @@ const EmployeeTransactionList = React.memo(({
                                         </DropdownMenuItem>
                                     </>
                                 )}
-
-                                {(transaction.isDiscarded || !isBulkAdvance) && <DropdownMenuSeparator />}
+                                
+                                {isBulkAdvance && <DropdownMenuSeparator />}
 
                                  {transaction.isDiscarded ? (
                                     <DropdownMenuItem onSelect={() => onToggleDiscard(transaction)}>
