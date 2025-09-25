@@ -48,7 +48,7 @@ const BulkAdvancePageComponent = () => {
         }));
     }, []);
 
-    const handleSignatureSave = useCallback(async (employeeId: string, signatureData: string, remark?: string) => {
+    const handleSignatureSave = useCallback(async (employeeId: string, signatureData: string, remark?: string, timestamp?: string) => {
          const entry = entries[employeeId];
         const employee = employees.find(e => e.id === employeeId);
 
@@ -66,22 +66,17 @@ const BulkAdvancePageComponent = () => {
         const advanceCategory = debitCategories.find(c => c.name.toLowerCase().includes('advance'));
 
         const newTransaction: NewTransactionData = {
-            employeeId: employeeId,
+            employeeIds: [employeeId],
             type: 'Debit',
             amount: entry.amount,
             note: 'Bulk Advance',
-            date: new Date().toISOString(),
+            date: timestamp || new Date().toISOString(),
             categoryId: advanceCategory?.id,
-            categoryName: advanceCategory?.name || 'Salary Advance',
-            categoryIcon: advanceCategory?.icon || 'Coins',
-            categoryColor: advanceCategory?.color,
-            signatureData,
-            remark,
+            attachmentFile: undefined, // Explicitly undefined if not used
         };
 
         try {
-            await addTransaction(newTransaction as any);
-
+            await addTransaction(newTransaction);
             setEntries(prev => ({
                 ...prev,
                 [employeeId]: {
