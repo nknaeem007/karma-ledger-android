@@ -1,4 +1,5 @@
 
+
 "use client";
 
 import Link from 'next/link';
@@ -24,6 +25,7 @@ import {
   History,
   ShieldQuestion,
   TrendingDown,
+  Star,
 } from 'lucide-react';
 import {
   Sidebar,
@@ -62,6 +64,7 @@ const menuItems = [
   { href: '/', label: 'Dashboard', icon: Home },
   { href: '/employees', label: 'Employees', icon: Users },
   { href: '/analyze', label: 'Analyze', icon: PieChart },
+  { href: '/special-report', label: 'Special Report', icon: Star },
   { href: '/reminders', label: 'Reminders', icon: Bell },
   { href: '/send-sms', label: 'Send SMS', icon: MessageSquareText },
   { href: '/payment-slip', label: 'Generate Slip', icon: Scale },

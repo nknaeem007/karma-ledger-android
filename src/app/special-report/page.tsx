@@ -1,0 +1,229 @@
+
+
+"use client";
+
+import * as React from 'react';
+import { EmployeeContext } from '@/context/EmployeeContext';
+import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
+import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
+import { format, subDays, startOfWeek, endOfWeek, startOfMonth, endOfMonth } from 'date-fns';
+import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
+import { Button } from '@/components/ui/button';
+import { Calendar as CalendarIcon, Filter, X } from 'lucide-react';
+import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover';
+import { Calendar } from '@/components/ui/calendar';
+import type { DateRange } from 'react-day-picker';
+import { cn } from '@/lib/utils';
+import dynamic from 'next/dynamic';
+
+const DynamicEmployeeSelector = dynamic(() => import('@/components/client/EmployeeSelector'), { ssr: false });
+
+const dateRanges = [
+    { label: 'Today', value: 'today' },
+    { label: 'Yesterday', value: 'yesterday' },
+    { label: 'Last 7 Days', value: 'last7' },
+    { label: 'Last 30 Days', value: 'last30' },
+    { label: 'This Month', value: 'thismonth' },
+    { label: 'Last Month', value: 'lastmonth' },
+    { label: 'Custom Range', value: 'custom' },
+];
+
+export default function SpecialReportPage() {
+    const { employees, transactions, creditCategories, debitCategories } = React.useContext(EmployeeContext);
+
+    const [filters, setFilters] = React.useState({
+        dateRange: 'thismonth' as string,
+        customDate: undefined as DateRange | undefined,
+        categoryId: 'all' as string,
+        employeeId: 'all' as string,
+    });
+
+    const specialCategories = React.useMemo(() => 
+        [...creditCategories, ...debitCategories].filter(c => c.isSpecial)
+    , [creditCategories, debitCategories]);
+    
+    const getDateRange = () => {
+        const now = new Date();
+        switch (filters.dateRange) {
+            case 'today':
+                return { from: now, to: now };
+            case 'yesterday':
+                const yesterday = subDays(now, 1);
+                return { from: yesterday, to: yesterday };
+            case 'last7':
+                return { from: subDays(now, 6), to: now };
+            case 'last30':
+                return { from: subDays(now, 29), to: now };
+            case 'thismonth':
+                return { from: startOfMonth(now), to: endOfMonth(now) };
+            case 'lastmonth':
+                const lastMonth = subDays(startOfMonth(now), 1);
+                return { from: startOfMonth(lastMonth), to: endOfMonth(lastMonth) };
+            case 'custom':
+                return filters.customDate || { from: undefined, to: undefined };
+            default:
+                return { from: undefined, to: undefined };
+        }
+    };
+    
+    const filteredTransactions = React.useMemo(() => {
+        const { from, to } = getDateRange();
+        
+        return transactions
+            .filter(t => {
+                const isSpecial = specialCategories.some(sc => sc.id === t.categoryId);
+                if (!isSpecial) return false;
+                
+                if (filters.categoryId !== 'all' && t.categoryId !== filters.categoryId) return false;
+                if (filters.employeeId !== 'all' && t.employeeId !== filters.employeeId) return false;
+                
+                const transactionDate = new Date(t.date);
+                if (from && transactionDate < from) return false;
+                if (to && transactionDate > to) return false;
+                
+                return true;
+            })
+            .sort((a, b) => new Date(b.date).getTime() - new Date(a.date).getTime());
+    }, [transactions, filters, specialCategories]);
+
+    const totalAmount = React.useMemo(() => 
+        filteredTransactions.reduce((sum, t) => sum + t.amount, 0)
+    , [filteredTransactions]);
+
+    const employeeSelectorId = React.useId();
+    
+    const resetFilters = () => {
+        setFilters({
+            dateRange: 'thismonth',
+            customDate: undefined,
+            categoryId: 'all',
+            employeeId: 'all',
+        });
+    };
+
+    return (
+        <div className="flex flex-col gap-4">
+             <div>
+                <h1 className="text-2xl md:text-3xl font-bold font-headline">Special Category Report</h1>
+                <p className="text-sm md:text-base text-muted-foreground">Track and analyze transactions from your special categories.</p>
+            </div>
+            
+            <Card>
+                <CardHeader>
+                    <div className="flex flex-wrap items-center gap-2">
+                        <Select value={filters.dateRange} onValueChange={(v) => setFilters(f => ({...f, dateRange: v, customDate: undefined}))}>
+                            <SelectTrigger className="w-full sm:w-[180px]">
+                                <SelectValue placeholder="Select date range..." />
+                            </SelectTrigger>
+                            <SelectContent>
+                                {dateRanges.map(dr => <SelectItem key={dr.value} value={dr.value}>{dr.label}</SelectItem>)}
+                            </SelectContent>
+                        </Select>
+                        
+                        {filters.dateRange === 'custom' && (
+                             <Popover>
+                                <PopoverTrigger asChild>
+                                    <Button variant="outline" className={cn("w-full sm:w-[240px] justify-start text-left font-normal", !filters.customDate && "text-muted-foreground")}>
+                                        <CalendarIcon className="mr-2 h-4 w-4" />
+                                        {filters.customDate?.from ? (
+                                            filters.customDate.to ? (
+                                                `${format(filters.customDate.from, "LLL dd, y")} - ${format(filters.customDate.to, "LLL dd, y")}`
+                                            ) : (
+                                                format(filters.customDate.from, "LLL dd, y")
+                                            )
+                                        ) : (
+                                            <span>Pick a date range</span>
+                                        )}
+                                    </Button>
+                                </PopoverTrigger>
+                                <PopoverContent className="w-auto p-0" align="start">
+                                    <Calendar
+                                        initialFocus
+                                        mode="range"
+                                        defaultMonth={filters.customDate?.from}
+                                        selected={filters.customDate}
+                                        onSelect={(range) => setFilters(f => ({...f, customDate: range}))}
+                                        numberOfMonths={2}
+                                    />
+                                </PopoverContent>
+                            </Popover>
+                        )}
+                        
+                        <Select value={filters.categoryId} onValueChange={(v) => setFilters(f => ({...f, categoryId: v}))}>
+                            <SelectTrigger className="w-full sm:w-[180px]">
+                                <SelectValue placeholder="Select category..." />
+                            </SelectTrigger>
+                            <SelectContent>
+                                <SelectItem value="all">All Special Categories</SelectItem>
+                                {specialCategories.map(c => <SelectItem key={c.id} value={c.id}>{c.name}</SelectItem>)}
+                            </SelectContent>
+                        </Select>
+                        
+                        <div className="w-full sm:w-[240px]">
+                             <DynamicEmployeeSelector
+                                instanceId={employeeSelectorId}
+                                employees={employees}
+                                value={filters.employeeId}
+                                onChange={(v) => setFilters(f => ({...f, employeeId: v || 'all'}))}
+                            />
+                        </div>
+
+                        <Button variant="ghost" size="icon" onClick={resetFilters}>
+                            <X className="h-4 w-4" />
+                            <span className="sr-only">Reset Filters</span>
+                        </Button>
+                    </div>
+                </CardHeader>
+                <CardContent>
+                    <Table>
+                        <TableHeader>
+                            <TableRow>
+                                <TableHead>Date</TableHead>
+                                <TableHead>Employee</TableHead>
+                                <TableHead>Category</TableHead>
+                                <TableHead>Note</TableHead>
+                                <TableHead className="text-right">Amount</TableHead>
+                            </TableRow>
+                        </TableHeader>
+                        <TableBody>
+                            {filteredTransactions.length > 0 ? (
+                                filteredTransactions.map(t => {
+                                    const employee = employees.find(e => e.id === t.employeeId);
+                                    return (
+                                        <TableRow key={t.id}>
+                                            <TableCell className="text-xs">{format(new Date(t.date), 'dd/MM/yy, p')}</TableCell>
+                                            <TableCell>
+                                                <div className="flex items-center gap-2">
+                                                    <Avatar className="h-6 w-6">
+                                                        <AvatarImage src={employee?.avatarDataUrl || employee?.avatar} />
+                                                        <AvatarFallback>{employee?.initials}</AvatarFallback>
+                                                    </Avatar>
+                                                    <span className="text-sm font-medium">{employee?.name}</span>
+                                                </div>
+                                            </TableCell>
+                                            <TableCell className="text-sm">{t.categoryName}</TableCell>
+                                            <TableCell className="text-sm text-muted-foreground">{t.note}</TableCell>
+                                            <TableCell className="text-right font-mono">₹{t.amount.toLocaleString('en-IN')}</TableCell>
+                                        </TableRow>
+                                    );
+                                })
+                            ) : (
+                                <TableRow>
+                                    <TableCell colSpan={5} className="h-24 text-center">
+                                        No transactions found for the selected filters.
+                                    </TableCell>
+                                </TableRow>
+                            )}
+                        </TableBody>
+                    </Table>
+                </CardContent>
+                 <CardFooter className="flex justify-end items-center gap-4 bg-muted/50 p-3">
+                    <p className="font-semibold">Total:</p>
+                    <p className="font-bold text-lg font-mono">₹{totalAmount.toLocaleString('en-IN', { minimumFractionDigits: 2 })}</p>
+                </CardFooter>
+            </Card>
+        </div>
+    );
+}
+

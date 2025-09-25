@@ -1,4 +1,5 @@
 
+
 "use client";
 
 import * as React from 'react';
@@ -69,6 +70,7 @@ const categorySchema = z.object({
     icon: z.string().min(1, 'Icon is required.'),
     color: z.string().optional(),
     hasCounter: z.boolean().optional(),
+    isSpecial: z.boolean().optional(),
 });
 type CategoryFormValues = z.infer<typeof categorySchema>;
 
@@ -234,6 +236,26 @@ const CategoryFormFields: React.FC<{ form: ReturnType<typeof useForm<CategoryFor
                 </FormItem>
             )}
         />
+         <FormField
+            control={form.control}
+            name="isSpecial"
+            render={({ field }) => (
+                <FormItem className="flex flex-row items-center justify-between rounded-lg border p-3 shadow-sm">
+                    <div className="space-y-0.5">
+                        <FormLabel>Mark as Special</FormLabel>
+                        <DialogDescription>
+                            Track this category in the Special Report.
+                        </DialogDescription>
+                    </div>
+                    <FormControl>
+                        <Switch
+                            checked={field.value}
+                            onCheckedChange={field.onChange}
+                        />
+                    </FormControl>
+                </FormItem>
+            )}
+        />
     </div>
 );
 
@@ -248,6 +270,7 @@ function CategoryDialog({ type, category, onSave, children }: CategoryDialogProp
             icon: 'Package',
             color: categoryColors[0],
             hasCounter: false,
+            isSpecial: false,
         },
     });
 
@@ -258,6 +281,7 @@ function CategoryDialog({ type, category, onSave, children }: CategoryDialogProp
                 icon: category?.icon || 'Package',
                 color: category?.color || categoryColors[0],
                 hasCounter: category?.hasCounter || false,
+                isSpecial: category?.isSpecial || false,
             });
         }
     }, [isOpen, category, form]);
@@ -437,6 +461,7 @@ export default function SettingsPage() {
             icon: newValues.icon as keyof typeof icons, 
             color: newValues.color,
             hasCounter: newValues.hasCounter,
+            isSpecial: newValues.isSpecial,
         };
         
         if (id) { 
