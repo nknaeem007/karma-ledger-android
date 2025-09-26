@@ -618,8 +618,10 @@ const PaymentSlipPageComponent = () => {
                 </AlertDialogHeader>
                 <AlertDialogFooter>
                 <AlertDialogCancel onClick={() => setPendingSlipData(null)}>Cancel</AlertDialogCancel>
-                <Button variant="outline" onClick={handleSaveAsNew}>Save as New</Button>
-                <AlertDialogAction onClick={handleOverwrite}>Overwrite</AlertDialogAction>
+                <div className="flex flex-col-reverse sm:flex-row sm:justify-end gap-2">
+                    <Button variant="outline" onClick={handleSaveAsNew}>Save as New</Button>
+                    <AlertDialogAction onClick={handleOverwrite}>Overwrite</AlertDialogAction>
+                </div>
                 </AlertDialogFooter>
             </AlertDialogContent>
        </AlertDialog>
@@ -627,3 +629,5 @@ const PaymentSlipPageComponent = () => {
   );
 }
 export default React.memo(PaymentSlipPageComponent);
+
+    
