@@ -840,7 +840,7 @@ export default function SettingsPage() {
                                         </CategoryDialog>
                                      </div>
                                      <div className="border rounded-lg p-2 space-y-1 min-h-[100px]">
-                                        {(type === 'credit' ? creditCategories : debitCategories).map(cat => {
+                                        {(type === 'credit' ? creditCategories : debitCategories)?.map(cat => {
                                             const Icon = icons[cat.icon] || Tag;
                                             return (
                                                 <div key={cat.id} className="flex items-center justify-between p-1 rounded-md hover:bg-muted/50 group">
