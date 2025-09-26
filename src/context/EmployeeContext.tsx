@@ -1,5 +1,4 @@
 
-
 "use client";
 
 import React, { createContext, useState, ReactNode, useEffect, useCallback, useMemo } from 'react';
@@ -114,14 +113,6 @@ export const EmployeeContext = createContext<EmployeeContextType>({
     setPasswordSettings: () => {},
 });
 
-// Robust unique ID generation
-let idCounter = 0;
-const generateUniqueId = (prefix: string) => {
-    idCounter++;
-    return `${prefix}_${Date.now()}_${idCounter}`;
-};
-
-
 export const EmployeeProvider = ({ children }: { children: ReactNode }) => {
     const { data: rawEmployees, setData: setRawEmployees, isLoaded: employeesLoaded } = useDataPersistence<Omit<Employee, 'balance' | 'initials' | 'avatarDataUrl'>[]>('employees', []);
     const { data: transactions, setData: setTransactions, isLoaded: transactionsLoaded } = useDataPersistence<Transaction[]>('transactions', []);
@@ -141,7 +132,15 @@ export const EmployeeProvider = ({ children }: { children: ReactNode }) => {
     
     const { data: appIcon, setData: setAppIcon, isLoaded: iconLoaded } = useDataPersistence<string | null>('appIcon', null);
     
-    const isDataLoaded = employeesLoaded && transactionsLoaded && remindersLoaded && slipsLoaded && attachmentsLoaded && settingsLoaded && iconLoaded;
+    const { data: idCounter, setData: setIdCounter, isLoaded: idCounterLoaded } = useDataPersistence<number>('idCounter', 0);
+
+    const generateUniqueId = useCallback((prefix: string) => {
+        const newId = idCounter + 1;
+        setIdCounter(newId);
+        return `${prefix}_${Date.now()}_${newId}`;
+    }, [idCounter, setIdCounter]);
+    
+    const isDataLoaded = employeesLoaded && transactionsLoaded && remindersLoaded && slipsLoaded && attachmentsLoaded && settingsLoaded && iconLoaded && idCounterLoaded;
     
     const { credit, debit } = allSettings?.categories || {};
     const { adminPassword, passwordSettings, appTheme, paymentSlipTemplate, companyDetails, autoBackupSettings } = allSettings || {};
@@ -185,7 +184,7 @@ export const EmployeeProvider = ({ children }: { children: ReactNode }) => {
             reader.readAsDataURL(avatarFile);
         }
         setRawEmployees(prev => ([...(prev || []), newEmployee]));
-    }, [rawEmployees, setRawEmployees, setAttachments]);
+    }, [rawEmployees, setRawEmployees, setAttachments, generateUniqueId]);
 
     const updateEmployee = useCallback(async (employeeId: string, employeeData: NewEmployeeData) => {
         const { avatarFile, ...restData } = employeeData;
@@ -233,8 +232,9 @@ export const EmployeeProvider = ({ children }: { children: ReactNode }) => {
         const category = restData.type === 'Credit'
             ? creditCategories.find(c => c.id === restData.categoryId)
             : debitCategories.find(c => c.id === restData.categoryId);
-
+        let counter = 0;
         for (const empId of employeeIds || []) {
+            counter++;
             const transactionId = generateUniqueId('t');
             let installmentCounter;
             if (category?.hasCounter) {
@@ -271,7 +271,7 @@ export const EmployeeProvider = ({ children }: { children: ReactNode }) => {
             newTransactions.push(newTransaction);
         }
         setTransactions(prev => ([...(prev || []), ...newTransactions]));
-    }, [transactions, credit, debit, setTransactions, setAttachments]);
+    }, [transactions, credit, debit, setTransactions, setAttachments, generateUniqueId]);
     
     const addTransactions = useCallback((newTransactions: Transaction[]) => {
         setTransactions(prev => [...(prev || []), ...newTransactions]);
@@ -322,7 +322,7 @@ export const EmployeeProvider = ({ children }: { children: ReactNode }) => {
             }));
             return [...otherTransactions, ...newTransactions];
         });
-    }, [setTransactions]);
+    }, [setTransactions, generateUniqueId]);
     
      const addReminder = useCallback(async (reminderData: NewReminderData) => {
         const { attachmentFile, ...rest } = reminderData;
@@ -339,7 +339,7 @@ export const EmployeeProvider = ({ children }: { children: ReactNode }) => {
 
         const newReminder: Reminder = { ...rest, id: reminderId, isCompleted: false, attachmentName: attachmentFile?.name };
         setReminders(prev => ([...(prev || []), newReminder]));
-    }, [setReminders, setAttachments]);
+    }, [setReminders, setAttachments, generateUniqueId]);
 
     const updateReminder = useCallback(async (reminderData: UpdateReminderData) => {
         const { attachmentFile, ...rest } = reminderData;
@@ -376,7 +376,7 @@ export const EmployeeProvider = ({ children }: { children: ReactNode }) => {
             }
             return [...prevSlips, newSlip];
         });
-    }, [setPaymentSlips]);
+    }, [setPaymentSlips, generateUniqueId]);
 
     const updateSlips = useCallback((slips: StoredSlip[]) => setPaymentSlips(slips), [setPaymentSlips]);
 
@@ -398,10 +398,10 @@ export const EmployeeProvider = ({ children }: { children: ReactNode }) => {
             categoryColor: settlementCategory?.color || '#3b82f6',
         }));
         return newCreditTransactions;
-    }, [employees, credit]);
+    }, [employees, credit, generateUniqueId]);
     
      const backupData = useCallback(async () => {
-        const dataToBackup = { employees: rawEmployees, transactions, reminders, paymentSlips, settings: allSettings, appIcon, attachments };
+        const dataToBackup = { employees: rawEmployees, transactions, reminders, paymentSlips, settings: allSettings, appIcon, attachments, idCounter };
         const zip = new JSZip();
         zip.file("karma_ledger_backup.json", JSON.stringify(dataToBackup, null, 2));
         const zipBlob = await zip.generateAsync({ type: "blob" });
@@ -413,7 +413,7 @@ export const EmployeeProvider = ({ children }: { children: ReactNode }) => {
         link.click();
         document.body.removeChild(link);
         URL.revokeObjectURL(url);
-    }, [rawEmployees, transactions, reminders, paymentSlips, allSettings, appIcon, attachments]);
+    }, [rawEmployees, transactions, reminders, paymentSlips, allSettings, appIcon, attachments, idCounter]);
 
     const restoreData = useCallback(async (file: File): Promise<boolean> => {
         const JSZip = (await import('jszip')).default;
@@ -431,12 +431,13 @@ export const EmployeeProvider = ({ children }: { children: ReactNode }) => {
             setAllSettings(data.settings || { categories: initialCategories, adminPassword: null, passwordSettings: defaultPasswordSettings, appTheme: 'default', paymentSlipTemplate: 'template1', companyDetails: defaultCompanyDetails, autoBackupSettings: defaultAutoBackupSettings });
             setAppIcon(data.appIcon || null);
             setAttachments(data.attachments || {});
+            setIdCounter(data.idCounter || 0);
             return true;
         } catch (error) {
             console.error('Restore error:', error);
             return false;
         }
-    }, [setRawEmployees, setTransactions, setReminders, setPaymentSlips, setAllSettings, setAppIcon, setAttachments]);
+    }, [setRawEmployees, setTransactions, setReminders, setPaymentSlips, setAllSettings, setAppIcon, setAttachments, setIdCounter]);
     
     const resetAllData = useCallback(async () => {
         await backupData();
@@ -447,7 +448,8 @@ export const EmployeeProvider = ({ children }: { children: ReactNode }) => {
         setAllSettings({ categories: initialCategories, adminPassword: null, passwordSettings: defaultPasswordSettings, appTheme: 'default', paymentSlipTemplate: 'template1', companyDetails: defaultCompanyDetails, autoBackupSettings: defaultAutoBackupSettings });
         setAppIcon(null);
         setAttachments({});
-    }, [backupData, setRawEmployees, setTransactions, setReminders, setPaymentSlips, setAllSettings, setAppIcon, setAttachments]);
+        setIdCounter(0);
+    }, [backupData, setRawEmployees, setTransactions, setReminders, setPaymentSlips, setAllSettings, setAppIcon, setAttachments, setIdCounter]);
 
     const setAdminPassword = useCallback((pw: string | null) => {
         setAllSettings(prevSettings => ({ ...prevSettings, adminPassword: pw }));
@@ -483,7 +485,7 @@ export const EmployeeProvider = ({ children }: { children: ReactNode }) => {
                 [type]: [...(prev.categories?.[type] || []), newCategory]
             }
         }));
-    }, [setAllSettings]);
+    }, [setAllSettings, generateUniqueId]);
 
     const updateCategory = useCallback((type: 'credit' | 'debit', category: TransactionCategory) => {
         setAllSettings(prev => ({
@@ -559,3 +561,5 @@ export const EmployeeProvider = ({ children }: { children: ReactNode }) => {
         </EmployeeContext.Provider>
     );
 };
+
+    
