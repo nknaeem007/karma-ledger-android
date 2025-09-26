@@ -1,4 +1,5 @@
 
+
 "use client";
 
 import { useState, useContext, useEffect } from 'react';
@@ -25,17 +26,20 @@ import {
 } from '@/components/ui/form';
 import { Textarea } from '@/components/ui/textarea';
 import { useToast } from '@/hooks/use-toast';
-import { Loader2, IndianRupee, Clock, Edit, Tag, icons, Paperclip, Upload } from 'lucide-react';
+import { Loader2, IndianRupee, Clock, Edit, Tag, icons, Paperclip, Upload, Calendar as CalendarIcon } from 'lucide-react';
 import { EmployeeContext, Transaction, UpdateTransactionData } from '@/context/EmployeeContext';
 import { format, parseISO } from 'date-fns';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from './ui/select';
 import { Label } from './ui/label';
+import { Popover, PopoverContent, PopoverTrigger } from './ui/popover';
+import { Calendar } from './ui/calendar';
+import { cn } from '@/lib/utils';
 
 
 const formSchema = z.object({
   type: z.enum(['Credit', 'Debit']),
   amount: z.coerce.number().positive({ message: 'Amount must be positive.' }),
-  date: z.string().refine((val) => !isNaN(Date.parse(val)), { message: "Please enter a valid date." }),
+  date: z.date({ required_error: "Please select a date." }),
   time: z.string().regex(/^([0-1]?[0-9]|2[0-3]):[0-5][0-9]$/, { message: "Invalid time format (HH:MM)"}),
   note: z.string().min(2, { message: 'Note must be at least 2 characters.' }),
   categoryId: z.string().optional(),
@@ -60,9 +64,9 @@ export default function EditTransactionDialog({ transaction, open, onOpenChange 
     resolver: zodResolver(formSchema),
     defaultValues: {
         type: transaction.type,
-        amount: transaction.amount || '',
+        amount: transaction.amount || 0,
         note: transaction.note || '',
-        date: format(transactionDate, "yyyy-MM-dd"),
+        date: transactionDate,
         time: format(transactionDate, "HH:mm"),
         categoryId: transaction.categoryId || "uncategorized",
         attachmentFile: undefined,
@@ -78,9 +82,9 @@ export default function EditTransactionDialog({ transaction, open, onOpenChange 
       const dateToSet = typeof transaction.date === 'string' ? parseISO(transaction.date) : transaction.date;
       form.reset({
         type: transaction.type,
-        amount: transaction.amount || '',
+        amount: transaction.amount || 0,
         note: transaction.note || '',
-        date: format(dateToSet, "yyyy-MM-dd"),
+        date: dateToSet,
         time: format(dateToSet, "HH:mm"),
         categoryId: transaction.categoryId || "uncategorized",
         attachmentFile: undefined,
@@ -92,7 +96,7 @@ export default function EditTransactionDialog({ transaction, open, onOpenChange 
     setIsLoading(true);
 
     const [hours, minutes] = values.time.split(':').map(Number);
-    const combinedDateTime = parseISO(values.date);
+    const combinedDateTime = new Date(values.date);
     combinedDateTime.setHours(hours, minutes);
 
     const currentCategoryOptions = values.type === 'Credit' ? creditCategories : debitCategories;
@@ -212,12 +216,22 @@ export default function EditTransactionDialog({ transaction, open, onOpenChange 
                   control={form.control}
                   name="date"
                   render={({ field }) => (
-                    <FormItem>
-                      <FormLabel>Date</FormLabel>
-                      <FormControl>
-                        <Input type="date" {...field} />
-                      </FormControl>
-                      <FormMessage />
+                     <FormItem className="flex flex-col">
+                        <FormLabel>Date</FormLabel>
+                        <Popover>
+                            <PopoverTrigger asChild>
+                                <FormControl>
+                                    <Button variant="outline" className={cn("pl-3 text-left font-normal", !field.value && "text-muted-foreground")}>
+                                        {field.value ? format(field.value, "PPP") : <span>Pick a date</span>}
+                                        <CalendarIcon className="ml-auto h-4 w-4 opacity-50" />
+                                    </Button>
+                                </FormControl>
+                            </PopoverTrigger>
+                            <PopoverContent className="w-auto p-0" align="start">
+                                <Calendar mode="single" selected={field.value} onSelect={field.onChange} initialFocus />
+                            </PopoverContent>
+                        </Popover>
+                        <FormMessage />
                     </FormItem>
                   )}
                 />
