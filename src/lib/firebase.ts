@@ -22,6 +22,14 @@ const app = getApps().length ? getApp() : initializeApp(firebaseConfig);
 const db = getFirestore(app);
 const storage = getStorage(app);
 
-const analytics = isSupported().then(yes => yes ? getAnalytics(app) : null);
+let analytics;
+if (typeof window !== 'undefined') {
+  try {
+    analytics = isSupported().then(yes => yes ? getAnalytics(app) : null);
+  } catch (error) {
+    console.error("Firebase Analytics failed to initialize", error);
+    analytics = Promise.resolve(null);
+  }
+}
 
 export { app, db, storage, analytics, collection, doc, getDoc, getDocs, setDoc, deleteDoc, writeBatch, query, where, onSnapshot };
