@@ -120,67 +120,71 @@ export default function BonusReportPage() {
             
             <Card>
                 <CardHeader>
-                    <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-[1fr,1fr,auto,auto] gap-2 items-center">
-                        <Select value={filters.dateRange} onValueChange={(v) => setFilters(f => ({...f, dateRange: v, customDate: undefined}))}>
-                            <SelectTrigger className="h-9">
-                                <div className="flex items-center gap-2">
-                                    <CalendarDays className="h-4 w-4 text-muted-foreground" />
-                                    <SelectValue placeholder="Date" />
-                                </div>
-                            </SelectTrigger>
-                            <SelectContent>
-                                {dateRanges.map(dr => <SelectItem key={dr.value} value={dr.value}>{dr.label}</SelectItem>)}
-                            </SelectContent>
-                        </Select>
-                        {filters.dateRange === 'custom' && (
-                            <Popover>
-                                <PopoverTrigger asChild>
-                                    <Button variant="outline" className={cn("w-full justify-start text-left font-normal h-9", !filters.customDate && "text-muted-foreground")}>
-                                        <CalendarIcon className="mr-2 h-4 w-4" />
-                                        {filters.customDate?.from ? (
-                                            filters.customDate.to ? (
-                                                `${format(filters.customDate.from, "LLL dd")} - ${format(filters.customDate.to, "LLL dd")}`
+                    <div className="flex flex-wrap items-center gap-2">
+                        <div className="flex flex-wrap items-center gap-2 flex-1 min-w-[200px]">
+                             <Select value={filters.dateRange} onValueChange={(v) => setFilters(f => ({...f, dateRange: v, customDate: undefined}))}>
+                                <SelectTrigger className="h-9 min-w-[150px] w-auto">
+                                    <div className="flex items-center gap-2">
+                                        <CalendarDays className="h-4 w-4 text-muted-foreground" />
+                                        <SelectValue placeholder="Date" />
+                                    </div>
+                                </SelectTrigger>
+                                <SelectContent>
+                                    {dateRanges.map(dr => <SelectItem key={dr.value} value={dr.value}>{dr.label}</SelectItem>)}
+                                </SelectContent>
+                            </Select>
+                            {filters.dateRange === 'custom' && (
+                                <Popover>
+                                    <PopoverTrigger asChild>
+                                        <Button variant="outline" className={cn("w-[240px] justify-start text-left font-normal h-9", !filters.customDate && "text-muted-foreground")}>
+                                            <CalendarIcon className="mr-2 h-4 w-4" />
+                                            {filters.customDate?.from ? (
+                                                filters.customDate.to ? (
+                                                    `${format(filters.customDate.from, "LLL dd")} - ${format(filters.customDate.to, "LLL dd")}`
+                                                ) : (
+                                                    format(filters.customDate.from, "LLL dd, y")
+                                                )
                                             ) : (
-                                                format(filters.customDate.from, "LLL dd, y")
-                                            )
-                                        ) : (
-                                            <span>Pick a range</span>
-                                        )}
-                                    </Button>
-                                </PopoverTrigger>
-                                <PopoverContent className="w-auto p-0" align="start">
-                                    <Calendar
-                                        initialFocus
-                                        mode="range"
-                                        defaultMonth={filters.customDate?.from}
-                                        selected={filters.customDate}
-                                        onSelect={(range) => setFilters(f => ({...f, customDate: range}))}
-                                        numberOfMonths={2}
-                                    />
-                                </PopoverContent>
-                            </Popover>
-                        )}
-                        <div className="[&>div]:h-9">
-                            <DynamicEmployeeSelector
-                                instanceId={employeeSelectorId}
-                                employees={employees}
-                                value={filters.employeeId}
-                                onChange={(v) => setFilters(f => ({...f, employeeId: v || 'all'}))}
-                            />
+                                                <span>Pick a range</span>
+                                            )}
+                                        </Button>
+                                    </PopoverTrigger>
+                                    <PopoverContent className="w-auto p-0" align="start">
+                                        <Calendar
+                                            initialFocus
+                                            mode="range"
+                                            defaultMonth={filters.customDate?.from}
+                                            selected={filters.customDate}
+                                            onSelect={(range) => setFilters(f => ({...f, customDate: range}))}
+                                            numberOfMonths={2}
+                                        />
+                                    </PopoverContent>
+                                </Popover>
+                            )}
+                            <div className="[&>div]:h-9 min-w-[200px]">
+                                <DynamicEmployeeSelector
+                                    instanceId={employeeSelectorId}
+                                    employees={employees}
+                                    value={filters.employeeId}
+                                    onChange={(v) => setFilters(f => ({...f, employeeId: v || 'all'}))}
+                                />
+                            </div>
                         </div>
-                        <Button variant="ghost" size="icon" onClick={resetFilters} className="h-9 w-9 shrink-0">
-                            <X className="h-4 w-4" />
-                            <span className="sr-only">Reset Filters</span>
-                        </Button>
-                        <Button variant="outline" size="sm" onClick={handleDownloadPdf} className="h-9 w-full sm:w-auto">
-                            <FileDown className="mr-2 h-4 w-4" />
-                            <span>Download</span>
-                        </Button>
+                        <div className="flex items-center gap-2">
+                            <Button variant="ghost" size="icon" onClick={resetFilters} className="h-9 w-9 shrink-0">
+                                <X className="h-4 w-4" />
+                                <span className="sr-only">Reset Filters</span>
+                            </Button>
+                            <Button variant="outline" size="sm" onClick={handleDownloadPdf} className="h-9">
+                                <FileDown className="mr-2 h-4 w-4" />
+                                <span className="hidden sm:inline">Download</span>
+                            </Button>
+                        </div>
                     </div>
                 </CardHeader>
                 <CardContent className="p-0">
-                    <ScrollArea className="w-full whitespace-nowrap">
-                        <div ref={reportRef} className="p-4">
+                    <ScrollArea className="w-full">
+                        <div ref={reportRef} className="p-4 min-w-[600px]">
                             <Table>
                                 <TableHeader>
                                     <TableRow>
@@ -230,5 +234,7 @@ export default function BonusReportPage() {
         </div>
     );
 }
+
+    
 
     
