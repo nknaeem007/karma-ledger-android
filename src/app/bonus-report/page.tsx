@@ -75,8 +75,9 @@ export default function BonusReportPage() {
                 if (filters.employeeId !== 'all' && slip.data.employee.id !== filters.employeeId) return false;
                 
                 const slipDate = new Date(slip.timestamp);
+                const toDate = to ? new Date(to.getTime() + 24 * 60 * 60 * 1000 -1) : null;
                 if (from && slipDate < from) return false;
-                if (to && slipDate > to) return false;
+                if (toDate && slipDate > toDate) return false;
                 
                 return true;
             })
@@ -120,10 +121,11 @@ export default function BonusReportPage() {
             
             <Card>
                 <CardHeader>
-                    <div className="flex flex-wrap items-center gap-2">
-                        <div className="flex flex-wrap items-center gap-2 flex-1 min-w-[200px]">
+                    <div className="flex flex-col sm:flex-row flex-wrap items-start sm:items-center gap-2">
+                        {/* Filters Row */}
+                        <div className="w-full sm:flex-1 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-2">
                              <Select value={filters.dateRange} onValueChange={(v) => setFilters(f => ({...f, dateRange: v, customDate: undefined}))}>
-                                <SelectTrigger className="h-9 min-w-[150px] w-auto">
+                                <SelectTrigger className="h-9">
                                     <div className="flex items-center gap-2">
                                         <CalendarDays className="h-4 w-4 text-muted-foreground" />
                                         <SelectValue placeholder="Date" />
@@ -136,11 +138,11 @@ export default function BonusReportPage() {
                             {filters.dateRange === 'custom' && (
                                 <Popover>
                                     <PopoverTrigger asChild>
-                                        <Button variant="outline" className={cn("w-[240px] justify-start text-left font-normal h-9", !filters.customDate && "text-muted-foreground")}>
+                                        <Button variant="outline" className={cn("w-full justify-start text-left font-normal h-9", !filters.customDate && "text-muted-foreground")}>
                                             <CalendarIcon className="mr-2 h-4 w-4" />
                                             {filters.customDate?.from ? (
                                                 filters.customDate.to ? (
-                                                    `${format(filters.customDate.from, "LLL dd")} - ${format(filters.customDate.to, "LLL dd")}`
+                                                    `${format(filters.customDate.from, "LLL dd")} - ${format(filters.customDate.to, "LLL dd, yy")}`
                                                 ) : (
                                                     format(filters.customDate.from, "LLL dd, y")
                                                 )
@@ -161,7 +163,7 @@ export default function BonusReportPage() {
                                     </PopoverContent>
                                 </Popover>
                             )}
-                            <div className="[&>div]:h-9 min-w-[200px]">
+                            <div className="[&>div]:h-9">
                                 <DynamicEmployeeSelector
                                     instanceId={employeeSelectorId}
                                     employees={employees}
@@ -170,14 +172,16 @@ export default function BonusReportPage() {
                                 />
                             </div>
                         </div>
-                        <div className="flex items-center gap-2">
+
+                        {/* Actions Row */}
+                        <div className="flex items-center gap-2 w-full sm:w-auto pt-2 sm:pt-0">
                             <Button variant="ghost" size="icon" onClick={resetFilters} className="h-9 w-9 shrink-0">
                                 <X className="h-4 w-4" />
                                 <span className="sr-only">Reset Filters</span>
                             </Button>
-                            <Button variant="outline" size="sm" onClick={handleDownloadPdf} className="h-9">
+                            <Button variant="outline" size="sm" onClick={handleDownloadPdf} className="h-9 flex-1 sm:flex-initial">
                                 <FileDown className="mr-2 h-4 w-4" />
-                                <span className="hidden sm:inline">Download</span>
+                                <span>Download</span>
                             </Button>
                         </div>
                     </div>
@@ -234,7 +238,3 @@ export default function BonusReportPage() {
         </div>
     );
 }
-
-    
-
-    

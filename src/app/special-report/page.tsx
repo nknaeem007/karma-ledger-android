@@ -78,14 +78,15 @@ export default function SpecialReportPage() {
         return transactions
             .filter(t => {
                 const isSpecial = specialCategories.some(sc => sc.id === t.categoryId);
-                if (!isSpecial) return false;
+                if (!isSpecial || t.isDiscarded) return false;
                 
                 if (filters.categoryId !== 'all' && t.categoryId !== filters.categoryId) return false;
                 if (filters.employeeId !== 'all' && t.employeeId !== filters.employeeId) return false;
                 
                 const transactionDate = new Date(t.date);
+                const toDate = to ? new Date(to.getTime() + 24 * 60 * 60 * 1000 - 1) : null;
                 if (from && transactionDate < from) return false;
-                if (to && transactionDate > to) return false;
+                if (toDate && transactionDate > toDate) return false;
                 
                 return true;
             })
@@ -130,10 +131,11 @@ export default function SpecialReportPage() {
             
             <Card>
                 <CardHeader>
-                     <div className="flex flex-wrap items-center gap-2">
-                        <div className="flex flex-wrap items-center gap-2 flex-1 min-w-[200px]">
+                     <div className="flex flex-col sm:flex-row flex-wrap items-start sm:items-center gap-2">
+                        {/* Filters Row */}
+                        <div className="w-full sm:flex-1 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-2">
                             <Select value={filters.dateRange} onValueChange={(v) => setFilters(f => ({...f, dateRange: v, customDate: undefined}))}>
-                                <SelectTrigger className="h-9 min-w-[150px] w-auto">
+                                <SelectTrigger className="h-9">
                                     <div className="flex items-center gap-2">
                                         <CalendarDays className="h-4 w-4 text-muted-foreground" />
                                         <SelectValue placeholder="Date" />
@@ -146,11 +148,11 @@ export default function SpecialReportPage() {
                             {filters.dateRange === 'custom' && (
                                 <Popover>
                                     <PopoverTrigger asChild>
-                                        <Button variant="outline" className={cn("w-[240px] justify-start text-left font-normal h-9", !filters.customDate && "text-muted-foreground")}>
+                                        <Button variant="outline" className={cn("w-full justify-start text-left font-normal h-9", !filters.customDate && "text-muted-foreground")}>
                                             <CalendarIcon className="mr-2 h-4 w-4" />
                                             {filters.customDate?.from ? (
                                                 filters.customDate.to ? (
-                                                    `${format(filters.customDate.from, "LLL dd")} - ${format(filters.customDate.to, "LLL dd")}`
+                                                    `${format(filters.customDate.from, "LLL dd")} - ${format(filters.customDate.to, "LLL dd, yy")}`
                                                 ) : (
                                                     format(filters.customDate.from, "LLL dd, y")
                                                 )
@@ -172,7 +174,7 @@ export default function SpecialReportPage() {
                                 </Popover>
                             )}
                             <Select value={filters.categoryId} onValueChange={(v) => setFilters(f => ({...f, categoryId: v}))}>
-                                <SelectTrigger className="w-full h-9 min-w-[150px]">
+                                <SelectTrigger className="h-9">
                                     <div className="flex items-center gap-2">
                                         <Tag className="h-4 w-4 text-muted-foreground" />
                                         <SelectValue placeholder="Category" />
@@ -183,7 +185,7 @@ export default function SpecialReportPage() {
                                     {specialCategories.map(c => <SelectItem key={c.id} value={c.id}>{c.name}</SelectItem>)}
                                 </SelectContent>
                             </Select>
-                            <div className="[&>div]:h-9 min-w-[200px]">
+                            <div className="[&>div]:h-9">
                                 <DynamicEmployeeSelector
                                     instanceId={employeeSelectorId}
                                     employees={employees}
@@ -192,14 +194,16 @@ export default function SpecialReportPage() {
                                 />
                             </div>
                         </div>
-                        <div className="flex items-center gap-2">
+
+                        {/* Actions Row */}
+                        <div className="flex items-center gap-2 w-full sm:w-auto pt-2 sm:pt-0">
                             <Button variant="ghost" size="icon" onClick={resetFilters} className="h-9 w-9 shrink-0">
                                 <X className="h-4 w-4" />
                                 <span className="sr-only">Reset Filters</span>
                             </Button>
-                            <Button variant="outline" size="sm" onClick={handleDownloadPdf} className="h-9">
+                            <Button variant="outline" size="sm" onClick={handleDownloadPdf} className="h-9 flex-1 sm:flex-initial">
                                 <FileDown className="mr-2 h-4 w-4" />
-                                <span className="hidden sm:inline">Download</span>
+                                <span>Download</span>
                             </Button>
                         </div>
                     </div>
@@ -237,7 +241,9 @@ export default function SpecialReportPage() {
                                                     </TableCell>
                                                     <TableCell className="text-sm">{t.categoryName}</TableCell>
                                                     <TableCell className="text-sm text-muted-foreground">{t.note}</TableCell>
-                                                    <TableCell className="text-right font-mono">₹{t.amount.toLocaleString('en-IN')}</TableCell>
+                                                    <TableCell className={cn("text-right font-mono", t.type === 'Credit' ? 'text-green-500' : 'text-red-500')}>
+                                                        {t.type === 'Credit' ? '+' : '-'}₹{t.amount.toLocaleString('en-IN')}
+                                                    </TableCell>
                                                 </TableRow>
                                             );
                                         })
@@ -261,5 +267,3 @@ export default function SpecialReportPage() {
         </div>
     );
 }
-
-    
