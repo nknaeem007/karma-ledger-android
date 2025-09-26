@@ -1,4 +1,5 @@
 
+
 "use client";
 
 import React, { createContext, useState, ReactNode, useEffect, useCallback, useMemo } from 'react';
@@ -6,6 +7,7 @@ import { useDataPersistence } from '@/hooks/useDataPersistence';
 import type { Employee, NewEmployeeData, Transaction, NewTransactionData, UpdateTransactionData, TransactionCategory, NewCategoryData, TransactionSplit, AutoBackupSettings, StoredSlip, ProtectedAction, PasswordSettings, Reminder, NewReminderData, UpdateReminderData, CompanyDetails } from '@/lib/types';
 import JSZip from 'jszip';
 import { initialCategories } from '@/lib/initial-data';
+import { format } from 'date-fns';
 
 interface EmployeeContextType {
     isDataLoaded: boolean;
@@ -112,6 +114,11 @@ export const EmployeeContext = createContext<EmployeeContextType>({
     setPasswordSettings: () => {},
 });
 
+const generateUniqueId = (prefix: string) => {
+    return `${prefix}${Date.now()}_${Math.random().toString(36).substring(2, 9)}`;
+}
+
+
 export const EmployeeProvider = ({ children }: { children: ReactNode }) => {
     const { data: rawEmployees, setData: setRawEmployees, isLoaded: employeesLoaded } = useDataPersistence<Omit<Employee, 'balance' | 'initials' | 'avatarDataUrl'>[]>('employees', []);
     const { data: transactions, setData: setTransactions, isLoaded: transactionsLoaded } = useDataPersistence<Transaction[]>('transactions', []);
@@ -137,6 +144,7 @@ export const EmployeeProvider = ({ children }: { children: ReactNode }) => {
     const { adminPassword, passwordSettings, appTheme, paymentSlipTemplate, companyDetails, autoBackupSettings } = allSettings || {};
 
     const employees = useMemo(() => {
+        if (!isDataLoaded) return [];
         return (rawEmployees || []).map(employee => {
             const employeeTransactions = (transactions || []).filter(
                 t => t.employeeId === employee.id && !t.isDiscarded && new Date(t.date) <= new Date()
@@ -151,11 +159,11 @@ export const EmployeeProvider = ({ children }: { children: ReactNode }) => {
                 initials: employee.name.trim().split(' ').map(n => n[0]).join('').toUpperCase(),
             };
         });
-    }, [rawEmployees, transactions, attachments]);
+    }, [rawEmployees, transactions, attachments, isDataLoaded]);
 
     const addEmployee = useCallback(async (newEmployeeData: NewEmployeeData) => {
         const { avatarFile, ...restData } = newEmployeeData;
-        const employeeId = 'e' + Date.now();
+        const employeeId = generateUniqueId('e');
         
         const newEmployee: Omit<Employee, 'balance' | 'initials' | 'avatarDataUrl'> = {
             ...restData,
@@ -223,9 +231,8 @@ export const EmployeeProvider = ({ children }: { children: ReactNode }) => {
             ? creditCategories.find(c => c.id === restData.categoryId)
             : debitCategories.find(c => c.id === restData.categoryId);
 
-        let counter = 0;
         for (const empId of employeeIds || []) {
-            const transactionId = `t${Date.now()}_${empId.substring(0, 4)}_${counter++}`;
+            const transactionId = generateUniqueId('t');
             let installmentCounter;
             if (category?.hasCounter) {
                 const employeeTransactions = transactions.filter(t => t.employeeId === empId && t.categoryId === category.id);
@@ -299,7 +306,7 @@ export const EmployeeProvider = ({ children }: { children: ReactNode }) => {
         setTransactions(prev => {
             const otherTransactions = (prev || []).filter(t => t.id !== originalTransactionId);
             const newTransactions: Transaction[] = splits.map((split, index) => ({
-                id: `t${Date.now()}_split_${index}`,
+                id: generateUniqueId('t'),
                 date: masterData.date || new Date().toISOString(),
                 note: "Split Transaction",
                 type: masterData.type,
@@ -316,7 +323,7 @@ export const EmployeeProvider = ({ children }: { children: ReactNode }) => {
     
      const addReminder = useCallback(async (reminderData: NewReminderData) => {
         const { attachmentFile, ...rest } = reminderData;
-        const reminderId = 'r' + Date.now();
+        const reminderId = generateUniqueId('r');
 
         if (attachmentFile) {
             const reader = new FileReader();
@@ -360,10 +367,11 @@ export const EmployeeProvider = ({ children }: { children: ReactNode }) => {
     const saveSlip = useCallback((slip: StoredSlip, overwriteId?: string) => {
         setPaymentSlips(prev => {
             const prevSlips = prev || [];
+            const newSlip = {...slip, id: overwriteId || generateUniqueId('slip')};
             if (overwriteId) {
-                return prevSlips.map(s => s.id === overwriteId ? { ...slip, id: overwriteId } : s);
+                return prevSlips.map(s => s.id === overwriteId ? newSlip : s);
             }
-            return [...prevSlips, slip];
+            return [...prevSlips, newSlip];
         });
     }, [setPaymentSlips]);
 
@@ -374,8 +382,8 @@ export const EmployeeProvider = ({ children }: { children: ReactNode }) => {
         if (employeesToClear.length === 0) return [];
         const creditCategories = credit || [];
         const settlementCategory = creditCategories.find(c => c.name.toLowerCase().includes('settlement'));
-        const newCreditTransactions: Transaction[] = employeesToClear.map((employee, index) => ({
-            id: `t${Date.now()}_clear_${index}`,
+        const newCreditTransactions: Transaction[] = employeesToClear.map((employee) => ({
+            id: generateUniqueId('t'),
             employeeId: employee.id,
             type: 'Credit',
             amount: Math.abs(employee.balance),
@@ -464,7 +472,7 @@ export const EmployeeProvider = ({ children }: { children: ReactNode }) => {
 
 
     const addCategory = useCallback((type: 'credit' | 'debit', category: NewCategoryData) => {
-        const newCategory: TransactionCategory = { ...category, id: 'c' + Date.now() };
+        const newCategory: TransactionCategory = { ...category, id: generateUniqueId('c') };
         setAllSettings(prev => ({
             ...prev,
             categories: {
@@ -498,7 +506,6 @@ export const EmployeeProvider = ({ children }: { children: ReactNode }) => {
         const creditCategories = credit || [];
         const debitCategories = debit || [];
         return (transactions || []).map(t => {
-            const employee = rawEmployees.find(e => e.id === t.employeeId);
             const category = t.type === 'Credit' 
                 ? creditCategories.find(c => c.id === t.categoryId) 
                 : debitCategories.find(c => c.id === t.categoryId);
@@ -511,7 +518,7 @@ export const EmployeeProvider = ({ children }: { children: ReactNode }) => {
                 categoryColor: t.categoryColor || category?.color,
             };
         });
-    }, [transactions, rawEmployees, attachments, credit, debit]);
+    }, [transactions, attachments, credit, debit]);
 
 
     const remindersWithDetails = useMemo(() => {
@@ -549,5 +556,3 @@ export const EmployeeProvider = ({ children }: { children: ReactNode }) => {
         </EmployeeContext.Provider>
     );
 };
-
-    
