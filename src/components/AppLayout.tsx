@@ -27,6 +27,8 @@ import {
   TrendingDown,
   Star,
   Award,
+  WifiOff,
+  Loader2,
 } from 'lucide-react';
 import {
   Sidebar,
@@ -138,7 +140,18 @@ function AppLayoutContent({ children }: { children: React.ReactNode }) {
   const showBottomNav = isMobile || (!isMobile && orientation === 'portrait');
   
     if(!isDataLoaded) {
-        return <div className="h-screen w-screen flex items-center justify-center bg-background"><p>Loading Data...</p></div>
+        return (
+            <div className="h-screen w-screen flex flex-col items-center justify-center bg-background gap-4 text-center">
+                <Loader2 className="h-10 w-10 animate-spin text-primary"/>
+                <div>
+                    <h1 className="text-xl font-semibold">Connecting to Database...</h1>
+                    <p className="text-sm text-muted-foreground mt-1">
+                        If this takes too long, check your internet connection or <br/>
+                        ensure Firestore is enabled in your Firebase project.
+                    </p>
+                </div>
+            </div>
+        )
     }
 
 

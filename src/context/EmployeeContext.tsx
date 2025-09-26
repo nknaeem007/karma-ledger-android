@@ -177,80 +177,100 @@ export const EmployeeProvider = ({ children }: { children: React.ReactNode }) =>
 
 
     useEffect(() => {
-        const settingsUnsub = onSnapshot(settingsDocRef(), (doc) => {
-            if (doc.exists()) {
-                const settingsData = doc.data();
-                setAllSettings({
-                    categories: settingsData.categories || initialCategories,
-                    adminPassword: settingsData.adminPassword || null,
-                    passwordSettings: settingsData.passwordSettings || defaultPasswordSettings,
-                    appTheme: settingsData.appTheme || 'default',
-                    paymentSlipTemplate: settingsData.paymentSlipTemplate || 'template1',
-                    companyDetails: settingsData.companyDetails || defaultCompanyDetails,
-                    autoBackupSettings: settingsData.autoBackupSettings || defaultAutoBackupSettings,
+        let isMounted = true;
+
+        const setupListeners = async () => {
+            try {
+                const settingsUnsub = onSnapshot(settingsDocRef(), (doc) => {
+                     if (!isMounted) return;
+                    if (doc.exists()) {
+                        const settingsData = doc.data();
+                        setAllSettings({
+                            categories: settingsData.categories || initialCategories,
+                            adminPassword: settingsData.adminPassword || null,
+                            passwordSettings: settingsData.passwordSettings || defaultPasswordSettings,
+                            appTheme: settingsData.appTheme || 'default',
+                            paymentSlipTemplate: settingsData.paymentSlipTemplate || 'template1',
+                            companyDetails: settingsData.companyDetails || defaultCompanyDetails,
+                            autoBackupSettings: settingsData.autoBackupSettings || defaultAutoBackupSettings,
+                        });
+                    } else {
+                        // If settings don't exist, create them
+                         setDoc(settingsDocRef(), { 
+                            categories: initialCategories,
+                            adminPassword: null,
+                            passwordSettings: defaultPasswordSettings,
+                            appTheme: 'default',
+                            paymentSlipTemplate: 'template1',
+                            companyDetails: defaultCompanyDetails,
+                            autoBackupSettings: defaultAutoBackupSettings,
+                        });
+                    }
                 });
-            } else {
-                 setDoc(settingsDocRef(), { 
-                    categories: initialCategories,
-                    adminPassword: null,
-                    passwordSettings: defaultPasswordSettings,
-                    appTheme: 'default',
-                    paymentSlipTemplate: 'template1',
-                    companyDetails: defaultCompanyDetails,
-                    autoBackupSettings: defaultAutoBackupSettings,
+                
+                const employeesUnsub = onSnapshot(employeesColRef(), async (snapshot) => {
+                     if (!isMounted) return;
+                    const emps = snapshot.docs.map(doc => doc.data() as Omit<Employee, 'balance' | 'avatarDataUrl'>);
+                    const avatarUrls: Record<string, string> = {};
+                    for (const emp of emps) {
+                        const url = await getFromDb<string>(`avatar_${emp.id}`);
+                        if (url) {
+                            avatarUrls[emp.id] = url;
+                        }
+                    }
+                    setAvatars(avatarUrls);
+                    setRawEmployees(emps);
                 });
-            }
-        });
-        
-        const employeesUnsub = onSnapshot(employeesColRef(), async (snapshot) => {
-            const emps = snapshot.docs.map(doc => doc.data() as Omit<Employee, 'balance' | 'avatarDataUrl'>);
-            const avatarUrls: Record<string, string> = {};
-            for (const emp of emps) {
-                const url = await getFromDb<string>(`avatar_${emp.id}`);
-                if (url) {
-                    avatarUrls[emp.id] = url;
-                }
-            }
-            setAvatars(avatarUrls);
-            setRawEmployees(emps);
-        });
 
-        const transactionsUnsub = onSnapshot(transactionsColRef(), async (snapshot) => {
-            const trans = snapshot.docs.map(doc => doc.data() as Transaction);
-            for(const t of trans) {
-                const attachment = await getFromDb<{data: string, name: string}>(`transaction_attachment_${t.id}`);
-                if(attachment) {
-                    t.attachmentDataUrl = attachment.data;
-                    t.attachmentName = attachment.name;
-                }
-            }
-            setTransactions(trans);
-        });
+                const transactionsUnsub = onSnapshot(transactionsColRef(), async (snapshot) => {
+                     if (!isMounted) return;
+                    const trans = snapshot.docs.map(doc => doc.data() as Transaction);
+                    for(const t of trans) {
+                        const attachment = await getFromDb<{data: string, name: string}>(`transaction_attachment_${t.id}`);
+                        if(attachment) {
+                            t.attachmentDataUrl = attachment.data;
+                            t.attachmentName = attachment.name;
+                        }
+                    }
+                    setTransactions(trans);
+                });
 
-        const remindersUnsub = onSnapshot(remindersColRef(), async (snapshot) => {
-            const rems = snapshot.docs.map(doc => doc.data() as Reminder);
-             for(const r of rems) {
-                const attachment = await getFromDb<{data: string, name: string}>(`reminder_attachment_${r.id}`);
-                if(attachment) {
-                    r.attachmentDataUrl = attachment.data;
-                    r.attachmentName = attachment.name;
-                }
-            }
-            setReminders(rems);
-        });
+                const remindersUnsub = onSnapshot(remindersColRef(), async (snapshot) => {
+                     if (!isMounted) return;
+                    const rems = snapshot.docs.map(doc => doc.data() as Reminder);
+                     for(const r of rems) {
+                        const attachment = await getFromDb<{data: string, name: string}>(`reminder_attachment_${r.id}`);
+                        if(attachment) {
+                            r.attachmentDataUrl = attachment.data;
+                            r.attachmentName = attachment.name;
+                        }
+                    }
+                    setReminders(rems);
+                });
 
-        Promise.all([
-           getDocs(employeesColRef()),
-           getDocs(transactionsColRef()),
-           getDocs(remindersColRef()),
-           getDoc(settingsDocRef())
-        ]).then(() => setIsDataLoaded(true));
+                // Initial fetch to confirm connection before setting data as loaded
+                await getDoc(settingsDocRef());
+                if (isMounted) {
+                  setIsDataLoaded(true);
+                }
+
+                return () => {
+                    settingsUnsub();
+                    employeesUnsub();
+                    transactionsUnsub();
+                    remindersUnsub();
+                };
+            } catch(error) {
+                console.error("Firestore connection failed on initial load:", error);
+                // The app will remain in a loading state, which is handled in AppLayout
+            }
+        };
+
+        const unsubscribePromise = setupListeners();
 
         return () => {
-            settingsUnsub();
-            employeesUnsub();
-            transactionsUnsub();
-            remindersUnsub();
+            isMounted = false;
+            unsubscribePromise.then(unsub => unsub && unsub());
         };
     }, []);
 
