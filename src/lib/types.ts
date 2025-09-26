@@ -57,7 +57,7 @@ export type Transaction = {
     employeeId: string;
     type: 'Credit' | 'Debit';
     amount: number;
-    date: string | Date;
+    date: string;
     note: string;
     counter?: number;
     categoryId?: string;
@@ -76,7 +76,7 @@ export type NewTransactionData = {
     employeeIds?: string[];
     type: 'Credit' | 'Debit';
     amount: number;
-    date: Date;
+    date: Date | string;
     time: string;
     note?: string;
     categoryId?: string;
@@ -86,7 +86,7 @@ export type NewTransactionData = {
     installments?: number;
 };
 
-export type UpdateTransactionData = Partial<Omit<Transaction, 'id' | 'employeeId'>> & { id: string, employeeId: string, attachmentFile?: File, date?: Date, time?: string };
+export type UpdateTransactionData = Partial<Omit<Transaction, 'id' | 'employeeId'>> & { id: string, employeeId: string, attachmentFile?: File, date?: Date | string, time?: string };
 
 
 export type TransactionCategory = {

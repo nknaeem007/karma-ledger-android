@@ -8,6 +8,7 @@ import { ThemeProvider } from 'next-themes';
 import React, { useContext, useEffect } from 'react';
 import { AppLayout } from '@/components/AppLayout';
 import { EmployeeContext } from '@/context/EmployeeContext';
+import Script from 'next/script';
 
 function ThemedBody({ children }: { children: React.ReactNode }) {
     const { appTheme } = useContext(EmployeeContext);
@@ -50,6 +51,7 @@ export default function RootLayout({
             </AppLayout>
           </ThemeProvider>
         <Toaster />
+        <Script src="https://accounts.google.com/gsi/client" async defer />
       </body>
     </html>
   );
