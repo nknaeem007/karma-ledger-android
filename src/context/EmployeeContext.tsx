@@ -1,5 +1,4 @@
 
-
 "use client";
 
 import React, { createContext, useState, ReactNode, useEffect, useCallback, useMemo } from 'react';
@@ -7,6 +6,11 @@ import { useDataPersistence } from '@/hooks/useDataPersistence';
 import type { Employee, NewEmployeeData, Transaction, NewTransactionData, UpdateTransactionData, TransactionCategory, NewCategoryData, TransactionSplit, AutoBackupSettings, StoredSlip, ProtectedAction, PasswordSettings, Reminder, NewReminderData, UpdateReminderData, CompanyDetails } from '@/lib/types';
 import { initialCategories, initialEmployeesRaw, initialTransactions } from '@/lib/initial-data';
 import { addMonths, startOfDay } from 'date-fns';
+import { db, collection, doc, getDoc, getDocs, setDoc, deleteDoc, writeBatch, query, where, onSnapshot } from '@/lib/firebase';
+
+
+// This would be replaced by actual user authentication
+const USER_ID = "default_user";
 
 interface EmployeeContextType {
     employees: Employee[];
@@ -132,23 +136,88 @@ const calculateBalances = (employees: Omit<Employee, 'balance'>[], transactions:
     });
 };
 
+const userDocRef = () => doc(db, "users", USER_ID);
+const employeesColRef = () => collection(userDocRef(), "employees");
+const transactionsColRef = () => collection(userDocRef(), "transactions");
+const remindersColRef = () => collection(userDocRef(), "reminders");
+const settingsDocRef = () => doc(userDocRef(), "settings", "appSettings");
+
+
 export const EmployeeProvider = ({ children }: { children: React.ReactNode }) => {
     
-    const { data: rawEmployees, setData: setRawEmployees } = useDataPersistence<Omit<Employee, 'balance'>[]>('employees', initialEmployeesRaw);
-    const { data: transactions, setData: setTransactions } = useDataPersistence<Transaction[]>('transactions', initialTransactions);
-    const { data: categories, setData: setCategories } = useDataPersistence<{ credit: TransactionCategory[]; debit: TransactionCategory[] }>('transactionCategories', initialCategories);
-    const { data: adminPassword, setData: setAdminPassword } = useDataPersistence<string | null>('adminPassword', null);
-    const { data: passwordSettings, setData: setPasswordSettings } = useDataPersistence<PasswordSettings>('passwordSettings', defaultPasswordSettings);
-    const { data: reminders, setData: setReminders } = useDataPersistence<Reminder[]>('reminders', []);
+    // Firestore-backed state
+    const [rawEmployees, setRawEmployees] = useState<Omit<Employee, 'balance'>[]>([]);
+    const [transactions, setTransactions] = useState<Transaction[]>([]);
+    const [reminders, setReminders] = useState<Reminder[]>([]);
+    
+    // Local state for large files (attachments, slips) using IndexedDB via useDataPersistence
     const { data: paymentSlips, setData: setPaymentSlips } = useDataPersistence<StoredSlip[]>('paymentSlips', []);
-    const { data: appTheme, setData: setAppTheme } = useDataPersistence<string>('appTheme', 'default');
-    const { data: paymentSlipTemplate, setData: setPaymentSlipTemplate } = useDataPersistence<string>('paymentSlipTemplate', 'template1');
-    const { data: companyDetails, setData: setCompanyDetails } = useDataPersistence<CompanyDetails>('companyDetails', defaultCompanyDetails);
     const { data: appIcon, setData: setAppIcon } = useDataPersistence<string | null>('appIcon', null);
-    const { data: autoBackupSettings, setData: setAutoBackupSettings } = useDataPersistence<AutoBackupSettings>('autoBackupSettings', defaultAutoBackupSettings);
-    const { data: bonusReport, setData: setBonusReport } = useDataPersistence<any[]>('bonusReport', []);
-    const { data: specialCategoryReport, setData: setSpecialCategoryReport } = useDataPersistence<any[]>('specialCategoryReport', []);
 
+    // Hybrid state: settings are in Firestore, but some need to be accessed synchronously
+    const [categories, setCategories] = useState<{ credit: TransactionCategory[]; debit: TransactionCategory[] }>(initialCategories);
+    const [adminPassword, setAdminPassword] = useState<string | null>(null);
+    const [passwordSettings, setPasswordSettings] = useState<PasswordSettings>(defaultPasswordSettings);
+    const [appTheme, setAppTheme] = useState<string>('default');
+    const [paymentSlipTemplate, setPaymentSlipTemplate] = useState<string>('template1');
+    const [companyDetails, setCompanyDetails] = useState<CompanyDetails>(defaultCompanyDetails);
+    const [autoBackupSettings, setAutoBackupSettings] = useState<AutoBackupSettings>(defaultAutoBackupSettings);
+
+    // Reports are derived state, can be local
+    const [bonusReport, setBonusReport] = useState<any[]>([]);
+    const [specialCategoryReport, setSpecialCategoryReport] = useState<any[]>([]);
+
+    useEffect(() => {
+        const settingsUnsub = onSnapshot(settingsDocRef(), (doc) => {
+            if (doc.exists()) {
+                const settings = doc.data();
+                setCategories(settings.categories || initialCategories);
+                setAdminPassword(settings.adminPassword || null);
+                setPasswordSettings(settings.passwordSettings || defaultPasswordSettings);
+                setAppTheme(settings.appTheme || 'default');
+                setPaymentSlipTemplate(settings.paymentSlipTemplate || 'template1');
+                setCompanyDetails(settings.companyDetails || defaultCompanyDetails);
+                setAutoBackupSettings(settings.autoBackupSettings || defaultAutoBackupSettings);
+            } else {
+                // Set initial settings in Firestore if they don't exist
+                setDoc(settingsDocRef(), { 
+                    categories: initialCategories,
+                    adminPassword: null,
+                    passwordSettings: defaultPasswordSettings,
+                    appTheme: 'default',
+                    paymentSlipTemplate: 'template1',
+                    companyDetails: defaultCompanyDetails,
+                    autoBackupSettings: defaultAutoBackupSettings,
+                });
+            }
+        });
+        
+        const employeesUnsub = onSnapshot(employeesColRef(), (snapshot) => {
+            const emps = snapshot.docs.map(doc => doc.data() as Omit<Employee, 'balance'>);
+            setRawEmployees(emps);
+        });
+
+        const transactionsUnsub = onSnapshot(transactionsColRef(), (snapshot) => {
+            const trans = snapshot.docs.map(doc => doc.data() as Transaction);
+            setTransactions(trans);
+        });
+
+        const remindersUnsub = onSnapshot(remindersColRef(), (snapshot) => {
+            const rems = snapshot.docs.map(doc => doc.data() as Reminder);
+            setReminders(rems);
+        });
+
+        return () => {
+            settingsUnsub();
+            employeesUnsub();
+            transactionsUnsub();
+            remindersUnsub();
+        };
+    }, []);
+
+    const updateSettings = useCallback(async (newSettings: any) => {
+        await setDoc(settingsDocRef(), newSettings, { merge: true });
+    }, []);
 
     const creditCategories = categories.credit;
     const debitCategories = categories.debit;
@@ -156,6 +225,7 @@ export const EmployeeProvider = ({ children }: { children: React.ReactNode }) =>
     const employees = useMemo(() => calculateBalances(rawEmployees, transactions), [rawEmployees, transactions]);
 
     const backupData = useCallback(async () => {
+        // This remains a local action, backing up all data including cloud data snapshots and local files
         const JSZip = (await import('jszip')).default;
         const zip = new JSZip();
 
@@ -208,37 +278,57 @@ export const EmployeeProvider = ({ children }: { children: React.ReactNode }) =>
                  throw new Error('Invalid backup file format.');
             }
 
-            setRawEmployees(data.employees || initialEmployeesRaw);
-            setTransactions(data.transactions || initialTransactions);
-            setCategories(data.categories || initialCategories);
-            setReminders(data.reminders || []);
-            setPaymentSlips(data.paymentSlips || []);
-            setAdminPassword(data.adminPassword || null);
-            setPasswordSettings(data.passwordSettings || defaultPasswordSettings);
-            setAppTheme(data.appTheme || 'default');
-            setPaymentSlipTemplate(data.paymentSlipTemplate || 'template1');
-            setCompanyDetails(data.companyDetails || defaultCompanyDetails);
-            setAppIcon(data.appIcon || null);
-            setAutoBackupSettings(data.autoBackupSettings || defaultAutoBackupSettings);
-            if (data.reports) {
-                setBonusReport(data.reports.bonusReport || []);
-                setSpecialCategoryReport(data.reports.specialCategoryReport || []);
-            }
+            const batch = writeBatch(db);
+
+            // Clear existing Firestore data
+            const existingEmployees = await getDocs(employeesColRef());
+            existingEmployees.forEach(doc => batch.delete(doc.ref));
+            const existingTransactions = await getDocs(transactionsColRef());
+            existingTransactions.forEach(doc => batch.delete(doc.ref));
+            const existingReminders = await getDocs(remindersColref());
+            existingReminders.forEach(doc => batch.delete(doc.ref));
             
-            window.location.reload();
+            // Add new data
+            (data.employees || []).forEach((emp: Employee) => {
+                const { balance, ...rawEmp } = emp;
+                batch.set(doc(employeesColRef(), emp.id), rawEmp);
+            });
+            (data.transactions || []).forEach((trans: Transaction) => {
+                 batch.set(doc(transactionsColRef(), trans.id), trans);
+            });
+             (data.reminders || []).forEach((rem: Reminder) => {
+                batch.set(doc(remindersColRef(), rem.id), rem);
+            });
+            
+            // Set settings
+            batch.set(settingsDocRef(), {
+                categories: data.categories || initialCategories,
+                adminPassword: data.adminPassword || null,
+                passwordSettings: data.passwordSettings || defaultPasswordSettings,
+                appTheme: data.appTheme || 'default',
+                paymentSlipTemplate: data.paymentSlipTemplate || 'template1',
+                companyDetails: data.companyDetails || defaultCompanyDetails,
+                autoBackupSettings: data.autoBackupSettings || defaultAutoBackupSettings,
+            });
+
+            await batch.commit();
+
+            // Local data restore
+            setPaymentSlips(data.paymentSlips || []);
+            setAppIcon(data.appIcon || null);
+            setBonusReport(data.reports?.bonusReport || []);
+            setSpecialCategoryReport(data.reports?.specialCategoryReport || []);
+            
+            // No reload needed due to onSnapshot listeners
             return true;
         } catch (error) {
             console.error('Restore error:', error);
             return false;
         }
-    }, [
-        setRawEmployees, setTransactions, setReminders, setCategories, setPaymentSlips,
-        setAdminPassword, setPasswordSettings, setAppTheme, setPaymentSlipTemplate,
-        setCompanyDetails, setAppIcon, setAutoBackupSettings, setBonusReport, setSpecialCategoryReport
-    ]);
+    }, [setPaymentSlips, setAppIcon, setBonusReport, setSpecialCategoryReport]);
 
 
-    // Auto backup logic
+    // Auto backup logic remains the same as it's a local action
     useEffect(() => {
         const checkBackup = () => {
             if (!autoBackupSettings || !autoBackupSettings.enabled) return;
@@ -295,256 +385,236 @@ export const EmployeeProvider = ({ children }: { children: React.ReactNode }) =>
 
     const addEmployee = useCallback(async (newEmployeeData: NewEmployeeData) => {
         const { avatarFile, ...restData } = newEmployeeData;
+        const employeeId = 'e' + (Math.random().toString(36).substr(2, 9));
         
-        const createEmployee = (avatarDataUrl?: string) => {
-            setRawEmployees(prev => {
-                const newEmployeeRaw: Omit<Employee, 'balance'> = {
-                    ...restData,
-                    id: 'e' + (Math.random().toString(36).substr(2, 9)),
-                    lastPayment: new Date().toISOString().split('T')[0],
-                    avatar: avatarDataUrl || `https://picsum.photos/seed/${prev.length + 1}/100/100`,
-                    avatarDataUrl: avatarDataUrl,
-                    initials: newEmployeeData.name.trim().split(' ').map(n => n[0]).join('').toUpperCase(),
-                    isIgnored: false,
-                };
-                return [...prev, newEmployeeRaw];
-            });
+        const createEmployee = async (avatarDataUrl?: string) => {
+            const newEmployeeRaw: Omit<Employee, 'balance'> = {
+                ...restData,
+                id: employeeId,
+                lastPayment: new Date().toISOString().split('T')[0],
+                avatar: `https://picsum.photos/seed/${rawEmployees.length + 1}/100/100`,
+                avatarDataUrl: avatarDataUrl,
+                initials: newEmployeeData.name.trim().split(' ').map(n => n[0]).join('').toUpperCase(),
+                isIgnored: false,
+            };
+            // Save avatar to local IndexedDB, not to employee doc
+            if (avatarDataUrl) {
+                await setToDb(`avatar_${employeeId}`, avatarDataUrl);
+                // No need to store in firestore doc
+                delete newEmployeeRaw.avatarDataUrl;
+            }
+            await setDoc(doc(employeesColRef(), employeeId), newEmployeeRaw);
         };
 
         if (avatarFile) {
-            return new Promise<void>((resolve) => {
-                const reader = new FileReader();
-                reader.onload = (e) => {
-                    const dataUrl = e.target?.result as string;
-                    createEmployee(dataUrl);
-                    resolve();
-                };
-                reader.readAsDataURL(avatarFile);
-            });
+            const reader = new FileReader();
+            reader.onload = (e) => {
+                createEmployee(e.target?.result as string);
+            };
+            reader.readAsDataURL(avatarFile);
         } else {
-            createEmployee();
-            return Promise.resolve();
+            await createEmployee();
         }
-    }, [setRawEmployees]);
+    }, [rawEmployees.length]);
     
     const updateEmployee = useCallback(async (employeeId: string, employeeData: NewEmployeeData) => {
         const { avatarFile, ...restData } = employeeData;
         
-        const applyUpdate = (avatarDataUrl?: string) => {
-             setRawEmployees(prev => prev.map(emp => {
-                if (emp.id === employeeId) {
-                    const updatedEmp: Omit<Employee, 'balance'> = {
-                        ...emp,
-                        ...restData,
-                        initials: restData.name.trim().split(' ').map(n => n[0]).join('').toUpperCase(),
-                    };
-                    if (avatarDataUrl !== undefined) {
-                        updatedEmp.avatarDataUrl = avatarDataUrl;
-                        // Also update the main avatar to the new data URL if it exists, otherwise keep old or generate new
-                        updatedEmp.avatar = avatarDataUrl || `https://picsum.photos/seed/${prev.findIndex(e => e.id === emp.id) + 1}/100/100`;
-                    }
-                    return updatedEmp;
-                }
-                return emp;
-            }));
+        const applyUpdate = async (avatarDataUrl?: string) => {
+            const empDocRef = doc(employeesColRef(), employeeId);
+            const currentDoc = await getDoc(empDocRef);
+            const currentData = currentDoc.data();
+            
+            const updatedData = {
+                ...currentData,
+                ...restData,
+                initials: restData.name.trim().split(' ').map(n => n[0]).join('').toUpperCase(),
+            };
+
+            // Avatar is managed locally
+            if (avatarDataUrl !== undefined) {
+                await setToDb(`avatar_${employeeId}`, avatarDataUrl);
+            }
+            delete updatedData.avatarDataUrl;
+            
+            await setDoc(empDocRef, updatedData, { merge: true });
         }
 
        if (avatarFile) {
-            return new Promise<void>((resolve) => {
-                const reader = new FileReader();
-                reader.onload = (e) => {
-                    const dataUrl = e.target?.result as string;
-                    applyUpdate(dataUrl);
-                    resolve();
-                };
-                reader.readAsDataURL(avatarFile);
-            });
-        } else {
-            applyUpdate();
-            return Promise.resolve();
-        }
-    }, [setRawEmployees]);
-
-    const deleteEmployee = useCallback((employeeId: string) => {
-        setRawEmployees(prev => prev.filter(emp => emp.id !== employeeId));
-        setTransactions(prev => prev.filter(t => t.employeeId !== employeeId));
-    }, [setRawEmployees, setTransactions]);
-
-    const toggleIgnoreEmployee = useCallback((employeeId: string) => {
-        setRawEmployees(prev => 
-            prev.map(emp => 
-                emp.id === employeeId ? { ...emp, isIgnored: !emp.isIgnored } : emp
-            )
-        );
-    }, [setRawEmployees]);
-
-    const toggleMultipleEmployeeDebitLock = useCallback((employeeIds: string[]) => {
-        setRawEmployees(prev =>
-            prev.map(emp => {
-                if (employeeIds.includes(emp.id)) {
-                    return { ...emp, isDebitLocked: !emp.isDebitLocked };
-                }
-                return emp;
-            })
-        );
-    }, [setRawEmployees]);
-
-    const addReminder = useCallback((reminderData: NewReminderData): Promise<void> => {
-        const { attachmentFile, ...restData } = reminderData;
-        
-        return new Promise<void>((resolve, reject) => {
-            const createReminder = (attachmentDataUrl?: string, attachmentName?: string) => {
-                const newReminder: Reminder = {
-                    id: 'r' + (Math.random().toString(36).substr(2, 9)),
-                    ...restData,
-                    isCompleted: false,
-                    attachmentDataUrl,
-                    attachmentName,
-                };
-                setReminders(prev => [...prev, newReminder]);
-                resolve();
+            const reader = new FileReader();
+            reader.onload = (e) => {
+                applyUpdate(e.target?.result as string);
             };
+            reader.readAsDataURL(avatarFile);
+        } else {
+            await applyUpdate();
+        }
+    }, []);
 
-            if (attachmentFile) {
-                const reader = new FileReader();
-                reader.onload = (e) => {
-                    createReminder(e.target?.result as string, attachmentFile.name);
-                };
-                reader.onerror = reject;
-                reader.readAsDataURL(attachmentFile);
-            } else {
-                createReminder();
+    const deleteEmployee = useCallback(async (employeeId: string) => {
+        const batch = writeBatch(db);
+        batch.delete(doc(employeesColRef(), employeeId));
+        const q = query(transactionsColRef(), where("employeeId", "==", employeeId));
+        const transSnapshot = await getDocs(q);
+        transSnapshot.forEach(doc => batch.delete(doc.ref));
+        await batch.commit();
+        await deleteFromDb(`avatar_${employeeId}`);
+    }, []);
+
+    const toggleIgnoreEmployee = useCallback(async (employeeId: string) => {
+        const empDocRef = doc(employeesColRef(), employeeId);
+        const emp = employees.find(e => e.id === employeeId);
+        if (emp) {
+            await setDoc(empDocRef, { isIgnored: !emp.isIgnored }, { merge: true });
+        }
+    }, [employees]);
+
+    const toggleMultipleEmployeeDebitLock = useCallback(async (employeeIds: string[]) => {
+        const batch = writeBatch(db);
+        employeeIds.forEach(id => {
+            const emp = employees.find(e => e.id === id);
+            if (emp) {
+                 batch.set(doc(employeesColRef(), id), { isDebitLocked: !emp.isDebitLocked }, { merge: true });
             }
         });
-    }, [setReminders]);
+        await batch.commit();
+    }, [employees]);
 
-     const addTransaction = useCallback((transactionData: NewTransactionData) => {
+    const addReminder = useCallback(async (reminderData: NewReminderData): Promise<void> => {
+        const { attachmentFile, ...restData } = reminderData;
+        const reminderId = 'r' + (Math.random().toString(36).substr(2, 9));
+
+        const createReminder = async (attachmentDataUrl?: string, attachmentName?: string) => {
+            const newReminder: Reminder = {
+                id: reminderId,
+                ...restData,
+                isCompleted: false,
+            };
+            if (attachmentDataUrl) {
+                await setToDb(`reminder_attachment_${reminderId}`, { data: attachmentDataUrl, name: attachmentName });
+            }
+            await setDoc(doc(remindersColRef(), reminderId), newReminder);
+        };
+        
+        if (attachmentFile) {
+            const reader = new FileReader();
+            reader.onload = (e) => createReminder(e.target?.result as string, attachmentFile.name);
+            reader.readAsDataURL(attachmentFile);
+        } else {
+            await createReminder();
+        }
+    }, []);
+
+     const addTransaction = useCallback(async (transactionData: NewTransactionData) => {
         const { attachmentFile, employeeIds, date, time, ...restData } = transactionData;
         const [hours, minutes] = time.split(':').map(Number);
         const combinedDateTime = new Date(date);
         combinedDateTime.setHours(hours, minutes);
 
-        return new Promise<void>((resolve, reject) => {
-            const processTransactions = (attachmentDataUrl?: string, attachmentName?: string) => {
+        const processTransactions = async (attachmentDataUrl?: string, attachmentName?: string) => {
+            const batch = writeBatch(db);
+            const category = restData.type === 'Credit'
+                ? creditCategories.find(c => c.id === restData.categoryId)
+                : debitCategories.find(c => c.id === restData.categoryId);
+
+            for (const empId of employeeIds || []) {
+                const transactionId = `t${Math.random().toString(36).substr(2, 9)}`;
+                let counter;
+                if (category?.hasCounter) {
+                    const employeeTransactions = transactions.filter(
+                        t => t.employeeId === empId && t.categoryId === category.id
+                    );
+                    const maxCounter = employeeTransactions.reduce((max, t) => Math.max(max, t.counter || 0), 0);
+                    counter = maxCounter + 1;
+                }
+
+                const newTransaction: Transaction = {
+                    id: transactionId,
+                    employeeId: empId,
+                    type: restData.type,
+                    amount: restData.amount,
+                    date: combinedDateTime.toISOString(),
+                    note: restData.note || category?.name || '',
+                    counter,
+                    categoryId: category?.id,
+                    categoryName: category?.name,
+                    categoryIcon: category?.icon,
+                    categoryColor: category?.color,
+                    signatureData: restData.signatureData,
+                    remark: restData.remark
+                };
                 
-                setTransactions(prevTransactions => {
-                    let newTransactions: Transaction[] = [];
-                    const category = restData.type === 'Credit'
-                        ? creditCategories.find(c => c.id === restData.categoryId)
-                        : debitCategories.find(c => c.id === restData.categoryId);
+                if (attachmentDataUrl) {
+                    await setToDb(`transaction_attachment_${transactionId}`, { data: attachmentDataUrl, name: attachmentName });
+                }
 
-                    for (const empId of employeeIds || []) {
-                        let counter;
-                        if (category?.hasCounter) {
-                            const employeeTransactions = prevTransactions.filter(
-                                t => t.employeeId === empId && t.categoryId === category.id
-                            );
-                            const maxCounter = employeeTransactions.reduce((max, t) => Math.max(max, t.counter || 0), 0);
-                            counter = maxCounter + 1;
-                        }
+                batch.set(doc(transactionsColRef(), transactionId), newTransaction);
+            }
+            await batch.commit();
+        }
 
-                        newTransactions.push({
-                            id: `t${Math.random().toString(36).substr(2, 9)}`,
-                            employeeId: empId,
-                            type: restData.type,
-                            amount: restData.amount,
-                            date: combinedDateTime.toISOString(),
-                            note: restData.note || category?.name || '',
-                            counter,
-                            categoryId: category?.id,
-                            categoryName: category?.name,
-                            categoryIcon: category?.icon,
-                            categoryColor: category?.color,
-                            attachmentDataUrl,
-                            attachmentName,
-                            signatureData: restData.signatureData,
-                            remark: restData.remark
-                        });
-                    }
-                    return [...prevTransactions, ...newTransactions];
-                });
-                resolve();
+        if (attachmentFile) {
+            const reader = new FileReader();
+            reader.onload = (e) => processTransactions(e.target?.result as string, attachmentFile.name);
+            reader.readAsDataURL(attachmentFile);
+        } else {
+            await processTransactions();
+        }
+    }, [creditCategories, debitCategories, transactions]);
+
+    const addTransactions = useCallback(async (newTransactions: Transaction[]) => {
+      const batch = writeBatch(db);
+      newTransactions.forEach(t => {
+          batch.set(doc(transactionsColRef(), t.id), t);
+      });
+      await batch.commit();
+    }, []);
+
+    const updateTransaction = useCallback(async (transactionData: UpdateTransactionData) => {
+        const { attachmentFile, ...restData } = transactionData;
+        
+        const applyUpdate = async (attachmentDataUrl?: string, attachmentName?: string) => {
+            if (attachmentDataUrl) {
+                await setToDb(`transaction_attachment_${restData.id}`, { data: attachmentDataUrl, name: attachmentName });
+            } else if ('attachmentFile' in transactionData && !attachmentFile) {
+                 await deleteFromDb(`transaction_attachment_${restData.id}`);
             }
 
-            if (attachmentFile) {
-                const reader = new FileReader();
-                reader.onload = (e) => {
-                    processTransactions(e.target?.result as string, attachmentFile.name);
-                };
-                reader.onerror = (error) => reject(error);
-                reader.readAsDataURL(attachmentFile);
-            } else {
-                processTransactions();
-            }
-        });
-    }, [creditCategories, debitCategories, setTransactions]);
+            const { id, ...dataToSave } = restData;
+            await setDoc(doc(transactionsColRef(), id), dataToSave, { merge: true });
+        };
 
-    const addTransactions = useCallback((newTransactions: Transaction[]) => {
-      setTransactions(prev => [...prev, ...newTransactions]);
-    }, [setTransactions]);
+        if (attachmentFile) {
+            const reader = new FileReader();
+            reader.onload = (e) => applyUpdate(e.target?.result as string, attachmentFile.name);
+            reader.readAsDataURL(attachmentFile);
+        } else {
+            await applyUpdate();
+        }
+    }, []);
 
-    const updateTransaction = useCallback((transactionData: UpdateTransactionData) => {
-        return new Promise<void>((resolve, reject) => {
-            const { attachmentFile, date, time, ...restData } = transactionData as (UpdateTransactionData & { attachmentFile?: File, date?: Date, time?: string });
-            const [hours, minutes] = time ? time.split(':').map(Number) : [0,0];
-            const combinedDateTime = date ? new Date(date) : new Date();
-            if(time) combinedDateTime.setHours(hours, minutes);
-            
-            const applyUpdate = (attachmentDataUrl?: string, attachmentName?: string) => {
-                setTransactions(prev => prev.map(t => {
-                    if (t.id === restData.id) {
-                        const updatedTransaction: Transaction = { ...t, ...restData, date: combinedDateTime.toISOString() };
-                        
-                        if (attachmentFile) {
-                            updatedTransaction.attachmentDataUrl = attachmentDataUrl;
-                            updatedTransaction.attachmentName = attachmentName;
-                        } else if ('attachmentFile' in transactionData && !attachmentFile) {
-                            delete updatedTransaction.attachmentDataUrl;
-                            delete updatedTransaction.attachmentName;
-                        }
-                        
-                        return updatedTransaction;
-                    }
-                    return t;
-                }));
-                resolve();
-            };
+    const deleteTransaction = useCallback(async (transactionId: string) => {
+        await deleteDoc(doc(transactionsColRef(), transactionId));
+        await deleteFromDb(`transaction_attachment_${transactionId}`);
+    }, []);
 
-            if (attachmentFile) {
-                const reader = new FileReader();
-                reader.onload = (e) => {
-                    applyUpdate(e.target?.result as string, attachmentFile.name);
-                };
-                reader.onerror = (error) => reject(error);
-                reader.readAsDataURL(attachmentFile);
-            } else {
-                applyUpdate();
-            }
-        });
-    }, [setTransactions]);
+    const toggleTransactionDiscard = useCallback(async (transactionId: string, remark?: string) => {
+        const trans = transactions.find(t => t.id === transactionId);
+        if(trans) {
+            await setDoc(doc(transactionsColRef(), transactionId), { 
+                isDiscarded: !trans.isDiscarded,
+                discardRemark: !trans.isDiscarded ? remark : undefined,
+            }, { merge: true });
+        }
+    }, [transactions]);
 
-    const deleteTransaction = useCallback((transactionId: string) => {
-        setTransactions(prev => prev.filter(t => t.id !== transactionId));
-    }, [setTransactions]);
-
-    const toggleTransactionDiscard = useCallback((transactionId: string, remark?: string) => {
-        setTransactions(prev => prev.map(t => {
-            if (t.id === transactionId) {
-                const isCurrentlyDiscarded = t.isDiscarded;
-                return {
-                    ...t,
-                    isDiscarded: !isCurrentlyDiscarded,
-                    discardRemark: !isCurrentlyDiscarded ? remark : undefined
-                };
-            }
-            return t;
-        }));
-    }, [setTransactions]);
-
-    const updateAndSplitTransaction = useCallback((originalTransactionId: string, masterData: Omit<NewTransactionData, 'employeeId' | 'amount' | 'employeeIds'>, splits: TransactionSplit[]) => {
-        setTransactions(prev => {
-            const newFullTransactions: Transaction[] = splits.map(split => ({
-                id: `t${Math.random().toString(36).substr(2, 9)}`,
+    const updateAndSplitTransaction = useCallback(async (originalTransactionId: string, masterData: Omit<NewTransactionData, 'employeeId' | 'amount' | 'employeeIds'>, splits: TransactionSplit[]) => {
+        const batch = writeBatch(db);
+        batch.delete(doc(transactionsColRef(), originalTransactionId));
+        
+        splits.forEach(split => {
+            const newId = `t${Math.random().toString(36).substr(2, 9)}`;
+            const newTransaction: Omit<Transaction, 'id'> = {
                 date: masterData.date || new Date().toISOString(),
                 note: "Split Transaction",
                 type: masterData.type,
@@ -554,87 +624,88 @@ export const EmployeeProvider = ({ children }: { children: React.ReactNode }) =>
                 categoryName: masterData.categoryName,
                 categoryIcon: masterData.categoryIcon,
                 categoryColor: masterData.categoryColor,
-            }));
-            const filtered = prev.filter(t => t.id !== originalTransactionId);
-            return [...filtered, ...newFullTransactions];
+            };
+            batch.set(doc(transactionsColRef(), newId), newTransaction);
         });
-    }, [setTransactions]);
+
+        await batch.commit();
+    }, []);
 
     const resetAllData = useCallback(async () => {
         await backupData();
-        setRawEmployees([]);
-        setTransactions([]);
-        setCategories(initialCategories);
-        setReminders([]);
+        // Clear local data first
         setPaymentSlips([]);
-        setAdminPassword(null);
-        window.location.reload();
-    }, [backupData, setRawEmployees, setTransactions, setCategories, setReminders, setAdminPassword, setPaymentSlips]);
+        setAppIcon(null);
+        // Then clear cloud data
+        const batch = writeBatch(db);
+        const collections = [employeesColRef(), transactionsColRef(), remindersColRef()];
+        for(const col of collections) {
+            const snapshot = await getDocs(col);
+            snapshot.forEach(doc => batch.delete(doc.ref));
+        }
+        batch.delete(settingsDocRef());
+        await batch.commit();
+        // No reload needed due to listeners
+    }, [backupData, setPaymentSlips, setAppIcon]);
 
-    const updateReminder = useCallback((reminderData: UpdateReminderData): Promise<void> => {
+    const updateReminder = useCallback(async (reminderData: UpdateReminderData): Promise<void> => {
         const { attachmentFile, ...restData } = reminderData;
         
-        return new Promise<void>((resolve, reject) => {
-            const applyUpdate = (attachmentDataUrl?: string, attachmentName?: string) => {
-                setReminders(prev => prev.map(r => {
-                    if (r.id === restData.id) {
-                        const updatedReminder: Reminder = { ...r, ...restData };
-                        if (attachmentFile) {
-                            updatedReminder.attachmentDataUrl = attachmentDataUrl;
-                            updatedReminder.attachmentName = attachmentName;
-                        }
-                        return updatedReminder;
-                    }
-                    return r;
-                }));
-                resolve();
-            };
-
-            if (attachmentFile) {
-                const reader = new FileReader();
-                reader.onload = (e) => {
-                    applyUpdate(e.target?.result as string, attachmentFile.name);
-                };
-                reader.onerror = reject;
-                reader.readAsDataURL(attachmentFile);
-            } else {
-                applyUpdate();
+        const applyUpdate = async (attachmentDataUrl?: string, attachmentName?: string) => {
+            if (attachmentDataUrl) {
+                await setToDb(`reminder_attachment_${restData.id}`, { data: attachmentDataUrl, name: attachmentName });
             }
-        });
-    }, [setReminders]);
+            await setDoc(doc(remindersColRef(), restData.id), restData, { merge: true });
+        };
 
-    const deleteReminder = useCallback((reminderId: string) => {
-        setReminders(prev => prev.filter(r => r.id !== reminderId));
-    }, [setReminders]);
+        if (attachmentFile) {
+            const reader = new FileReader();
+            reader.onload = (e) => applyUpdate(e.target?.result as string, attachmentFile.name);
+            reader.readAsDataURL(attachmentFile);
+        } else {
+            await applyUpdate();
+        }
+    }, []);
 
-    const toggleReminderCompletion = useCallback((reminderId: string) => {
-        setReminders(prev => prev.map(r => r.id === reminderId ? { ...r, isCompleted: !r.isCompleted } : r));
-    }, [setReminders]);
+    const deleteReminder = useCallback(async (reminderId: string) => {
+        await deleteDoc(doc(remindersColRef(), reminderId));
+        await deleteFromDb(`reminder_attachment_${reminderId}`);
+    }, []);
+
+    const toggleReminderCompletion = useCallback(async (reminderId: string) => {
+        const reminder = reminders.find(r => r.id === reminderId);
+        if (reminder) {
+            await setDoc(doc(remindersColRef(), reminderId), { isCompleted: !reminder.isCompleted }, { merge: true });
+        }
+    }, [reminders]);
 
     const addCategory = useCallback((type: 'credit' | 'debit', category: NewCategoryData) => {
         const newCategory: TransactionCategory = {
             ...category,
             id: 'c' + (Math.random().toString(36).substr(2, 9)),
         };
-        setCategories(prev => ({
-            ...prev,
-            [type]: [...prev[type], newCategory],
-        }));
-    }, [setCategories]);
+        const newCategories = {
+            ...categories,
+            [type]: [...categories[type], newCategory],
+        };
+        updateSettings({ categories: newCategories });
+    }, [categories, updateSettings]);
 
     const updateCategory = useCallback((type: 'credit' | 'debit', category: TransactionCategory) => {
-       setCategories(prev => ({
-           ...prev,
-           [type]: prev[type].map(c => c.id === category.id ? category : c),
-       }));
-    }, [setCategories]);
+       const newCategories = {
+           ...categories,
+           [type]: categories[type].map(c => c.id === category.id ? category : c),
+       };
+       updateSettings({ categories: newCategories });
+    }, [categories, updateSettings]);
 
     const deleteCategory = useCallback((type: 'credit' | 'debit', categoryId: string) => {
-        setCategories(prev => ({
-            ...prev,
-            [type]: prev[type].filter(c => c.id !== categoryId),
-        }));
-    }, [setCategories]);
+        const newCategories = {
+            ...categories,
+            [type]: categories[type].filter(c => c.id !== categoryId),
+        };
+        updateSettings({ categories: newCategories });
+    }, [categories, updateSettings]);
 
     const saveSlip = useCallback((slip: StoredSlip, overwriteId?: string) => {
         setPaymentSlips(prev => {
@@ -688,10 +759,14 @@ export const EmployeeProvider = ({ children }: { children: React.ReactNode }) =>
         reminders, addReminder, updateReminder, deleteReminder, toggleReminderCompletion,
         paymentSlips, saveSlip, updateSlips, clearMultipleEmployeeDebits, 
         restoreData, backupData, resetAllData, creditCategories, debitCategories,
-        addCategory, updateCategory, deleteCategory, adminPassword, setAdminPassword,
-        passwordSettings, setPasswordSettings, appTheme, setAppTheme, paymentSlipTemplate, setPaymentSlipTemplate,
-        companyDetails, setCompanyDetails, appIcon, setAppIcon,
-        autoBackupSettings, setAutoBackupSettings,
+        addCategory, updateCategory, deleteCategory, 
+        adminPassword, setAdminPassword: (pw) => updateSettings({ adminPassword: pw }),
+        passwordSettings, setPasswordSettings: (ps) => updateSettings({ passwordSettings: ps }), 
+        appTheme, setAppTheme: (theme) => updateSettings({ appTheme: theme }), 
+        paymentSlipTemplate, setPaymentSlipTemplate: (tmpl) => updateSettings({ paymentSlipTemplate: tmpl }),
+        companyDetails, setCompanyDetails: (cd) => updateSettings({ companyDetails: cd }), 
+        appIcon, setAppIcon,
+        autoBackupSettings, setAutoBackupSettings: (as) => updateSettings({ autoBackupSettings: as }),
         bonusReport, specialCategoryReport,
     }), [
         employees, addEmployee, updateEmployee, deleteEmployee, toggleIgnoreEmployee, toggleMultipleEmployeeDebitLock,
@@ -700,10 +775,10 @@ export const EmployeeProvider = ({ children }: { children: React.ReactNode }) =>
         reminders, addReminder, updateReminder, deleteReminder, toggleReminderCompletion,
         paymentSlips, saveSlip, updateSlips, clearMultipleEmployeeDebits, 
         restoreData, backupData, resetAllData, creditCategories, debitCategories,
-        addCategory, updateCategory, deleteCategory, adminPassword, setAdminPassword,
-        passwordSettings, setPasswordSettings, appTheme, setAppTheme, paymentSlipTemplate, setPaymentSlipTemplate,
-        companyDetails, setCompanyDetails, appIcon, setAppIcon,
-        autoBackupSettings, setAutoBackupSettings,
+        addCategory, updateCategory, deleteCategory, adminPassword, updateSettings,
+        passwordSettings, appTheme, paymentSlipTemplate,
+        companyDetails, appIcon, setAppIcon,
+        autoBackupSettings,
         bonusReport, specialCategoryReport,
     ]);
 
@@ -714,4 +789,3 @@ export const EmployeeProvider = ({ children }: { children: React.ReactNode }) =>
         </EmployeeContext.Provider>
     );
 };
-
