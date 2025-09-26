@@ -71,7 +71,8 @@ const menuItems = [
   { href: '/send-sms', label: 'Send SMS', icon: MessageSquareText },
   { href: '/payment-slip', label: 'Generate Slip', icon: Scale },
   { href: '/gallery', label: 'Gallery', icon: GalleryVertical },
-  { href: '/bulk-advance', label: 'Bulk Advance', icon: Users },
+  { href: '/bulk-advance', label: 'Bulk Advance', icon: UserPlus },
+  { href: '/bulk-transactions', label: 'Bulk Transactions', icon: Users },
 ];
 
 function AppLayoutContent({ children }: { children: React.ReactNode }) {
