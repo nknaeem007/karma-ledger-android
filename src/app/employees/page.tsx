@@ -40,6 +40,7 @@ import { cn } from '@/lib/utils';
 import { PasswordPromptDialog } from '@/components/PasswordPromptDialog';
 import { ScrollArea } from '@/components/ui/scroll-area';
 import { useIsMobile } from '@/hooks/use-mobile';
+import { Label } from '@/components/ui/label';
 
 const AddEmployeeDialog = dynamic(() => import('@/components/client/AddEmployeeDialog'), { ssr: false });
 
@@ -380,8 +381,20 @@ const EmployeesPage = () => {
                 </TableBody>
             </Table>
            ) : (
-             <div className="border-t">
-                {filteredEmployees.map(renderEmployeeItem)}
+            <div className="border-t">
+              <div className="flex items-center p-2 border-b">
+                  <Checkbox
+                      id="select-all-mobile"
+                      checked={isAllFilteredSelected}
+                      onCheckedChange={handleSelectAll}
+                      className="mr-3"
+                  />
+                  <Label htmlFor="select-all-mobile" className="flex-1 font-medium">
+                      {isAllFilteredSelected ? 'Deselect All' : `Select All (${filteredEmployees.length})`}
+                  </Label>
+                  <span className="text-sm font-medium">{selectedEmployeeIds.length} selected</span>
+              </div>
+              {filteredEmployees.map(renderEmployeeItem)}
             </div>
            )}
            {filteredEmployees.length === 0 && (
@@ -405,5 +418,3 @@ const EmployeesPage = () => {
   )
 };
 export default React.memo(EmployeesPage);
-
-    
