@@ -133,9 +133,9 @@ export default function SpecialReportPage() {
             <Card>
                 <CardHeader>
                      <div className="flex flex-wrap items-start gap-2">
-                        <div className="flex-1 grid grid-cols-1 sm:grid-cols-2 lg:flex lg:flex-wrap lg:gap-2">
+                        <div className="flex-1 flex flex-wrap gap-2">
                             <Select value={filters.dateRange} onValueChange={(v) => setFilters(f => ({...f, dateRange: v, customDate: undefined}))}>
-                                <SelectTrigger className="h-9 w-full lg:w-auto lg:flex-1 min-w-[150px]">
+                                <SelectTrigger className="h-9 w-full sm:w-auto flex-1 min-w-[150px]">
                                     <div className="flex items-center gap-2">
                                         <CalendarDays className="h-4 w-4 text-muted-foreground" />
                                         <SelectValue placeholder="Date" />
@@ -148,7 +148,7 @@ export default function SpecialReportPage() {
                             {filters.dateRange === 'custom' && (
                                 <Popover>
                                     <PopoverTrigger asChild>
-                                        <Button variant="outline" className={cn("w-full lg:w-auto lg:flex-1 justify-start text-left font-normal h-9", !filters.customDate && "text-muted-foreground")}>
+                                        <Button variant="outline" className={cn("w-full sm:w-auto flex-1 justify-start text-left font-normal h-9", !filters.customDate && "text-muted-foreground")}>
                                             <CalendarIcon className="mr-2 h-4 w-4" />
                                             {filters.customDate?.from ? (
                                                 filters.customDate.to ? (
@@ -174,7 +174,7 @@ export default function SpecialReportPage() {
                                 </Popover>
                             )}
                             <Select value={filters.categoryId} onValueChange={(v) => setFilters(f => ({...f, categoryId: v}))}>
-                                <SelectTrigger className="h-9 w-full lg:w-auto lg:flex-1 min-w-[150px]">
+                                <SelectTrigger className="h-9 w-full sm:w-auto flex-1 min-w-[150px]">
                                     <div className="flex items-center gap-2">
                                         <Tag className="h-4 w-4 text-muted-foreground" />
                                         <SelectValue placeholder="Category" />
@@ -185,7 +185,7 @@ export default function SpecialReportPage() {
                                     {specialCategories.map(c => <SelectItem key={c.id} value={c.id}>{c.name}</SelectItem>)}
                                 </SelectContent>
                             </Select>
-                             <div className="w-full lg:w-auto lg:flex-1 min-w-[200px] [&>div]:h-9">
+                             <div className="w-full sm:w-auto flex-1 min-w-[200px] [&>div]:h-9">
                                 <DynamicEmployeeSelector
                                     instanceId={employeeSelectorId}
                                     employees={employees}
@@ -224,7 +224,7 @@ export default function SpecialReportPage() {
                                         filteredTransactions.map(t => {
                                             const employee = employees.find(e => e.id === t.employeeId);
                                             return (
-                                                <Collapsible asChild key={t.id} className="contents">
+                                                <Collapsible key={t.id} asChild>
                                                     <React.Fragment>
                                                         <TableRow>
                                                             <TableCell className="text-xs">{format(new Date(t.date), 'dd/MM/yy, p')}</TableCell>
@@ -284,4 +284,3 @@ export default function SpecialReportPage() {
     );
 }
 
-    
