@@ -22,22 +22,23 @@ export function useDataPersistence<T>(key: string, initialValue: T): { data: T; 
         }
     }, [key]);
     
-    const setData = useCallback((newValue: SetStateAction<T>) => {
-        setDataState(prevValue => {
-            const resolvedValue = typeof newValue === 'function' 
-                ? (newValue as (prevState: T) => T)(prevValue) 
-                : newValue;
-
-            if (isLoaded) {
-                 setToDb(key, resolvedValue).catch(error => {
+    const setData: Dispatch<SetStateAction<T>> = useCallback((newValue) => {
+        if (isLoaded) {
+            setDataState(prevValue => {
+                const resolvedValue = typeof newValue === 'function' 
+                    ? (newValue as (prevState: T) => T)(prevValue) 
+                    : newValue;
+                
+                setToDb(key, resolvedValue).catch(error => {
                     console.error(`Error setting IndexedDB key “${key}”:`, error);
                     if (error instanceof DOMException && (error.name === 'QuotaExceededError' || error.code === 22)) {
                         alert('Could not save data: Storage quota exceeded. Please back up your data and clear some space.');
                     }
                 });
-            }
-            return resolvedValue;
-        });
+                
+                return resolvedValue;
+            });
+        }
     }, [key, isLoaded]);
 
     return { data, setData, isLoaded };

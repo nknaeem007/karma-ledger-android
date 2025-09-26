@@ -1,5 +1,4 @@
 
-
 import type { TransactionCategory } from './types';
 
 type Categories = {
