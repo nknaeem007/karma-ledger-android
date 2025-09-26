@@ -114,9 +114,12 @@ export const EmployeeContext = createContext<EmployeeContextType>({
     setPasswordSettings: () => {},
 });
 
+// Robust unique ID generation
+let idCounter = 0;
 const generateUniqueId = (prefix: string) => {
-    return `${prefix}${Date.now()}_${Math.random().toString(36).substring(2, 9)}`;
-}
+    idCounter++;
+    return `${prefix}_${Date.now()}_${idCounter}`;
+};
 
 
 export const EmployeeProvider = ({ children }: { children: ReactNode }) => {
@@ -305,7 +308,7 @@ export const EmployeeProvider = ({ children }: { children: ReactNode }) => {
     const updateAndSplitTransaction = useCallback((originalTransactionId: string, masterData: Omit<NewTransactionData, 'employeeId' | 'amount' | 'employeeIds'>, splits: TransactionSplit[]) => {
         setTransactions(prev => {
             const otherTransactions = (prev || []).filter(t => t.id !== originalTransactionId);
-            const newTransactions: Transaction[] = splits.map((split, index) => ({
+            const newTransactions: Transaction[] = splits.map((split) => ({
                 id: generateUniqueId('t'),
                 date: masterData.date || new Date().toISOString(),
                 note: "Split Transaction",
@@ -447,27 +450,27 @@ export const EmployeeProvider = ({ children }: { children: ReactNode }) => {
     }, [backupData, setRawEmployees, setTransactions, setReminders, setPaymentSlips, setAllSettings, setAppIcon, setAttachments]);
 
     const setAdminPassword = useCallback((pw: string | null) => {
-        setAllSettings(s => ({ ...s, adminPassword: pw }));
+        setAllSettings(prevSettings => ({ ...prevSettings, adminPassword: pw }));
     }, [setAllSettings]);
 
     const setPasswordSettings = useCallback((ps: PasswordSettings) => {
-        setAllSettings(s => ({ ...s, passwordSettings: ps }));
+        setAllSettings(prevSettings => ({ ...prevSettings, passwordSettings: ps }));
     }, [setAllSettings]);
 
     const setAppTheme = useCallback((theme: string) => {
-        setAllSettings(s => ({ ...s, appTheme: theme }));
+        setAllSettings(prevSettings => ({ ...prevSettings, appTheme: theme }));
     }, [setAllSettings]);
 
     const setPaymentSlipTemplate = useCallback((tmpl: string) => {
-        setAllSettings(s => ({ ...s, paymentSlipTemplate: tmpl }));
+        setAllSettings(prevSettings => ({ ...prevSettings, paymentSlipTemplate: tmpl }));
     }, [setAllSettings]);
 
     const setCompanyDetails = useCallback((cd: CompanyDetails) => {
-        setAllSettings(s => ({ ...s, companyDetails: cd }));
+        setAllSettings(prevSettings => ({ ...prevSettings, companyDetails: cd }));
     }, [setAllSettings]);
 
     const setAutoBackupSettings = useCallback((as: AutoBackupSettings) => {
-        setAllSettings(s => ({ ...s, autoBackupSettings: as }));
+        setAllSettings(prevSettings => ({ ...prevSettings, autoBackupSettings: as }));
     }, [setAllSettings]);
 
 
