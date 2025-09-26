@@ -76,7 +76,7 @@ type CalculatedTotals = {
 
 
 const PaymentSlipPageComponent = () => {
-  const { employees, transactions, saveSlip, paymentSlipTemplate, companyDetails, paymentSlips, debitCategories, addTransaction, addTransactions, clearMultipleEmployeeDebits } = React.useContext(EmployeeContext);
+  const { employees, transactions, saveSlip, paymentSlipTemplate, companyDetails, paymentSlips, debitCategories, addTransaction, addTransactions, clearMultipleEmployeeDebits, toggleMultipleEmployeeDebitLock } = React.useContext(EmployeeContext);
   const { toast } = useToast();
   const [selectedEmployee, setSelectedEmployee] = React.useState<Employee | null>(null);
   const [calculatedTotals, setCalculatedTotals] = React.useState<CalculatedTotals>({
@@ -251,9 +251,10 @@ const PaymentSlipPageComponent = () => {
                 note: 'Due from previous salary',
                 categoryId: 'other',
             });
+            toggleMultipleEmployeeDebitLock([finalData.employee.id]);
             toast({
                 title: 'Negative Balance Recorded',
-                description: `A debit of ₹${Math.abs(finalData.totals.net).toLocaleString()} has been added for ${finalData.employee.name}.`,
+                description: `A debit of ₹${Math.abs(finalData.totals.net).toLocaleString()} has been added and debit clearing has been locked for ${finalData.employee.name}.`,
             });
         }, 100);
       }

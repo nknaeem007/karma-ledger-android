@@ -40,6 +40,7 @@ export type Employee = {
     avatarDataUrl?: string; // This will store the full-resolution image data URL
     initials: string;
     isIgnored?: boolean;
+    isDebitLocked?: boolean;
 };
 
 export type NewEmployeeData = {
@@ -133,3 +134,4 @@ export type Reminder = {
 
 export type NewReminderData = Omit<Reminder, 'id' | 'isCompleted'> & { attachmentFile?: File };
 export type UpdateReminderData = Partial<Omit<Reminder, 'id' | 'isCompleted'>> & { id: string, attachmentFile?: File };
+

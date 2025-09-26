@@ -1,9 +1,10 @@
 
+
 "use client";
 
 import React, { useContext, useState, useMemo, useCallback } from 'react';
 import { unstable_noStore as noStore } from 'next/cache';
-import { Search, Plus, EyeOff, Trash2, MoreVertical, RotateCw, Filter, Edit, Ban, Building, ChevronDown } from 'lucide-react';
+import { Search, Plus, EyeOff, Trash2, MoreVertical, RotateCw, Filter, Edit, Ban, Building, ChevronDown, Lock, Unlock } from 'lucide-react';
 import {
   Card,
   CardContent,
@@ -47,7 +48,7 @@ const AddEmployeeDialog = dynamic(() => import('@/components/client/AddEmployeeD
 
 const EmployeesPage = () => {
   noStore();
-  const { employees, deleteEmployee, toggleIgnoreEmployee, clearMultipleEmployeeDebits, addTransactions } = useContext(EmployeeContext);
+  const { employees, deleteEmployee, toggleIgnoreEmployee, clearMultipleEmployeeDebits, addTransactions, toggleMultipleEmployeeDebitLock } = useContext(EmployeeContext);
   const { toast } = useToast();
   const [searchTerm, setSearchTerm] = useState('');
   const [selectedEmployeeIds, setSelectedEmployeeIds] = useState<string[]>([]);
@@ -126,7 +127,7 @@ const EmployeesPage = () => {
   const closeEditDialog = useCallback(() => setEditingEmployee(null), []);
 
   const selectedDebitEmployees = useMemo(() => {
-    return selectedEmployeeIds.map(id => employees.find(e => e.id === id)).filter(e => e && e.balance < 0);
+    return selectedEmployeeIds.map(id => employees.find(e => e.id === id)).filter(e => e && e.balance < 0 && !e.isDebitLocked);
   }, [selectedEmployeeIds, employees]);
 
   const handleBulkClearDebit = useCallback(() => {
@@ -142,6 +143,20 @@ const EmployeesPage = () => {
       setTimeout(() => setRecentlyCleared([]), 2000);
     }
   }, [selectedDebitEmployees, clearMultipleEmployeeDebits, toast, addTransactions]);
+
+  const handleToggleLock = () => {
+    toggleMultipleEmployeeDebitLock(selectedEmployeeIds);
+    toast({
+      title: 'Debit Locks Updated',
+      description: 'The debit lock status has been toggled for the selected employees.'
+    });
+    setSelectedEmployeeIds([]);
+  }
+
+  const selectedAreLocked = useMemo(() => {
+    if (selectedEmployeeIds.length === 0) return false;
+    return selectedEmployeeIds.every(id => employees.find(e => e.id === id)?.isDebitLocked);
+  }, [selectedEmployeeIds, employees]);
   
   const renderEmployeeItem = (employee: Employee) => {
         const isSelected = selectedEmployeeIds.includes(employee.id);
@@ -153,7 +168,8 @@ const EmployeesPage = () => {
                 className={cn(
                     "flex items-center p-2 border-b last:border-b-0 data-[state=selected]:bg-muted",
                     employee.isIgnored && 'bg-muted/50',
-                    recentlyCleared.includes(employee.id) && 'bg-blue-100 dark:bg-blue-900/30 transition-colors duration-1000'
+                    recentlyCleared.includes(employee.id) && 'bg-blue-100 dark:bg-blue-900/30 transition-colors duration-1000',
+                    employee.isDebitLocked && 'bg-orange-100 dark:bg-orange-900/30'
                 )}
             >
                 <Checkbox
@@ -280,7 +296,7 @@ const EmployeesPage = () => {
               } />
               <PasswordPromptDialog
                   title="Are you absolutely sure?"
-                  description={`This will clear the debit balance for ${selectedDebitEmployees.length} employee(s). This action creates a new credit transaction for each.`}
+                  description={`This will clear the debit balance for ${selectedDebitEmployees.length} employee(s). Locked employees will be ignored. This action creates a new credit transaction for each.`}
                   onConfirm={handleBulkClearDebit}
                   action="clearDebit"
               >
@@ -289,6 +305,16 @@ const EmployeesPage = () => {
                       Clear Debit
                   </Button>
               </PasswordPromptDialog>
+              <Button 
+                variant="outline"
+                size="sm"
+                onClick={handleToggleLock}
+                disabled={selectedEmployeeIds.length === 0}
+                className="bg-orange-400 hover:bg-orange-500 text-white"
+                >
+                {selectedAreLocked ? <Unlock className="mr-2 h-4 w-4"/> : <Lock className="mr-2 h-4 w-4" />}
+                {selectedAreLocked ? 'Unlock Debits' : 'Lock Debits'}
+              </Button>
           </div>
         </CardHeader>
         <CardContent className="!p-0">
@@ -315,7 +341,8 @@ const EmployeesPage = () => {
                         data-state={selectedEmployeeIds.includes(employee.id) && "selected"} 
                         className={cn(
                             employee.isIgnored && 'bg-muted/50',
-                            recentlyCleared.includes(employee.id) && 'bg-blue-100 dark:bg-blue-900/30 transition-colors duration-1000'
+                            recentlyCleared.includes(employee.id) && 'bg-blue-100 dark:bg-blue-900/30 transition-colors duration-1000',
+                             employee.isDebitLocked && 'bg-orange-100 dark:bg-orange-900/30'
                         )}
                     >
                       <TableCell className="p-0 text-center w-12">
@@ -418,3 +445,4 @@ const EmployeesPage = () => {
   )
 };
 export default React.memo(EmployeesPage);
+
