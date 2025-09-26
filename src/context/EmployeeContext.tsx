@@ -5,7 +5,6 @@ import React, { createContext, useState, ReactNode, useEffect, useCallback, useM
 import { useDataPersistence } from '@/hooks/useDataPersistence';
 import type { Employee, NewEmployeeData, Transaction, NewTransactionData, UpdateTransactionData, TransactionCategory, NewCategoryData, TransactionSplit, AutoBackupSettings, StoredSlip, ProtectedAction, PasswordSettings, Reminder, NewReminderData, UpdateReminderData, CompanyDetails } from '@/lib/types';
 import JSZip from 'jszip';
-import { initialCategories } from '@/lib/initial-data';
 
 interface EmployeeContextType {
     isDataLoaded: boolean;
@@ -54,6 +53,11 @@ interface EmployeeContextType {
     autoBackupSettings: AutoBackupSettings;
     setAutoBackupSettings: (settings: AutoBackupSettings) => void;
 }
+
+const initialCategories = {
+  credit: [],
+  debit: []
+};
 
 const defaultPasswordSettings: PasswordSettings = {
     protectedActions: ['deleteEmployee', 'deleteTransaction', 'clearDebit', 'resetData', 'deleteSlip', 'changeSlipStatus'],
@@ -113,13 +117,13 @@ export const EmployeeContext = createContext<EmployeeContextType>({
 });
 
 export const EmployeeProvider = ({ children }: { children: ReactNode }) => {
-    const { data: rawEmployees, setData: setRawEmployees } = useDataPersistence<Omit<Employee, 'balance' | 'initials'>[]>('employees', []);
-    const { data: transactions, setData: setTransactions } = useDataPersistence<Transaction[]>('transactions', []);
-    const { data: reminders, setData: setReminders } = useDataPersistence<Reminder[]>('reminders', []);
-    const { data: paymentSlips, setData: setPaymentSlips } = useDataPersistence<StoredSlip[]>('paymentSlips', []);
-    const { data: attachments, setData: setAttachments } = useDataPersistence<Record<string, {name: string, dataUrl: string}>>('attachments', {});
+    const { data: rawEmployees, setData: setRawEmployees, isLoaded: employeesLoaded } = useDataPersistence<Omit<Employee, 'balance' | 'initials' | 'avatarDataUrl'>[]>('employees', []);
+    const { data: transactions, setData: setTransactions, isLoaded: transactionsLoaded } = useDataPersistence<Transaction[]>('transactions', []);
+    const { data: reminders, setData: setReminders, isLoaded: remindersLoaded } = useDataPersistence<Reminder[]>('reminders', []);
+    const { data: paymentSlips, setData: setPaymentSlips, isLoaded: slipsLoaded } = useDataPersistence<StoredSlip[]>('paymentSlips', []);
+    const { data: attachments, setData: setAttachments, isLoaded: attachmentsLoaded } = useDataPersistence<Record<string, {name: string, dataUrl: string}>>('attachments', {});
     
-    const { data: allSettings, setData: setAllSettings } = useDataPersistence('settings', {
+    const { data: allSettings, setData: setAllSettings, isLoaded: settingsLoaded } = useDataPersistence('settings', {
         categories: initialCategories,
         adminPassword: null as string | null,
         passwordSettings: defaultPasswordSettings,
@@ -129,19 +133,13 @@ export const EmployeeProvider = ({ children }: { children: ReactNode }) => {
         autoBackupSettings: defaultAutoBackupSettings,
     });
     
-    const { data: appIcon, setData: setAppIcon } = useDataPersistence<string | null>('appIcon', null);
+    const { data: appIcon, setData: setAppIcon, isLoaded: iconLoaded } = useDataPersistence<string | null>('appIcon', null);
     
-    const [isDataLoaded, setIsDataLoaded] = useState(false);
+    const isDataLoaded = employeesLoaded && transactionsLoaded && remindersLoaded && slipsLoaded && attachmentsLoaded && settingsLoaded && iconLoaded;
+    
+    const { adminPassword, passwordSettings, appTheme, paymentSlipTemplate, companyDetails, autoBackupSettings } = allSettings;
+    const { credit: creditCategories, debit: debitCategories } = allSettings.categories;
 
-    useEffect(() => {
-        if (rawEmployees) {
-            setIsDataLoaded(true);
-        }
-    }, [rawEmployees]);
-    
-    const { adminPassword, passwordSettings, appTheme, paymentSlipTemplate, companyDetails, autoBackupSettings } = allSettings || {};
-    const { creditCategories, debitCategories } = allSettings?.categories || initialCategories;
-    
     const employees = useMemo(() => {
         return (rawEmployees || []).map(employee => {
             const employeeTransactions = (transactions || []).filter(
@@ -158,12 +156,12 @@ export const EmployeeProvider = ({ children }: { children: ReactNode }) => {
             };
         });
     }, [rawEmployees, transactions, attachments]);
-    
-    const addEmployee = async (newEmployeeData: NewEmployeeData) => {
+
+    const addEmployee = useCallback(async (newEmployeeData: NewEmployeeData) => {
         const { avatarFile, ...restData } = newEmployeeData;
         const employeeId = 'e' + Date.now();
         
-        const newEmployee: Omit<Employee, 'balance' | 'initials'> = {
+        const newEmployee: Omit<Employee, 'balance' | 'initials' | 'avatarDataUrl'> = {
             ...restData,
             id: employeeId,
             lastPayment: new Date().toISOString().split('T')[0],
@@ -180,9 +178,9 @@ export const EmployeeProvider = ({ children }: { children: ReactNode }) => {
             reader.readAsDataURL(avatarFile);
         }
         setRawEmployees([...(rawEmployees || []), newEmployee]);
-    };
+    }, [rawEmployees, setRawEmployees, setAttachments]);
 
-    const updateEmployee = async (employeeId: string, employeeData: NewEmployeeData) => {
+    const updateEmployee = useCallback(async (employeeId: string, employeeData: NewEmployeeData) => {
         const { avatarFile, ...restData } = employeeData;
         
         if (avatarFile) {
@@ -195,9 +193,9 @@ export const EmployeeProvider = ({ children }: { children: ReactNode }) => {
         }
         
         setRawEmployees((rawEmployees || []).map(e => e.id === employeeId ? { ...e, ...restData } : e));
-    };
+    }, [setRawEmployees, setAttachments]);
 
-    const deleteEmployee = (employeeId: string) => {
+    const deleteEmployee = useCallback((employeeId: string) => {
         setRawEmployees((rawEmployees || []).filter(e => e.id !== employeeId));
         setTransactions((transactions || []).filter(t => t.employeeId !== employeeId));
         setAttachments(prev => {
@@ -211,17 +209,17 @@ export const EmployeeProvider = ({ children }: { children: ReactNode }) => {
             })
             return newAttachments;
         });
-    };
+    }, [transactions, setRawEmployees, setTransactions, setAttachments]);
 
-    const toggleIgnoreEmployee = (employeeId: string) => {
+    const toggleIgnoreEmployee = useCallback((employeeId: string) => {
         setRawEmployees((rawEmployees || []).map(e => e.id === employeeId ? { ...e, isIgnored: !e.isIgnored } : e));
-    };
+    }, [setRawEmployees]);
     
-    const toggleMultipleEmployeeDebitLock = (employeeIds: string[]) => {
+    const toggleMultipleEmployeeDebitLock = useCallback((employeeIds: string[]) => {
         setRawEmployees((rawEmployees || []).map(e => employeeIds.includes(e.id) ? { ...e, isDebitLocked: !e.isDebitLocked } : e));
-    };
+    }, [setRawEmployees]);
 
-    const addTransaction = async (transactionData: NewTransactionData) => {
+    const addTransaction = useCallback(async (transactionData: NewTransactionData) => {
         const { attachmentFile, employeeIds, date, ...restData } = transactionData;
         const newTransactions: Transaction[] = [];
         const category = restData.type === 'Credit'
@@ -265,13 +263,13 @@ export const EmployeeProvider = ({ children }: { children: ReactNode }) => {
             newTransactions.push(newTransaction);
         }
         setTransactions([...(transactions || []), ...newTransactions]);
-    };
+    }, [transactions, creditCategories, debitCategories, setTransactions, setAttachments]);
     
-    const addTransactions = (newTransactions: Transaction[]) => {
+    const addTransactions = useCallback((newTransactions: Transaction[]) => {
         setTransactions(prev => [...prev, ...newTransactions]);
-    };
+    }, [setTransactions]);
     
-    const updateTransaction = async (transactionData: UpdateTransactionData) => {
+    const updateTransaction = useCallback(async (transactionData: UpdateTransactionData) => {
         const { attachmentFile, ...restData } = transactionData;
         
         if (attachmentFile) {
@@ -284,22 +282,22 @@ export const EmployeeProvider = ({ children }: { children: ReactNode }) => {
         }
 
         setTransactions((transactions || []).map(t => t.id === restData.id ? { ...t, ...restData, attachmentName: attachmentFile?.name ?? t.attachmentName } : t));
-    };
+    }, [transactions, setTransactions, setAttachments]);
     
-    const deleteTransaction = (transactionId: string) => {
+    const deleteTransaction = useCallback((transactionId: string) => {
         setTransactions((transactions || []).filter(t => t.id !== transactionId));
         setAttachments(prev => {
             const newAttachments = {...prev};
             delete newAttachments[`attachment_${transactionId}`];
             return newAttachments;
         });
-    };
+    }, [transactions, setTransactions, setAttachments]);
     
-    const toggleTransactionDiscard = (transactionId: string, remark?: string) => {
+    const toggleTransactionDiscard = useCallback((transactionId: string, remark?: string) => {
         setTransactions((transactions || []).map(t => t.id === transactionId ? { ...t, isDiscarded: !t.isDiscarded, discardRemark: !t.isDiscarded ? remark : undefined } : t));
-    };
+    }, [transactions, setTransactions]);
 
-    const updateAndSplitTransaction = (originalTransactionId: string, masterData: Omit<NewTransactionData, 'employeeId' | 'amount' | 'employeeIds'>, splits: TransactionSplit[]) => {
+    const updateAndSplitTransaction = useCallback((originalTransactionId: string, masterData: Omit<NewTransactionData, 'employeeId' | 'amount' | 'employeeIds'>, splits: TransactionSplit[]) => {
         const otherTransactions = (transactions || []).filter(t => t.id !== originalTransactionId);
         const newTransactions: Transaction[] = splits.map(split => ({
             id: `t${Date.now()}_${split.employeeId}`,
@@ -314,9 +312,9 @@ export const EmployeeProvider = ({ children }: { children: ReactNode }) => {
             categoryColor: masterData.categoryColor,
         }));
         setTransactions([...otherTransactions, ...newTransactions]);
-    };
+    }, [transactions, setTransactions]);
     
-     const addReminder = async (reminderData: NewReminderData) => {
+     const addReminder = useCallback(async (reminderData: NewReminderData) => {
         const { attachmentFile, ...rest } = reminderData;
         const reminderId = 'r' + Date.now();
 
@@ -324,42 +322,42 @@ export const EmployeeProvider = ({ children }: { children: ReactNode }) => {
             const reader = new FileReader();
             reader.onload = (e) => {
                 const dataUrl = e.target?.result as string;
-                setAttachments(prev => ({...prev, [`attachment_${reminderId}`]: {name: attachmentFile.name, dataUrl}}));
+                setAttachments(prev => ({...prev, [`attachment_${reminderId}`]: {name: attachmentFile.name, dataUrl: dataUrl}}));
             };
             reader.readAsDataURL(attachmentFile);
         }
 
         const newReminder: Reminder = { ...rest, id: reminderId, isCompleted: false, attachmentName: attachmentFile?.name };
         setReminders([...(reminders || []), newReminder]);
-    };
+    }, [reminders, setReminders, setAttachments]);
 
-    const updateReminder = async (reminderData: UpdateReminderData) => {
+    const updateReminder = useCallback(async (reminderData: UpdateReminderData) => {
         const { attachmentFile, ...rest } = reminderData;
         if (attachmentFile) {
             const reader = new FileReader();
             reader.onload = (e) => {
                 const dataUrl = e.target?.result as string;
-                setAttachments(prev => ({...prev, [`attachment_${rest.id}`]: {name: attachmentFile.name, dataUrl}}));
+                setAttachments(prev => ({...prev, [`attachment_${rest.id}`]: {name: attachmentFile.name, dataUrl: dataUrl}}));
             };
             reader.readAsDataURL(attachmentFile);
         }
         setReminders((reminders || []).map(r => r.id === rest.id ? {...r, ...rest, attachmentName: attachmentFile?.name ?? r.attachmentName} : r));
-    };
+    }, [reminders, setReminders, setAttachments]);
 
-    const deleteReminder = (reminderId: string) => {
+    const deleteReminder = useCallback((reminderId: string) => {
         setReminders((reminders || []).filter(r => r.id !== reminderId));
         setAttachments(prev => {
             const newAttachments = {...prev};
             delete newAttachments[`attachment_${reminderId}`];
             return newAttachments;
         });
-    };
+    }, [reminders, setReminders, setAttachments]);
 
-    const toggleReminderCompletion = (reminderId: string) => {
+    const toggleReminderCompletion = useCallback((reminderId: string) => {
         setReminders((reminders || []).map(r => r.id === reminderId ? {...r, isCompleted: !r.isCompleted} : r));
-    };
+    }, [reminders, setReminders]);
     
-    const saveSlip = (slip: StoredSlip, overwriteId?: string) => {
+    const saveSlip = useCallback((slip: StoredSlip, overwriteId?: string) => {
         setPaymentSlips(prev => {
             const prevSlips = prev || [];
             if (overwriteId) {
@@ -367,11 +365,11 @@ export const EmployeeProvider = ({ children }: { children: ReactNode }) => {
             }
             return [...prevSlips, slip];
         });
-    };
+    }, [setPaymentSlips]);
 
-    const updateSlips = (slips: StoredSlip[]) => setPaymentSlips(slips);
+    const updateSlips = useCallback((slips: StoredSlip[]) => setPaymentSlips(slips), [setPaymentSlips]);
 
-    const clearMultipleEmployeeDebits = (employeeIds: string[]) => {
+    const clearMultipleEmployeeDebits = useCallback((employeeIds: string[]) => {
         const employeesToClear = employees.filter(e => employeeIds.includes(e.id) && e.balance < 0 && !e.isDebitLocked);
         if (employeesToClear.length === 0) return [];
         const settlementCategory = creditCategories.find(c => c.name.toLowerCase().includes('settlement'));
@@ -388,9 +386,9 @@ export const EmployeeProvider = ({ children }: { children: ReactNode }) => {
             categoryColor: settlementCategory?.color || '#3b82f6',
         }));
         return newCreditTransactions;
-    };
+    }, [employees, creditCategories]);
     
-     const backupData = async () => {
+     const backupData = useCallback(async () => {
         const dataToBackup = { employees: rawEmployees, transactions, reminders, paymentSlips, settings: allSettings, appIcon, attachments };
         const zip = new JSZip();
         zip.file("karma_ledger_backup.json", JSON.stringify(dataToBackup, null, 2));
@@ -403,9 +401,9 @@ export const EmployeeProvider = ({ children }: { children: ReactNode }) => {
         link.click();
         document.body.removeChild(link);
         URL.revokeObjectURL(url);
-    };
+    }, [rawEmployees, transactions, reminders, paymentSlips, allSettings, appIcon, attachments]);
 
-    const restoreData = async (file: File): Promise<boolean> => {
+    const restoreData = useCallback(async (file: File): Promise<boolean> => {
         const JSZip = (await import('jszip')).default;
         const zip = new JSZip();
         try {
@@ -426,9 +424,9 @@ export const EmployeeProvider = ({ children }: { children: ReactNode }) => {
             console.error('Restore error:', error);
             return false;
         }
-    };
+    }, [setRawEmployees, setTransactions, setReminders, setPaymentSlips, setAllSettings, setAppIcon, setAttachments]);
     
-    const resetAllData = async () => {
+    const resetAllData = useCallback(async () => {
         await backupData();
         setRawEmployees([]);
         setTransactions([]);
@@ -437,20 +435,72 @@ export const EmployeeProvider = ({ children }: { children: ReactNode }) => {
         setAllSettings({ categories: initialCategories, adminPassword: null, passwordSettings: defaultPasswordSettings, appTheme: 'default', paymentSlipTemplate: 'template1', companyDetails: defaultCompanyDetails, autoBackupSettings: defaultAutoBackupSettings });
         setAppIcon(null);
         setAttachments({});
-    };
+    }, [backupData, setRawEmployees, setTransactions, setReminders, setPaymentSlips, setAllSettings, setAppIcon, setAttachments]);
 
-    const addCategory = (type: 'credit' | 'debit', category: NewCategoryData) => {
+    const setAdminPassword = useCallback((pw: string | null) => {
+        const newSettings = {...allSettings, adminPassword: pw};
+        setAllSettings(newSettings);
+    }, [allSettings, setAllSettings]);
+
+    const setPasswordSettings = useCallback((ps: PasswordSettings) => {
+        const newSettings = {...allSettings, passwordSettings: ps};
+        setAllSettings(newSettings);
+    }, [allSettings, setAllSettings]);
+
+    const setAppTheme = useCallback((theme: string) => {
+        const newSettings = {...allSettings, appTheme: theme};
+        setAllSettings(newSettings);
+    }, [allSettings, setAllSettings]);
+
+    const setPaymentSlipTemplate = useCallback((tmpl: string) => {
+        const newSettings = {...allSettings, paymentSlipTemplate: tmpl};
+        setAllSettings(newSettings);
+    }, [allSettings, setAllSettings]);
+
+    const setCompanyDetails = useCallback((cd: CompanyDetails) => {
+        const newSettings = {...allSettings, companyDetails: cd};
+        setAllSettings(newSettings);
+    }, [allSettings, setAllSettings]);
+
+    const setAutoBackupSettings = useCallback((as: AutoBackupSettings) => {
+        const newSettings = {...allSettings, autoBackupSettings: as};
+        setAllSettings(newSettings);
+    }, [allSettings, setAllSettings]);
+
+
+    const addCategory = useCallback((type: 'credit' | 'debit', category: NewCategoryData) => {
         const newCategory: TransactionCategory = { ...category, id: 'c' + Date.now() };
-        setAllSettings({ ...allSettings, categories: { ...allSettings.categories, [type]: [...(allSettings.categories[type] || []), newCategory] } });
-    };
+        const newSettings = {
+            ...allSettings,
+            categories: {
+                ...allSettings.categories,
+                [type]: [...(allSettings.categories[type] || []), newCategory]
+            }
+        };
+        setAllSettings(newSettings);
+    }, [allSettings, setAllSettings]);
 
-    const updateCategory = (type: 'credit' | 'debit', category: TransactionCategory) => {
-       setAllSettings({ ...allSettings, categories: { ...allSettings.categories, [type]: (allSettings.categories[type] || []).map(c => c.id === category.id ? category : c) } });
-    };
+    const updateCategory = useCallback((type: 'credit' | 'debit', category: TransactionCategory) => {
+        const newSettings = {
+            ...allSettings,
+            categories: {
+                ...allSettings.categories,
+                [type]: (allSettings.categories[type] || []).map(c => c.id === category.id ? category : c)
+            }
+        };
+       setAllSettings(newSettings);
+    }, [allSettings, setAllSettings]);
 
-    const deleteCategory = (type: 'credit' | 'debit', categoryId: string) => {
-        setAllSettings({ ...allSettings, categories: { ...allSettings.categories, [type]: (allSettings.categories[type] || []).filter(c => c.id !== categoryId) } });
-    };
+    const deleteCategory = useCallback((type: 'credit' | 'debit', categoryId: string) => {
+        const newSettings = {
+            ...allSettings,
+            categories: {
+                ...allSettings.categories,
+                [type]: (allSettings.categories[type] || []).filter(c => c.id !== categoryId)
+            }
+        };
+        setAllSettings(newSettings);
+    }, [allSettings, setAllSettings]);
 
     const contextValue: EmployeeContextType = {
         isDataLoaded,
@@ -461,19 +511,13 @@ export const EmployeeProvider = ({ children }: { children: ReactNode }) => {
         paymentSlips, saveSlip, updateSlips, clearMultipleEmployeeDebits,
         restoreData, backupData, resetAllData, creditCategories, debitCategories,
         addCategory, updateCategory, deleteCategory,
-        adminPassword: adminPassword ?? null,
-        setAdminPassword: (pw) => setAllSettings({...allSettings, adminPassword: pw}),
-        passwordSettings: passwordSettings ?? defaultPasswordSettings,
-        setPasswordSettings: (ps) => setAllSettings({...allSettings, passwordSettings: ps}),
-        appTheme: appTheme ?? 'default',
-        setAppTheme: (theme) => setAllSettings({...allSettings, appTheme: theme}),
-        paymentSlipTemplate: paymentSlipTemplate ?? 'template1',
-        setPaymentSlipTemplate: (tmpl) => setAllSettings({...allSettings, paymentSlipTemplate: tmpl}),
-        companyDetails: companyDetails ?? defaultCompanyDetails,
-        setCompanyDetails: (cd) => setAllSettings({...allSettings, companyDetails: cd}),
+        adminPassword, setAdminPassword,
+        passwordSettings, setPasswordSettings,
+        appTheme, setAppTheme,
+        paymentSlipTemplate, setPaymentSlipTemplate,
+        companyDetails, setCompanyDetails,
         appIcon, setAppIcon,
-        autoBackupSettings: autoBackupSettings ?? defaultAutoBackupSettings,
-        setAutoBackupSettings: (as) => setAllSettings({...allSettings, autoBackupSettings: as}),
+        autoBackupSettings, setAutoBackupSettings,
     };
 
     return (

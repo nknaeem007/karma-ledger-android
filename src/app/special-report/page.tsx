@@ -41,9 +41,10 @@ export default function SpecialReportPage() {
         employeeId: 'all' as string,
     });
 
-    const specialCategories = React.useMemo(() => 
-        [...creditCategories, ...debitCategories].filter(c => c.isSpecial)
-    , [creditCategories, debitCategories]);
+    const specialCategories = React.useMemo(() => {
+        if (!creditCategories || !debitCategories) return [];
+        return [...creditCategories, ...debitCategories].filter(c => c.isSpecial)
+    }, [creditCategories, debitCategories]);
     
     const getDateRange = () => {
         const now = new Date();

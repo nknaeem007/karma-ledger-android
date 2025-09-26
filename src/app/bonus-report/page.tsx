@@ -65,6 +65,7 @@ export default function BonusReportPage() {
     };
     
     const filteredSlipsWithBonus = React.useMemo(() => {
+        if (!paymentSlips) return [];
         const { from, to } = getDateRange();
         
         return paymentSlips
