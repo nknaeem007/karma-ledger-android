@@ -71,7 +71,7 @@ export default function SpecialReportPage() {
     };
     
     const filteredTransactions = React.useMemo(() => {
-        if (!transactions) return [];
+        if (!transactions || !specialCategories) return [];
         const { from, to } = getDateRange();
         
         return transactions
@@ -132,7 +132,7 @@ export default function SpecialReportPage() {
                     <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-2">
                         <div className="flex flex-wrap items-center gap-2 w-full">
                            <div className="flex items-center gap-2 border rounded-lg p-1.5 w-full sm:w-auto flex-grow sm:flex-grow-0">
-                                <div className="w-full sm:w-36">
+                                <div className="w-full sm:w-32">
                                      <Select value={filters.dateRange} onValueChange={(v) => setFilters(f => ({...f, dateRange: v, customDate: undefined}))}>
                                         <SelectTrigger className="w-full h-8 border-none bg-transparent shadow-none">
                                             <div className="flex items-center gap-2">
@@ -177,7 +177,7 @@ export default function SpecialReportPage() {
                             </div>
 
                              <div className="flex items-center gap-2 border rounded-lg p-1.5 w-full sm:w-auto flex-grow">
-                                <div className="w-full sm:w-48 [&>div]:h-8 [&>div]:border-none [&>div]:bg-transparent [&>div]:shadow-none">
+                                <div className="w-full sm:w-40 [&>div]:h-8 [&>div]:border-none [&>div]:bg-transparent [&>div]:shadow-none">
                                     <Select value={filters.categoryId} onValueChange={(v) => setFilters(f => ({...f, categoryId: v}))}>
                                         <SelectTrigger className="w-full h-8 border-none bg-transparent shadow-none">
                                             <div className="flex items-center gap-2">
@@ -192,7 +192,7 @@ export default function SpecialReportPage() {
                                     </Select>
                                 </div>
                                 
-                                <div className="w-full sm:w-48 [&>div]:h-8 [&>div]:border-none [&>div]:bg-transparent [&>div]:shadow-none">
+                                <div className="w-full sm:w-40 [&>div]:h-8 [&>div]:border-none [&>div]:bg-transparent [&>div]:shadow-none">
                                     <DynamicEmployeeSelector
                                         instanceId={employeeSelectorId}
                                         employees={employees}
