@@ -63,7 +63,7 @@ const BulkAdvancePageComponent = () => {
         
         setEntries(prev => ({ ...prev, [employeeId]: { ...prev[employeeId], isSubmitting: true } }));
         
-        const advanceCategory = debitCategories.find(c => c.name.toLowerCase().includes('advance'));
+        const advanceCategory = debitCategories?.find(c => c.name.toLowerCase().includes('advance'));
 
         const newTransaction: NewTransactionData = {
             employeeIds: [employeeId],

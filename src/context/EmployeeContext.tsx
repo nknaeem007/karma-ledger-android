@@ -223,7 +223,8 @@ export const EmployeeProvider = ({ children }: { children: React.ReactNode }) =>
         await setDoc(settingsDocRef(), newSettings, { merge: true });
     }, []);
 
-    const { creditCategories, debitCategories, adminPassword, passwordSettings, appTheme, paymentSlipTemplate, companyDetails, autoBackupSettings } = allSettings;
+    const { adminPassword, passwordSettings, appTheme, paymentSlipTemplate, companyDetails, autoBackupSettings } = allSettings;
+    const { creditCategories, debitCategories } = allSettings.categories;
     
     const employees = useMemo(() => calculateBalances(rawEmployees, transactions), [rawEmployees, transactions]);
 
@@ -517,7 +518,7 @@ export const EmployeeProvider = ({ children }: { children: React.ReactNode }) =>
                     employeeId: empId,
                     type: restData.type,
                     amount: restData.amount,
-                    date: date.toISOString(),
+                    date: typeof date === 'string' ? date : date.toISOString(),
                     note: restData.note || category?.name || '',
                     counter,
                     categoryId: category?.id,
