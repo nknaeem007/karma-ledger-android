@@ -133,8 +133,8 @@ export const EmployeeProvider = ({ children }: { children: ReactNode }) => {
     
     const isDataLoaded = employeesLoaded && transactionsLoaded && remindersLoaded && slipsLoaded && attachmentsLoaded && settingsLoaded && iconLoaded;
     
+    const { credit, debit } = allSettings?.categories || {};
     const { adminPassword, passwordSettings, appTheme, paymentSlipTemplate, companyDetails, autoBackupSettings } = allSettings || {};
-    const { credit, debit } = allSettings?.categories || initialCategories;
 
     const employees = useMemo(() => {
         return (rawEmployees || []).map(employee => {
@@ -217,9 +217,11 @@ export const EmployeeProvider = ({ children }: { children: ReactNode }) => {
     const addTransaction = useCallback(async (transactionData: NewTransactionData) => {
         const { attachmentFile, employeeIds, date, ...restData } = transactionData;
         const newTransactions: Transaction[] = [];
+        const creditCategories = credit || [];
+        const debitCategories = debit || [];
         const category = restData.type === 'Credit'
-            ? credit.find(c => c.id === restData.categoryId)
-            : debit.find(c => c.id === restData.categoryId);
+            ? creditCategories.find(c => c.id === restData.categoryId)
+            : debitCategories.find(c => c.id === restData.categoryId);
 
         let counter = 0;
         for (const empId of employeeIds || []) {
@@ -297,7 +299,7 @@ export const EmployeeProvider = ({ children }: { children: ReactNode }) => {
         setTransactions(prev => {
             const otherTransactions = (prev || []).filter(t => t.id !== originalTransactionId);
             const newTransactions: Transaction[] = splits.map((split, index) => ({
-                id: `t${Date.now()}_${split.employeeId}_split_${index}`,
+                id: `t${Date.now()}_split_${index}`,
                 date: masterData.date || new Date().toISOString(),
                 note: "Split Transaction",
                 type: masterData.type,
@@ -370,9 +372,10 @@ export const EmployeeProvider = ({ children }: { children: ReactNode }) => {
     const clearMultipleEmployeeDebits = useCallback((employeeIds: string[]) => {
         const employeesToClear = employees.filter(e => employeeIds.includes(e.id) && e.balance < 0 && !e.isDebitLocked);
         if (employeesToClear.length === 0) return [];
-        const settlementCategory = credit.find(c => c.name.toLowerCase().includes('settlement'));
+        const creditCategories = credit || [];
+        const settlementCategory = creditCategories.find(c => c.name.toLowerCase().includes('settlement'));
         const newCreditTransactions: Transaction[] = employeesToClear.map((employee, index) => ({
-            id: `t${Date.now()}_${employee.id}_clear_${index}`,
+            id: `t${Date.now()}_clear_${index}`,
             employeeId: employee.id,
             type: 'Credit',
             amount: Math.abs(employee.balance),
@@ -492,11 +495,13 @@ export const EmployeeProvider = ({ children }: { children: ReactNode }) => {
     }, [setAllSettings]);
 
     const transactionsWithDetails = useMemo(() => {
+        const creditCategories = credit || [];
+        const debitCategories = debit || [];
         return (transactions || []).map(t => {
             const employee = rawEmployees.find(e => e.id === t.employeeId);
             const category = t.type === 'Credit' 
-                ? credit.find(c => c.id === t.categoryId) 
-                : debit.find(c => c.id === t.categoryId);
+                ? creditCategories.find(c => c.id === t.categoryId) 
+                : debitCategories.find(c => c.id === t.categoryId);
             
             return {
                 ...t,
@@ -544,3 +549,5 @@ export const EmployeeProvider = ({ children }: { children: ReactNode }) => {
         </EmployeeContext.Provider>
     );
 };
+
+    
