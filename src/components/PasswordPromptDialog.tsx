@@ -26,6 +26,7 @@ import {
   DialogDescription,
   DialogFooter,
 } from '@/components/ui/dialog';
+import { VirtualKeyboard } from './ui/virtual-keyboard';
 
 interface PasswordPromptDialogProps {
   onConfirm: () => void;
@@ -85,6 +86,14 @@ export function PasswordPromptDialog({
     setIsOpen(true);
   };
   
+  const onKeyboardInput = (char: string) => {
+    setPassword(prev => prev + char);
+  };
+
+  const onKeyboardDelete = () => {
+    setPassword(prev => prev.slice(0, -1));
+  };
+  
   // Clone the trigger and attach our onClick handler.
   const trigger = cloneElement(children, {
       ...children.props,
@@ -100,16 +109,19 @@ export function PasswordPromptDialog({
               <AlertDialogTitle>{title}</AlertDialogTitle>
               <AlertDialogDescription>{description}</AlertDialogDescription>
               {isProtected && (
-                <div className="space-y-2 pt-4 text-left">
-                    <Label htmlFor="admin-password-prompt">Admin Password</Label>
-                    <Input
-                      id="admin-password-prompt"
-                      type="password"
-                      value={password}
-                      onChange={(e) => setPassword(e.target.value)}
-                      placeholder="Enter admin password to confirm"
-                      onKeyDown={(e) => { if (e.key === 'Enter') { e.preventDefault(); handleAction(); } }}
-                    />
+                <div className="space-y-4 pt-4 text-left">
+                    <div className="space-y-2">
+                        <Label htmlFor="admin-password-prompt">Admin Password</Label>
+                        <Input
+                          id="admin-password-prompt"
+                          type="password"
+                          value={password}
+                          readOnly
+                          placeholder="Enter admin password to confirm"
+                          className="text-center text-lg tracking-widest"
+                        />
+                    </div>
+                    <VirtualKeyboard onInput={onKeyboardInput} onDelete={onKeyboardDelete} />
                 </div>
               )}
             </AlertDialogHeader>
