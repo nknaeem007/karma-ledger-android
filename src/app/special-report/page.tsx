@@ -11,7 +11,7 @@ import { format, subDays, startOfMonth, endOfMonth } from 'date-fns';
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { Button } from '@/components/ui/button';
-import { Calendar as CalendarIcon, X, FileDown, Tag, CalendarDays } from 'lucide-react';
+import { Calendar as CalendarIcon, X, FileDown, Tag, CalendarDays, FileText } from 'lucide-react';
 import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover';
 import { Calendar } from '@/components/ui/calendar';
 import type { DateRange } from 'react-day-picker';
@@ -131,8 +131,8 @@ export default function SpecialReportPage() {
             
             <Card>
                 <CardHeader>
-                     <div className="flex flex-wrap gap-2">
-                        <div className="flex-1 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-2 min-w-[200px]">
+                     <div className="flex flex-wrap items-start gap-2">
+                        <div className="flex-1 grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 gap-2">
                             <Select value={filters.dateRange} onValueChange={(v) => setFilters(f => ({...f, dateRange: v, customDate: undefined}))}>
                                 <SelectTrigger className="h-9">
                                     <div className="flex items-center gap-2">
@@ -184,7 +184,7 @@ export default function SpecialReportPage() {
                                     {specialCategories.map(c => <SelectItem key={c.id} value={c.id}>{c.name}</SelectItem>)}
                                 </SelectContent>
                             </Select>
-                            <div className="[&>div]:h-9">
+                             <div className="md:col-span-3 [&>div]:h-9">
                                 <DynamicEmployeeSelector
                                     instanceId={employeeSelectorId}
                                     employees={employees}
@@ -207,7 +207,7 @@ export default function SpecialReportPage() {
                     </div>
                 </CardHeader>
                 <CardContent className="p-0">
-                    <ScrollArea className="w-full">
+                     <ScrollArea className="w-full whitespace-nowrap">
                         <div ref={reportRef} className="p-4">
                             <Table>
                                 <TableHeader>
@@ -215,7 +215,6 @@ export default function SpecialReportPage() {
                                         <TableHead>Date</TableHead>
                                         <TableHead>Employee</TableHead>
                                         <TableHead>Category</TableHead>
-                                        <TableHead>Note</TableHead>
                                         <TableHead className="text-right">Amount</TableHead>
                                     </TableRow>
                                 </TableHeader>
@@ -233,12 +232,19 @@ export default function SpecialReportPage() {
                                                                     <AvatarImage src={employee.avatarDataUrl || employee.avatar} />
                                                                     <AvatarFallback>{employee.initials}</AvatarFallback>
                                                                 </Avatar>
-                                                                <span className="text-sm font-medium">{employee.name}</span>
+                                                                 <div className="flex flex-col">
+                                                                    <span className="text-sm font-medium">{employee.name}</span>
+                                                                    {t.note && (
+                                                                        <div className="flex items-center gap-1.5 text-xs text-muted-foreground">
+                                                                            <FileText className="h-3 w-3" />
+                                                                            <span>{t.note}</span>
+                                                                        </div>
+                                                                    )}
+                                                                </div>
                                                             </div>
                                                         )}
                                                     </TableCell>
                                                     <TableCell className="text-sm">{t.categoryName}</TableCell>
-                                                    <TableCell className="text-sm text-muted-foreground">{t.note}</TableCell>
                                                     <TableCell className={cn("text-right font-mono", t.type === 'Credit' ? 'text-green-500' : 'text-red-500')}>
                                                         {t.type === 'Credit' ? '+' : '-'}₹{t.amount.toLocaleString('en-IN')}
                                                     </TableCell>
@@ -247,7 +253,7 @@ export default function SpecialReportPage() {
                                         })
                                     ) : (
                                         <TableRow>
-                                            <TableCell colSpan={5} className="h-24 text-center">
+                                            <TableCell colSpan={4} className="h-24 text-center">
                                                 No transactions found for the selected filters.
                                             </TableCell>
                                         </TableRow>

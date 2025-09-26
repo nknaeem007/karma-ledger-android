@@ -11,7 +11,7 @@ import { format, subDays, startOfMonth, endOfMonth } from 'date-fns';
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { Button } from '@/components/ui/button';
-import { Calendar as CalendarIcon, X, Award, FileDown, CalendarDays } from 'lucide-react';
+import { Calendar as CalendarIcon, X, Award, FileDown, CalendarDays, FileText } from 'lucide-react';
 import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover';
 import { Calendar } from '@/components/ui/calendar';
 import type { DateRange } from 'react-day-picker';
@@ -121,8 +121,8 @@ export default function BonusReportPage() {
             
             <Card>
                 <CardHeader>
-                    <div className="flex flex-wrap gap-2">
-                        <div className="flex-1 flex flex-col sm:flex-row gap-2 min-w-[200px]">
+                    <div className="flex flex-wrap items-start gap-2">
+                        <div className="flex-1 grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 gap-2">
                              <Select value={filters.dateRange} onValueChange={(v) => setFilters(f => ({...f, dateRange: v, customDate: undefined}))}>
                                 <SelectTrigger className="h-9">
                                     <div className="flex items-center gap-2">
@@ -162,7 +162,7 @@ export default function BonusReportPage() {
                                     </PopoverContent>
                                 </Popover>
                             )}
-                            <div className="[&>div]:h-9">
+                             <div className="md:col-span-2 [&>div]:h-9">
                                 <DynamicEmployeeSelector
                                     instanceId={employeeSelectorId}
                                     employees={employees}
@@ -185,7 +185,7 @@ export default function BonusReportPage() {
                     </div>
                 </CardHeader>
                 <CardContent className="p-0">
-                    <ScrollArea className="w-full">
+                     <ScrollArea className="w-full whitespace-nowrap">
                         <div ref={reportRef} className="p-4">
                             <Table>
                                 <TableHeader>
@@ -193,7 +193,6 @@ export default function BonusReportPage() {
                                         <TableHead>Date Paid</TableHead>
                                         <TableHead>Employee</TableHead>
                                         <TableHead>Pay Period</TableHead>
-                                        <TableHead>Bonus Caption</TableHead>
                                         <TableHead className="text-right">Bonus Amount</TableHead>
                                     </TableRow>
                                 </TableHeader>
@@ -208,17 +207,24 @@ export default function BonusReportPage() {
                                                             <AvatarImage src={slip.data.employee.avatarDataUrl || slip.data.employee.avatar} />
                                                             <AvatarFallback>{slip.data.employee.initials}</AvatarFallback>
                                                         </Avatar>
-                                                        <span className="text-sm font-medium">{slip.data.employee.name}</span>
+                                                        <div className="flex flex-col">
+                                                            <span className="text-sm font-medium">{slip.data.employee.name}</span>
+                                                             {slip.data.bonus?.caption && (
+                                                                <div className="flex items-center gap-1.5 text-xs text-muted-foreground">
+                                                                    <FileText className="h-3 w-3" />
+                                                                    <span>{slip.data.bonus.caption}</span>
+                                                                </div>
+                                                            )}
+                                                        </div>
                                                     </div>
                                                 </TableCell>
                                                 <TableCell className="text-sm">{slip.data.payPeriod}</TableCell>
-                                                <TableCell className="text-sm text-muted-foreground">{slip.data.bonus?.caption || 'Bonus'}</TableCell>
                                                 <TableCell className="text-right font-mono">₹{(slip.data.bonus?.amount || 0).toLocaleString('en-IN')}</TableCell>
                                             </TableRow>
                                         ))
                                     ) : (
                                         <TableRow>
-                                            <TableCell colSpan={5} className="h-24 text-center">
+                                            <TableCell colSpan={4} className="h-24 text-center">
                                                 No bonuses found for the selected filters.
                                             </TableCell>
                                         </TableRow>
