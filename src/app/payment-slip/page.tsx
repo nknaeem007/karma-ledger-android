@@ -125,51 +125,20 @@ const PaymentSlipPageComponent = () => {
   React.useEffect(() => {
     const employee = employees.find(e => e.id === watchedEmployeeId);
     setSelectedEmployee(employee || null);
-    if (!employee) {
-        replace([]);
-    }
-  }, [watchedEmployeeId, employees, replace]);
-  
-  React.useEffect(() => {
-    if (selectedEmployee) {
-      const lastSettlement = transactions
-        .filter(
-          (t) =>
-            t.employeeId === selectedEmployee.id &&
-            (t.note === 'Debit Cleared' || t.note?.startsWith('Negative balance from'))
-        )
-        .sort((a, b) => new Date(b.date).getTime() - new Date(a.date).getTime())[0];
-
-      const transactionsSinceSettlement = transactions.filter((t) => {
-        if (t.employeeId !== selectedEmployee.id) return false;
-        if (lastSettlement) {
-          return new Date(t.date) > new Date(lastSettlement.date);
-        }
-        return true;
-      });
-
-      const outstandingBalance = transactionsSinceSettlement.reduce(
-        (acc, t) => acc + (t.type === 'Debit' ? t.amount : -t.amount),
-        0
-      );
-
+    if (employee) {
+      const outstandingBalance = employee.balance < 0 ? Math.abs(employee.balance) : 0;
       const existingDeductions = getValues('deductions');
-      const otherDeductions = existingDeductions.filter(
-        (d) => d.name !== 'Outstanding Dues'
-      );
+      const otherDeductions = existingDeductions.filter(d => d.name !== 'Outstanding Dues');
 
       if (outstandingBalance > 0) {
-        replace([
-          ...otherDeductions,
-          { name: 'Outstanding Dues', amount: outstandingBalance },
-        ]);
+        replace([...otherDeductions, { name: 'Outstanding Dues', amount: outstandingBalance }]);
       } else {
         replace(otherDeductions);
       }
     } else {
       replace([]);
     }
-  }, [selectedEmployee, transactions, replace, getValues]);
+  }, [watchedEmployeeId, employees, replace, getValues]);
 
 
   React.useEffect(() => {
@@ -235,7 +204,6 @@ const PaymentSlipPageComponent = () => {
 
       // Logic to create transactions for special deductions
       const newTransactions: Transaction[] = [];
-      let specialDeductionsTotal = 0;
       
       finalData.deductions.forEach(deduction => {
           const specialCategory = specialDebitCategories.find(sc => sc.name === deduction.name);
@@ -252,7 +220,6 @@ const PaymentSlipPageComponent = () => {
                   categoryIcon: specialCategory.icon,
                   categoryColor: specialCategory.color
               });
-              specialDeductionsTotal += deduction.amount;
           }
       });
       
@@ -276,22 +243,18 @@ const PaymentSlipPageComponent = () => {
         }
         // Use timeout to ensure state update for settlement happens first
         setTimeout(() => {
-            const otherDeductionCategory = debitCategories.find(c => c.id === 'other');
-            const remainingNegative = Math.abs(finalData.totals.net) - specialDeductionsTotal;
-            if(remainingNegative > 0) {
-              addTransaction({
-                  employeeIds: [finalData.employee.id],
-                  type: 'Debit',
-                  amount: remainingNegative,
-                  date: new Date().toISOString(),
-                  note: `Negative balance from ${formatDate(finalData.payPeriod)} payslip`,
-                  categoryId: otherDeductionCategory?.id || 'other',
-              });
-              toast({
-                  title: 'Negative Balance Recorded',
-                  description: `A debit of ₹${remainingNegative.toLocaleString()} has been added for ${finalData.employee.name}.`,
-              });
-            }
+            addTransaction({
+                employeeIds: [finalData.employee.id],
+                type: 'Debit',
+                amount: Math.abs(finalData.totals.net),
+                date: new Date().toISOString(),
+                note: 'Due from previous salary',
+                categoryId: 'other',
+            });
+            toast({
+                title: 'Negative Balance Recorded',
+                description: `A debit of ₹${Math.abs(finalData.totals.net).toLocaleString()} has been added for ${finalData.employee.name}.`,
+            });
         }, 100);
       }
 

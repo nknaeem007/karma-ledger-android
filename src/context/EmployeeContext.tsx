@@ -629,45 +629,23 @@ export const EmployeeProvider = ({ children }: { children: React.ReactNode }) =>
         const newCreditTransactions: Transaction[] = [];
     
         employeesToClear.forEach(employee => {
-            const employeeTransactions = transactions.filter(t => t.employeeId === employee.id && !t.isDiscarded);
-
-            // Find the last settlement transaction
-            const lastSettlement = employeeTransactions
-                .filter(t => t.note === 'Debit Cleared')
-                .sort((a, b) => new Date(b.date).getTime() - new Date(a.date).getTime())[0];
-
-            // Filter for transactions that happened after the last settlement
-            const transactionsSinceSettlement = lastSettlement
-                ? employeeTransactions.filter(t => new Date(t.date) > new Date(lastSettlement.date))
-                : employeeTransactions;
-
-            // Of those, find the debits that are eligible to be cleared
-            const clearableDebits = transactionsSinceSettlement.filter(t => 
-                t.type === 'Debit' &&
-                !t.note?.startsWith('Negative balance from')
-            );
-    
-            const amountToClear = clearableDebits.reduce((sum, t) => sum + t.amount, 0);
-            
-            if (amountToClear > 0) {
-                 newCreditTransactions.push({
-                    id: `t${Math.random().toString(36).substr(2, 9)}`,
-                    employeeId: employee.id,
-                    type: 'Credit',
-                    amount: amountToClear,
-                    date: new Date().toISOString(),
-                    note: 'Debit Cleared',
-                    categoryId: settlementCategory?.id,
-                    categoryName: settlementCategory?.name || 'Settlement',
-                    categoryIcon: settlementCategory?.icon || 'ShieldCheck',
-                    categoryColor: settlementCategory?.color || '#3b82f6',
-                });
-            }
+             newCreditTransactions.push({
+                id: `t${Math.random().toString(36).substr(2, 9)}`,
+                employeeId: employee.id,
+                type: 'Credit',
+                amount: Math.abs(employee.balance),
+                date: new Date().toISOString(),
+                note: 'Debit Cleared',
+                categoryId: settlementCategory?.id,
+                categoryName: settlementCategory?.name || 'Settlement',
+                categoryIcon: settlementCategory?.icon || 'ShieldCheck',
+                categoryColor: settlementCategory?.color || '#3b82f6',
+            });
         });
         
         return newCreditTransactions;
     
-    }, [employees, transactions, creditCategories]);
+    }, [employees, creditCategories]);
 
     const contextValue = useMemo(() => ({
         employees, addEmployee, updateEmployee, deleteEmployee, toggleIgnoreEmployee,
