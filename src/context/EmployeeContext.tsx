@@ -4,9 +4,9 @@
 import React, { createContext, useState, ReactNode, useEffect, useCallback, useMemo } from 'react';
 import { useDataPersistence } from '@/hooks/useDataPersistence';
 import type { Employee, NewEmployeeData, Transaction, NewTransactionData, UpdateTransactionData, TransactionCategory, NewCategoryData, TransactionSplit, AutoBackupSettings, StoredSlip, ProtectedAction, PasswordSettings, Reminder, NewReminderData, UpdateReminderData, CompanyDetails } from '@/lib/types';
-import { initialCategories, initialEmployeesRaw, initialTransactions } from '@/lib/initial-data';
-import { addMonths, startOfDay } from 'date-fns';
+import { initialCategories } from '@/lib/initial-data';
 import { db, collection, doc, getDoc, getDocs, setDoc, deleteDoc, writeBatch, query, where, onSnapshot } from '@/lib/firebase';
+import { getFromDb, setToDb, deleteFromDb } from '@/lib/idb';
 
 
 // This would be replaced by actual user authentication
@@ -154,14 +154,16 @@ export const EmployeeProvider = ({ children }: { children: React.ReactNode }) =>
     const { data: paymentSlips, setData: setPaymentSlips } = useDataPersistence<StoredSlip[]>('paymentSlips', []);
     const { data: appIcon, setData: setAppIcon } = useDataPersistence<string | null>('appIcon', null);
 
-    // Hybrid state: settings are in Firestore, but some need to be accessed synchronously
-    const [categories, setCategories] = useState<{ credit: TransactionCategory[]; debit: TransactionCategory[] }>(initialCategories);
-    const [adminPassword, setAdminPassword] = useState<string | null>(null);
-    const [passwordSettings, setPasswordSettings] = useState<PasswordSettings>(defaultPasswordSettings);
-    const [appTheme, setAppTheme] = useState<string>('default');
-    const [paymentSlipTemplate, setPaymentSlipTemplate] = useState<string>('template1');
-    const [companyDetails, setCompanyDetails] = useState<CompanyDetails>(defaultCompanyDetails);
-    const [autoBackupSettings, setAutoBackupSettings] = useState<AutoBackupSettings>(defaultAutoBackupSettings);
+    // All settings are now managed through a single state object synced with Firestore
+    const [allSettings, setAllSettings] = useState({
+        categories: initialCategories,
+        adminPassword: null as string | null,
+        passwordSettings: defaultPasswordSettings,
+        appTheme: 'default',
+        paymentSlipTemplate: 'template1',
+        companyDetails: defaultCompanyDetails,
+        autoBackupSettings: defaultAutoBackupSettings,
+    });
 
     // Reports are derived state, can be local
     const [bonusReport, setBonusReport] = useState<any[]>([]);
@@ -170,17 +172,19 @@ export const EmployeeProvider = ({ children }: { children: React.ReactNode }) =>
     useEffect(() => {
         const settingsUnsub = onSnapshot(settingsDocRef(), (doc) => {
             if (doc.exists()) {
-                const settings = doc.data();
-                setCategories(settings.categories || initialCategories);
-                setAdminPassword(settings.adminPassword || null);
-                setPasswordSettings(settings.passwordSettings || defaultPasswordSettings);
-                setAppTheme(settings.appTheme || 'default');
-                setPaymentSlipTemplate(settings.paymentSlipTemplate || 'template1');
-                setCompanyDetails(settings.companyDetails || defaultCompanyDetails);
-                setAutoBackupSettings(settings.autoBackupSettings || defaultAutoBackupSettings);
+                const settingsData = doc.data();
+                setAllSettings({
+                    categories: settingsData.categories || initialCategories,
+                    adminPassword: settingsData.adminPassword || null,
+                    passwordSettings: settingsData.passwordSettings || defaultPasswordSettings,
+                    appTheme: settingsData.appTheme || 'default',
+                    paymentSlipTemplate: settingsData.paymentSlipTemplate || 'template1',
+                    companyDetails: settingsData.companyDetails || defaultCompanyDetails,
+                    autoBackupSettings: settingsData.autoBackupSettings || defaultAutoBackupSettings,
+                });
             } else {
                 // Set initial settings in Firestore if they don't exist
-                setDoc(settingsDocRef(), { 
+                 setDoc(settingsDocRef(), { 
                     categories: initialCategories,
                     adminPassword: null,
                     passwordSettings: defaultPasswordSettings,
@@ -215,33 +219,25 @@ export const EmployeeProvider = ({ children }: { children: React.ReactNode }) =>
         };
     }, []);
 
-    const updateSettings = useCallback(async (newSettings: any) => {
+    const updateSettings = useCallback(async (newSettings: Partial<typeof allSettings>) => {
         await setDoc(settingsDocRef(), newSettings, { merge: true });
     }, []);
 
-    const creditCategories = categories.credit;
-    const debitCategories = categories.debit;
+    const { creditCategories, debitCategories, adminPassword, passwordSettings, appTheme, paymentSlipTemplate, companyDetails, autoBackupSettings } = allSettings;
     
     const employees = useMemo(() => calculateBalances(rawEmployees, transactions), [rawEmployees, transactions]);
 
     const backupData = useCallback(async () => {
-        // This remains a local action, backing up all data including cloud data snapshots and local files
         const JSZip = (await import('jszip')).default;
         const zip = new JSZip();
 
         const allData = {
             employees: rawEmployees,
             transactions,
-            categories: { credit: creditCategories, debit: debitCategories },
+            ...allSettings,
             reminders,
             paymentSlips,
-            adminPassword,
-            passwordSettings,
-            appTheme,
-            paymentSlipTemplate,
-            companyDetails,
             appIcon,
-            autoBackupSettings,
             reports: {
                 bonusReport,
                 specialCategoryReport,
@@ -261,7 +257,7 @@ export const EmployeeProvider = ({ children }: { children: React.ReactNode }) =>
         document.body.removeChild(link);
         URL.revokeObjectURL(url);
 
-    }, [rawEmployees, transactions, creditCategories, debitCategories, reminders, paymentSlips, adminPassword, passwordSettings, appTheme, paymentSlipTemplate, companyDetails, appIcon, autoBackupSettings, bonusReport, specialCategoryReport]);
+    }, [rawEmployees, transactions, allSettings, reminders, paymentSlips, appIcon, bonusReport, specialCategoryReport]);
 
     const restoreData = useCallback(async (file: File): Promise<boolean> => {
         const JSZip = (await import('jszip')).default;
@@ -285,7 +281,7 @@ export const EmployeeProvider = ({ children }: { children: React.ReactNode }) =>
             existingEmployees.forEach(doc => batch.delete(doc.ref));
             const existingTransactions = await getDocs(transactionsColRef());
             existingTransactions.forEach(doc => batch.delete(doc.ref));
-            const existingReminders = await getDocs(remindersColref());
+            const existingReminders = await getDocs(remindersColRef());
             existingReminders.forEach(doc => batch.delete(doc.ref));
             
             // Add new data
@@ -319,16 +315,14 @@ export const EmployeeProvider = ({ children }: { children: React.ReactNode }) =>
             setBonusReport(data.reports?.bonusReport || []);
             setSpecialCategoryReport(data.reports?.specialCategoryReport || []);
             
-            // No reload needed due to onSnapshot listeners
             return true;
         } catch (error) {
             console.error('Restore error:', error);
             return false;
         }
-    }, [setPaymentSlips, setAppIcon, setBonusReport, setSpecialCategoryReport]);
+    }, [setPaymentSlips, setAppIcon]);
 
 
-    // Auto backup logic remains the same as it's a local action
     useEffect(() => {
         const checkBackup = () => {
             if (!autoBackupSettings || !autoBackupSettings.enabled) return;
@@ -377,7 +371,7 @@ export const EmployeeProvider = ({ children }: { children: React.ReactNode }) =>
             }
         };
 
-        const interval = setInterval(checkBackup, 60 * 60 * 1000); // Check every hour
+        const interval = setInterval(checkBackup, 60 * 60 * 1000);
         checkBackup();
 
         return () => clearInterval(interval);
@@ -397,10 +391,8 @@ export const EmployeeProvider = ({ children }: { children: React.ReactNode }) =>
                 initials: newEmployeeData.name.trim().split(' ').map(n => n[0]).join('').toUpperCase(),
                 isIgnored: false,
             };
-            // Save avatar to local IndexedDB, not to employee doc
             if (avatarDataUrl) {
                 await setToDb(`avatar_${employeeId}`, avatarDataUrl);
-                // No need to store in firestore doc
                 delete newEmployeeRaw.avatarDataUrl;
             }
             await setDoc(doc(employeesColRef(), employeeId), newEmployeeRaw);
@@ -408,9 +400,7 @@ export const EmployeeProvider = ({ children }: { children: React.ReactNode }) =>
 
         if (avatarFile) {
             const reader = new FileReader();
-            reader.onload = (e) => {
-                createEmployee(e.target?.result as string);
-            };
+            reader.onload = (e) => createEmployee(e.target?.result as string);
             reader.readAsDataURL(avatarFile);
         } else {
             await createEmployee();
@@ -431,7 +421,6 @@ export const EmployeeProvider = ({ children }: { children: React.ReactNode }) =>
                 initials: restData.name.trim().split(' ').map(n => n[0]).join('').toUpperCase(),
             };
 
-            // Avatar is managed locally
             if (avatarDataUrl !== undefined) {
                 await setToDb(`avatar_${employeeId}`, avatarDataUrl);
             }
@@ -442,9 +431,7 @@ export const EmployeeProvider = ({ children }: { children: React.ReactNode }) =>
 
        if (avatarFile) {
             const reader = new FileReader();
-            reader.onload = (e) => {
-                applyUpdate(e.target?.result as string);
-            };
+            reader.onload = (e) => applyUpdate(e.target?.result as string);
             reader.readAsDataURL(avatarFile);
         } else {
             await applyUpdate();
@@ -506,10 +493,7 @@ export const EmployeeProvider = ({ children }: { children: React.ReactNode }) =>
     }, []);
 
      const addTransaction = useCallback(async (transactionData: NewTransactionData) => {
-        const { attachmentFile, employeeIds, date, time, ...restData } = transactionData;
-        const [hours, minutes] = time.split(':').map(Number);
-        const combinedDateTime = new Date(date);
-        combinedDateTime.setHours(hours, minutes);
+        const { attachmentFile, employeeIds, date, ...restData } = transactionData;
 
         const processTransactions = async (attachmentDataUrl?: string, attachmentName?: string) => {
             const batch = writeBatch(db);
@@ -533,7 +517,7 @@ export const EmployeeProvider = ({ children }: { children: React.ReactNode }) =>
                     employeeId: empId,
                     type: restData.type,
                     amount: restData.amount,
-                    date: combinedDateTime.toISOString(),
+                    date: date.toISOString(),
                     note: restData.note || category?.name || '',
                     counter,
                     categoryId: category?.id,
@@ -633,10 +617,8 @@ export const EmployeeProvider = ({ children }: { children: React.ReactNode }) =>
 
     const resetAllData = useCallback(async () => {
         await backupData();
-        // Clear local data first
         setPaymentSlips([]);
         setAppIcon(null);
-        // Then clear cloud data
         const batch = writeBatch(db);
         const collections = [employeesColRef(), transactionsColRef(), remindersColRef()];
         for(const col of collections) {
@@ -645,7 +627,6 @@ export const EmployeeProvider = ({ children }: { children: React.ReactNode }) =>
         }
         batch.delete(settingsDocRef());
         await batch.commit();
-        // No reload needed due to listeners
     }, [backupData, setPaymentSlips, setAppIcon]);
 
     const updateReminder = useCallback(async (reminderData: UpdateReminderData): Promise<void> => {
@@ -685,27 +666,27 @@ export const EmployeeProvider = ({ children }: { children: React.ReactNode }) =>
             id: 'c' + (Math.random().toString(36).substr(2, 9)),
         };
         const newCategories = {
-            ...categories,
-            [type]: [...categories[type], newCategory],
+            ...allSettings.categories,
+            [type]: [...allSettings.categories[type], newCategory],
         };
         updateSettings({ categories: newCategories });
-    }, [categories, updateSettings]);
+    }, [allSettings.categories, updateSettings]);
 
     const updateCategory = useCallback((type: 'credit' | 'debit', category: TransactionCategory) => {
        const newCategories = {
-           ...categories,
-           [type]: categories[type].map(c => c.id === category.id ? category : c),
+           ...allSettings.categories,
+           [type]: allSettings.categories[type].map(c => c.id === category.id ? category : c),
        };
        updateSettings({ categories: newCategories });
-    }, [categories, updateSettings]);
+    }, [allSettings.categories, updateSettings]);
 
     const deleteCategory = useCallback((type: 'credit' | 'debit', categoryId: string) => {
         const newCategories = {
-            ...categories,
-            [type]: categories[type].filter(c => c.id !== categoryId),
+            ...allSettings.categories,
+            [type]: allSettings.categories[type].filter(c => c.id !== categoryId),
         };
         updateSettings({ categories: newCategories });
-    }, [categories, updateSettings]);
+    }, [allSettings.categories, updateSettings]);
 
     const saveSlip = useCallback((slip: StoredSlip, overwriteId?: string) => {
         setPaymentSlips(prev => {
@@ -789,3 +770,5 @@ export const EmployeeProvider = ({ children }: { children: React.ReactNode }) =>
         </EmployeeContext.Provider>
     );
 };
+
+    
