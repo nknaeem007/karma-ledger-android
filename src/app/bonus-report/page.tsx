@@ -118,35 +118,37 @@ export default function BonusReportPage() {
             </div>
             
             <Card>
-                 <CardHeader>
+                <CardHeader>
                     <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-2">
                         <div className="flex flex-wrap items-center gap-2 w-full">
-                            <div className="grid grid-cols-2 sm:flex sm:flex-1 gap-2 w-full sm:w-auto">
-                                <Select value={filters.dateRange} onValueChange={(v) => setFilters(f => ({...f, dateRange: v, customDate: undefined}))}>
-                                    <SelectTrigger className="w-full h-9">
-                                        <div className="flex items-center gap-2">
-                                            <CalendarDays className="h-4 w-4 text-muted-foreground" />
-                                            <SelectValue placeholder="Select date..." />
-                                        </div>
-                                    </SelectTrigger>
-                                    <SelectContent>
-                                        {dateRanges.map(dr => <SelectItem key={dr.value} value={dr.value}>{dr.label}</SelectItem>)}
-                                    </SelectContent>
-                                </Select>
+                           <div className="flex items-center gap-2 border rounded-lg p-1.5 w-full sm:w-auto flex-grow sm:flex-grow-0">
+                                <div className="w-full sm:w-36">
+                                     <Select value={filters.dateRange} onValueChange={(v) => setFilters(f => ({...f, dateRange: v, customDate: undefined}))}>
+                                        <SelectTrigger className="w-full h-8 border-none bg-transparent shadow-none">
+                                            <div className="flex items-center gap-2">
+                                                <CalendarDays className="h-4 w-4 text-muted-foreground" />
+                                                <SelectValue placeholder="Date" />
+                                            </div>
+                                        </SelectTrigger>
+                                        <SelectContent>
+                                            {dateRanges.map(dr => <SelectItem key={dr.value} value={dr.value}>{dr.label}</SelectItem>)}
+                                        </SelectContent>
+                                    </Select>
+                                </div>
                                 
                                 {filters.dateRange === 'custom' && (
                                     <Popover>
                                         <PopoverTrigger asChild>
-                                            <Button variant="outline" className={cn("w-full h-9 justify-start text-left font-normal", !filters.customDate && "text-muted-foreground")}>
+                                            <Button variant="ghost" className={cn("w-full sm:w-auto h-8 justify-start text-left font-normal", !filters.customDate && "text-muted-foreground")}>
                                                 <CalendarIcon className="mr-2 h-4 w-4" />
                                                 {filters.customDate?.from ? (
                                                     filters.customDate.to ? (
-                                                        `${format(filters.customDate.from, "LLL dd")} - ${format(filters.customDate.to, "LLL dd, y")}`
+                                                        `${format(filters.customDate.from, "LLL dd")} - ${format(filters.customDate.to, "LLL dd")}`
                                                     ) : (
                                                         format(filters.customDate.from, "LLL dd, y")
                                                     )
                                                 ) : (
-                                                    <span>Pick a range</span>
+                                                    <span className="hidden sm:inline">Pick range</span>
                                                 )}
                                             </Button>
                                         </PopoverTrigger>
@@ -162,8 +164,10 @@ export default function BonusReportPage() {
                                         </PopoverContent>
                                     </Popover>
                                 )}
-                                
-                                <div className="[&>div]:h-9">
+                            </div>
+
+                             <div className="flex items-center gap-2 border rounded-lg p-1.5 w-full sm:w-auto flex-grow">
+                                <div className="w-full sm:w-48 [&>div]:h-8 [&>div]:border-none [&>div]:bg-transparent [&>div]:shadow-none">
                                     <DynamicEmployeeSelector
                                         instanceId={employeeSelectorId}
                                         employees={employees}
