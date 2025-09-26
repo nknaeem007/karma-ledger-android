@@ -135,7 +135,7 @@ export default function SpecialReportPage() {
                      <div className="flex flex-wrap items-start gap-2">
                         <div className="flex-1 grid grid-cols-1 sm:grid-cols-2 lg:flex lg:flex-wrap lg:gap-2">
                             <Select value={filters.dateRange} onValueChange={(v) => setFilters(f => ({...f, dateRange: v, customDate: undefined}))}>
-                                <SelectTrigger className="h-9 w-full lg:w-auto lg:flex-1">
+                                <SelectTrigger className="h-9 w-full lg:w-auto lg:flex-1 min-w-[150px]">
                                     <div className="flex items-center gap-2">
                                         <CalendarDays className="h-4 w-4 text-muted-foreground" />
                                         <SelectValue placeholder="Date" />
@@ -174,7 +174,7 @@ export default function SpecialReportPage() {
                                 </Popover>
                             )}
                             <Select value={filters.categoryId} onValueChange={(v) => setFilters(f => ({...f, categoryId: v}))}>
-                                <SelectTrigger className="h-9 w-full lg:w-auto lg:flex-1">
+                                <SelectTrigger className="h-9 w-full lg:w-auto lg:flex-1 min-w-[150px]">
                                     <div className="flex items-center gap-2">
                                         <Tag className="h-4 w-4 text-muted-foreground" />
                                         <SelectValue placeholder="Category" />
@@ -185,7 +185,7 @@ export default function SpecialReportPage() {
                                     {specialCategories.map(c => <SelectItem key={c.id} value={c.id}>{c.name}</SelectItem>)}
                                 </SelectContent>
                             </Select>
-                             <div className="w-full lg:w-auto lg:flex-1 [&>div]:h-9">
+                             <div className="w-full lg:w-auto lg:flex-1 min-w-[200px] [&>div]:h-9">
                                 <DynamicEmployeeSelector
                                     instanceId={employeeSelectorId}
                                     employees={employees}
@@ -209,7 +209,7 @@ export default function SpecialReportPage() {
                 </CardHeader>
                 <CardContent className="p-0">
                      <ScrollArea className="w-full">
-                        <div ref={reportRef} className="p-4 min-w-[600px]">
+                        <div ref={reportRef} className="p-4">
                             <Table>
                                 <TableHeader>
                                     <TableRow>
@@ -225,7 +225,7 @@ export default function SpecialReportPage() {
                                             const employee = employees.find(e => e.id === t.employeeId);
                                             return (
                                                 <Collapsible asChild key={t.id}>
-                                                    <>
+                                                    <React.Fragment>
                                                         <TableRow>
                                                             <TableCell className="text-xs">{format(new Date(t.date), 'dd/MM/yy, p')}</TableCell>
                                                             <TableCell>
@@ -259,7 +259,7 @@ export default function SpecialReportPage() {
                                                                 </TableRow>
                                                             </CollapsibleContent>
                                                         )}
-                                                    </>
+                                                    </React.Fragment>
                                                 </Collapsible>
                                             );
                                         })

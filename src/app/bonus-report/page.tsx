@@ -7,7 +7,7 @@ import html2canvas from 'html2canvas';
 import { EmployeeContext } from '@/context/EmployeeContext';
 import { Card, CardContent, CardHeader, CardTitle, CardDescription, CardFooter } from '@/components/ui/card';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
-import { format } from 'date-fns';
+import { format, subDays, startOfMonth, endOfMonth } from 'date-fns';
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { Button } from '@/components/ui/button';
@@ -123,9 +123,9 @@ export default function BonusReportPage() {
             <Card>
                 <CardHeader>
                     <div className="flex flex-wrap items-start gap-2">
-                        <div className="flex-1 grid grid-cols-1 sm:grid-cols-2 lg:flex lg:flex-wrap lg:gap-2">
+                         <div className="flex-1 grid grid-cols-1 sm:grid-cols-2 lg:flex lg:flex-wrap lg:gap-2">
                              <Select value={filters.dateRange} onValueChange={(v) => setFilters(f => ({...f, dateRange: v, customDate: undefined}))}>
-                                <SelectTrigger className="h-9 w-full lg:w-auto lg:flex-1">
+                                <SelectTrigger className="h-9 w-full lg:w-auto lg:flex-1 min-w-[150px]">
                                     <div className="flex items-center gap-2">
                                         <CalendarDays className="h-4 w-4 text-muted-foreground" />
                                         <SelectValue placeholder="Date" />
@@ -163,7 +163,7 @@ export default function BonusReportPage() {
                                     </PopoverContent>
                                 </Popover>
                             )}
-                             <div className="w-full lg:w-auto lg:flex-1 [&>div]:h-9">
+                             <div className="w-full lg:w-auto lg:flex-1 min-w-[200px] [&>div]:h-9">
                                 <DynamicEmployeeSelector
                                     instanceId={employeeSelectorId}
                                     employees={employees}
@@ -187,7 +187,7 @@ export default function BonusReportPage() {
                 </CardHeader>
                 <CardContent className="p-0">
                      <ScrollArea className="w-full">
-                        <div ref={reportRef} className="p-4 min-w-[600px]">
+                        <div ref={reportRef} className="p-4">
                             <Table>
                                 <TableHeader>
                                     <TableRow>
@@ -201,7 +201,7 @@ export default function BonusReportPage() {
                                     {filteredSlipsWithBonus.length > 0 ? (
                                         filteredSlipsWithBonus.map(slip => (
                                             <Collapsible asChild key={slip.id}>
-                                                <>
+                                                <React.Fragment>
                                                     <TableRow>
                                                         <TableCell className="text-xs">{format(new Date(slip.timestamp), 'dd/MM/yy, p')}</TableCell>
                                                         <TableCell>
@@ -233,7 +233,7 @@ export default function BonusReportPage() {
                                                             </TableRow>
                                                         </CollapsibleContent>
                                                     )}
-                                                </>
+                                                </React.Fragment>
                                             </Collapsible>
                                         ))
                                     ) : (
