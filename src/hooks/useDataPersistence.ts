@@ -1,11 +1,10 @@
 
-
 "use client";
 
-import { useState, useEffect, useCallback } from 'react';
+import { useState, useEffect, useCallback, Dispatch, SetStateAction } from 'react';
 import { getFromDb, setToDb } from '@/lib/idb';
 
-export function useDataPersistence<T>(key: string, initialValue: T) {
+export function useDataPersistence<T>(key: string, initialValue: T): { data: T; setData: Dispatch<SetStateAction<T>>; isLoaded: boolean; } {
     const [data, setDataState] = useState<T>(initialValue);
     const [isLoaded, setIsLoaded] = useState(false);
 
@@ -23,17 +22,23 @@ export function useDataPersistence<T>(key: string, initialValue: T) {
         }
     }, [key]);
     
-    const setData = useCallback((newValue: T) => {
-        setDataState(newValue);
-        if (isLoaded) {
-            setToDb(key, newValue).catch(error => {
-                console.error(`Error setting IndexedDB key “${key}”:`, error);
-                if (error instanceof DOMException && (error.name === 'QuotaExceededError' || error.code === 22)) {
-                    alert('Could not save data: Storage quota exceeded. Please back up your data and clear some space.');
-                }
-            });
-        }
+    const setData = useCallback((newValue: SetStateAction<T>) => {
+        setDataState(prevValue => {
+            const resolvedValue = typeof newValue === 'function' 
+                ? (newValue as (prevState: T) => T)(prevValue) 
+                : newValue;
+
+            if (isLoaded) {
+                 setToDb(key, resolvedValue).catch(error => {
+                    console.error(`Error setting IndexedDB key “${key}”:`, error);
+                    if (error instanceof DOMException && (error.name === 'QuotaExceededError' || error.code === 22)) {
+                        alert('Could not save data: Storage quota exceeded. Please back up your data and clear some space.');
+                    }
+                });
+            }
+            return resolvedValue;
+        });
     }, [key, isLoaded]);
 
-    return { data, setData };
+    return { data, setData, isLoaded };
 }
