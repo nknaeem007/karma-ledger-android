@@ -130,7 +130,7 @@ export default function SpecialReportPage() {
                     <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-2">
                         <div className="flex flex-wrap items-center gap-2">
                             <Select value={filters.dateRange} onValueChange={(v) => setFilters(f => ({...f, dateRange: v, customDate: undefined}))}>
-                                <SelectTrigger className="w-full sm:w-auto min-w-[150px]">
+                                <SelectTrigger className="w-full sm:w-[180px]">
                                     <SelectValue placeholder="Select date range..." />
                                 </SelectTrigger>
                                 <SelectContent>
@@ -141,7 +141,7 @@ export default function SpecialReportPage() {
                             {filters.dateRange === 'custom' && (
                                  <Popover>
                                     <PopoverTrigger asChild>
-                                        <Button variant="outline" className={cn("w-full sm:w-[220px] justify-start text-left font-normal", !filters.customDate && "text-muted-foreground")}>
+                                        <Button variant="outline" className={cn("w-full sm:w-[240px] justify-start text-left font-normal", !filters.customDate && "text-muted-foreground")}>
                                             <CalendarIcon className="mr-2 h-4 w-4" />
                                             {filters.customDate?.from ? (
                                                 filters.customDate.to ? (
@@ -168,7 +168,7 @@ export default function SpecialReportPage() {
                             )}
                             
                             <Select value={filters.categoryId} onValueChange={(v) => setFilters(f => ({...f, categoryId: v}))}>
-                                <SelectTrigger className="w-full sm:w-auto min-w-[150px]">
+                                <SelectTrigger className="w-full sm:w-[180px]">
                                     <SelectValue placeholder="Select category..." />
                                 </SelectTrigger>
                                 <SelectContent>
@@ -177,7 +177,7 @@ export default function SpecialReportPage() {
                                 </SelectContent>
                             </Select>
                             
-                            <div className="w-full sm:w-auto min-w-[180px]">
+                            <div className="w-full sm:w-[240px]">
                                  <DynamicEmployeeSelector
                                     instanceId={employeeSelectorId}
                                     employees={employees}
