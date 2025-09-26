@@ -221,13 +221,15 @@ export const EmployeeProvider = ({ children }: { children: ReactNode }) => {
             ? credit.find(c => c.id === restData.categoryId)
             : debit.find(c => c.id === restData.categoryId);
 
+        let counter = 0;
         for (const empId of employeeIds || []) {
-            const transactionId = `t${Date.now()}_${empId.substring(0, 4)}_${Math.random().toString(36).substring(2, 6)}`;
-            let counter;
+            counter++;
+            const transactionId = `t${Date.now()}_${empId.substring(0, 4)}_${counter}`;
+            let installmentCounter;
             if (category?.hasCounter) {
                 const employeeTransactions = transactions.filter(t => t.employeeId === empId && t.categoryId === category.id);
                 const maxCounter = employeeTransactions.reduce((max, t) => Math.max(max, t.counter || 0), 0);
-                counter = maxCounter + 1;
+                installmentCounter = maxCounter + 1;
             }
 
             if (attachmentFile) {
@@ -246,7 +248,7 @@ export const EmployeeProvider = ({ children }: { children: ReactNode }) => {
                 amount: restData.amount,
                 date: typeof date === 'string' ? date : date.toISOString(),
                 note: restData.note || category?.name || '',
-                counter,
+                counter: installmentCounter,
                 categoryId: category?.id,
                 categoryName: category?.name,
                 categoryIcon: category?.icon,
@@ -295,8 +297,8 @@ export const EmployeeProvider = ({ children }: { children: ReactNode }) => {
     const updateAndSplitTransaction = useCallback((originalTransactionId: string, masterData: Omit<NewTransactionData, 'employeeId' | 'amount' | 'employeeIds'>, splits: TransactionSplit[]) => {
         setTransactions(prev => {
             const otherTransactions = (prev || []).filter(t => t.id !== originalTransactionId);
-            const newTransactions: Transaction[] = splits.map(split => ({
-                id: `t${Date.now()}_${split.employeeId}_${Math.random().toString(36).substring(2, 6)}`,
+            const newTransactions: Transaction[] = splits.map((split, index) => ({
+                id: `t${Date.now()}_${split.employeeId}_split_${index}`,
                 date: masterData.date || new Date().toISOString(),
                 note: "Split Transaction",
                 type: masterData.type,
@@ -370,8 +372,8 @@ export const EmployeeProvider = ({ children }: { children: ReactNode }) => {
         const employeesToClear = employees.filter(e => employeeIds.includes(e.id) && e.balance < 0 && !e.isDebitLocked);
         if (employeesToClear.length === 0) return [];
         const settlementCategory = credit.find(c => c.name.toLowerCase().includes('settlement'));
-        const newCreditTransactions: Transaction[] = employeesToClear.map(employee => ({
-            id: `t${Date.now()}_${employee.id}_${Math.random().toString(36).substring(2, 6)}`,
+        const newCreditTransactions: Transaction[] = employeesToClear.map((employee, index) => ({
+            id: `t${Date.now()}_${employee.id}_clear_${index}`,
             employeeId: employee.id,
             type: 'Credit',
             amount: Math.abs(employee.balance),
@@ -543,5 +545,3 @@ export const EmployeeProvider = ({ children }: { children: ReactNode }) => {
         </EmployeeContext.Provider>
     );
 };
-
-    
