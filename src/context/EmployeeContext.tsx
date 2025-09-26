@@ -1,7 +1,8 @@
 
+
 "use client";
 
-import React, { createContext, useState, ReactNode, useEffect, useCallback, useMemo } from 'react';
+import React, { createContext, useState, ReactNode, useEffect, useCallback, useMemo, useRef } from 'react';
 import { useDataPersistence } from '@/hooks/useDataPersistence';
 import type { Employee, NewEmployeeData, Transaction, NewTransactionData, UpdateTransactionData, TransactionCategory, NewCategoryData, TransactionSplit, AutoBackupSettings, StoredSlip, ProtectedAction, PasswordSettings, Reminder, NewReminderData, UpdateReminderData, CompanyDetails } from '@/lib/types';
 import JSZip from 'jszip';
@@ -133,12 +134,18 @@ export const EmployeeProvider = ({ children }: { children: ReactNode }) => {
     const { data: appIcon, setData: setAppIcon, isLoaded: iconLoaded } = useDataPersistence<string | null>('appIcon', null);
     
     const { data: idCounter, setData: setIdCounter, isLoaded: idCounterLoaded } = useDataPersistence<number>('idCounter', 0);
+    const idCounterRef = useRef(idCounter);
+
+    useEffect(() => {
+        idCounterRef.current = idCounter;
+    }, [idCounter]);
 
     const generateUniqueId = useCallback((prefix: string) => {
-        const newId = idCounter + 1;
+        const newId = idCounterRef.current + 1;
+        idCounterRef.current = newId;
         setIdCounter(newId);
         return `${prefix}_${Date.now()}_${newId}`;
-    }, [idCounter, setIdCounter]);
+    }, [setIdCounter]);
     
     const isDataLoaded = employeesLoaded && transactionsLoaded && remindersLoaded && slipsLoaded && attachmentsLoaded && settingsLoaded && iconLoaded && idCounterLoaded;
     
@@ -229,16 +236,17 @@ export const EmployeeProvider = ({ children }: { children: ReactNode }) => {
         const newTransactions: Transaction[] = [];
         const creditCategories = credit || [];
         const debitCategories = debit || [];
-        const category = restData.type === 'Credit'
-            ? creditCategories.find(c => c.id === restData.categoryId)
-            : debitCategories.find(c => c.id === restData.categoryId);
-        let counter = 0;
+        
         for (const empId of employeeIds || []) {
-            counter++;
             const transactionId = generateUniqueId('t');
+            
+            const category = restData.type === 'Credit'
+                ? creditCategories.find(c => c.id === restData.categoryId)
+                : debitCategories.find(c => c.id === restData.categoryId);
+
             let installmentCounter;
             if (category?.hasCounter) {
-                const employeeTransactions = transactions.filter(t => t.employeeId === empId && t.categoryId === category.id);
+                const employeeTransactions = (transactions || []).filter(t => t.employeeId === empId && t.categoryId === category.id);
                 const maxCounter = employeeTransactions.reduce((max, t) => Math.max(max, t.counter || 0), 0);
                 installmentCounter = maxCounter + 1;
             }
@@ -452,27 +460,27 @@ export const EmployeeProvider = ({ children }: { children: ReactNode }) => {
     }, [backupData, setRawEmployees, setTransactions, setReminders, setPaymentSlips, setAllSettings, setAppIcon, setAttachments, setIdCounter]);
 
     const setAdminPassword = useCallback((pw: string | null) => {
-        setAllSettings(prevSettings => ({ ...prevSettings, adminPassword: pw }));
+        setAllSettings(prev => ({...prev, adminPassword: pw}));
     }, [setAllSettings]);
 
     const setPasswordSettings = useCallback((ps: PasswordSettings) => {
-        setAllSettings(prevSettings => ({ ...prevSettings, passwordSettings: ps }));
+        setAllSettings(prev => ({...prev, passwordSettings: ps}));
     }, [setAllSettings]);
 
     const setAppTheme = useCallback((theme: string) => {
-        setAllSettings(prevSettings => ({ ...prevSettings, appTheme: theme }));
+        setAllSettings(prev => ({...prev, appTheme: theme}));
     }, [setAllSettings]);
 
     const setPaymentSlipTemplate = useCallback((tmpl: string) => {
-        setAllSettings(prevSettings => ({ ...prevSettings, paymentSlipTemplate: tmpl }));
+        setAllSettings(prev => ({...prev, paymentSlipTemplate: tmpl}));
     }, [setAllSettings]);
 
     const setCompanyDetails = useCallback((cd: CompanyDetails) => {
-        setAllSettings(prevSettings => ({ ...prevSettings, companyDetails: cd }));
+        setAllSettings(prev => ({...prev, companyDetails: cd}));
     }, [setAllSettings]);
 
     const setAutoBackupSettings = useCallback((as: AutoBackupSettings) => {
-        setAllSettings(prevSettings => ({ ...prevSettings, autoBackupSettings: as }));
+        setAllSettings(prev => ({...prev, autoBackupSettings: as}));
     }, [setAllSettings]);
 
 
@@ -562,4 +570,3 @@ export const EmployeeProvider = ({ children }: { children: ReactNode }) => {
     );
 };
 
-    
