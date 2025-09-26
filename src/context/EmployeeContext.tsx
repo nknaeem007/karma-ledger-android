@@ -5,23 +5,7 @@ import React, { createContext, useState, ReactNode, useEffect, useCallback, useM
 import { useDataPersistence } from '@/hooks/useDataPersistence';
 import type { Employee, NewEmployeeData, Transaction, NewTransactionData, UpdateTransactionData, TransactionCategory, NewCategoryData, TransactionSplit, AutoBackupSettings, StoredSlip, ProtectedAction, PasswordSettings, Reminder, NewReminderData, UpdateReminderData, CompanyDetails } from '@/lib/types';
 import JSZip from 'jszip';
-
-const initialCategories = {
-    credit: [
-        { id: 'salary', name: 'Salary', icon: 'Landmark' as const, color: '#22c55e' },
-        { id: 'bonus', name: 'Bonus / Incentive', icon: 'Star' as const, color: '#f59e0b' },
-        { id: 'reimbursement', name: 'Reimbursement', icon: 'Receipt' as const, color: '#14b8a6' },
-        { id: 'settlement', name: 'Settlement', icon: 'ShieldCheck' as const, color: '#3b82f6' },
-
-    ],
-    debit: [
-        { id: 'advance', name: 'Salary Advance', icon: 'Coins' as const, color: '#f97316' },
-        { id: 'food', name: 'Food & Drinks', icon: 'UtensilsCrossed' as const, color: '#db2777' },
-        { id: 'loan', name: 'Loan', icon: 'Banknote' as const, color: '#ef4444', hasCounter: true, isSpecial: true },
-        { id: 'other', name: 'Other Deduction', icon: 'CircleOff' as const, color: '#8b5cf6' },
-    ]
-};
-
+import { initialCategories } from '@/lib/initial-data';
 
 interface EmployeeContextType {
     isDataLoaded: boolean;
@@ -133,9 +117,8 @@ export const EmployeeProvider = ({ children }: { children: ReactNode }) => {
     const { data: transactions, setData: setTransactions } = useDataPersistence<Transaction[]>('transactions', []);
     const { data: reminders, setData: setReminders } = useDataPersistence<Reminder[]>('reminders', []);
     const { data: paymentSlips, setData: setPaymentSlips } = useDataPersistence<StoredSlip[]>('paymentSlips', []);
-    const { data: avatars, setData: setAvatars } = useDataPersistence<Record<string, string>>('avatars', {});
+    const { data: attachments, setData: setAttachments } = useDataPersistence<Record<string, {name: string, dataUrl: string}>>('attachments', {});
     
-    // Settings are grouped into one object for persistence
     const { data: allSettings, setData: setAllSettings } = useDataPersistence('settings', {
         categories: initialCategories,
         adminPassword: null as string | null,
@@ -151,7 +134,6 @@ export const EmployeeProvider = ({ children }: { children: ReactNode }) => {
     const [isDataLoaded, setIsDataLoaded] = useState(false);
 
     useEffect(() => {
-        // A simple check to see if employees have been loaded.
         if (rawEmployees) {
             setIsDataLoaded(true);
         }
@@ -171,11 +153,11 @@ export const EmployeeProvider = ({ children }: { children: ReactNode }) => {
             return {
                 ...employee,
                 balance,
-                avatarDataUrl: avatars?.[employee.id],
+                avatarDataUrl: attachments?.[`avatar_${employee.id}`]?.dataUrl,
                 initials: employee.name.trim().split(' ').map(n => n[0]).join('').toUpperCase(),
             };
         });
-    }, [rawEmployees, transactions, avatars]);
+    }, [rawEmployees, transactions, attachments]);
     
     const addEmployee = async (newEmployeeData: NewEmployeeData) => {
         const { avatarFile, ...restData } = newEmployeeData;
@@ -193,7 +175,7 @@ export const EmployeeProvider = ({ children }: { children: ReactNode }) => {
             const reader = new FileReader();
             reader.onload = (e) => {
                 const avatarDataUrl = e.target?.result as string;
-                setAvatars(prev => ({...prev, [employeeId]: avatarDataUrl}));
+                setAttachments(prev => ({...prev, [`avatar_${employeeId}`]: {name: avatarFile.name, dataUrl: avatarDataUrl}}));
             };
             reader.readAsDataURL(avatarFile);
         }
@@ -207,7 +189,7 @@ export const EmployeeProvider = ({ children }: { children: ReactNode }) => {
             const reader = new FileReader();
             reader.onload = (e) => {
                 const avatarDataUrl = e.target?.result as string;
-                setAvatars(prev => ({...prev, [employeeId]: avatarDataUrl}));
+                setAttachments(prev => ({...prev, [`avatar_${employeeId}`]: {name: avatarFile.name, dataUrl: avatarDataUrl}}));
             };
             reader.readAsDataURL(avatarFile);
         }
@@ -218,10 +200,16 @@ export const EmployeeProvider = ({ children }: { children: ReactNode }) => {
     const deleteEmployee = (employeeId: string) => {
         setRawEmployees((rawEmployees || []).filter(e => e.id !== employeeId));
         setTransactions((transactions || []).filter(t => t.employeeId !== employeeId));
-        setAvatars(prev => {
-            const newAvatars = {...prev};
-            delete newAvatars[employeeId];
-            return newAvatars;
+        setAttachments(prev => {
+            const newAttachments = {...prev};
+            delete newAttachments[`avatar_${employeeId}`];
+            // Also delete transaction attachments associated with this employee
+            (transactions || []).forEach(t => {
+                if (t.employeeId === employeeId) {
+                    delete newAttachments[`attachment_${t.id}`];
+                }
+            })
+            return newAttachments;
         });
     };
 
@@ -249,6 +237,15 @@ export const EmployeeProvider = ({ children }: { children: ReactNode }) => {
                 counter = maxCounter + 1;
             }
 
+            if (attachmentFile) {
+                const reader = new FileReader();
+                reader.onload = (e) => {
+                    const dataUrl = e.target?.result as string;
+                    setAttachments(prev => ({...prev, [`attachment_${transactionId}`]: {name: attachmentFile.name, dataUrl}}));
+                };
+                reader.readAsDataURL(attachmentFile);
+            }
+
             const newTransaction: Transaction = {
                 id: transactionId,
                 employeeId: empId,
@@ -262,7 +259,8 @@ export const EmployeeProvider = ({ children }: { children: ReactNode }) => {
                 categoryIcon: category?.icon,
                 categoryColor: category?.color,
                 signatureData: restData.signatureData,
-                remark: restData.remark
+                remark: restData.remark,
+                attachmentName: attachmentFile?.name,
             };
             newTransactions.push(newTransaction);
         }
@@ -274,11 +272,27 @@ export const EmployeeProvider = ({ children }: { children: ReactNode }) => {
     };
     
     const updateTransaction = async (transactionData: UpdateTransactionData) => {
-         setTransactions((transactions || []).map(t => t.id === transactionData.id ? { ...t, ...transactionData } : t));
+        const { attachmentFile, ...restData } = transactionData;
+        
+        if (attachmentFile) {
+            const reader = new FileReader();
+            reader.onload = (e) => {
+                const dataUrl = e.target?.result as string;
+                setAttachments(prev => ({...prev, [`attachment_${restData.id}`]: {name: attachmentFile.name, dataUrl}}));
+            };
+            reader.readAsDataURL(attachmentFile);
+        }
+
+        setTransactions((transactions || []).map(t => t.id === restData.id ? { ...t, ...restData, attachmentName: attachmentFile?.name ?? t.attachmentName } : t));
     };
     
     const deleteTransaction = (transactionId: string) => {
         setTransactions((transactions || []).filter(t => t.id !== transactionId));
+        setAttachments(prev => {
+            const newAttachments = {...prev};
+            delete newAttachments[`attachment_${transactionId}`];
+            return newAttachments;
+        });
     };
     
     const toggleTransactionDiscard = (transactionId: string, remark?: string) => {
@@ -305,17 +319,40 @@ export const EmployeeProvider = ({ children }: { children: ReactNode }) => {
      const addReminder = async (reminderData: NewReminderData) => {
         const { attachmentFile, ...rest } = reminderData;
         const reminderId = 'r' + Date.now();
-        const newReminder: Reminder = { ...rest, id: reminderId, isCompleted: false };
+
+        if (attachmentFile) {
+            const reader = new FileReader();
+            reader.onload = (e) => {
+                const dataUrl = e.target?.result as string;
+                setAttachments(prev => ({...prev, [`attachment_${reminderId}`]: {name: attachmentFile.name, dataUrl}}));
+            };
+            reader.readAsDataURL(attachmentFile);
+        }
+
+        const newReminder: Reminder = { ...rest, id: reminderId, isCompleted: false, attachmentName: attachmentFile?.name };
         setReminders([...(reminders || []), newReminder]);
     };
 
     const updateReminder = async (reminderData: UpdateReminderData) => {
         const { attachmentFile, ...rest } = reminderData;
-        setReminders((reminders || []).map(r => r.id === rest.id ? {...r, ...rest} : r));
+        if (attachmentFile) {
+            const reader = new FileReader();
+            reader.onload = (e) => {
+                const dataUrl = e.target?.result as string;
+                setAttachments(prev => ({...prev, [`attachment_${rest.id}`]: {name: attachmentFile.name, dataUrl}}));
+            };
+            reader.readAsDataURL(attachmentFile);
+        }
+        setReminders((reminders || []).map(r => r.id === rest.id ? {...r, ...rest, attachmentName: attachmentFile?.name ?? r.attachmentName} : r));
     };
 
     const deleteReminder = (reminderId: string) => {
         setReminders((reminders || []).filter(r => r.id !== reminderId));
+        setAttachments(prev => {
+            const newAttachments = {...prev};
+            delete newAttachments[`attachment_${reminderId}`];
+            return newAttachments;
+        });
     };
 
     const toggleReminderCompletion = (reminderId: string) => {
@@ -354,7 +391,7 @@ export const EmployeeProvider = ({ children }: { children: ReactNode }) => {
     };
     
      const backupData = async () => {
-        const dataToBackup = { employees: rawEmployees, transactions, reminders, paymentSlips, settings: allSettings, appIcon, avatars };
+        const dataToBackup = { employees: rawEmployees, transactions, reminders, paymentSlips, settings: allSettings, appIcon, attachments };
         const zip = new JSZip();
         zip.file("karma_ledger_backup.json", JSON.stringify(dataToBackup, null, 2));
         const zipBlob = await zip.generateAsync({ type: "blob" });
@@ -383,7 +420,7 @@ export const EmployeeProvider = ({ children }: { children: ReactNode }) => {
             setPaymentSlips(data.paymentSlips || []);
             setAllSettings(data.settings || { categories: initialCategories, adminPassword: null, passwordSettings: defaultPasswordSettings, appTheme: 'default', paymentSlipTemplate: 'template1', companyDetails: defaultCompanyDetails, autoBackupSettings: defaultAutoBackupSettings });
             setAppIcon(data.appIcon || null);
-            setAvatars(data.avatars || {});
+            setAttachments(data.attachments || {});
             return true;
         } catch (error) {
             console.error('Restore error:', error);
@@ -399,20 +436,20 @@ export const EmployeeProvider = ({ children }: { children: ReactNode }) => {
         setPaymentSlips([]);
         setAllSettings({ categories: initialCategories, adminPassword: null, passwordSettings: defaultPasswordSettings, appTheme: 'default', paymentSlipTemplate: 'template1', companyDetails: defaultCompanyDetails, autoBackupSettings: defaultAutoBackupSettings });
         setAppIcon(null);
-        setAvatars({});
+        setAttachments({});
     };
 
     const addCategory = (type: 'credit' | 'debit', category: NewCategoryData) => {
         const newCategory: TransactionCategory = { ...category, id: 'c' + Date.now() };
-        setAllSettings(prev => ({ ...prev, categories: { ...prev.categories, [type]: [...(prev.categories[type] || []), newCategory] } }));
+        setAllSettings({ ...allSettings, categories: { ...allSettings.categories, [type]: [...(allSettings.categories[type] || []), newCategory] } });
     };
 
     const updateCategory = (type: 'credit' | 'debit', category: TransactionCategory) => {
-       setAllSettings(prev => ({ ...prev, categories: { ...prev.categories, [type]: (prev.categories[type] || []).map(c => c.id === category.id ? category : c) } }));
+       setAllSettings({ ...allSettings, categories: { ...allSettings.categories, [type]: (allSettings.categories[type] || []).map(c => c.id === category.id ? category : c) } });
     };
 
     const deleteCategory = (type: 'credit' | 'debit', categoryId: string) => {
-        setAllSettings(prev => ({ ...prev, categories: { ...prev.categories, [type]: (prev.categories[type] || []).filter(c => c.id !== categoryId) } }));
+        setAllSettings({ ...allSettings, categories: { ...allSettings.categories, [type]: (allSettings.categories[type] || []).filter(c => c.id !== categoryId) } });
     };
 
     const contextValue: EmployeeContextType = {
@@ -425,18 +462,18 @@ export const EmployeeProvider = ({ children }: { children: ReactNode }) => {
         restoreData, backupData, resetAllData, creditCategories, debitCategories,
         addCategory, updateCategory, deleteCategory,
         adminPassword: adminPassword ?? null,
-        setAdminPassword: (pw) => setAllSettings(s => ({...s, adminPassword: pw})),
+        setAdminPassword: (pw) => setAllSettings({...allSettings, adminPassword: pw}),
         passwordSettings: passwordSettings ?? defaultPasswordSettings,
-        setPasswordSettings: (ps) => setAllSettings(s => ({...s, passwordSettings: ps})),
+        setPasswordSettings: (ps) => setAllSettings({...allSettings, passwordSettings: ps}),
         appTheme: appTheme ?? 'default',
-        setAppTheme: (theme) => setAllSettings(s => ({...s, appTheme: theme})),
+        setAppTheme: (theme) => setAllSettings({...allSettings, appTheme: theme}),
         paymentSlipTemplate: paymentSlipTemplate ?? 'template1',
-        setPaymentSlipTemplate: (tmpl) => setAllSettings(s => ({...s, paymentSlipTemplate: tmpl})),
+        setPaymentSlipTemplate: (tmpl) => setAllSettings({...allSettings, paymentSlipTemplate: tmpl}),
         companyDetails: companyDetails ?? defaultCompanyDetails,
-        setCompanyDetails: (cd) => setAllSettings(s => ({...s, companyDetails: cd})),
+        setCompanyDetails: (cd) => setAllSettings({...allSettings, companyDetails: cd}),
         appIcon, setAppIcon,
         autoBackupSettings: autoBackupSettings ?? defaultAutoBackupSettings,
-        setAutoBackupSettings: (as) => setAllSettings(s => ({...s, autoBackupSettings: as})),
+        setAutoBackupSettings: (as) => setAllSettings({...allSettings, autoBackupSettings: as}),
     };
 
     return (
