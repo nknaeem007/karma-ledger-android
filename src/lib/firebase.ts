@@ -23,7 +23,7 @@ const db = getFirestore(app);
 const storage = getStorage(app);
 
 let analytics;
-if (typeof window !== 'undefined') {
+if (typeof window !== 'undefined' && firebaseConfig.projectId) {
   try {
     analytics = isSupported().then(yes => yes ? getAnalytics(app) : null);
   } catch (error) {
