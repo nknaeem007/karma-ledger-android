@@ -71,3 +71,23 @@ After publishing, your app will be live. Note that users might see an "unverifie
 *   This step is crucial. Find a "Restart", "Rebuild", or "Stop/Start" button in your development environment to restart the server.
 
 After following all these steps, Google Sign-In should work without any errors.
+
+---
+
+## Enabling Cloud Firestore (Your Database)
+
+If you see errors about "Could not reach Cloud Firestore backend", it's likely because you haven't enabled the database in your Firebase project yet.
+
+### 1. Go to the Firestore Database section
+
+*   Open the [Firestore Database page](https://console.firebase.google.com/project/_/firestore) in the Firebase Console.
+*   Make sure the correct project is selected.
+
+### 2. Create Your Database
+
+1.  Click the **"Create database"** button.
+2.  You'll be asked to choose a mode. Select **"Start in production mode"**. This is more secure and is the right choice for this app. Click **"Next"**.
+3.  You'll be asked to choose a location for your data. Pick a location that is geographically closest to you or your users to reduce latency.
+4.  Click **"Enable"**.
+
+It may take a minute or two for the database to be provisioned. Once it's ready, your application should be able to connect to it automatically.
