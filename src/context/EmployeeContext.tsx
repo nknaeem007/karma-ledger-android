@@ -132,12 +132,14 @@ export const EmployeeProvider = ({ children }: { children: ReactNode }) => {
     
     const { data: appIcon, setData: setAppIcon, isLoaded: iconLoaded } = useDataPersistence<string | null>('appIcon', null);
     
-    const { data: idCounter, setData: setIdCounter, isLoaded: idCounterLoaded } = useDataPersistence<number>('idCounter', Date.now());
+    const { data: idCounter, setData: setIdCounter, isLoaded: idCounterLoaded } = useDataPersistence<number>('idCounter', 0);
     const idCounterRef = useRef(idCounter);
 
     useEffect(() => {
-        idCounterRef.current = idCounter;
-    }, [idCounter]);
+        if (idCounterLoaded) {
+            idCounterRef.current = idCounter;
+        }
+    }, [idCounter, idCounterLoaded]);
 
     const generateUniqueId = useCallback((prefix: string) => {
         const newId = idCounterRef.current + 1;
@@ -175,7 +177,6 @@ export const EmployeeProvider = ({ children }: { children: ReactNode }) => {
     const addEmployee = useCallback(async (newEmployeeData: NewEmployeeData) => {
         const { avatarFile, ...restData } = newEmployeeData;
         const employeeId = generateUniqueId('e');
-        commitIdCounter();
         
         const newEmployee: Omit<Employee, 'balance' | 'initials' | 'avatarDataUrl'> = {
             ...restData,
@@ -194,6 +195,7 @@ export const EmployeeProvider = ({ children }: { children: ReactNode }) => {
             reader.readAsDataURL(avatarFile);
         }
         setRawEmployees(prev => ([...(prev || []), newEmployee]));
+        commitIdCounter();
     }, [rawEmployees, setRawEmployees, setAttachments, generateUniqueId, commitIdCounter]);
 
     const updateEmployee = useCallback(async (employeeId: string, employeeData: NewEmployeeData) => {
@@ -586,5 +588,7 @@ export const EmployeeProvider = ({ children }: { children: ReactNode }) => {
         </EmployeeContext.Provider>
     );
 };
+
+    
 
     
