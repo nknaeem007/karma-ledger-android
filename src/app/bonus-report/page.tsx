@@ -7,17 +7,18 @@ import html2canvas from 'html2canvas';
 import { EmployeeContext } from '@/context/EmployeeContext';
 import { Card, CardContent, CardHeader, CardTitle, CardDescription, CardFooter } from '@/components/ui/card';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
-import { format, subDays, startOfMonth, endOfMonth } from 'date-fns';
+import { format } from 'date-fns';
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { Button } from '@/components/ui/button';
-import { Calendar as CalendarIcon, X, Award, FileDown, CalendarDays, FileText } from 'lucide-react';
+import { Calendar as CalendarIcon, X, Award, FileDown, CalendarDays, FileText, ChevronDown } from 'lucide-react';
 import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover';
 import { Calendar } from '@/components/ui/calendar';
 import type { DateRange } from 'react-day-picker';
 import { cn } from '@/lib/utils';
 import dynamic from 'next/dynamic';
 import { ScrollArea } from '@/components/ui/scroll-area';
+import { Collapsible, CollapsibleContent, CollapsibleTrigger } from '@/components/ui/collapsible';
 
 const DynamicEmployeeSelector = dynamic(() => import('@/components/client/EmployeeSelector'), { ssr: false });
 
@@ -122,9 +123,9 @@ export default function BonusReportPage() {
             <Card>
                 <CardHeader>
                     <div className="flex flex-wrap items-start gap-2">
-                        <div className="flex-1 grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 gap-2">
+                        <div className="flex-1 grid grid-cols-1 sm:grid-cols-2 lg:flex lg:flex-wrap lg:gap-2">
                              <Select value={filters.dateRange} onValueChange={(v) => setFilters(f => ({...f, dateRange: v, customDate: undefined}))}>
-                                <SelectTrigger className="h-9">
+                                <SelectTrigger className="h-9 w-full lg:w-auto lg:flex-1">
                                     <div className="flex items-center gap-2">
                                         <CalendarDays className="h-4 w-4 text-muted-foreground" />
                                         <SelectValue placeholder="Date" />
@@ -137,7 +138,7 @@ export default function BonusReportPage() {
                             {filters.dateRange === 'custom' && (
                                 <Popover>
                                     <PopoverTrigger asChild>
-                                        <Button variant="outline" className={cn("w-full justify-start text-left font-normal h-9", !filters.customDate && "text-muted-foreground")}>
+                                        <Button variant="outline" className={cn("w-full lg:w-auto lg:flex-1 justify-start text-left font-normal h-9", !filters.customDate && "text-muted-foreground")}>
                                             <CalendarIcon className="mr-2 h-4 w-4" />
                                             {filters.customDate?.from ? (
                                                 filters.customDate.to ? (
@@ -162,7 +163,7 @@ export default function BonusReportPage() {
                                     </PopoverContent>
                                 </Popover>
                             )}
-                             <div className="md:col-span-2 [&>div]:h-9">
+                             <div className="w-full lg:w-auto lg:flex-1 [&>div]:h-9">
                                 <DynamicEmployeeSelector
                                     instanceId={employeeSelectorId}
                                     employees={employees}
@@ -177,7 +178,7 @@ export default function BonusReportPage() {
                                 <X className="h-4 w-4" />
                                 <span className="sr-only">Reset Filters</span>
                             </Button>
-                            <Button variant="outline" size="sm" onClick={handleDownloadPdf} className="h-9 flex-1">
+                            <Button variant="outline" size="sm" onClick={handleDownloadPdf} className="h-9">
                                 <FileDown className="mr-2 h-4 w-4" />
                                 <span>Download</span>
                             </Button>
@@ -185,8 +186,8 @@ export default function BonusReportPage() {
                     </div>
                 </CardHeader>
                 <CardContent className="p-0">
-                     <ScrollArea className="w-full whitespace-nowrap">
-                        <div ref={reportRef} className="p-4">
+                     <ScrollArea className="w-full">
+                        <div ref={reportRef} className="p-4 min-w-[600px]">
                             <Table>
                                 <TableHeader>
                                     <TableRow>
@@ -199,28 +200,41 @@ export default function BonusReportPage() {
                                 <TableBody>
                                     {filteredSlipsWithBonus.length > 0 ? (
                                         filteredSlipsWithBonus.map(slip => (
-                                            <TableRow key={slip.id}>
-                                                <TableCell className="text-xs">{format(new Date(slip.timestamp), 'dd/MM/yy, p')}</TableCell>
-                                                <TableCell>
-                                                    <div className="flex items-center gap-2">
-                                                        <Avatar className="h-6 w-6">
-                                                            <AvatarImage src={slip.data.employee.avatarDataUrl || slip.data.employee.avatar} />
-                                                            <AvatarFallback>{slip.data.employee.initials}</AvatarFallback>
-                                                        </Avatar>
-                                                        <div className="flex flex-col">
-                                                            <span className="text-sm font-medium">{slip.data.employee.name}</span>
-                                                             {slip.data.bonus?.caption && (
-                                                                <div className="flex items-center gap-1.5 text-xs text-muted-foreground">
-                                                                    <FileText className="h-3 w-3" />
-                                                                    <span>{slip.data.bonus.caption}</span>
+                                            <Collapsible asChild key={slip.id}>
+                                                <>
+                                                    <TableRow>
+                                                        <TableCell className="text-xs">{format(new Date(slip.timestamp), 'dd/MM/yy, p')}</TableCell>
+                                                        <TableCell>
+                                                            <CollapsibleTrigger className="w-full text-left">
+                                                                <div className="flex items-center gap-2 group">
+                                                                    <Avatar className="h-6 w-6">
+                                                                        <AvatarImage src={slip.data.employee.avatarDataUrl || slip.data.employee.avatar} />
+                                                                        <AvatarFallback>{slip.data.employee.initials}</AvatarFallback>
+                                                                    </Avatar>
+                                                                    <span className="text-sm font-medium">{slip.data.employee.name}</span>
+                                                                    {slip.data.bonus?.caption && (
+                                                                        <ChevronDown className="h-4 w-4 text-muted-foreground transition-transform group-data-[state=open]:rotate-180" />
+                                                                    )}
                                                                 </div>
-                                                            )}
-                                                        </div>
-                                                    </div>
-                                                </TableCell>
-                                                <TableCell className="text-sm">{slip.data.payPeriod}</TableCell>
-                                                <TableCell className="text-right font-mono">₹{(slip.data.bonus?.amount || 0).toLocaleString('en-IN')}</TableCell>
-                                            </TableRow>
+                                                            </CollapsibleTrigger>
+                                                        </TableCell>
+                                                        <TableCell className="text-sm">{slip.data.payPeriod}</TableCell>
+                                                        <TableCell className="text-right font-mono">₹{(slip.data.bonus?.amount || 0).toLocaleString('en-IN')}</TableCell>
+                                                    </TableRow>
+                                                    {slip.data.bonus?.caption && (
+                                                        <CollapsibleContent asChild>
+                                                             <TableRow>
+                                                                <TableCell colSpan={4} className="py-0">
+                                                                     <div className="flex items-center gap-2 text-xs text-muted-foreground p-2 bg-muted/50 rounded-md my-1">
+                                                                        <FileText className="h-3 w-3 shrink-0" />
+                                                                        <span className="whitespace-normal">{slip.data.bonus.caption}</span>
+                                                                    </div>
+                                                                </TableCell>
+                                                            </TableRow>
+                                                        </CollapsibleContent>
+                                                    )}
+                                                </>
+                                            </Collapsible>
                                         ))
                                     ) : (
                                         <TableRow>
@@ -242,5 +256,3 @@ export default function BonusReportPage() {
         </div>
     );
 }
-
-    
