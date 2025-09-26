@@ -31,10 +31,6 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@
 import { useIsMobile } from '@/hooks/use-mobile';
 import { Checkbox } from '@/components/ui/checkbox';
 import { ClientOnly } from '@/components/client/ClientOnly';
-import { GoogleSignInButton } from '@/components/GoogleSignInButton';
-import { backupToDrive } from '@/ai/flows/drive-backup';
-import JSZip from 'jszip';
-import { format } from 'date-fns';
 
 export const dynamic = 'force-dynamic';
 
@@ -344,10 +340,6 @@ const protectedActionOptions: { id: ProtectedAction, label: string }[] = [
 export default function SettingsPage() {
     const { toast } = useToast();
     const {
-        employees,
-        transactions,
-        reminders,
-        paymentSlips,
         restoreData, 
         backupData, 
         creditCategories, 
@@ -381,10 +373,6 @@ export default function SettingsPage() {
     const isMobile = useIsMobile();
 
     const [localPasswordSettings, setLocalPasswordSettings] = useState<PasswordSettings>(passwordSettings);
-    
-    const [isBackupLoading, setIsBackupLoading] = useState(false);
-    const [googleAccessToken, setGoogleAccessToken] = useState<string | null>(null);
-
 
     useEffect(() => {
         setLocalPasswordSettings(passwordSettings);
@@ -423,60 +411,6 @@ export default function SettingsPage() {
     const handleLocalBackup = async () => {
         await backupData();
         toast({ title: "Backup Created", description: "Your data has been successfully backed up."});
-    };
-
-    const handleCloudBackup = async () => {
-        if (!googleAccessToken) {
-            toast({ variant: 'destructive', title: 'Not Signed In', description: 'Please sign in with Google first.' });
-            return;
-        }
-
-        setIsBackupLoading(true);
-        try {
-            const zip = new JSZip();
-            const dataToBackup = {
-                employees,
-                transactions,
-                reminders,
-                categories: { credit: creditCategories, debit: debitCategories },
-                settings: {
-                    appTheme,
-                    paymentSlipTemplate,
-                    companyDetails,
-                    autoBackupSettings,
-                    passwordSettings,
-                },
-                paymentSlips,
-                appIcon,
-            };
-            zip.file("data.json", JSON.stringify(dataToBackup, null, 2));
-
-            const zipBlob = await zip.generateAsync({ type: "blob" });
-            const reader = new FileReader();
-            reader.readAsDataURL(zipBlob);
-            reader.onloadend = async () => {
-                const base64data = reader.result as string;
-                const date = format(new Date(), 'yyyy-MM-dd');
-                const fileName = `karma-ledger-backup-${date}.zip`;
-
-                const result = await backupToDrive({
-                    accessToken: googleAccessToken,
-                    fileName: fileName,
-                    zipDataUri: base64data,
-                });
-
-                if (result.success) {
-                    toast({ title: "Cloud Backup Successful", description: `Backup saved to Google Drive. File ID: ${result.fileId}` });
-                } else {
-                    throw new Error(result.error || 'Unknown backup error');
-                }
-                 setIsBackupLoading(false);
-            };
-
-        } catch (error: any) {
-            toast({ variant: 'destructive', title: 'Cloud Backup Failed', description: error.message });
-            setIsBackupLoading(false);
-        }
     };
 
     const handleRestore = async (event: React.ChangeEvent<HTMLInputElement>) => {
@@ -1082,12 +1016,12 @@ export default function SettingsPage() {
                      <Card>
                         <CardHeader>
                             <CardTitle>Data Management</CardTitle>
-                            <CardDescription>Manage backups and other data-related settings.</CardDescription>
+                            <CardDescription>Create backups and restore your application data.</CardDescription>
                         </CardHeader>
                         <CardContent className="space-y-6">
                              <div className="space-y-3 p-4 border rounded-lg">
-                                 <Label className="font-semibold">Local Backup</Label>
-                                 <p className="text-xs text-muted-foreground">Save a backup file to your device or restore from a local file.</p>
+                                 <Label className="font-semibold">Local Data Backup</Label>
+                                 <p className="text-xs text-muted-foreground">Save a backup file to your device or restore from a previously saved backup.</p>
                                 <div className="flex flex-col sm:flex-row gap-2">
                                     <Button onClick={handleLocalBackup} className="flex-1">
                                         <Download className="mr-2 h-4 w-4" />
@@ -1102,19 +1036,6 @@ export default function SettingsPage() {
                                     </Button>
                                 </div>
                              </div>
-                             
-                             <div className="space-y-3 p-4 border rounded-lg">
-                                <Label className="font-semibold">Cloud Backup (Google Drive)</Label>
-                                <p className="text-xs text-muted-foreground">Sign in with your Google account to back up your data to Google Drive.</p>
-                                <div className="flex flex-col sm:flex-row gap-2">
-                                     <GoogleSignInButton onTokenChange={setGoogleAccessToken} />
-                                     <Button onClick={handleCloudBackup} disabled={!googleAccessToken || isBackupLoading} className="flex-1">
-                                         {isBackupLoading ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : <Upload className="mr-2 h-4 w-4" />}
-                                        {isBackupLoading ? 'Backing up...' : 'Backup to Drive'}
-                                    </Button>
-                                </div>
-                             </div>
-                             
                              <div className="space-y-2">
                                 <Label>Automatic Local Backup</Label>
                                  <div className="space-y-4 p-4 border rounded-lg">

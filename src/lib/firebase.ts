@@ -1,12 +1,10 @@
 
 // Import the functions you need from the SDKs you need
 import { initializeApp, getApps, getApp } from "firebase/app";
-import { getAnalytics, isSupported } from "firebase/analytics";
 import { getFirestore, collection, doc, getDoc, getDocs, setDoc, deleteDoc, writeBatch, query, where, onSnapshot } from "firebase/firestore";
 import { getStorage } from "firebase/storage";
 
-// Your web app's Firebase configuration
-// For Firebase JS SDK v7.20.0 and later, measurementId is optional
+// Your web app's Firebase configuration is managed by the environment.
 const firebaseConfig = {
   apiKey: process.env.NEXT_PUBLIC_FIREBASE_API_KEY,
   authDomain: process.env.NEXT_PUBLIC_FIREBASE_AUTH_DOMAIN,
@@ -22,14 +20,5 @@ const app = getApps().length ? getApp() : initializeApp(firebaseConfig);
 const db = getFirestore(app);
 const storage = getStorage(app);
 
-let analytics;
-if (typeof window !== 'undefined' && firebaseConfig.projectId) {
-  try {
-    analytics = isSupported().then(yes => yes ? getAnalytics(app) : null);
-  } catch (error) {
-    console.error("Firebase Analytics failed to initialize", error);
-    analytics = Promise.resolve(null);
-  }
-}
 
-export { app, db, storage, analytics, collection, doc, getDoc, getDocs, setDoc, deleteDoc, writeBatch, query, where, onSnapshot };
+export { app, db, storage, collection, doc, getDoc, getDocs, setDoc, deleteDoc, writeBatch, query, where, onSnapshot };

@@ -85,10 +85,10 @@ function AppLayoutContent({ children }: { children: React.ReactNode }) {
   const orientation = useOrientation();
   const [isFabVisible, setIsFabVisible] = useState(true);
   const inactivityTimerRef = React.useRef<NodeJS.Timeout | null>(null);
-  const { isDataLoaded, employees, transactions, paymentSlips, reminders, toggleReminderCompletion } = useContext(EmployeeContext);
+  const { employees, transactions } = useContext(EmployeeContext);
 
   const totalDebit = React.useMemo(() => {
-    return transactions
+    return (transactions || [])
         .filter(t => t.type === 'Debit' && !t.isDiscarded)
         .reduce((sum, t) => sum + t.amount, 0);
   }, [transactions]);
@@ -138,22 +138,6 @@ function AppLayoutContent({ children }: { children: React.ReactNode }) {
   ];
   
   const showBottomNav = isMobile || (!isMobile && orientation === 'portrait');
-  
-    if(!isDataLoaded) {
-        return (
-            <div className="h-screen w-screen flex flex-col items-center justify-center bg-background gap-4 text-center">
-                <Loader2 className="h-10 w-10 animate-spin text-primary"/>
-                <div>
-                    <h1 className="text-xl font-semibold">Connecting to Database...</h1>
-                    <p className="text-sm text-muted-foreground mt-1">
-                        If this takes too long, check your internet connection or <br/>
-                        ensure Firestore is enabled in your Firebase project.
-                    </p>
-                </div>
-            </div>
-        )
-    }
-
 
   return (
     <SidebarProvider>
@@ -229,7 +213,7 @@ function AppLayoutContent({ children }: { children: React.ReactNode }) {
             <div className="flex items-center gap-1 sm:gap-2 border rounded-full px-2 py-1 bg-muted/50 text-sm">
                 <Link href="/employees" className="flex items-center gap-1.5 hover:text-primary px-2">
                     <Users className="h-4 w-4 text-muted-foreground" />
-                    <span className="font-bold">{employees.length}</span>
+                    <span className="font-bold">{(employees || []).length}</span>
                 </Link>
                 <Separator orientation="vertical" className="h-5" />
                 <div className="flex items-center gap-1.5 px-2">
