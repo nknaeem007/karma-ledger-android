@@ -131,9 +131,8 @@ export default function SpecialReportPage() {
             
             <Card>
                 <CardHeader>
-                     <div className="flex flex-col sm:flex-row flex-wrap items-start sm:items-center gap-2">
-                        {/* Filters Row */}
-                        <div className="w-full sm:flex-1 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-2">
+                     <div className="flex flex-wrap gap-2">
+                        <div className="flex-1 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-2 min-w-[200px]">
                             <Select value={filters.dateRange} onValueChange={(v) => setFilters(f => ({...f, dateRange: v, customDate: undefined}))}>
                                 <SelectTrigger className="h-9">
                                     <div className="flex items-center gap-2">
@@ -195,13 +194,12 @@ export default function SpecialReportPage() {
                             </div>
                         </div>
 
-                        {/* Actions Row */}
-                        <div className="flex items-center gap-2 w-full sm:w-auto pt-2 sm:pt-0">
+                        <div className="flex items-center gap-2">
                             <Button variant="ghost" size="icon" onClick={resetFilters} className="h-9 w-9 shrink-0">
                                 <X className="h-4 w-4" />
                                 <span className="sr-only">Reset Filters</span>
                             </Button>
-                            <Button variant="outline" size="sm" onClick={handleDownloadPdf} className="h-9 flex-1 sm:flex-initial">
+                            <Button variant="outline" size="sm" onClick={handleDownloadPdf} className="h-9 flex-1">
                                 <FileDown className="mr-2 h-4 w-4" />
                                 <span>Download</span>
                             </Button>
@@ -210,7 +208,7 @@ export default function SpecialReportPage() {
                 </CardHeader>
                 <CardContent className="p-0">
                     <ScrollArea className="w-full">
-                        <div ref={reportRef} className="p-4 min-w-[600px]">
+                        <div ref={reportRef} className="p-4">
                             <Table>
                                 <TableHeader>
                                     <TableRow>
@@ -267,3 +265,5 @@ export default function SpecialReportPage() {
         </div>
     );
 }
+
+    
