@@ -83,7 +83,7 @@ function AppLayoutContent({ children }: { children: React.ReactNode }) {
   const orientation = useOrientation();
   const [isFabVisible, setIsFabVisible] = useState(true);
   const inactivityTimerRef = React.useRef<NodeJS.Timeout | null>(null);
-  const { employees, transactions, paymentSlips, reminders, toggleReminderCompletion } = useContext(EmployeeContext);
+  const { isDataLoaded, employees, transactions, paymentSlips, reminders, toggleReminderCompletion } = useContext(EmployeeContext);
 
   const totalDebit = React.useMemo(() => {
     return transactions
@@ -136,6 +136,10 @@ function AppLayoutContent({ children }: { children: React.ReactNode }) {
   ];
   
   const showBottomNav = isMobile || (!isMobile && orientation === 'portrait');
+  
+    if(!isDataLoaded) {
+        return <div className="h-screen w-screen flex items-center justify-center bg-background"><p>Loading Data...</p></div>
+    }
 
 
   return (

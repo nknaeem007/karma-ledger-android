@@ -1,4 +1,5 @@
 
+
 "use client";
 
 import React, { createContext, useState, ReactNode, useEffect, useCallback, useMemo } from 'react';
@@ -12,6 +13,7 @@ import { initialCategories } from '@/lib/initial-data';
 const USER_ID = "default_user";
 
 interface EmployeeContextType {
+    isDataLoaded: boolean;
     employees: Employee[];
     addEmployee: (employeeData: NewEmployeeData) => Promise<void>;
     updateEmployee: (employeeId: string, employeeData: NewEmployeeData) => Promise<void>;
@@ -70,6 +72,7 @@ const defaultCompanyDetails: CompanyDetails = { name: '', email: '', mobile1: ''
 const defaultAutoBackupSettings: AutoBackupSettings = { enabled: false, frequency: 'weekly', time: '09:00' };
 
 export const EmployeeContext = createContext<EmployeeContextType>({
+    isDataLoaded: false,
     employees: [],
     addEmployee: async () => {},
     updateEmployee: async () => {},
@@ -170,7 +173,7 @@ export const EmployeeProvider = ({ children }: { children: React.ReactNode }) =>
     // Reports are derived state, can be local
     const [bonusReport, setBonusReport] = useState<any[]>([]);
     const [specialCategoryReport, setSpecialCategoryReport] = useState<any[]>([]);
-     const [isDataLoaded, setIsDataLoaded] = useState(false);
+    const [isDataLoaded, setIsDataLoaded] = useState(false);
 
 
     useEffect(() => {
@@ -735,6 +738,7 @@ export const EmployeeProvider = ({ children }: { children: React.ReactNode }) =>
     }, [employees, creditCategories]);
 
     const contextValue = useMemo(() => ({
+        isDataLoaded,
         employees, addEmployee, updateEmployee, deleteEmployee, toggleIgnoreEmployee, toggleMultipleEmployeeDebitLock,
         transactions, addTransaction, addTransactions, updateTransaction, deleteTransaction, toggleTransactionDiscard,
         updateAndSplitTransaction,
@@ -751,6 +755,7 @@ export const EmployeeProvider = ({ children }: { children: React.ReactNode }) =>
         autoBackupSettings, setAutoBackupSettings: (as) => updateSettings({ autoBackupSettings: as }),
         bonusReport, specialCategoryReport,
     }), [
+        isDataLoaded,
         employees, addEmployee, updateEmployee, deleteEmployee, toggleIgnoreEmployee, toggleMultipleEmployeeDebitLock,
         transactions, addTransaction, addTransactions, updateTransaction, deleteTransaction, toggleTransactionDiscard,
         updateAndSplitTransaction,
@@ -763,11 +768,6 @@ export const EmployeeProvider = ({ children }: { children: React.ReactNode }) =>
         autoBackupSettings,
         bonusReport, specialCategoryReport,
     ]);
-
-
-    if(!isDataLoaded) {
-        return <div className="h-screen w-screen flex items-center justify-center bg-background"><p>Loading Data...</p></div>
-    }
 
     return (
         <EmployeeContext.Provider value={contextValue}>
