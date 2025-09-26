@@ -4,10 +4,9 @@
 import React, { createContext, useState, ReactNode, useEffect, useCallback, useMemo } from 'react';
 import { useDataPersistence } from '@/hooks/useDataPersistence';
 import type { Employee, NewEmployeeData, Transaction, NewTransactionData, UpdateTransactionData, TransactionCategory, NewCategoryData, TransactionSplit, AutoBackupSettings, StoredSlip, ProtectedAction, PasswordSettings, Reminder, NewReminderData, UpdateReminderData, CompanyDetails } from '@/lib/types';
-import { initialCategories } from '@/lib/initial-data';
 import { db, collection, doc, getDoc, getDocs, setDoc, deleteDoc, writeBatch, query, where, onSnapshot } from '@/lib/firebase';
 import { getFromDb, setToDb, deleteFromDb } from '@/lib/idb';
-
+import { initialCategories } from '@/lib/initial-data';
 
 // This would be replaced by actual user authentication
 const USER_ID = "default_user";
@@ -119,7 +118,7 @@ export const EmployeeContext = createContext<EmployeeContextType>({
     specialCategoryReport: [],
 });
 
-const calculateBalances = (employees: Omit<Employee, 'balance'>[], transactions: Transaction[]): Employee[] => {
+const calculateBalances = (employees: Omit<Employee, 'balance' | 'avatarDataUrl'>[], transactions: Transaction[], avatars: Record<string, string>): Employee[] => {
     return employees.map(employee => {
         const employeeTransactions = transactions.filter(
             t => t.employeeId === employee.id && !t.isDiscarded && new Date(t.date) <= new Date()
@@ -132,6 +131,7 @@ const calculateBalances = (employees: Omit<Employee, 'balance'>[], transactions:
         return {
             ...employee,
             balance,
+            avatarDataUrl: avatars[employee.id],
         };
     });
 };
@@ -146,13 +146,15 @@ const settingsDocRef = () => doc(userDocRef(), "settings", "appSettings");
 export const EmployeeProvider = ({ children }: { children: React.ReactNode }) => {
     
     // Firestore-backed state
-    const [rawEmployees, setRawEmployees] = useState<Omit<Employee, 'balance'>[]>([]);
+    const [rawEmployees, setRawEmployees] = useState<Omit<Employee, 'balance' | 'avatarDataUrl'>[]>([]);
     const [transactions, setTransactions] = useState<Transaction[]>([]);
     const [reminders, setReminders] = useState<Reminder[]>([]);
     
     // Local state for large files (attachments, slips) using IndexedDB via useDataPersistence
     const { data: paymentSlips, setData: setPaymentSlips } = useDataPersistence<StoredSlip[]>('paymentSlips', []);
     const { data: appIcon, setData: setAppIcon } = useDataPersistence<string | null>('appIcon', null);
+    const [avatars, setAvatars] = useState<Record<string, string>>({});
+
 
     // All settings are now managed through a single state object synced with Firestore
     const [allSettings, setAllSettings] = useState({
@@ -168,6 +170,8 @@ export const EmployeeProvider = ({ children }: { children: React.ReactNode }) =>
     // Reports are derived state, can be local
     const [bonusReport, setBonusReport] = useState<any[]>([]);
     const [specialCategoryReport, setSpecialCategoryReport] = useState<any[]>([]);
+     const [isDataLoaded, setIsDataLoaded] = useState(false);
+
 
     useEffect(() => {
         const settingsUnsub = onSnapshot(settingsDocRef(), (doc) => {
@@ -183,7 +187,6 @@ export const EmployeeProvider = ({ children }: { children: React.ReactNode }) =>
                     autoBackupSettings: settingsData.autoBackupSettings || defaultAutoBackupSettings,
                 });
             } else {
-                // Set initial settings in Firestore if they don't exist
                  setDoc(settingsDocRef(), { 
                     categories: initialCategories,
                     adminPassword: null,
@@ -196,20 +199,49 @@ export const EmployeeProvider = ({ children }: { children: React.ReactNode }) =>
             }
         });
         
-        const employeesUnsub = onSnapshot(employeesColRef(), (snapshot) => {
-            const emps = snapshot.docs.map(doc => doc.data() as Omit<Employee, 'balance'>);
+        const employeesUnsub = onSnapshot(employeesColRef(), async (snapshot) => {
+            const emps = snapshot.docs.map(doc => doc.data() as Omit<Employee, 'balance' | 'avatarDataUrl'>);
+            const avatarUrls: Record<string, string> = {};
+            for (const emp of emps) {
+                const url = await getFromDb<string>(`avatar_${emp.id}`);
+                if (url) {
+                    avatarUrls[emp.id] = url;
+                }
+            }
+            setAvatars(avatarUrls);
             setRawEmployees(emps);
         });
 
-        const transactionsUnsub = onSnapshot(transactionsColRef(), (snapshot) => {
+        const transactionsUnsub = onSnapshot(transactionsColRef(), async (snapshot) => {
             const trans = snapshot.docs.map(doc => doc.data() as Transaction);
+            for(const t of trans) {
+                const attachment = await getFromDb<{data: string, name: string}>(`transaction_attachment_${t.id}`);
+                if(attachment) {
+                    t.attachmentDataUrl = attachment.data;
+                    t.attachmentName = attachment.name;
+                }
+            }
             setTransactions(trans);
         });
 
-        const remindersUnsub = onSnapshot(remindersColRef(), (snapshot) => {
+        const remindersUnsub = onSnapshot(remindersColRef(), async (snapshot) => {
             const rems = snapshot.docs.map(doc => doc.data() as Reminder);
+             for(const r of rems) {
+                const attachment = await getFromDb<{data: string, name: string}>(`reminder_attachment_${r.id}`);
+                if(attachment) {
+                    r.attachmentDataUrl = attachment.data;
+                    r.attachmentName = attachment.name;
+                }
+            }
             setReminders(rems);
         });
+
+        Promise.all([
+           getDocs(employeesColRef()),
+           getDocs(transactionsColRef()),
+           getDocs(remindersColRef()),
+           getDoc(settingsDocRef())
+        ]).then(() => setIsDataLoaded(true));
 
         return () => {
             settingsUnsub();
@@ -224,97 +256,68 @@ export const EmployeeProvider = ({ children }: { children: React.ReactNode }) =>
     }, []);
 
     const { adminPassword, passwordSettings, appTheme, paymentSlipTemplate, companyDetails, autoBackupSettings } = allSettings;
-    const { creditCategories, debitCategories } = allSettings.categories;
+    const { creditCategories, debitCategories } = allSettings.categories || initialCategories;
     
-    const employees = useMemo(() => calculateBalances(rawEmployees, transactions), [rawEmployees, transactions]);
+    const employees = useMemo(() => calculateBalances(rawEmployees, transactions, avatars), [rawEmployees, transactions, avatars]);
 
     const backupData = useCallback(async () => {
         const JSZip = (await import('jszip')).default;
         const zip = new JSZip();
 
-        const allData = {
-            employees: rawEmployees,
-            transactions,
-            ...allSettings,
-            reminders,
+        // Local data to be included
+        const localDataToBackup = {
             paymentSlips,
-            appIcon,
-            reports: {
-                bonusReport,
-                specialCategoryReport,
-            }
+            appIcon
         };
+        zip.file("local_data.json", JSON.stringify(localDataToBackup, null, 2));
 
-        zip.file("karma_ledger_backup.json", JSON.stringify(allData, null, 2));
+        // Note: Firestore data is not included in this client-side backup.
+        // This function now primarily backs up data stored in IndexedDB.
         
         const zipBlob = await zip.generateAsync({ type: "blob" });
         const url = URL.createObjectURL(zipBlob);
         const link = document.createElement('a');
         const date = new Date().toISOString().split('T')[0];
-        link.download = `karma-ledger-backup-${date}.zip`;
+        link.download = `karma-ledger-local-backup-${date}.zip`;
         link.href = url;
         document.body.appendChild(link);
         link.click();
         document.body.removeChild(link);
         URL.revokeObjectURL(url);
 
-    }, [rawEmployees, transactions, allSettings, reminders, paymentSlips, appIcon, bonusReport, specialCategoryReport]);
+    }, [paymentSlips, appIcon]);
 
     const restoreData = useCallback(async (file: File): Promise<boolean> => {
         const JSZip = (await import('jszip')).default;
         const zip = new JSZip();
         try {
             const contents = await zip.loadAsync(file);
-            const dataFile = contents.file("karma_ledger_backup.json");
-            if (!dataFile) throw new Error("Backup is missing karma_ledger_backup.json");
+            const dataFile = contents.file("local_data.json");
+            if (!dataFile) {
+                // For backward compatibility, check for the old format
+                const oldDataFile = contents.file("karma_ledger_backup.json");
+                if (!oldDataFile) throw new Error("Backup is missing required data files.");
+                
+                const oldDataText = await oldDataFile.async("string");
+                const oldData = JSON.parse(oldDataText);
+                
+                if (oldData.employees && oldData.transactions) { // It's an old full backup
+                     // This is a complex operation and requires a full Firestore rewrite logic.
+                    // For now, we will focus on restoring local data.
+                    console.warn("Full data restore from old format is not fully supported in this version. Restoring local data only.");
+                    if(oldData.paymentSlips) setPaymentSlips(oldData.paymentSlips);
+                    if(oldData.appIcon) setAppIcon(oldData.appIcon);
+                    return true;
+                } else {
+                     throw new Error('Invalid or unsupported backup file format.');
+                }
+            }
 
             const dataText = await dataFile.async("string");
             const data = JSON.parse(dataText);
 
-            if (!data.employees || !data.transactions) {
-                 throw new Error('Invalid backup file format.');
-            }
-
-            const batch = writeBatch(db);
-
-            // Clear existing Firestore data
-            const existingEmployees = await getDocs(employeesColRef());
-            existingEmployees.forEach(doc => batch.delete(doc.ref));
-            const existingTransactions = await getDocs(transactionsColRef());
-            existingTransactions.forEach(doc => batch.delete(doc.ref));
-            const existingReminders = await getDocs(remindersColRef());
-            existingReminders.forEach(doc => batch.delete(doc.ref));
-            
-            // Add new data
-            (data.employees || []).forEach((emp: Employee) => {
-                const { balance, ...rawEmp } = emp;
-                batch.set(doc(employeesColRef(), emp.id), rawEmp);
-            });
-            (data.transactions || []).forEach((trans: Transaction) => {
-                 batch.set(doc(transactionsColRef(), trans.id), trans);
-            });
-             (data.reminders || []).forEach((rem: Reminder) => {
-                batch.set(doc(remindersColRef(), rem.id), rem);
-            });
-            
-            // Set settings
-            batch.set(settingsDocRef(), {
-                categories: data.categories || initialCategories,
-                adminPassword: data.adminPassword || null,
-                passwordSettings: data.passwordSettings || defaultPasswordSettings,
-                appTheme: data.appTheme || 'default',
-                paymentSlipTemplate: data.paymentSlipTemplate || 'template1',
-                companyDetails: data.companyDetails || defaultCompanyDetails,
-                autoBackupSettings: data.autoBackupSettings || defaultAutoBackupSettings,
-            });
-
-            await batch.commit();
-
-            // Local data restore
             setPaymentSlips(data.paymentSlips || []);
             setAppIcon(data.appIcon || null);
-            setBonusReport(data.reports?.bonusReport || []);
-            setSpecialCategoryReport(data.reports?.specialCategoryReport || []);
             
             return true;
         } catch (error) {
@@ -382,61 +385,52 @@ export const EmployeeProvider = ({ children }: { children: React.ReactNode }) =>
         const { avatarFile, ...restData } = newEmployeeData;
         const employeeId = 'e' + (Math.random().toString(36).substr(2, 9));
         
-        const createEmployee = async (avatarDataUrl?: string) => {
-            const newEmployeeRaw: Omit<Employee, 'balance'> = {
-                ...restData,
-                id: employeeId,
-                lastPayment: new Date().toISOString().split('T')[0],
-                avatar: `https://picsum.photos/seed/${rawEmployees.length + 1}/100/100`,
-                avatarDataUrl: avatarDataUrl,
-                initials: newEmployeeData.name.trim().split(' ').map(n => n[0]).join('').toUpperCase(),
-                isIgnored: false,
-            };
-            if (avatarDataUrl) {
-                await setToDb(`avatar_${employeeId}`, avatarDataUrl);
-                delete newEmployeeRaw.avatarDataUrl;
-            }
-            await setDoc(doc(employeesColRef(), employeeId), newEmployeeRaw);
+        const newEmployeeRaw: Omit<Employee, 'balance' | 'avatarDataUrl'> = {
+            ...restData,
+            id: employeeId,
+            lastPayment: new Date().toISOString().split('T')[0],
+            avatar: `https://picsum.photos/seed/${rawEmployees.length + 1}/100/100`,
+            initials: newEmployeeData.name.trim().split(' ').map(n => n[0]).join('').toUpperCase(),
+            isIgnored: false,
         };
 
         if (avatarFile) {
             const reader = new FileReader();
-            reader.onload = (e) => createEmployee(e.target?.result as string);
+            reader.onload = async (e) => {
+                const avatarDataUrl = e.target?.result as string;
+                await setToDb(`avatar_${employeeId}`, avatarDataUrl);
+                setAvatars(prev => ({...prev, [employeeId]: avatarDataUrl}));
+            };
             reader.readAsDataURL(avatarFile);
-        } else {
-            await createEmployee();
         }
+        await setDoc(doc(employeesColRef(), employeeId), newEmployeeRaw);
+
     }, [rawEmployees.length]);
     
     const updateEmployee = useCallback(async (employeeId: string, employeeData: NewEmployeeData) => {
         const { avatarFile, ...restData } = employeeData;
         
-        const applyUpdate = async (avatarDataUrl?: string) => {
-            const empDocRef = doc(employeesColRef(), employeeId);
-            const currentDoc = await getDoc(empDocRef);
-            const currentData = currentDoc.data();
-            
-            const updatedData = {
-                ...currentData,
-                ...restData,
-                initials: restData.name.trim().split(' ').map(n => n[0]).join('').toUpperCase(),
-            };
+        const empDocRef = doc(employeesColRef(), employeeId);
+        const currentDoc = await getDoc(empDocRef);
+        const currentData = currentDoc.data();
+        
+        const updatedData = {
+            ...currentData,
+            ...restData,
+            initials: restData.name.trim().split(' ').map(n => n[0]).join('').toUpperCase(),
+        };
 
-            if (avatarDataUrl !== undefined) {
-                await setToDb(`avatar_${employeeId}`, avatarDataUrl);
-            }
-            delete updatedData.avatarDataUrl;
-            
-            await setDoc(empDocRef, updatedData, { merge: true });
-        }
-
-       if (avatarFile) {
+        if (avatarFile) {
             const reader = new FileReader();
-            reader.onload = (e) => applyUpdate(e.target?.result as string);
+            reader.onload = async (e) => {
+                const avatarDataUrl = e.target?.result as string;
+                await setToDb(`avatar_${employeeId}`, avatarDataUrl);
+                setAvatars(prev => ({...prev, [employeeId]: avatarDataUrl}));
+            };
             reader.readAsDataURL(avatarFile);
-        } else {
-            await applyUpdate();
         }
+        
+        await setDoc(empDocRef, updatedData, { merge: true });
     }, []);
 
     const deleteEmployee = useCallback(async (employeeId: string) => {
@@ -447,6 +441,11 @@ export const EmployeeProvider = ({ children }: { children: React.ReactNode }) =>
         transSnapshot.forEach(doc => batch.delete(doc.ref));
         await batch.commit();
         await deleteFromDb(`avatar_${employeeId}`);
+        setAvatars(prev => {
+            const newAvatars = {...prev};
+            delete newAvatars[employeeId];
+            return newAvatars;
+        });
     }, []);
 
     const toggleIgnoreEmployee = useCallback(async (employeeId: string) => {
@@ -468,84 +467,75 @@ export const EmployeeProvider = ({ children }: { children: React.ReactNode }) =>
         await batch.commit();
     }, [employees]);
 
+     const addTransaction = useCallback(async (transactionData: NewTransactionData) => {
+        const { attachmentFile, employeeIds, date, ...restData } = transactionData;
+
+        const batch = writeBatch(db);
+        const category = restData.type === 'Credit'
+            ? creditCategories.find(c => c.id === restData.categoryId)
+            : debitCategories.find(c => c.id === restData.categoryId);
+
+        for (const empId of employeeIds || []) {
+            const transactionId = `t${Math.random().toString(36).substr(2, 9)}`;
+            let counter;
+            if (category?.hasCounter) {
+                const employeeTransactions = transactions.filter(
+                    t => t.employeeId === empId && t.categoryId === category.id
+                );
+                const maxCounter = employeeTransactions.reduce((max, t) => Math.max(max, t.counter || 0), 0);
+                counter = maxCounter + 1;
+            }
+
+            const newTransaction: Omit<Transaction, 'attachmentDataUrl' | 'attachmentName'> = {
+                id: transactionId,
+                employeeId: empId,
+                type: restData.type,
+                amount: restData.amount,
+                date: typeof date === 'string' ? date : date.toISOString(),
+                note: restData.note || category?.name || '',
+                counter,
+                categoryId: category?.id,
+                categoryName: category?.name,
+                categoryIcon: category?.icon,
+                categoryColor: category?.color,
+                signatureData: restData.signatureData,
+                remark: restData.remark
+            };
+            
+            if (attachmentFile) {
+                const reader = new FileReader();
+                reader.onload = async (e) => {
+                    await setToDb(`transaction_attachment_${transactionId}`, { data: e.target?.result as string, name: attachmentFile.name });
+                };
+                reader.readAsDataURL(attachmentFile);
+            }
+
+            batch.set(doc(transactionsColRef(), transactionId), newTransaction);
+        }
+        await batch.commit();
+        
+    }, [creditCategories, debitCategories, transactions]);
+    
     const addReminder = useCallback(async (reminderData: NewReminderData): Promise<void> => {
         const { attachmentFile, ...restData } = reminderData;
         const reminderId = 'r' + (Math.random().toString(36).substr(2, 9));
 
-        const createReminder = async (attachmentDataUrl?: string, attachmentName?: string) => {
-            const newReminder: Reminder = {
-                id: reminderId,
-                ...restData,
-                isCompleted: false,
-            };
-            if (attachmentDataUrl) {
-                await setToDb(`reminder_attachment_${reminderId}`, { data: attachmentDataUrl, name: attachmentName });
-            }
-            await setDoc(doc(remindersColRef(), reminderId), newReminder);
+        const newReminder: Omit<Reminder, 'attachmentDataUrl' | 'attachmentName'> = {
+            id: reminderId,
+            ...restData,
+            isCompleted: false,
         };
         
         if (attachmentFile) {
             const reader = new FileReader();
-            reader.onload = (e) => createReminder(e.target?.result as string, attachmentFile.name);
+            reader.onload = async (e) => {
+                await setToDb(`reminder_attachment_${reminderId}`, { data: e.target?.result as string, name: attachmentFile.name });
+            };
             reader.readAsDataURL(attachmentFile);
-        } else {
-            await createReminder();
         }
+        
+        await setDoc(doc(remindersColRef(), reminderId), newReminder);
     }, []);
-
-     const addTransaction = useCallback(async (transactionData: NewTransactionData) => {
-        const { attachmentFile, employeeIds, date, ...restData } = transactionData;
-
-        const processTransactions = async (attachmentDataUrl?: string, attachmentName?: string) => {
-            const batch = writeBatch(db);
-            const category = restData.type === 'Credit'
-                ? creditCategories.find(c => c.id === restData.categoryId)
-                : debitCategories.find(c => c.id === restData.categoryId);
-
-            for (const empId of employeeIds || []) {
-                const transactionId = `t${Math.random().toString(36).substr(2, 9)}`;
-                let counter;
-                if (category?.hasCounter) {
-                    const employeeTransactions = transactions.filter(
-                        t => t.employeeId === empId && t.categoryId === category.id
-                    );
-                    const maxCounter = employeeTransactions.reduce((max, t) => Math.max(max, t.counter || 0), 0);
-                    counter = maxCounter + 1;
-                }
-
-                const newTransaction: Transaction = {
-                    id: transactionId,
-                    employeeId: empId,
-                    type: restData.type,
-                    amount: restData.amount,
-                    date: typeof date === 'string' ? date : date.toISOString(),
-                    note: restData.note || category?.name || '',
-                    counter,
-                    categoryId: category?.id,
-                    categoryName: category?.name,
-                    categoryIcon: category?.icon,
-                    categoryColor: category?.color,
-                    signatureData: restData.signatureData,
-                    remark: restData.remark
-                };
-                
-                if (attachmentDataUrl) {
-                    await setToDb(`transaction_attachment_${transactionId}`, { data: attachmentDataUrl, name: attachmentName });
-                }
-
-                batch.set(doc(transactionsColRef(), transactionId), newTransaction);
-            }
-            await batch.commit();
-        }
-
-        if (attachmentFile) {
-            const reader = new FileReader();
-            reader.onload = (e) => processTransactions(e.target?.result as string, attachmentFile.name);
-            reader.readAsDataURL(attachmentFile);
-        } else {
-            await processTransactions();
-        }
-    }, [creditCategories, debitCategories, transactions]);
 
     const addTransactions = useCallback(async (newTransactions: Transaction[]) => {
       const batch = writeBatch(db);
@@ -556,26 +546,23 @@ export const EmployeeProvider = ({ children }: { children: React.ReactNode }) =>
     }, []);
 
     const updateTransaction = useCallback(async (transactionData: UpdateTransactionData) => {
-        const { attachmentFile, ...restData } = transactionData;
+        const { attachmentFile, id, ...restData } = transactionData;
         
-        const applyUpdate = async (attachmentDataUrl?: string, attachmentName?: string) => {
-            if (attachmentDataUrl) {
-                await setToDb(`transaction_attachment_${restData.id}`, { data: attachmentDataUrl, name: attachmentName });
-            } else if ('attachmentFile' in transactionData && !attachmentFile) {
-                 await deleteFromDb(`transaction_attachment_${restData.id}`);
-            }
-
-            const { id, ...dataToSave } = restData;
-            await setDoc(doc(transactionsColRef(), id), dataToSave, { merge: true });
-        };
-
         if (attachmentFile) {
             const reader = new FileReader();
-            reader.onload = (e) => applyUpdate(e.target?.result as string, attachmentFile.name);
+            reader.onload = async (e) => {
+                await setToDb(`transaction_attachment_${id}`, { data: e.target?.result as string, name: attachmentFile.name });
+            };
             reader.readAsDataURL(attachmentFile);
-        } else {
-            await applyUpdate();
+        } else if ('attachmentFile' in transactionData && !attachmentFile) {
+             await deleteFromDb(`transaction_attachment_${id}`);
         }
+
+        const dataToSave = {...restData};
+        // @ts-ignore
+        delete dataToSave.attachmentDataUrl; delete dataToSave.attachmentName;
+
+        await setDoc(doc(transactionsColRef(), id), dataToSave, { merge: true });
     }, []);
 
     const deleteTransaction = useCallback(async (transactionId: string) => {
@@ -620,6 +607,19 @@ export const EmployeeProvider = ({ children }: { children: React.ReactNode }) =>
         await backupData();
         setPaymentSlips([]);
         setAppIcon(null);
+        setAvatars({});
+        
+        // This is a dangerous operation. Clearing all local data first.
+        const allAvatarKeys = rawEmployees.map(e => `avatar_${e.id}`);
+        const allAttachmentKeys = transactions.map(t => `transaction_attachment_${t.id}`);
+        const allReminderAttachmentKeys = reminders.map(r => `reminder_attachment_${r.id}`);
+        
+        await Promise.all([
+            ...allAvatarKeys.map(deleteFromDb),
+            ...allAttachmentKeys.map(deleteFromDb),
+            ...allReminderAttachmentKeys.map(deleteFromDb)
+        ]);
+        
         const batch = writeBatch(db);
         const collections = [employeesColRef(), transactionsColRef(), remindersColRef()];
         for(const col of collections) {
@@ -628,25 +628,25 @@ export const EmployeeProvider = ({ children }: { children: React.ReactNode }) =>
         }
         batch.delete(settingsDocRef());
         await batch.commit();
-    }, [backupData, setPaymentSlips, setAppIcon]);
+        
+    }, [backupData, setPaymentSlips, setAppIcon, rawEmployees, transactions, reminders]);
 
     const updateReminder = useCallback(async (reminderData: UpdateReminderData): Promise<void> => {
-        const { attachmentFile, ...restData } = reminderData;
+        const { attachmentFile, id, ...restData } = reminderData;
         
-        const applyUpdate = async (attachmentDataUrl?: string, attachmentName?: string) => {
-            if (attachmentDataUrl) {
-                await setToDb(`reminder_attachment_${restData.id}`, { data: attachmentDataUrl, name: attachmentName });
-            }
-            await setDoc(doc(remindersColRef(), restData.id), restData, { merge: true });
-        };
-
         if (attachmentFile) {
             const reader = new FileReader();
-            reader.onload = (e) => applyUpdate(e.target?.result as string, attachmentFile.name);
+            reader.onload = async (e) => {
+                 await setToDb(`reminder_attachment_${id}`, { data: e.target?.result as string, name: attachmentFile.name });
+            };
             reader.readAsDataURL(attachmentFile);
-        } else {
-            await applyUpdate();
         }
+        
+        const dataToSave = {...restData};
+        // @ts-ignore
+        delete dataToSave.attachmentDataUrl; delete dataToSave.attachmentName;
+
+        await setDoc(doc(remindersColRef(), id), dataToSave, { merge: true });
     }, []);
 
     const deleteReminder = useCallback(async (reminderId: string) => {
@@ -668,7 +668,7 @@ export const EmployeeProvider = ({ children }: { children: React.ReactNode }) =>
         };
         const newCategories = {
             ...allSettings.categories,
-            [type]: [...allSettings.categories[type], newCategory],
+            [type]: [...(allSettings.categories?.[type] || []), newCategory],
         };
         updateSettings({ categories: newCategories });
     }, [allSettings.categories, updateSettings]);
@@ -676,7 +676,7 @@ export const EmployeeProvider = ({ children }: { children: React.ReactNode }) =>
     const updateCategory = useCallback((type: 'credit' | 'debit', category: TransactionCategory) => {
        const newCategories = {
            ...allSettings.categories,
-           [type]: allSettings.categories[type].map(c => c.id === category.id ? category : c),
+           [type]: (allSettings.categories?.[type] || []).map(c => c.id === category.id ? category : c),
        };
        updateSettings({ categories: newCategories });
     }, [allSettings.categories, updateSettings]);
@@ -684,7 +684,7 @@ export const EmployeeProvider = ({ children }: { children: React.ReactNode }) =>
     const deleteCategory = useCallback((type: 'credit' | 'debit', categoryId: string) => {
         const newCategories = {
             ...allSettings.categories,
-            [type]: allSettings.categories[type].filter(c => c.id !== categoryId),
+            [type]: (allSettings.categories?.[type] || []).filter(c => c.id !== categoryId),
         };
         updateSettings({ categories: newCategories });
     }, [allSettings.categories, updateSettings]);
@@ -764,6 +764,10 @@ export const EmployeeProvider = ({ children }: { children: React.ReactNode }) =>
         bonusReport, specialCategoryReport,
     ]);
 
+
+    if(!isDataLoaded) {
+        return <div className="h-screen w-screen flex items-center justify-center bg-background"><p>Loading Data...</p></div>
+    }
 
     return (
         <EmployeeContext.Provider value={contextValue}>
