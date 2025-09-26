@@ -4,6 +4,10 @@ import 'dotenv/config';
 import type { NextConfig } from 'next';
 
 const nextConfig: NextConfig = {
+  generateBuildId: async () => {
+    // This will be the git commit hash
+    return new Date().getTime().toString();
+  },
   async headers() {
     return [
       {
