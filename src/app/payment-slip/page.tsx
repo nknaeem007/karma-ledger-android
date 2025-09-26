@@ -136,7 +136,7 @@ const PaymentSlipPageComponent = () => {
         .filter(
           (t) =>
             t.employeeId === selectedEmployee.id &&
-            (t.note === 'Debit Cleared')
+            (t.note === 'Debit Cleared' || t.note?.startsWith('Negative balance from'))
         )
         .sort((a, b) => new Date(b.date).getTime() - new Date(a.date).getTime())[0];
 
@@ -149,7 +149,7 @@ const PaymentSlipPageComponent = () => {
       });
 
       const outstandingBalance = transactionsSinceSettlement.reduce(
-        (acc, t) => acc + (t.type === 'Credit' ? -t.amount : t.amount),
+        (acc, t) => acc + (t.type === 'Debit' ? t.amount : -t.amount),
         0
       );
 

@@ -1,11 +1,12 @@
 
+
 "use client";
 
 import React, { createContext, useState, ReactNode, useEffect, useCallback, useMemo } from 'react';
 import { useDataPersistence } from '@/hooks/useDataPersistence';
 import type { Employee, NewEmployeeData, Transaction, NewTransactionData, UpdateTransactionData, TransactionCategory, NewCategoryData, TransactionSplit, AutoBackupSettings, StoredSlip, ProtectedAction, PasswordSettings, Reminder, NewReminderData, UpdateReminderData, CompanyDetails } from '@/lib/types';
 import { initialCategories, initialEmployeesRaw, initialTransactions } from '@/lib/initial-data';
-import { addMonths } from 'date-fns';
+import { addMonths, startOfDay } from 'date-fns';
 
 interface EmployeeContextType {
     employees: Employee[];
@@ -622,25 +623,41 @@ export const EmployeeProvider = ({ children }: { children: React.ReactNode }) =>
     const clearMultipleEmployeeDebits = useCallback((employeeIds: string[]) => {
         const employeesToClear = employees.filter(e => employeeIds.includes(e.id) && e.balance < 0);
         if (employeesToClear.length === 0) return [];
-
+    
         const settlementCategory = creditCategories.find(c => c.name.toLowerCase().includes('settlement'));
-
-        const newCreditTransactions: Transaction[] = employeesToClear.map(employee => ({
-            id: `t${Math.random().toString(36).substr(2, 9)}`,
-            employeeId: employee.id,
-            type: 'Credit',
-            amount: Math.abs(employee.balance),
-            date: new Date().toISOString(),
-            note: 'Debit Cleared',
-            categoryId: settlementCategory?.id,
-            categoryName: settlementCategory?.name || 'Settlement',
-            categoryIcon: settlementCategory?.icon || 'ShieldCheck',
-            categoryColor: settlementCategory?.color || '#3b82f6',
-        }));
+    
+        const newCreditTransactions: Transaction[] = [];
+    
+        employeesToClear.forEach(employee => {
+            // Find all debit transactions that are NOT from a negative payslip
+            const clearableDebits = transactions.filter(t => 
+                t.employeeId === employee.id &&
+                t.type === 'Debit' &&
+                !t.isDiscarded &&
+                !t.note?.startsWith('Negative balance from')
+            );
+    
+            const amountToClear = clearableDebits.reduce((sum, t) => sum + t.amount, 0);
+            
+            if (amountToClear > 0) {
+                 newCreditTransactions.push({
+                    id: `t${Math.random().toString(36).substr(2, 9)}`,
+                    employeeId: employee.id,
+                    type: 'Credit',
+                    amount: amountToClear,
+                    date: new Date().toISOString(),
+                    note: 'Debit Cleared',
+                    categoryId: settlementCategory?.id,
+                    categoryName: settlementCategory?.name || 'Settlement',
+                    categoryIcon: settlementCategory?.icon || 'ShieldCheck',
+                    categoryColor: settlementCategory?.color || '#3b82f6',
+                });
+            }
+        });
         
         return newCreditTransactions;
-
-    }, [employees, creditCategories]);
+    
+    }, [employees, transactions, creditCategories]);
 
     const contextValue = useMemo(() => ({
         employees, addEmployee, updateEmployee, deleteEmployee, toggleIgnoreEmployee,
