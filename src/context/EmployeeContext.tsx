@@ -109,6 +109,7 @@ export const EmployeeContext = createContext<EmployeeContextType>({
     setAppIcon: () => {},
     autoBackupSettings: defaultAutoBackupSettings,
     setAutoBackupSettings: () => {},
+    setPasswordSettings: () => {},
 });
 
 export const EmployeeProvider = ({ children }: { children: ReactNode }) => {
@@ -221,7 +222,7 @@ export const EmployeeProvider = ({ children }: { children: ReactNode }) => {
             : debit.find(c => c.id === restData.categoryId);
 
         for (const empId of employeeIds || []) {
-            const transactionId = `t${Date.now()}_${empId.substring(0, 4)}`;
+            const transactionId = `t${Date.now()}_${empId.substring(0, 4)}_${Math.random().toString(36).substring(2, 6)}`;
             let counter;
             if (category?.hasCounter) {
                 const employeeTransactions = transactions.filter(t => t.employeeId === empId && t.categoryId === category.id);
@@ -295,7 +296,7 @@ export const EmployeeProvider = ({ children }: { children: ReactNode }) => {
         setTransactions(prev => {
             const otherTransactions = (prev || []).filter(t => t.id !== originalTransactionId);
             const newTransactions: Transaction[] = splits.map(split => ({
-                id: `t${Date.now()}_${split.employeeId}`,
+                id: `t${Date.now()}_${split.employeeId}_${Math.random().toString(36).substring(2, 6)}`,
                 date: masterData.date || new Date().toISOString(),
                 note: "Split Transaction",
                 type: masterData.type,
@@ -370,7 +371,7 @@ export const EmployeeProvider = ({ children }: { children: ReactNode }) => {
         if (employeesToClear.length === 0) return [];
         const settlementCategory = credit.find(c => c.name.toLowerCase().includes('settlement'));
         const newCreditTransactions: Transaction[] = employeesToClear.map(employee => ({
-            id: `t${Date.now()}_${employee.id}`,
+            id: `t${Date.now()}_${employee.id}_${Math.random().toString(36).substring(2, 6)}`,
             employeeId: employee.id,
             type: 'Credit',
             amount: Math.abs(employee.balance),
@@ -434,67 +435,94 @@ export const EmployeeProvider = ({ children }: { children: ReactNode }) => {
     }, [backupData, setRawEmployees, setTransactions, setReminders, setPaymentSlips, setAllSettings, setAppIcon, setAttachments]);
 
     const setAdminPassword = useCallback((pw: string | null) => {
-        setAllSettings(s => ({...s, adminPassword: pw}));
+        setAllSettings(prev => ({...prev, adminPassword: pw}));
     }, [setAllSettings]);
 
     const setPasswordSettings = useCallback((ps: PasswordSettings) => {
-        setAllSettings(s => ({...s, passwordSettings: ps}));
+        setAllSettings(prev => ({...prev, passwordSettings: ps}));
     }, [setAllSettings]);
 
     const setAppTheme = useCallback((theme: string) => {
-        setAllSettings(s => ({...s, appTheme: theme}));
+        setAllSettings(prev => ({...prev, appTheme: theme}));
     }, [setAllSettings]);
 
     const setPaymentSlipTemplate = useCallback((tmpl: string) => {
-        setAllSettings(s => ({...s, paymentSlipTemplate: tmpl}));
+        setAllSettings(prev => ({...prev, paymentSlipTemplate: tmpl}));
     }, [setAllSettings]);
 
     const setCompanyDetails = useCallback((cd: CompanyDetails) => {
-        setAllSettings(s => ({...s, companyDetails: cd}));
+        setAllSettings(prev => ({...prev, companyDetails: cd}));
     }, [setAllSettings]);
 
     const setAutoBackupSettings = useCallback((as: AutoBackupSettings) => {
-        setAllSettings(s => ({...s, autoBackupSettings: as}));
+        setAllSettings(prev => ({...prev, autoBackupSettings: as}));
     }, [setAllSettings]);
 
 
     const addCategory = useCallback((type: 'credit' | 'debit', category: NewCategoryData) => {
         const newCategory: TransactionCategory = { ...category, id: 'c' + Date.now() };
-        setAllSettings(s => ({
-            ...s,
+        setAllSettings(prev => ({
+            ...prev,
             categories: {
-                ...s.categories,
-                [type]: [...(s.categories[type] || []), newCategory]
+                ...prev.categories,
+                [type]: [...(prev.categories[type] || []), newCategory]
             }
         }));
     }, [setAllSettings]);
 
     const updateCategory = useCallback((type: 'credit' | 'debit', category: TransactionCategory) => {
-        setAllSettings(s => ({
-            ...s,
+        setAllSettings(prev => ({
+            ...prev,
             categories: {
-                ...s.categories,
-                [type]: (s.categories[type] || []).map(c => c.id === category.id ? category : c)
+                ...prev.categories,
+                [type]: (prev.categories[type] || []).map(c => c.id === category.id ? category : c)
             }
         }));
     }, [setAllSettings]);
 
     const deleteCategory = useCallback((type: 'credit' | 'debit', categoryId: string) => {
-        setAllSettings(s => ({
-            ...s,
+        setAllSettings(prev => ({
+            ...prev,
             categories: {
-                ...s.categories,
-                [type]: (s.categories[type] || []).filter(c => c.id !== categoryId)
+                ...prev.categories,
+                [type]: (prev.categories[type] || []).filter(c => c.id !== categoryId)
             }
         }));
     }, [setAllSettings]);
 
+    const transactionsWithDetails = useMemo(() => {
+        return (transactions || []).map(t => {
+            const employee = rawEmployees.find(e => e.id === t.employeeId);
+            const category = t.type === 'Credit' 
+                ? credit.find(c => c.id === t.categoryId) 
+                : debit.find(c => c.id === t.categoryId);
+            
+            return {
+                ...t,
+                attachmentDataUrl: attachments?.[`attachment_${t.id}`]?.dataUrl,
+                categoryName: t.categoryName || category?.name || 'Uncategorized',
+                categoryIcon: t.categoryIcon || category?.icon || 'Tag',
+                categoryColor: t.categoryColor || category?.color,
+            };
+        });
+    }, [transactions, rawEmployees, attachments, credit, debit]);
+
+
+    const remindersWithDetails = useMemo(() => {
+        return (reminders || []).map(r => ({
+            ...r,
+            attachmentDataUrl: attachments?.[`attachment_${r.id}`]?.dataUrl
+        }));
+    }, [reminders, attachments]);
+
     const contextValue: EmployeeContextType = {
         isDataLoaded,
         employees, addEmployee, updateEmployee, deleteEmployee, toggleIgnoreEmployee, toggleMultipleEmployeeDebitLock,
-        transactions, addTransaction, addTransactions, updateTransaction, deleteTransaction, toggleTransactionDiscard,
+        transactions: transactionsWithDetails,
+        addTransaction, addTransactions, updateTransaction, deleteTransaction, toggleTransactionDiscard,
         updateAndSplitTransaction,
-        reminders, addReminder, updateReminder, deleteReminder, toggleReminderCompletion,
+        reminders: remindersWithDetails,
+        addReminder, updateReminder, deleteReminder, toggleReminderCompletion,
         paymentSlips, saveSlip, updateSlips, clearMultipleEmployeeDebits,
         restoreData, backupData, resetAllData, 
         creditCategories: credit, 
@@ -515,3 +543,5 @@ export const EmployeeProvider = ({ children }: { children: ReactNode }) => {
         </EmployeeContext.Provider>
     );
 };
+
+    
