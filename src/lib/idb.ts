@@ -7,6 +7,10 @@ let db: IDBDatabase | null = null;
 
 function getDb(): Promise<IDBDatabase> {
   return new Promise((resolve, reject) => {
+    if (typeof window === 'undefined') {
+      // Running on the server, do nothing.
+      return reject(new Error('IndexedDB not available on server-side'));
+    }
     if (db) {
       resolve(db);
       return;
@@ -33,40 +37,43 @@ function getDb(): Promise<IDBDatabase> {
 }
 
 export async function getFromDb<T>(key: IDBValidKey): Promise<T | undefined> {
-  const db = await getDb();
-  return new Promise((resolve, reject) => {
-    const transaction = db.transaction(STORE_NAME, 'readonly');
-    const store = transaction.objectStore(STORE_NAME);
-    const request = store.get(key);
+    if (typeof window === 'undefined') return undefined;
+    const db = await getDb();
+    return new Promise((resolve, reject) => {
+        const transaction = db.transaction(STORE_NAME, 'readonly');
+        const store = transaction.objectStore(STORE_NAME);
+        const request = store.get(key);
 
-    request.onerror = () => {
-      reject(request.error);
-    };
+        request.onerror = () => {
+        reject(request.error);
+        };
 
-    request.onsuccess = () => {
-      resolve(request.result as T | undefined);
-    };
-  });
+        request.onsuccess = () => {
+        resolve(request.result as T | undefined);
+        };
+    });
 }
 
 export async function setToDb(key: IDBValidKey, value: any): Promise<void> {
-  const db = await getDb();
-  return new Promise((resolve, reject) => {
-    const transaction = db.transaction(STORE_NAME, 'readwrite');
-    const store = transaction.objectStore(STORE_NAME);
-    const request = store.put(value, key);
+    if (typeof window === 'undefined') return;
+    const db = await getDb();
+    return new Promise((resolve, reject) => {
+        const transaction = db.transaction(STORE_NAME, 'readwrite');
+        const store = transaction.objectStore(STORE_NAME);
+        const request = store.put(value, key);
 
-    request.onerror = () => {
-      reject(request.error);
-    };
+        request.onerror = () => {
+        reject(request.error);
+        };
 
-    request.onsuccess = () => {
-      resolve();
-    };
-  });
+        request.onsuccess = () => {
+        resolve();
+        };
+    });
 }
 
 export async function deleteFromDb(key: IDBValidKey): Promise<void> {
+    if (typeof window === 'undefined') return;
     const db = await getDb();
     return new Promise((resolve, reject) => {
         const transaction = db.transaction(STORE_NAME, 'readwrite');
