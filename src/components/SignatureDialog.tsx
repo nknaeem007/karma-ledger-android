@@ -1,4 +1,5 @@
 
+
 "use client";
 
 import React, { useState, useRef, useEffect } from 'react';
@@ -105,7 +106,7 @@ export function SignatureDialog({
             </div>
         </div>
 
-        <DialogFooter className="flex-col-reverse sm:flex-row sm:justify-end sm:space-x-2">
+        <DialogFooter className="flex-col-reverse gap-2 sm:flex-row sm:justify-end">
            <Button variant="outline" onClick={handleClear}>
                <RotateCcw className="mr-2 h-4 w-4"/>
                Clear

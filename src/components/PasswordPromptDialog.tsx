@@ -1,4 +1,5 @@
 
+
 "use client";
 
 import { useState, useContext, cloneElement, Children, useEffect } from 'react';
@@ -125,13 +126,13 @@ export function PasswordPromptDialog({
                 </div>
               )}
             </AlertDialogHeader>
-            <AlertDialogFooter className="flex-row sm:justify-between items-center">
+            <AlertDialogFooter className="flex-row items-center sm:justify-between">
                  {isProtected && passwordSettings.securityQuestions.some(q => q.question && q.answer) ? (
                     <Button variant="link" size="sm" className="p-0 h-auto" onClick={handleForgotPassword}>
                         Forgot Password?
                     </Button>
                 ) : <div />}
-                <div className="flex gap-2">
+                <div className="flex justify-end gap-2">
                     <AlertDialogCancel onClick={() => setPassword('')}>Cancel</AlertDialogCancel>
                     <AlertDialogAction onClick={handleAction}>
                         Confirm

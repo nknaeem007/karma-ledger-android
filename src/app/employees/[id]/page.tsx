@@ -1,4 +1,5 @@
 
+
 "use client";
 
 import React, { useState, useContext, useMemo, useCallback } from 'react';
@@ -20,6 +21,7 @@ import { ClientOnly } from '@/components/client/ClientOnly';
 import { cn } from '@/lib/utils';
 import { Textarea } from '@/components/ui/textarea';
 import { Label } from '@/components/ui/label';
+import { AlertDialog, AlertDialogAction, AlertDialogCancel } from '@/components/ui/alert-dialog';
 
 const AddTransactionDialog = dynamic(() => import('@/components/client/AddTransactionDialog'), { ssr: false });
 const EditTransactionDialog = dynamic(() => import('@/components/EditTransactionDialog'), { ssr: false });
@@ -61,8 +63,8 @@ const DiscardTransactionDialog: React.FC<{
                     />
                 </div>
                 <DialogFooter>
-                    <Button variant="outline" onClick={() => setIsOpen(false)}>Cancel</Button>
-                    <Button variant="destructive" onClick={handleConfirm} disabled={!remark}>Confirm Discard</Button>
+                    <AlertDialogCancel>Cancel</AlertDialogCancel>
+                    <AlertDialogAction onClick={handleConfirm} disabled={!remark}>Confirm Discard</AlertDialogAction>
                 </DialogFooter>
             </DialogContent>
         </Dialog>

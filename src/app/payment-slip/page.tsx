@@ -256,7 +256,8 @@ const PaymentSlipPageComponent = () => {
                 employeeIds: [finalData.employee.id],
                 type: 'Debit',
                 amount: Math.abs(finalData.totals.net),
-                date: new Date().toISOString(),
+                date: new Date(),
+                time: format(new Date(), 'HH:mm'),
                 note: `Due from ${formatDate(finalData.payPeriod)} payslip`,
                 categoryId: 'other',
             });
@@ -617,11 +618,11 @@ const PaymentSlipPageComponent = () => {
                 </AlertDialogDescription>
                 </AlertDialogHeader>
                 <AlertDialogFooter>
-                <AlertDialogCancel onClick={() => setPendingSlipData(null)}>Cancel</AlertDialogCancel>
-                <div className="flex flex-col-reverse sm:flex-row sm:justify-end gap-2">
-                    <Button variant="outline" onClick={handleSaveAsNew}>Save as New</Button>
-                    <AlertDialogAction onClick={handleOverwrite}>Overwrite</AlertDialogAction>
-                </div>
+                    <div className="flex-col-reverse sm:flex-row sm:justify-end sm:space-x-2">
+                        <AlertDialogCancel onClick={() => setPendingSlipData(null)}>Cancel</AlertDialogCancel>
+                        <Button variant="outline" onClick={handleSaveAsNew}>Save as New</Button>
+                        <AlertDialogAction onClick={handleOverwrite}>Overwrite</AlertDialogAction>
+                    </div>
                 </AlertDialogFooter>
             </AlertDialogContent>
        </AlertDialog>
