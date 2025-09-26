@@ -1,5 +1,4 @@
 
-
 "use client";
 
 import React, { createContext, useState, ReactNode, useEffect, useCallback, useMemo, useRef } from 'react';
@@ -133,7 +132,7 @@ export const EmployeeProvider = ({ children }: { children: ReactNode }) => {
     
     const { data: appIcon, setData: setAppIcon, isLoaded: iconLoaded } = useDataPersistence<string | null>('appIcon', null);
     
-    const { data: idCounter, setData: setIdCounter, isLoaded: idCounterLoaded } = useDataPersistence<number>('idCounter', 0);
+    const { data: idCounter, setData: setIdCounter, isLoaded: idCounterLoaded } = useDataPersistence<number>('idCounter', Date.now());
     const idCounterRef = useRef(idCounter);
 
     useEffect(() => {
@@ -143,8 +142,11 @@ export const EmployeeProvider = ({ children }: { children: ReactNode }) => {
     const generateUniqueId = useCallback((prefix: string) => {
         const newId = idCounterRef.current + 1;
         idCounterRef.current = newId;
-        setIdCounter(newId);
-        return `${prefix}_${Date.now()}_${newId}`;
+        return `${prefix}_${newId}`;
+    }, []);
+
+    const commitIdCounter = useCallback(() => {
+        setIdCounter(idCounterRef.current);
     }, [setIdCounter]);
     
     const isDataLoaded = employeesLoaded && transactionsLoaded && remindersLoaded && slipsLoaded && attachmentsLoaded && settingsLoaded && iconLoaded && idCounterLoaded;
@@ -173,6 +175,7 @@ export const EmployeeProvider = ({ children }: { children: ReactNode }) => {
     const addEmployee = useCallback(async (newEmployeeData: NewEmployeeData) => {
         const { avatarFile, ...restData } = newEmployeeData;
         const employeeId = generateUniqueId('e');
+        commitIdCounter();
         
         const newEmployee: Omit<Employee, 'balance' | 'initials' | 'avatarDataUrl'> = {
             ...restData,
@@ -191,7 +194,7 @@ export const EmployeeProvider = ({ children }: { children: ReactNode }) => {
             reader.readAsDataURL(avatarFile);
         }
         setRawEmployees(prev => ([...(prev || []), newEmployee]));
-    }, [rawEmployees, setRawEmployees, setAttachments, generateUniqueId]);
+    }, [rawEmployees, setRawEmployees, setAttachments, generateUniqueId, commitIdCounter]);
 
     const updateEmployee = useCallback(async (employeeId: string, employeeData: NewEmployeeData) => {
         const { avatarFile, ...restData } = employeeData;
@@ -279,11 +282,14 @@ export const EmployeeProvider = ({ children }: { children: ReactNode }) => {
             newTransactions.push(newTransaction);
         }
         setTransactions(prev => ([...(prev || []), ...newTransactions]));
-    }, [transactions, credit, debit, setTransactions, setAttachments, generateUniqueId]);
+        commitIdCounter();
+    }, [transactions, credit, debit, setTransactions, setAttachments, generateUniqueId, commitIdCounter]);
     
     const addTransactions = useCallback((newTransactions: Transaction[]) => {
-        setTransactions(prev => [...(prev || []), ...newTransactions]);
-    }, [setTransactions]);
+        const transactionsWithIds = newTransactions.map(t => t.id ? t : {...t, id: generateUniqueId('t')});
+        setTransactions(prev => [...(prev || []), ...transactionsWithIds]);
+        commitIdCounter();
+    }, [setTransactions, generateUniqueId, commitIdCounter]);
     
     const updateTransaction = useCallback(async (transactionData: UpdateTransactionData) => {
         const { attachmentFile, ...restData } = transactionData;
@@ -314,9 +320,10 @@ export const EmployeeProvider = ({ children }: { children: ReactNode }) => {
     }, [setTransactions]);
 
     const updateAndSplitTransaction = useCallback((originalTransactionId: string, masterData: Omit<NewTransactionData, 'employeeId' | 'amount' | 'employeeIds'>, splits: TransactionSplit[]) => {
+        let newTransactions: Transaction[] = [];
         setTransactions(prev => {
             const otherTransactions = (prev || []).filter(t => t.id !== originalTransactionId);
-            const newTransactions: Transaction[] = splits.map((split) => ({
+            newTransactions = splits.map((split) => ({
                 id: generateUniqueId('t'),
                 date: masterData.date || new Date().toISOString(),
                 note: "Split Transaction",
@@ -330,11 +337,13 @@ export const EmployeeProvider = ({ children }: { children: ReactNode }) => {
             }));
             return [...otherTransactions, ...newTransactions];
         });
-    }, [setTransactions, generateUniqueId]);
+        commitIdCounter();
+    }, [setTransactions, generateUniqueId, commitIdCounter]);
     
      const addReminder = useCallback(async (reminderData: NewReminderData) => {
         const { attachmentFile, ...rest } = reminderData;
         const reminderId = generateUniqueId('r');
+        commitIdCounter();
 
         if (attachmentFile) {
             const reader = new FileReader();
@@ -347,7 +356,7 @@ export const EmployeeProvider = ({ children }: { children: ReactNode }) => {
 
         const newReminder: Reminder = { ...rest, id: reminderId, isCompleted: false, attachmentName: attachmentFile?.name };
         setReminders(prev => ([...(prev || []), newReminder]));
-    }, [setReminders, setAttachments, generateUniqueId]);
+    }, [setReminders, setAttachments, generateUniqueId, commitIdCounter]);
 
     const updateReminder = useCallback(async (reminderData: UpdateReminderData) => {
         const { attachmentFile, ...rest } = reminderData;
@@ -376,15 +385,21 @@ export const EmployeeProvider = ({ children }: { children: ReactNode }) => {
     }, [setReminders]);
     
     const saveSlip = useCallback((slip: StoredSlip, overwriteId?: string) => {
+        const newSlipId = overwriteId || generateUniqueId('slip');
+        const newSlip = { ...slip, id: newSlipId };
+        
         setPaymentSlips(prev => {
             const prevSlips = prev || [];
-            const newSlip = {...slip, id: overwriteId || generateUniqueId('slip')};
             if (overwriteId) {
                 return prevSlips.map(s => s.id === overwriteId ? newSlip : s);
             }
             return [...prevSlips, newSlip];
         });
-    }, [setPaymentSlips, generateUniqueId]);
+        
+        if (!overwriteId) {
+            commitIdCounter();
+        }
+    }, [setPaymentSlips, generateUniqueId, commitIdCounter]);
 
     const updateSlips = useCallback((slips: StoredSlip[]) => setPaymentSlips(slips), [setPaymentSlips]);
 
@@ -405,8 +420,9 @@ export const EmployeeProvider = ({ children }: { children: ReactNode }) => {
             categoryIcon: settlementCategory?.icon || 'ShieldCheck',
             categoryColor: settlementCategory?.color || '#3b82f6',
         }));
+        commitIdCounter();
         return newCreditTransactions;
-    }, [employees, credit, generateUniqueId]);
+    }, [employees, credit, generateUniqueId, commitIdCounter]);
     
      const backupData = useCallback(async () => {
         const dataToBackup = { employees: rawEmployees, transactions, reminders, paymentSlips, settings: allSettings, appIcon, attachments, idCounter };
@@ -486,6 +502,7 @@ export const EmployeeProvider = ({ children }: { children: ReactNode }) => {
 
     const addCategory = useCallback((type: 'credit' | 'debit', category: NewCategoryData) => {
         const newCategory: TransactionCategory = { ...category, id: generateUniqueId('c') };
+        commitIdCounter();
         setAllSettings(prev => ({
             ...prev,
             categories: {
@@ -493,7 +510,7 @@ export const EmployeeProvider = ({ children }: { children: ReactNode }) => {
                 [type]: [...(prev.categories?.[type] || []), newCategory]
             }
         }));
-    }, [setAllSettings, generateUniqueId]);
+    }, [setAllSettings, generateUniqueId, commitIdCounter]);
 
     const updateCategory = useCallback((type: 'credit' | 'debit', category: TransactionCategory) => {
         setAllSettings(prev => ({
@@ -570,3 +587,4 @@ export const EmployeeProvider = ({ children }: { children: ReactNode }) => {
     );
 };
 
+    
