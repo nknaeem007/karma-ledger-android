@@ -76,7 +76,8 @@ export type NewTransactionData = {
     employeeIds?: string[];
     type: 'Credit' | 'Debit';
     amount: number;
-    date: string;
+    date: Date;
+    time: string;
     note?: string;
     categoryId?: string;
     attachmentFile?: File;
@@ -85,7 +86,7 @@ export type NewTransactionData = {
     installments?: number;
 };
 
-export type UpdateTransactionData = Partial<Omit<Transaction, 'id' | 'employeeId'>> & { id: string, employeeId: string, attachmentFile?: File };
+export type UpdateTransactionData = Partial<Omit<Transaction, 'id' | 'employeeId'>> & { id: string, employeeId: string, attachmentFile?: File, date?: Date, time?: string };
 
 
 export type TransactionCategory = {
@@ -134,4 +135,5 @@ export type Reminder = {
 
 export type NewReminderData = Omit<Reminder, 'id' | 'isCompleted'> & { attachmentFile?: File };
 export type UpdateReminderData = Partial<Omit<Reminder, 'id' | 'isCompleted'>> & { id: string, attachmentFile?: File };
+
 

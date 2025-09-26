@@ -53,6 +53,8 @@ interface EmployeeContextType {
     setAppIcon: (icon: string | null) => void;
     autoBackupSettings: AutoBackupSettings;
     setAutoBackupSettings: (settings: AutoBackupSettings) => void;
+    bonusReport: any[]; 
+    specialCategoryReport: any[];
 }
 
 const defaultPasswordSettings: PasswordSettings = {
@@ -109,6 +111,8 @@ export const EmployeeContext = createContext<EmployeeContextType>({
     setAppIcon: () => {},
     autoBackupSettings: defaultAutoBackupSettings,
     setAutoBackupSettings: () => {},
+    bonusReport: [],
+    specialCategoryReport: [],
 });
 
 const calculateBalances = (employees: Omit<Employee, 'balance'>[], transactions: Transaction[]): Employee[] => {
@@ -142,6 +146,9 @@ export const EmployeeProvider = ({ children }: { children: React.ReactNode }) =>
     const { data: companyDetails, setData: setCompanyDetails } = useDataPersistence<CompanyDetails>('companyDetails', defaultCompanyDetails);
     const { data: appIcon, setData: setAppIcon } = useDataPersistence<string | null>('appIcon', null);
     const { data: autoBackupSettings, setData: setAutoBackupSettings } = useDataPersistence<AutoBackupSettings>('autoBackupSettings', defaultAutoBackupSettings);
+    const { data: bonusReport, setData: setBonusReport } = useDataPersistence<any[]>('bonusReport', []);
+    const { data: specialCategoryReport, setData: setSpecialCategoryReport } = useDataPersistence<any[]>('specialCategoryReport', []);
+
 
     const creditCategories = categories.credit;
     const debitCategories = categories.debit;
@@ -165,6 +172,10 @@ export const EmployeeProvider = ({ children }: { children: React.ReactNode }) =>
             companyDetails,
             appIcon,
             autoBackupSettings,
+            reports: {
+                bonusReport,
+                specialCategoryReport,
+            }
         };
 
         zip.file("karma_ledger_backup.json", JSON.stringify(allData, null, 2));
@@ -180,7 +191,7 @@ export const EmployeeProvider = ({ children }: { children: React.ReactNode }) =>
         document.body.removeChild(link);
         URL.revokeObjectURL(url);
 
-    }, [rawEmployees, transactions, creditCategories, debitCategories, reminders, paymentSlips, adminPassword, passwordSettings, appTheme, paymentSlipTemplate, companyDetails, appIcon, autoBackupSettings]);
+    }, [rawEmployees, transactions, creditCategories, debitCategories, reminders, paymentSlips, adminPassword, passwordSettings, appTheme, paymentSlipTemplate, companyDetails, appIcon, autoBackupSettings, bonusReport, specialCategoryReport]);
 
     const restoreData = useCallback(async (file: File): Promise<boolean> => {
         const JSZip = (await import('jszip')).default;
@@ -209,6 +220,10 @@ export const EmployeeProvider = ({ children }: { children: React.ReactNode }) =>
             setCompanyDetails(data.companyDetails || defaultCompanyDetails);
             setAppIcon(data.appIcon || null);
             setAutoBackupSettings(data.autoBackupSettings || defaultAutoBackupSettings);
+            if (data.reports) {
+                setBonusReport(data.reports.bonusReport || []);
+                setSpecialCategoryReport(data.reports.specialCategoryReport || []);
+            }
             
             window.location.reload();
             return true;
@@ -219,7 +234,7 @@ export const EmployeeProvider = ({ children }: { children: React.ReactNode }) =>
     }, [
         setRawEmployees, setTransactions, setReminders, setCategories, setPaymentSlips,
         setAdminPassword, setPasswordSettings, setAppTheme, setPaymentSlipTemplate,
-        setCompanyDetails, setAppIcon, setAutoBackupSettings
+        setCompanyDetails, setAppIcon, setAutoBackupSettings, setBonusReport, setSpecialCategoryReport
     ]);
 
 
@@ -404,7 +419,10 @@ export const EmployeeProvider = ({ children }: { children: React.ReactNode }) =>
     }, [setReminders]);
 
      const addTransaction = useCallback((transactionData: NewTransactionData) => {
-        const { attachmentFile, employeeIds, ...restData } = transactionData;
+        const { attachmentFile, employeeIds, date, time, ...restData } = transactionData;
+        const [hours, minutes] = time.split(':').map(Number);
+        const combinedDateTime = new Date(date);
+        combinedDateTime.setHours(hours, minutes);
 
         return new Promise<void>((resolve, reject) => {
             const processTransactions = (attachmentDataUrl?: string, attachmentName?: string) => {
@@ -430,7 +448,7 @@ export const EmployeeProvider = ({ children }: { children: React.ReactNode }) =>
                             employeeId: empId,
                             type: restData.type,
                             amount: restData.amount,
-                            date: restData.date,
+                            date: combinedDateTime.toISOString(),
                             note: restData.note || category?.name || '',
                             counter,
                             categoryId: category?.id,
@@ -467,12 +485,15 @@ export const EmployeeProvider = ({ children }: { children: React.ReactNode }) =>
 
     const updateTransaction = useCallback((transactionData: UpdateTransactionData) => {
         return new Promise<void>((resolve, reject) => {
-            const { attachmentFile, ...restData } = transactionData as (UpdateTransactionData & { attachmentFile?: File });
+            const { attachmentFile, date, time, ...restData } = transactionData as (UpdateTransactionData & { attachmentFile?: File, date?: Date, time?: string });
+            const [hours, minutes] = time ? time.split(':').map(Number) : [0,0];
+            const combinedDateTime = date ? new Date(date) : new Date();
+            if(time) combinedDateTime.setHours(hours, minutes);
             
             const applyUpdate = (attachmentDataUrl?: string, attachmentName?: string) => {
                 setTransactions(prev => prev.map(t => {
                     if (t.id === restData.id) {
-                        const updatedTransaction: Transaction = { ...t, ...restData };
+                        const updatedTransaction: Transaction = { ...t, ...restData, date: combinedDateTime.toISOString() };
                         
                         if (attachmentFile) {
                             updatedTransaction.attachmentDataUrl = attachmentDataUrl;
@@ -671,6 +692,7 @@ export const EmployeeProvider = ({ children }: { children: React.ReactNode }) =>
         passwordSettings, setPasswordSettings, appTheme, setAppTheme, paymentSlipTemplate, setPaymentSlipTemplate,
         companyDetails, setCompanyDetails, appIcon, setAppIcon,
         autoBackupSettings, setAutoBackupSettings,
+        bonusReport, specialCategoryReport,
     }), [
         employees, addEmployee, updateEmployee, deleteEmployee, toggleIgnoreEmployee, toggleMultipleEmployeeDebitLock,
         transactions, addTransaction, addTransactions, updateTransaction, deleteTransaction, toggleTransactionDiscard,
@@ -682,6 +704,7 @@ export const EmployeeProvider = ({ children }: { children: React.ReactNode }) =>
         passwordSettings, setPasswordSettings, appTheme, setAppTheme, paymentSlipTemplate, setPaymentSlipTemplate,
         companyDetails, setCompanyDetails, appIcon, setAppIcon,
         autoBackupSettings, setAutoBackupSettings,
+        bonusReport, specialCategoryReport,
     ]);
 
 
