@@ -235,26 +235,34 @@ const PaymentSlipPageComponent = () => {
       if (finalData.totals.net < 0) {
         if (employee.balance < 0) {
             const clearedTransactions = clearMultipleEmployeeDebits([employee.id]);
-            addTransactions(clearedTransactions);
-            toast({
-                title: 'Existing Debit Cleared',
-                description: `Cleared old balance for ${employee.name} before adding new slip debit.`
-            });
+            if (clearedTransactions.length > 0) {
+              addTransactions(clearedTransactions);
+              toast({
+                  title: 'Existing Debit Cleared',
+                  description: `Cleared old balance for ${employee.name} before adding new slip debit.`
+              });
+            }
+            if (!employee.isDebitLocked) {
+              toggleMultipleEmployeeDebitLock([employee.id]);
+              toast({
+                title: 'Debit Locked',
+                description: `Debit clearing has been locked for ${employee.name}. Manage from the Employees page.`
+              });
+            }
         }
-        // Use timeout to ensure state update for settlement happens first
+        
         setTimeout(() => {
             addTransaction({
                 employeeIds: [finalData.employee.id],
                 type: 'Debit',
                 amount: Math.abs(finalData.totals.net),
                 date: new Date().toISOString(),
-                note: 'Due from previous salary',
+                note: `Due from ${formatDate(finalData.payPeriod)} payslip`,
                 categoryId: 'other',
             });
-            toggleMultipleEmployeeDebitLock([finalData.employee.id]);
-            toast({
+             toast({
                 title: 'Negative Balance Recorded',
-                description: `A debit of ₹${Math.abs(finalData.totals.net).toLocaleString()} has been added and debit clearing has been locked for ${finalData.employee.name}.`,
+                description: `A debit of ₹${Math.abs(finalData.totals.net).toLocaleString()} has been added for ${finalData.employee.name}.`,
             });
         }, 100);
       }
