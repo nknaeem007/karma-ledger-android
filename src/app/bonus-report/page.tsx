@@ -119,12 +119,12 @@ export default function BonusReportPage() {
             
             <Card>
                 <CardHeader>
-                    <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-2">
-                        <div className="flex flex-wrap items-center gap-2 w-full">
-                           <div className="flex items-center gap-2 border rounded-lg p-1.5 w-full sm:w-auto flex-grow sm:flex-grow-0">
-                                <div className="w-full sm:w-32">
+                     <div className="flex flex-col sm:flex-row justify-between items-center gap-2">
+                        <div className="flex flex-col sm:flex-row gap-2 w-full">
+                            <div className="grid grid-cols-1 sm:grid-cols-2 gap-2 border rounded-lg p-1.5 flex-grow">
+                                <div className="flex items-center gap-2">
                                      <Select value={filters.dateRange} onValueChange={(v) => setFilters(f => ({...f, dateRange: v, customDate: undefined}))}>
-                                        <SelectTrigger className="w-full h-8 border-none bg-transparent shadow-none">
+                                        <SelectTrigger className="w-full h-9 border-none bg-transparent shadow-none">
                                             <div className="flex items-center gap-2">
                                                 <CalendarDays className="h-4 w-4 text-muted-foreground" />
                                                 <SelectValue placeholder="Date" />
@@ -134,12 +134,11 @@ export default function BonusReportPage() {
                                             {dateRanges.map(dr => <SelectItem key={dr.value} value={dr.value}>{dr.label}</SelectItem>)}
                                         </SelectContent>
                                     </Select>
-                                </div>
                                 
                                 {filters.dateRange === 'custom' && (
                                     <Popover>
                                         <PopoverTrigger asChild>
-                                            <Button variant="ghost" className={cn("w-full sm:w-auto h-8 justify-start text-left font-normal", !filters.customDate && "text-muted-foreground")}>
+                                            <Button variant="ghost" className={cn("w-full justify-start text-left font-normal h-9", !filters.customDate && "text-muted-foreground")}>
                                                 <CalendarIcon className="mr-2 h-4 w-4" />
                                                 {filters.customDate?.from ? (
                                                     filters.customDate.to ? (
@@ -164,10 +163,9 @@ export default function BonusReportPage() {
                                         </PopoverContent>
                                     </Popover>
                                 )}
-                            </div>
+                                </div>
 
-                             <div className="flex items-center gap-2 border rounded-lg p-1.5 w-full sm:w-auto flex-grow">
-                                <div className="w-full sm:w-40 [&>div]:h-8 [&>div]:border-none [&>div]:bg-transparent [&>div]:shadow-none">
+                                <div className="[&>div]:h-9 [&>div]:border-none [&>div]:bg-transparent [&>div]:shadow-none">
                                     <DynamicEmployeeSelector
                                         instanceId={employeeSelectorId}
                                         employees={employees}
