@@ -629,11 +629,21 @@ export const EmployeeProvider = ({ children }: { children: React.ReactNode }) =>
         const newCreditTransactions: Transaction[] = [];
     
         employeesToClear.forEach(employee => {
-            // Find all debit transactions that are NOT from a negative payslip
-            const clearableDebits = transactions.filter(t => 
-                t.employeeId === employee.id &&
+            const employeeTransactions = transactions.filter(t => t.employeeId === employee.id && !t.isDiscarded);
+
+            // Find the last settlement transaction
+            const lastSettlement = employeeTransactions
+                .filter(t => t.note === 'Debit Cleared')
+                .sort((a, b) => new Date(b.date).getTime() - new Date(a.date).getTime())[0];
+
+            // Filter for transactions that happened after the last settlement
+            const transactionsSinceSettlement = lastSettlement
+                ? employeeTransactions.filter(t => new Date(t.date) > new Date(lastSettlement.date))
+                : employeeTransactions;
+
+            // Of those, find the debits that are eligible to be cleared
+            const clearableDebits = transactionsSinceSettlement.filter(t => 
                 t.type === 'Debit' &&
-                !t.isDiscarded &&
                 !t.note?.startsWith('Negative balance from')
             );
     
