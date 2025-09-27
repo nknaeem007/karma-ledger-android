@@ -163,6 +163,7 @@ function AppLayoutContent({ children }: { children: React.ReactNode }) {
                       <SidebarMenuButton
                           isActive={pathname === item.href}
                           tooltip={{ children: item.label }}
+                          size="sm"
                       >
                           <item.icon />
                           <span>{item.label}</span>
@@ -176,7 +177,7 @@ function AppLayoutContent({ children }: { children: React.ReactNode }) {
            <SidebarMenu className="p-2">
                 <SidebarMenuItem>
                     <Link href="/settings">
-                        <SidebarMenuButton isActive={pathname === '/settings'} tooltip={{children: "Settings"}}>
+                        <SidebarMenuButton isActive={pathname === '/settings'} tooltip={{children: "Settings"}} size="sm">
                             <Settings/>
                             <span>Settings</span>
                         </SidebarMenuButton>

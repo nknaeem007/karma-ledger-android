@@ -299,10 +299,10 @@ export default function GalleryPage() {
         <CardHeader className="p-4">
           <div className="flex flex-col md:flex-row gap-2 justify-between items-center">
             <div className="relative w-full md:max-w-sm">
-            <Search className="absolute left-2.5 top-3 h-4 w-4 text-muted-foreground" />
+            <Search className="absolute left-2.5 top-2.5 h-4 w-4 text-muted-foreground" />
             <Input
                 placeholder="Search by employee or pay period..."
-                className="pl-8 h-9"
+                className="pl-8"
                 value={searchTerm}
                 onChange={(e) => setSearchTerm(e.target.value)}
             />
@@ -343,7 +343,7 @@ export default function GalleryPage() {
                 onConfirm={handleBulkDelete}
                 action="deleteSlip"
             >
-                <Button variant="destructive" size="sm" disabled={selectedSlips.length === 0} className="w-full sm:w-auto shrink-0">
+                <Button variant="destructive" disabled={selectedSlips.length === 0} className="w-full sm:w-auto shrink-0">
                     <Trash2 className="mr-2 h-4 w-4" />
                     Delete ({selectedSlips.length})
                 </Button>
@@ -504,7 +504,7 @@ export default function GalleryPage() {
                        <div className="absolute inset-0 bg-black/60 flex items-center justify-center pt-4 opacity-0 group-hover:opacity-100 transition-opacity">
                          <Dialog>
                           <DialogTrigger asChild>
-                            <Button variant="secondary" size="icon" className="m-1 h-8 w-8 sm:h-9 sm:w-9">
+                            <Button variant="secondary" size="icon" className="m-1 h-9 w-9">
                               <Eye className="h-4 w-4" />
                             </Button>
                           </DialogTrigger>
@@ -525,11 +525,11 @@ export default function GalleryPage() {
                             </ScrollArea>
                           </DialogContent>
                         </Dialog>
-                        <Button variant="secondary" size="icon" className="m-1 h-8 w-8 sm:h-9 sm:w-9" onClick={() => handleDownloadPdf(slip)}>
+                        <Button variant="secondary" size="icon" className="m-1 h-9 w-9" onClick={() => handleDownloadPdf(slip)}>
                            <FileDown className="h-4 w-4" />
                         </Button>
                         {slip.status !== 'Paid' && (
-                            <Button variant="secondary" size="icon" className="m-1 h-8 w-8 sm:h-9 sm:w-9" onClick={() => handleChangeStatus(slip.id, 'Paid')}>
+                            <Button variant="secondary" size="icon" className="m-1 h-9 w-9" onClick={() => handleChangeStatus(slip.id, 'Paid')}>
                                <Signature className="h-4 w-4" />
                             </Button>
                         )}

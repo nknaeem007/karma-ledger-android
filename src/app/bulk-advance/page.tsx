@@ -129,7 +129,7 @@ const BulkAdvancePageComponent = () => {
                           <Search className="absolute left-2.5 top-2.5 h-4 w-4 text-muted-foreground" />
                           <Input
                             placeholder="Search employees..."
-                            className="pl-8 h-9"
+                            className="pl-8"
                             value={searchTerm}
                             onChange={(e) => setSearchTerm(e.target.value)}
                           />
@@ -165,7 +165,7 @@ const BulkAdvancePageComponent = () => {
                                     <Input 
                                         type="number" 
                                         placeholder="0.00"
-                                        className="pl-8 text-right h-9" 
+                                        className="pl-8 text-right" 
                                         step="0.01"
                                         value={entries[employee.id]?.amount || ''}
                                         onChange={(e) => handleAmountChange(employee.id, parseFloat(e.target.value) || 0)}
@@ -175,8 +175,8 @@ const BulkAdvancePageComponent = () => {
                             </div>
                             <Button 
                                 variant={isSubmitted ? "secondary" : "default"} 
-                                size="sm" 
-                                className="h-9 w-20"
+                                size="default" 
+                                className="w-20"
                                 onClick={() => setSignatureRequest(employee.id)}
                                 disabled={!hasAdvance || isSubmitting || isSubmitted}
                             >

@@ -192,7 +192,7 @@ const EmployeesPage = () => {
                 </Link>
                 <DropdownMenu>
                     <DropdownMenuTrigger asChild>
-                         <Button variant="ghost" size="icon" className="h-9 w-9">
+                         <Button variant="ghost" size="icon" className="h-8 w-8">
                              <MoreVertical className="h-4 w-4" />
                          </Button>
                     </DropdownMenuTrigger>
@@ -241,14 +241,14 @@ const EmployeesPage = () => {
                         <Search className="absolute left-2.5 top-2.5 h-4 w-4 text-muted-foreground" />
                         <Input
                             placeholder="Search employees..."
-                            className="pl-8 h-9 border-0 rounded-r-none focus-visible:ring-0"
+                            className="pl-8 border-0 rounded-r-none focus-visible:ring-0"
                             value={searchTerm}
                             onChange={(e) => setSearchTerm(e.target.value)}
                         />
                     </div>
                     <DropdownMenu>
                         <DropdownMenuTrigger asChild>
-                            <Button variant="ghost" size="sm" className="h-9 rounded-none border-l">
+                            <Button variant="ghost" className="h-auto rounded-none border-l">
                                 <Filter className="mr-2 h-4 w-4" />
                                 <span className="hidden sm:inline">Status</span>
                                 <ChevronDown className="ml-2 h-4 w-4" />
@@ -267,7 +267,7 @@ const EmployeesPage = () => {
                     </DropdownMenu>
                     <DropdownMenu>
                         <DropdownMenuTrigger asChild>
-                             <Button variant="ghost" size="sm" className="h-9 rounded-l-none border-l">
+                             <Button variant="ghost" className="h-auto rounded-l-none border-l">
                                 <Building className="mr-2 h-4 w-4" />
                                 <span className="hidden sm:inline">Company</span>
                                 <ChevronDown className="ml-2 h-4 w-4" />
@@ -289,7 +289,7 @@ const EmployeesPage = () => {
             </div>
             <div className="flex flex-wrap gap-2">
               <AddEmployeeDialog open={isAddEmployeeDialogOpen} onOpenChange={setIsAddEmployeeDialogOpen} trigger={
-                  <Button size="sm">
+                  <Button>
                       <Plus className="mr-2 h-4 w-4" />
                       Add Employee
                   </Button>
@@ -300,14 +300,13 @@ const EmployeesPage = () => {
                   onConfirm={handleBulkClearDebit}
                   action="clearDebit"
               >
-                  <Button variant="destructive" size="sm" disabled={selectedDebitEmployees.length === 0}>
+                  <Button variant="destructive" disabled={selectedDebitEmployees.length === 0}>
                       <Ban className="mr-2 h-4 w-4" />
                       Clear Debit
                   </Button>
               </PasswordPromptDialog>
               <Button 
                 variant="outline"
-                size="sm"
                 onClick={handleToggleLock}
                 disabled={selectedEmployeeIds.length === 0}
                 className="bg-orange-400 hover:bg-orange-500 text-white"
@@ -375,7 +374,7 @@ const EmployeesPage = () => {
                       <TableCell className="p-0 text-center w-12">
                         <DropdownMenu>
                           <DropdownMenuTrigger asChild>
-                             <Button variant="ghost" size="icon" className="h-9 w-9">
+                             <Button variant="ghost" size="icon" className="h-8 w-8">
                                  <MoreVertical className="h-4 w-4" />
                              </Button>
                           </DropdownMenuTrigger>

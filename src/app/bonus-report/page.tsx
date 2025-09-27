@@ -125,7 +125,7 @@ export default function BonusReportPage() {
                     <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                         <div className="flex flex-col sm:flex-row flex-wrap items-center gap-2">
                            <Select value={filters.dateRange} onValueChange={(v) => setFilters(f => ({...f, dateRange: v, customDate: undefined}))}>
-                                <SelectTrigger className="h-9 w-full sm:flex-1 min-w-[150px]">
+                                <SelectTrigger className="w-full sm:flex-1 min-w-[150px]">
                                     <div className="flex items-center gap-2">
                                         <CalendarDays className="h-4 w-4 text-muted-foreground" />
                                         <SelectValue placeholder="Date" />
@@ -138,7 +138,7 @@ export default function BonusReportPage() {
                             {filters.dateRange === 'custom' && (
                                 <Popover>
                                     <PopoverTrigger asChild>
-                                        <Button variant="outline" className={cn("w-full sm:w-auto justify-start text-left font-normal h-9", !filters.customDate && "text-muted-foreground")}>
+                                        <Button variant="outline" className={cn("w-full sm:w-auto justify-start text-left font-normal", !filters.customDate && "text-muted-foreground")}>
                                             <CalendarIcon className="mr-2 h-4 w-4" />
                                             {filters.customDate?.from ? (
                                                 filters.customDate.to ? (
@@ -164,7 +164,7 @@ export default function BonusReportPage() {
                                 </Popover>
                             )}
                         </div>
-                        <div className="w-full [&>div]:h-9">
+                        <div className="w-full">
                            <DynamicEmployeeSelector
                                instanceId={employeeSelectorId}
                                employees={employees}
@@ -173,11 +173,11 @@ export default function BonusReportPage() {
                            />
                        </div>
                        <div className="flex items-center gap-2 md:col-start-2 md:justify-end">
-                            <Button variant="ghost" size="icon" onClick={resetFilters} className="h-9 w-9 shrink-0">
+                            <Button variant="ghost" size="icon" onClick={resetFilters} className="shrink-0">
                                 <X className="h-4 w-4" />
                                 <span className="sr-only">Reset Filters</span>
                             </Button>
-                            <Button variant="outline" size="sm" onClick={handleDownloadPdf} className="h-9">
+                            <Button variant="outline" onClick={handleDownloadPdf}>
                                 <FileDown className="mr-2 h-4 w-4" />
                                 <span>Download</span>
                             </Button>

@@ -84,12 +84,12 @@ const DashboardPage = () => {
   return (
     <div className="flex flex-col gap-4 md:gap-6">
       <div className="flex items-center justify-center gap-2">
-          <Button variant="outline" size="icon" className="h-8 w-8 md:h-9 md:w-9" onClick={handlePreviousDay}>
+          <Button variant="outline" size="icon" className="h-9 w-9" onClick={handlePreviousDay}>
               <ChevronLeft className="h-4 w-4" />
           </Button>
           <Popover open={isCustomPopoverOpen} onOpenChange={setIsCustomPopoverOpen}>
               <PopoverTrigger asChild>
-                  <Button variant="outline" size="sm" className="h-8 md:h-9 gap-1 w-full max-w-sm justify-center">
+                  <Button variant="outline" size="default" className="h-9 gap-1 w-full max-w-sm justify-center">
                   <CalendarIcon className="h-4 w-4 mr-1 hidden sm:inline-block" />
                       {!date ? 'Loading...' : date.from ? (
                           date.to && date.from.getTime() !== date.to.getTime() ? (
@@ -116,7 +116,7 @@ const DashboardPage = () => {
                   />
               </PopoverContent>
           </Popover>
-              <Button variant="outline" size="icon" className="h-8 w-8 md:h-9 md:w-9" onClick={handleNextDay}>
+              <Button variant="outline" size="icon" className="h-9 w-9" onClick={handleNextDay}>
               <ChevronRight className="h-4 w-4" />
               </Button>
       </div>
