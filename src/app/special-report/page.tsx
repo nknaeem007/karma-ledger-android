@@ -131,8 +131,8 @@ export default function SpecialReportPage() {
             </div>
             
             <Card>
-                <CardHeader>
-                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                 <CardHeader>
+                    <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                         <div className="flex flex-col sm:flex-row flex-wrap items-center gap-2">
                            <Select value={filters.dateRange} onValueChange={(v) => setFilters(f => ({...f, dateRange: v, customDate: undefined}))}>
                                 <SelectTrigger className="h-9 w-full sm:flex-1 min-w-[150px]">
