@@ -111,7 +111,7 @@ const BulkAdvancePageComponent = () => {
     return (
     <>
         <div className="flex flex-col gap-4 max-w-4xl mx-auto">
-            <div className="flex items-center gap-2">
+            <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2">
                 <div>
                     <h1 className="text-xl font-bold font-headline">Bulk Advance Debit</h1>
                     <p className="text-xs text-muted-foreground">Record advance payments for multiple employees at once.</p>
@@ -120,12 +120,12 @@ const BulkAdvancePageComponent = () => {
 
             <Card>
                 <CardHeader>
-                    <div className="flex justify-between items-center">
+                    <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-2">
                         <div>
                             <CardTitle>Employee List</CardTitle>
-                            <CardDescription>Enter an advance amount and click Sign to record the entry.</CardDescription>
+                            <CardDescription>Enter an amount and click Sign to record.</CardDescription>
                         </div>
-                        <div className="relative max-w-xs">
+                        <div className="relative w-full sm:max-w-xs">
                           <Search className="absolute left-2.5 top-2.5 h-4 w-4 text-muted-foreground" />
                           <Input
                             placeholder="Search employees..."
@@ -159,13 +159,13 @@ const BulkAdvancePageComponent = () => {
                                 <p className="font-medium text-sm">{employee.name}</p>
                                 <p className="text-xs text-muted-foreground">{employee.company}</p>
                            </div>
-                           <div className="w-32">
+                           <div className="w-28 sm:w-32">
                                 <div className="relative">
                                     <IndianRupee className="absolute left-2.5 top-2.5 h-4 w-4 text-muted-foreground" />
                                     <Input 
                                         type="number" 
                                         placeholder="0.00"
-                                        className="pl-8 text-right" 
+                                        className="pl-8 text-right h-9" 
                                         step="0.01"
                                         value={entries[employee.id]?.amount || ''}
                                         onChange={(e) => handleAmountChange(employee.id, parseFloat(e.target.value) || 0)}
@@ -176,7 +176,7 @@ const BulkAdvancePageComponent = () => {
                             <Button 
                                 variant={isSubmitted ? "secondary" : "default"} 
                                 size="sm" 
-                                className="h-9 w-[80px]"
+                                className="h-9 w-20"
                                 onClick={() => setSignatureRequest(employee.id)}
                                 disabled={!hasAdvance || isSubmitting || isSubmitted}
                             >
@@ -184,12 +184,11 @@ const BulkAdvancePageComponent = () => {
                                  isSubmitted ? <Check className="h-4 w-4"/> :
                                  (
                                      <>
-                                        <Signature className="h-4 w-4 mr-1"/>
-                                        <span>Sign</span>
+                                        <Signature className="h-4 w-4 sm:mr-1"/>
+                                        <span className="hidden sm:inline">Sign</span>
                                      </>
                                  )
                                 }
-                                {isSubmitted && 'Saved'}
                             </Button>
                         </div>
                      )})}

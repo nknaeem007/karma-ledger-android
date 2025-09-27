@@ -58,21 +58,22 @@ const DashboardPage = () => {
 
   const handlePreviousDay = React.useCallback(() => {
     setDate(prev => {
-        if (!prev) return prev;
-        const from = prev?.from ? subDays(prev.from, 1) : new Date();
-        const to = prev?.to && prev.from === prev.to ? subDays(prev.to, 1) : from;
-        return { from, to };
+        if (!prev?.from) return prev;
+        const newFrom = subDays(prev.from, 1);
+        const newTo = prev.to && prev.from === prev.to ? subDays(prev.to, 1) : newFrom;
+        return { from: newFrom, to: newTo };
     });
   }, []);
 
   const handleNextDay = React.useCallback(() => {
     setDate(prev => {
-        if (!prev) return prev;
-        const from = prev?.from ? addDays(prev.from, 1) : new Date();
-        const to = prev?.to && prev.from === prev.to ? addDays(prev.to, 1) : from;
-        return { from, to };
+        if (!prev?.from) return prev;
+        const newFrom = addDays(prev.from, 1);
+        const newTo = prev.to && prev.from === prev.to ? addDays(prev.to, 1) : newFrom;
+        return { from: newFrom, to: newTo };
     });
   }, []);
+
 
   const handleDateSelect = React.useCallback((newDate: DateRange | undefined) => {
     setDate(newDate);
@@ -91,7 +92,7 @@ const DashboardPage = () => {
                   <Button variant="outline" size="sm" className="h-8 md:h-9 gap-1 w-full max-w-sm justify-center">
                   <CalendarIcon className="h-4 w-4 mr-1 hidden sm:inline-block" />
                       {!date ? 'Loading...' : date.from ? (
-                          date.to && date.from !== date.to ? (
+                          date.to && date.from.getTime() !== date.to.getTime() ? (
                               <>
                               {format(date.from, "d MMM")} - {format(date.to, "d MMM yy")}
                               </>
@@ -148,7 +149,7 @@ const DashboardPage = () => {
                                     <p className={`font-mono text-sm sm:text-base font-semibold ${transaction.type === 'Credit' ? 'text-green-500' : 'text-red-500'}`}>
                                     {transaction.type === 'Credit' ? '+' : '-'}₹{transaction.amount.toLocaleString('en-IN')}
                                     </p>
-                                    <p className="text-xs text-muted-foreground truncate max-w-40">{transaction.note || transaction.categoryName}</p>
+                                    <p className="text-xs text-muted-foreground truncate max-w-28 sm:max-w-40">{transaction.note || transaction.categoryName}</p>
                                </div>
                            </div>
                         </div>
