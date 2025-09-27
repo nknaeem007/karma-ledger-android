@@ -144,7 +144,7 @@ const DashboardPage = () => {
                         </Link>
                         <div className="text-right shrink-0">
                            <div className="flex items-center gap-2">
-                               {transaction.remark && (
+                               {(transaction.note || transaction.remark) && (
                                     <Dialog>
                                         <DialogTrigger asChild>
                                             <Button variant="ghost" size="icon" className="h-8 w-8 shrink-0">
@@ -153,10 +153,11 @@ const DashboardPage = () => {
                                         </DialogTrigger>
                                         <DialogContent className="sm:max-w-md">
                                             <DialogHeader>
-                                                <DialogTitle>Transaction Remark</DialogTitle>
+                                                <DialogTitle>Transaction Details</DialogTitle>
                                             </DialogHeader>
-                                            <div className="py-4 text-sm text-muted-foreground bg-muted/50 p-3 rounded-md whitespace-pre-wrap">
-                                                {transaction.remark}
+                                            <div className="py-4 text-sm text-muted-foreground bg-muted/50 p-3 rounded-md whitespace-pre-wrap space-y-2">
+                                                {transaction.note && <div><p className="font-semibold text-foreground">Note:</p><p>{transaction.note}</p></div>}
+                                                {transaction.remark && <div><p className="font-semibold text-foreground">Remark:</p><p>{transaction.remark}</p></div>}
                                             </div>
                                         </DialogContent>
                                     </Dialog>
@@ -165,7 +166,7 @@ const DashboardPage = () => {
                                     <p className={`font-mono text-sm sm:text-base font-semibold ${transaction.type === 'Credit' ? 'text-green-500' : 'text-red-500'}`}>
                                     {transaction.type === 'Credit' ? '+' : '-'}₹{transaction.amount.toLocaleString('en-IN')}
                                     </p>
-                                    <p className="text-xs text-muted-foreground truncate max-w-40">{transaction.note}</p>
+                                    <p className="text-xs text-muted-foreground truncate max-w-40">{transaction.note || transaction.categoryName}</p>
                                </div>
                            </div>
                         </div>
