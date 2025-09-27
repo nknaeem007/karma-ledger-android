@@ -200,7 +200,7 @@ export default function BonusReportPage() {
                                 <TableBody>
                                     {filteredSlipsWithBonus.length > 0 ? (
                                         filteredSlipsWithBonus.map(slip => (
-                                            <Collapsible asChild key={slip.id}>
+                                            <Collapsible key={slip.id} asChild>
                                                 <React.Fragment>
                                                     <TableRow>
                                                         <TableCell className="text-xs">{format(new Date(slip.timestamp), 'dd/MM/yy, p')}</TableCell>
@@ -221,18 +221,16 @@ export default function BonusReportPage() {
                                                         <TableCell className="text-sm">{slip.data.payPeriod}</TableCell>
                                                         <TableCell className="text-right font-mono">₹{(slip.data.bonus?.amount || 0).toLocaleString('en-IN')}</TableCell>
                                                     </TableRow>
-                                                    {slip.data.bonus?.caption && (
-                                                        <CollapsibleContent asChild>
-                                                            <TableRow>
-                                                                <TableCell colSpan={4} className="py-0">
-                                                                    <div className="flex items-center gap-2 text-xs text-muted-foreground p-2 bg-muted/50 rounded-md my-1">
-                                                                        <FileText className="h-3 w-3 shrink-0" />
-                                                                        <span className="whitespace-normal">{slip.data.bonus.caption}</span>
-                                                                    </div>
-                                                                </TableCell>
-                                                            </TableRow>
-                                                        </CollapsibleContent>
-                                                    )}
+                                                    <CollapsibleContent asChild>
+                                                        <TableRow>
+                                                            <TableCell colSpan={4} className="py-0">
+                                                                <div className="flex items-center gap-2 text-xs text-muted-foreground p-2 bg-muted/50 rounded-md my-1">
+                                                                    <FileText className="h-3 w-3 shrink-0" />
+                                                                    <span className="whitespace-normal">{slip.data.bonus?.caption}</span>
+                                                                </div>
+                                                            </TableCell>
+                                                        </TableRow>
+                                                    </CollapsibleContent>
                                                 </React.Fragment>
                                             </Collapsible>
                                         ))
@@ -256,3 +254,5 @@ export default function BonusReportPage() {
         </div>
     );
 }
+
+    

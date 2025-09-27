@@ -224,7 +224,7 @@ export default function SpecialReportPage() {
                                         filteredTransactions.map(t => {
                                             const employee = employees.find(e => e.id === t.employeeId);
                                             return (
-                                                <Collapsible asChild key={t.id}>
+                                                <Collapsible key={t.id} asChild>
                                                     <React.Fragment>
                                                         <TableRow>
                                                             <TableCell className="text-xs">{format(new Date(t.date), 'dd/MM/yy, p')}</TableCell>
@@ -247,18 +247,16 @@ export default function SpecialReportPage() {
                                                                 {t.type === 'Credit' ? '+' : '-'}₹{t.amount.toLocaleString('en-IN')}
                                                             </TableCell>
                                                         </TableRow>
-                                                        {t.note && (
-                                                            <CollapsibleContent asChild>
-                                                                <TableRow>
-                                                                    <TableCell colSpan={4} className="py-0">
-                                                                        <div className="flex items-center gap-2 text-xs text-muted-foreground p-2 bg-muted/50 rounded-md my-1">
-                                                                            <FileText className="h-3 w-3 shrink-0" />
-                                                                            <span className="whitespace-normal">{t.note}</span>
-                                                                        </div>
-                                                                    </TableCell>
-                                                                </TableRow>
-                                                            </CollapsibleContent>
-                                                        )}
+                                                        <CollapsibleContent asChild>
+                                                          <TableRow>
+                                                              <TableCell colSpan={4} className="py-0">
+                                                                  <div className="flex items-center gap-2 text-xs text-muted-foreground p-2 bg-muted/50 rounded-md my-1">
+                                                                      <FileText className="h-3 w-3 shrink-0" />
+                                                                      <span className="whitespace-normal">{t.note}</span>
+                                                                  </div>
+                                                              </TableCell>
+                                                          </TableRow>
+                                                        </CollapsibleContent>
                                                     </React.Fragment>
                                                 </Collapsible>
                                             );
@@ -283,3 +281,5 @@ export default function SpecialReportPage() {
         </div>
     );
 }
+
+    
