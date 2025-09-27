@@ -1,5 +1,4 @@
 
-
 "use client";
 
 import { unstable_noStore as noStore } from 'next/cache';
@@ -143,30 +142,13 @@ const DashboardPage = () => {
                                 <p className="text-xs text-muted-foreground">{format(new Date(transaction.date), 'd MMM yyyy, h:mm a')}</p>
                             </div>
                         </Link>
-                        <div className="text-right shrink-0 flex items-center gap-2">
+                        <div className="text-right shrink-0">
                            <div>
                                 <p className={`font-mono text-sm sm:text-base font-semibold ${transaction.type === 'Credit' ? 'text-green-500' : 'text-red-500'}`}>
                                 {transaction.type === 'Credit' ? '+' : '-'}₹{transaction.amount.toLocaleString('en-IN')}
                                 </p>
                                 <p className="text-xs text-muted-foreground truncate max-w-40">{transaction.note}</p>
                            </div>
-                           {transaction.remark && (
-                                <Dialog>
-                                    <DialogTrigger asChild>
-                                        <Button variant="ghost" size="icon" className="h-8 w-8 shrink-0">
-                                            <FileText className="h-4 w-4" />
-                                        </Button>
-                                    </DialogTrigger>
-                                    <DialogContent className="sm:max-w-md">
-                                        <DialogHeader>
-                                            <DialogTitle>Transaction Remark</DialogTitle>
-                                        </DialogHeader>
-                                        <div className="py-4 text-sm text-muted-foreground bg-muted/50 p-3 rounded-md whitespace-pre-wrap">
-                                            {transaction.remark}
-                                        </div>
-                                    </DialogContent>
-                                </Dialog>
-                           )}
                         </div>
                     </div>
                   );
