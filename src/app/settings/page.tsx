@@ -55,6 +55,7 @@ const a4Templates = [
     { id: 'template2', name: 'Classic', preview: 'https://i.ibb.co/SQ7bBjb/template-classic.png' },
     { id: 'template3', name: 'Minimal', preview: 'https://i.ibb.co/kQtY8pS/template-minimal.png' },
     { id: 'template4', name: 'Corporate', preview: 'https://i.ibb.co/tCg9z5g/template-corporate.png'},
+    { id: 'template6', name: 'Streamline', preview: 'https://i.ibb.co/gDFsPFF/template-streamline.png'},
 ];
 
 const thermalTemplates = [

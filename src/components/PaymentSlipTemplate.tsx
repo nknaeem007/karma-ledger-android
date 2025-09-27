@@ -113,6 +113,7 @@ export function PaymentSlipTemplate({ data, templateId }: PaymentSlipTemplatePro
         template3: <MinimalTemplate data={data} />,
         template4: <CorporateTemplate data={data} />,
         template5: <CompactTemplate data={data} />,
+        template6: <StreamlineTemplate data={data} />,
     };
 
     const isThermal = templateId === 'template5';
@@ -545,6 +546,103 @@ const CompactTemplate = ({ data }: { data: PaymentSlipData }) => {
              <p className="text-center mt-4 text-[8px]">
                 {generationDate ? `Generated: ${format(new Date(generationDate), 'dd/MM/yy hh:mma')}` : 'Thank you!'}
             </p>
+        </div>
+    );
+};
+
+const StreamlineTemplate = ({ data }: { data: PaymentSlipData }) => {
+    const { company, employee, payPeriod, earnings, bonus, deductions, totals, generationDate } = data;
+    const isNegative = totals.net < 0;
+    const tableHeadings = ["Description", "Amount"];
+    return (
+        <div className="p-10 bg-white h-full flex flex-col font-sans">
+            <header className="grid grid-cols-2 items-start mb-10">
+                <div className="flex items-center gap-4">
+                    {company?.logo && <Image src={company.logo} alt="Company Logo" width={48} height={48} className="object-contain rounded-md" />}
+                    <div>
+                        <h1 className="text-2xl font-bold">{company?.name || 'Company Name'}</h1>
+                        <p className="text-sm text-gray-500">Payslip</p>
+                    </div>
+                </div>
+                <div className="text-right text-xs text-gray-600 space-y-1">
+                    <p><strong>Pay Period:</strong> {formatDate(payPeriod)}</p>
+                    <p><strong>Pay Date:</strong> {format(new Date(), 'dd MMMM, yyyy')}</p>
+                </div>
+            </header>
+
+            <section className="border-t border-b py-6 mb-8">
+                <h2 className="text-base font-semibold mb-2">Employee Summary</h2>
+                <div className="text-sm grid grid-cols-2 gap-1">
+                    <p className="text-gray-600">Employee Name:</p><p className="font-medium">{employee.name}</p>
+                    <p className="text-gray-600">Company / Group:</p><p className="font-medium">{employee.company} / {employee.group}</p>
+                </div>
+            </section>
+
+            <section className="flex-grow mb-8">
+                <div className="grid grid-cols-2 gap-8">
+                    {/* Earnings */}
+                    <div>
+                        <h3 className="text-lg font-semibold mb-2 border-b pb-1 text-green-600">Earnings</h3>
+                        <table className="w-full text-sm">
+                            <tbody>
+                                <tr className="border-b">
+                                    <td className="py-2"><EarningDetails earnings={earnings} simple/></td>
+                                    <td className="py-2 text-right font-mono">{currencyFormatter.format(earnings.total)}</td>
+                                </tr>
+                                {bonus && bonus.amount > 0 && (
+                                    <tr className="border-b">
+                                        <td className="py-2">{bonus.caption || 'Bonus'}</td>
+                                        <td className="py-2 text-right font-mono">{currencyFormatter.format(bonus.amount)}</td>
+                                    </tr>
+                                )}
+                            </tbody>
+                        </table>
+                    </div>
+                    {/* Deductions */}
+                    <div>
+                        <h3 className="text-lg font-semibold mb-2 border-b pb-1 text-red-600">Deductions</h3>
+                        <table className="w-full text-sm">
+                            <tbody>
+                                {deductions.map((d, i) => (
+                                    <tr key={i} className="border-b">
+                                        <td className="py-2"><DeductionName deduction={d} /></td>
+                                        <td className="py-2 text-right font-mono">-{currencyFormatter.format(d.amount)}</td>
+                                    </tr>
+                                ))}
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+            </section>
+            
+            <footer className="mt-auto">
+                 <div className="grid grid-cols-2 items-end">
+                     <div>
+                        <SignatureFooter data={data} />
+                     </div>
+                     <div className="space-y-2 text-sm">
+                        <div className="flex justify-between items-center p-2 bg-gray-100 rounded-md">
+                            <span className="font-semibold">Total Earnings</span>
+                            <span className="font-mono">{currencyFormatter.format(totals.earnings + totals.bonus)}</span>
+                        </div>
+                        <div className="flex justify-between items-center p-2 bg-gray-100 rounded-md">
+                            <span className="font-semibold">Total Deductions</span>
+                            <span className="font-mono text-red-600">-{currencyFormatter.format(totals.deductions)}</span>
+                        </div>
+                         <div className={cn(
+                            "flex justify-between items-center p-3 rounded-md font-bold text-lg",
+                            isNegative ? "bg-red-600 text-white" : "bg-green-600 text-white"
+                        )}>
+                            <span>{isNegative ? 'Amount Due' : 'Net Pay'}</span>
+                            <span className="font-mono">{currencyFormatter.format(Math.abs(totals.net))}</span>
+                        </div>
+                    </div>
+                 </div>
+                 <div className="text-center text-xs text-gray-400 pt-8">
+                     {generationDate && <p>Generated on {format(new Date(generationDate), 'PPp')}</p>}
+                     <p>{company?.address} | {company?.email}</p>
+                 </div>
+            </footer>
         </div>
     );
 };
