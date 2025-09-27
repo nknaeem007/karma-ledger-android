@@ -11,6 +11,7 @@ import {
   Calendar as CalendarIcon,
   ChevronLeft,
   ChevronRight,
+  FileText,
 } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import {
@@ -23,6 +24,7 @@ import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
 import { EmployeeContext } from '@/context/EmployeeContext';
 import { Calendar } from "@/components/ui/calendar";
 import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover';
+import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger } from '@/components/ui/dialog';
 
 
 const DashboardPage = () => {
@@ -130,24 +132,43 @@ const DashboardPage = () => {
                   const employee = getEmployeeInfo(transaction.employeeId);
                   if (!employee) return null;
                   return (
-                    <Link href={`/employees/${employee.id}`} key={transaction.id} className="block">
-                        <div className="flex items-center p-2 -mx-2 rounded-lg hover:bg-muted/50 transition-colors">
-                          <Avatar className="h-9 w-9 sm:h-10 sm:w-10">
-                            <AvatarImage src={employee.avatarDataUrl || employee.avatar} alt={employee.name} data-ai-hint="person portrait" />
-                            <AvatarFallback>{employee.initials}</AvatarFallback>
-                          </Avatar>
-                          <div className="ml-3 flex-grow overflow-hidden">
-                            <p className="font-medium text-sm sm:text-base">{employee.name}</p>
-                            <p className="text-xs text-muted-foreground">{format(new Date(transaction.date), 'd MMM yyyy, h:mm a')}</p>
-                          </div>
-                          <div className="text-right shrink-0">
-                            <p className={`font-mono text-sm sm:text-base font-semibold ${transaction.type === 'Credit' ? 'text-green-500' : 'text-red-500'}`}>
-                              {transaction.type === 'Credit' ? '+' : '-'}₹{transaction.amount.toLocaleString('en-IN')}
-                            </p>
-                            <p className="text-xs text-muted-foreground truncate max-w-40">{transaction.note}</p>
-                          </div>
+                    <div key={transaction.id} className="flex items-center p-2 -mx-2 rounded-lg hover:bg-muted/50 transition-colors">
+                        <Link href={`/employees/${employee.id}`} className="flex-1 flex items-center min-w-0">
+                            <Avatar className="h-9 w-9 sm:h-10 sm:w-10">
+                                <AvatarImage src={employee.avatarDataUrl || employee.avatar} alt={employee.name} data-ai-hint="person portrait" />
+                                <AvatarFallback>{employee.initials}</AvatarFallback>
+                            </Avatar>
+                            <div className="ml-3 flex-grow overflow-hidden">
+                                <p className="font-medium text-sm sm:text-base truncate">{employee.name}</p>
+                                <p className="text-xs text-muted-foreground">{format(new Date(transaction.date), 'd MMM yyyy, h:mm a')}</p>
+                            </div>
+                        </Link>
+                        <div className="text-right shrink-0 flex items-center gap-2">
+                           <div>
+                                <p className={`font-mono text-sm sm:text-base font-semibold ${transaction.type === 'Credit' ? 'text-green-500' : 'text-red-500'}`}>
+                                {transaction.type === 'Credit' ? '+' : '-'}₹{transaction.amount.toLocaleString('en-IN')}
+                                </p>
+                                <p className="text-xs text-muted-foreground truncate max-w-40">{transaction.note}</p>
+                           </div>
+                           {transaction.remark && (
+                                <Dialog>
+                                    <DialogTrigger asChild>
+                                        <Button variant="ghost" size="icon" className="h-8 w-8 shrink-0">
+                                            <FileText className="h-4 w-4" />
+                                        </Button>
+                                    </DialogTrigger>
+                                    <DialogContent className="sm:max-w-md">
+                                        <DialogHeader>
+                                            <DialogTitle>Transaction Remark</DialogTitle>
+                                        </DialogHeader>
+                                        <div className="py-4 text-sm text-muted-foreground bg-muted/50 p-3 rounded-md whitespace-pre-wrap">
+                                            {transaction.remark}
+                                        </div>
+                                    </DialogContent>
+                                </Dialog>
+                           )}
                         </div>
-                    </Link>
+                    </div>
                   );
                 }) : (
                     <div className="text-center py-8 text-muted-foreground">
@@ -164,5 +185,3 @@ const DashboardPage = () => {
   );
 };
 export default React.memo(DashboardPage);
-
-    
