@@ -132,7 +132,7 @@ export default function SpecialReportPage() {
             
             <Card>
                 <CardHeader>
-                     <div className="flex flex-col sm:flex-row flex-wrap items-start gap-2">
+                     <div className="flex flex-wrap items-start gap-2">
                         <div className="flex-1 flex flex-wrap gap-2">
                             <Select value={filters.dateRange} onValueChange={(v) => setFilters(f => ({...f, dateRange: v, customDate: undefined}))}>
                                 <SelectTrigger className="h-9 w-full min-w-[150px] sm:w-auto">
@@ -224,45 +224,43 @@ export default function SpecialReportPage() {
                                         filteredTransactions.map(t => {
                                             const employee = employees.find(e => e.id === t.employeeId);
                                             return (
-                                                <React.Fragment key={t.id}>
-                                                    <Collapsible asChild>
-                                                        <>
-                                                            <TableRow>
-                                                                <TableCell className="text-xs">{format(new Date(t.date), 'dd/MM/yy, p')}</TableCell>
-                                                                <TableCell>
-                                                                    {employee && (
-                                                                        <CollapsibleTrigger className="w-full text-left">
-                                                                            <div className="flex items-center gap-2 group">
-                                                                                <Avatar className="h-6 w-6">
-                                                                                    <AvatarImage src={employee.avatarDataUrl || employee.avatar} />
-                                                                                    <AvatarFallback>{employee.initials}</AvatarFallback>
-                                                                                </Avatar>
-                                                                                <span className="text-sm font-medium">{employee.name}</span>
-                                                                                {t.note && <ChevronDown className="h-4 w-4 text-muted-foreground transition-transform group-data-[state=open]:rotate-180" />}
-                                                                            </div>
-                                                                        </CollapsibleTrigger>
-                                                                    )}
-                                                                </TableCell>
-                                                                <TableCell className="text-sm">{t.categoryName}</TableCell>
-                                                                <TableCell className={cn("text-right font-mono", t.type === 'Credit' ? 'text-green-500' : 'text-red-500')}>
-                                                                    {t.type === 'Credit' ? '+' : '-'}₹{t.amount.toLocaleString('en-IN')}
-                                                                </TableCell>
-                                                            </TableRow>
-                                                            {t.note && (
-                                                                <CollapsibleContent asChild>
-                                                                    <TableRow>
-                                                                        <TableCell colSpan={4} className="py-0">
-                                                                            <div className="flex items-center gap-2 text-xs text-muted-foreground p-2 bg-muted/50 rounded-md my-1">
-                                                                                <FileText className="h-3 w-3 shrink-0" />
-                                                                                <span className="whitespace-normal">{t.note}</span>
-                                                                            </div>
-                                                                        </TableCell>
-                                                                    </TableRow>
-                                                                </CollapsibleContent>
-                                                            )}
-                                                        </>
-                                                    </Collapsible>
-                                                </React.Fragment>
+                                                <Collapsible key={t.id} asChild>
+                                                    <React.Fragment>
+                                                        <TableRow>
+                                                            <TableCell className="text-xs">{format(new Date(t.date), 'dd/MM/yy, p')}</TableCell>
+                                                            <TableCell>
+                                                                {employee && (
+                                                                    <CollapsibleTrigger className="w-full text-left" disabled={!t.note}>
+                                                                        <div className="flex items-center gap-2 group">
+                                                                            <Avatar className="h-6 w-6">
+                                                                                <AvatarImage src={employee.avatarDataUrl || employee.avatar} />
+                                                                                <AvatarFallback>{employee.initials}</AvatarFallback>
+                                                                            </Avatar>
+                                                                            <span className="text-sm font-medium">{employee.name}</span>
+                                                                            {t.note && <ChevronDown className="h-4 w-4 text-muted-foreground transition-transform group-data-[state=open]:rotate-180" />}
+                                                                        </div>
+                                                                    </CollapsibleTrigger>
+                                                                )}
+                                                            </TableCell>
+                                                            <TableCell className="text-sm">{t.categoryName}</TableCell>
+                                                            <TableCell className={cn("text-right font-mono", t.type === 'Credit' ? 'text-green-500' : 'text-red-500')}>
+                                                                {t.type === 'Credit' ? '+' : '-'}₹{t.amount.toLocaleString('en-IN')}
+                                                            </TableCell>
+                                                        </TableRow>
+                                                        {t.note && (
+                                                            <CollapsibleContent asChild>
+                                                                <TableRow>
+                                                                    <TableCell colSpan={4} className="py-0">
+                                                                        <div className="flex items-center gap-2 text-xs text-muted-foreground p-2 bg-muted/50 rounded-md my-1">
+                                                                            <FileText className="h-3 w-3 shrink-0" />
+                                                                            <span className="whitespace-normal">{t.note}</span>
+                                                                        </div>
+                                                                    </TableCell>
+                                                                </TableRow>
+                                                            </CollapsibleContent>
+                                                        )}
+                                                    </React.Fragment>
+                                                </Collapsible>
                                             );
                                         })
                                     ) : (
@@ -285,5 +283,3 @@ export default function SpecialReportPage() {
         </div>
     );
 }
-
-    

@@ -122,7 +122,7 @@ export default function BonusReportPage() {
             
             <Card>
                 <CardHeader>
-                    <div className="flex flex-col sm:flex-row flex-wrap items-start gap-2">
+                    <div className="flex flex-wrap items-start gap-2">
                          <div className="flex-1 flex flex-wrap gap-2">
                              <Select value={filters.dateRange} onValueChange={(v) => setFilters(f => ({...f, dateRange: v, customDate: undefined}))}>
                                 <SelectTrigger className="h-9 w-full min-w-[150px] sm:w-auto">
@@ -200,43 +200,41 @@ export default function BonusReportPage() {
                                 <TableBody>
                                     {filteredSlipsWithBonus.length > 0 ? (
                                         filteredSlipsWithBonus.map(slip => (
-                                            <React.Fragment key={slip.id}>
-                                                <Collapsible asChild>
-                                                    <>
-                                                        <TableRow>
-                                                            <TableCell className="text-xs">{format(new Date(slip.timestamp), 'dd/MM/yy, p')}</TableCell>
-                                                            <TableCell>
-                                                                <CollapsibleTrigger className="w-full text-left">
-                                                                    <div className="flex items-center gap-2 group">
-                                                                        <Avatar className="h-6 w-6">
-                                                                            <AvatarImage src={slip.data.employee.avatarDataUrl || slip.data.employee.avatar} />
-                                                                            <AvatarFallback>{slip.data.employee.initials}</AvatarFallback>
-                                                                        </Avatar>
-                                                                        <span className="text-sm font-medium">{slip.data.employee.name}</span>
-                                                                        {slip.data.bonus?.caption && (
-                                                                            <ChevronDown className="h-4 w-4 text-muted-foreground transition-transform group-data-[state=open]:rotate-180" />
-                                                                        )}
+                                            <Collapsible key={slip.id} asChild>
+                                                <React.Fragment>
+                                                    <TableRow>
+                                                        <TableCell className="text-xs">{format(new Date(slip.timestamp), 'dd/MM/yy, p')}</TableCell>
+                                                        <TableCell>
+                                                            <CollapsibleTrigger className="w-full text-left" disabled={!slip.data.bonus?.caption}>
+                                                                <div className="flex items-center gap-2 group">
+                                                                    <Avatar className="h-6 w-6">
+                                                                        <AvatarImage src={slip.data.employee.avatarDataUrl || slip.data.employee.avatar} />
+                                                                        <AvatarFallback>{slip.data.employee.initials}</AvatarFallback>
+                                                                    </Avatar>
+                                                                    <span className="text-sm font-medium">{slip.data.employee.name}</span>
+                                                                    {slip.data.bonus?.caption && (
+                                                                        <ChevronDown className="h-4 w-4 text-muted-foreground transition-transform group-data-[state=open]:rotate-180" />
+                                                                    )}
+                                                                </div>
+                                                            </CollapsibleTrigger>
+                                                        </TableCell>
+                                                        <TableCell className="text-sm">{slip.data.payPeriod}</TableCell>
+                                                        <TableCell className="text-right font-mono">₹{(slip.data.bonus?.amount || 0).toLocaleString('en-IN')}</TableCell>
+                                                    </TableRow>
+                                                    {slip.data.bonus?.caption && (
+                                                        <CollapsibleContent asChild>
+                                                             <TableRow>
+                                                                <TableCell colSpan={4} className="py-0">
+                                                                     <div className="flex items-center gap-2 text-xs text-muted-foreground p-2 bg-muted/50 rounded-md my-1">
+                                                                        <FileText className="h-3 w-3 shrink-0" />
+                                                                        <span className="whitespace-normal">{slip.data.bonus.caption}</span>
                                                                     </div>
-                                                                </CollapsibleTrigger>
-                                                            </TableCell>
-                                                            <TableCell className="text-sm">{slip.data.payPeriod}</TableCell>
-                                                            <TableCell className="text-right font-mono">₹{(slip.data.bonus?.amount || 0).toLocaleString('en-IN')}</TableCell>
-                                                        </TableRow>
-                                                        {slip.data.bonus?.caption && (
-                                                            <CollapsibleContent asChild>
-                                                                 <TableRow>
-                                                                    <TableCell colSpan={4} className="py-0">
-                                                                         <div className="flex items-center gap-2 text-xs text-muted-foreground p-2 bg-muted/50 rounded-md my-1">
-                                                                            <FileText className="h-3 w-3 shrink-0" />
-                                                                            <span className="whitespace-normal">{slip.data.bonus.caption}</span>
-                                                                        </div>
-                                                                    </TableCell>
-                                                                </TableRow>
-                                                            </CollapsibleContent>
-                                                        )}
-                                                    </>
-                                                </Collapsible>
-                                            </React.Fragment>
+                                                                </TableCell>
+                                                            </TableRow>
+                                                        </CollapsibleContent>
+                                                    )}
+                                                </React.Fragment>
+                                            </Collapsible>
                                         ))
                                     ) : (
                                         <TableRow>
@@ -258,5 +256,3 @@ export default function BonusReportPage() {
         </div>
     );
 }
-
-    
