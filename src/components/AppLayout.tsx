@@ -5,6 +5,7 @@
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 import React, { useState, useEffect, useContext } from 'react';
+import Image from 'next/image';
 import {
   Home,
   Users,
@@ -58,6 +59,7 @@ import { useOrientation } from '@/hooks/useOrientation';
 import dynamic from 'next/dynamic';
 import { EmployeeProvider, EmployeeContext } from '@/context/EmployeeContext';
 import { ClientOnly } from './client/ClientOnly';
+import placeholderImages from '@/lib/placeholder-images.json'
 
 const AddTransactionDialog = dynamic(() => import('./client/AddTransactionDialog'), { ssr: false });
 const AddEmployeeDialog = dynamic(() => import('@/components/client/AddEmployeeDialog'), { ssr: false });
@@ -85,7 +87,7 @@ function AppLayoutContent({ children }: { children: React.ReactNode }) {
   const orientation = useOrientation();
   const [isFabVisible, setIsFabVisible] = useState(true);
   const inactivityTimerRef = React.useRef<NodeJS.Timeout | null>(null);
-  const { employees, transactions } = useContext(EmployeeContext);
+  const { employees, transactions, appTheme } = useContext(EmployeeContext);
 
   const totalDebit = React.useMemo(() => {
     return (transactions || [])
@@ -138,6 +140,7 @@ function AppLayoutContent({ children }: { children: React.ReactNode }) {
   ];
   
   const showBottomNav = isMobile || (!isMobile && orientation === 'portrait');
+  const isGlassTheme = appTheme === 'glass';
 
   return (
     <SidebarProvider>
@@ -205,6 +208,16 @@ function AppLayoutContent({ children }: { children: React.ReactNode }) {
         </SidebarFooter>
       </Sidebar>
       <SidebarInset>
+         {isGlassTheme && (
+            <Image
+                src={placeholderImages.abstractBackground.src}
+                alt="Abstract background"
+                fill
+                className="object-cover -z-10"
+                data-ai-hint={placeholderImages.abstractBackground.hint}
+                priority
+            />
+        )}
         <header className="sticky top-0 z-30 flex h-14 items-center justify-between gap-4 border-b bg-background/95 px-4 backdrop-blur-sm sm:h-auto sm:border-0 sm:bg-transparent sm:px-6">
             <div className="flex items-center gap-2">
                 <SidebarTrigger />
