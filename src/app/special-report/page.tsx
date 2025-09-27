@@ -11,14 +11,14 @@ import { format, subDays, startOfMonth, endOfMonth } from 'date-fns';
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { Button } from '@/components/ui/button';
-import { Calendar as CalendarIcon, X, FileDown, Tag, CalendarDays, FileText, ChevronDown } from 'lucide-react';
+import { Calendar as CalendarIcon, X, FileDown, Tag, CalendarDays, FileText } from 'lucide-react';
 import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover';
 import { Calendar } from '@/components/ui/calendar';
 import type { DateRange } from 'react-day-picker';
 import { cn } from '@/lib/utils';
 import dynamic from 'next/dynamic';
 import { ScrollArea } from '@/components/ui/scroll-area';
-import { Collapsible, CollapsibleContent, CollapsibleTrigger } from '@/components/ui/collapsible';
+import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger } from '@/components/ui/dialog';
 
 const DynamicEmployeeSelector = dynamic(() => import('@/components/client/EmployeeSelector'), { ssr: false });
 
@@ -217,6 +217,7 @@ export default function SpecialReportPage() {
                                         <TableHead>Employee</TableHead>
                                         <TableHead>Category</TableHead>
                                         <TableHead className="text-right">Amount</TableHead>
+                                        <TableHead className="w-12"></TableHead>
                                     </TableRow>
                                 </TableHeader>
                                 <TableBody>
@@ -224,46 +225,48 @@ export default function SpecialReportPage() {
                                         filteredTransactions.map(t => {
                                             const employee = employees.find(e => e.id === t.employeeId);
                                             return (
-                                                <Collapsible key={t.id} asChild>
-                                                    <React.Fragment>
-                                                        <TableRow>
-                                                            <TableCell className="text-xs">{format(new Date(t.date), 'dd/MM/yy, p')}</TableCell>
-                                                            <TableCell>
-                                                                {employee && (
-                                                                    <CollapsibleTrigger className="w-full text-left" disabled={!t.note}>
-                                                                        <div className="flex items-center gap-2 group">
-                                                                            <Avatar className="h-6 w-6">
-                                                                                <AvatarImage src={employee.avatarDataUrl || employee.avatar} />
-                                                                                <AvatarFallback>{employee.initials}</AvatarFallback>
-                                                                            </Avatar>
-                                                                            <span className="text-sm font-medium">{employee.name}</span>
-                                                                            {t.note && <ChevronDown className="h-4 w-4 text-muted-foreground transition-transform group-data-[state=open]:rotate-180" />}
-                                                                        </div>
-                                                                    </CollapsibleTrigger>
-                                                                )}
-                                                            </TableCell>
-                                                            <TableCell className="text-sm">{t.categoryName}</TableCell>
-                                                            <TableCell className={cn("text-right font-mono", t.type === 'Credit' ? 'text-green-500' : 'text-red-500')}>
-                                                                {t.type === 'Credit' ? '+' : '-'}₹{t.amount.toLocaleString('en-IN')}
-                                                            </TableCell>
-                                                        </TableRow>
-                                                        <CollapsibleContent asChild>
-                                                          <TableRow>
-                                                              <TableCell colSpan={4} className="py-0">
-                                                                  <div className="flex items-center gap-2 text-xs text-muted-foreground p-2 bg-muted/50 rounded-md my-1">
-                                                                      <FileText className="h-3 w-3 shrink-0" />
-                                                                      <span className="whitespace-normal">{t.note}</span>
-                                                                  </div>
-                                                              </TableCell>
-                                                          </TableRow>
-                                                        </CollapsibleContent>
-                                                    </React.Fragment>
-                                                </Collapsible>
+                                                <TableRow key={t.id}>
+                                                    <TableCell className="text-xs">{format(new Date(t.date), 'dd/MM/yy, p')}</TableCell>
+                                                    <TableCell>
+                                                        {employee && (
+                                                            <div className="flex items-center gap-2 group">
+                                                                <Avatar className="h-6 w-6">
+                                                                    <AvatarImage src={employee.avatarDataUrl || employee.avatar} />
+                                                                    <AvatarFallback>{employee.initials}</AvatarFallback>
+                                                                </Avatar>
+                                                                <span className="text-sm font-medium">{employee.name}</span>
+                                                            </div>
+                                                        )}
+                                                    </TableCell>
+                                                    <TableCell className="text-sm">{t.categoryName}</TableCell>
+                                                    <TableCell className={cn("text-right font-mono", t.type === 'Credit' ? 'text-green-500' : 'text-red-500')}>
+                                                        {t.type === 'Credit' ? '+' : '-'}₹{t.amount.toLocaleString('en-IN')}
+                                                    </TableCell>
+                                                    <TableCell>
+                                                        {t.note && (
+                                                            <Dialog>
+                                                                <DialogTrigger asChild>
+                                                                    <Button variant="ghost" size="icon" className="h-8 w-8">
+                                                                        <FileText className="h-4 w-4" />
+                                                                    </Button>
+                                                                </DialogTrigger>
+                                                                <DialogContent className="sm:max-w-md">
+                                                                    <DialogHeader>
+                                                                        <DialogTitle>Transaction Note</DialogTitle>
+                                                                    </DialogHeader>
+                                                                    <div className="py-4 text-sm text-muted-foreground bg-muted/50 p-3 rounded-md">
+                                                                        {t.note}
+                                                                    </div>
+                                                                </DialogContent>
+                                                            </Dialog>
+                                                        )}
+                                                    </TableCell>
+                                                </TableRow>
                                             );
                                         })
                                     ) : (
                                         <TableRow>
-                                            <TableCell colSpan={4} className="h-24 text-center">
+                                            <TableCell colSpan={5} className="h-24 text-center">
                                                 No transactions found for the selected filters.
                                             </TableCell>
                                         </TableRow>
@@ -281,5 +284,3 @@ export default function SpecialReportPage() {
         </div>
     );
 }
-
-    

@@ -11,14 +11,14 @@ import { format, subDays, startOfMonth, endOfMonth } from 'date-fns';
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { Button } from '@/components/ui/button';
-import { Calendar as CalendarIcon, X, Award, FileDown, CalendarDays, FileText, ChevronDown } from 'lucide-react';
+import { Calendar as CalendarIcon, X, Award, FileDown, CalendarDays, FileText } from 'lucide-react';
 import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover';
 import { Calendar } from '@/components/ui/calendar';
 import type { DateRange } from 'react-day-picker';
 import { cn } from '@/lib/utils';
 import dynamic from 'next/dynamic';
 import { ScrollArea } from '@/components/ui/scroll-area';
-import { Collapsible, CollapsibleContent, CollapsibleTrigger } from '@/components/ui/collapsible';
+import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger } from '@/components/ui/dialog';
 
 const DynamicEmployeeSelector = dynamic(() => import('@/components/client/EmployeeSelector'), { ssr: false });
 
@@ -195,48 +195,49 @@ export default function BonusReportPage() {
                                         <TableHead>Employee</TableHead>
                                         <TableHead>Pay Period</TableHead>
                                         <TableHead className="text-right">Bonus Amount</TableHead>
+                                        <TableHead className="w-12"></TableHead>
                                     </TableRow>
                                 </TableHeader>
                                 <TableBody>
                                     {filteredSlipsWithBonus.length > 0 ? (
                                         filteredSlipsWithBonus.map(slip => (
-                                            <Collapsible key={slip.id} asChild>
-                                                <React.Fragment>
-                                                    <TableRow>
-                                                        <TableCell className="text-xs">{format(new Date(slip.timestamp), 'dd/MM/yy, p')}</TableCell>
-                                                        <TableCell>
-                                                            <CollapsibleTrigger className="w-full text-left" disabled={!slip.data.bonus?.caption}>
-                                                                <div className="flex items-center gap-2 group">
-                                                                    <Avatar className="h-6 w-6">
-                                                                        <AvatarImage src={slip.data.employee.avatarDataUrl || slip.data.employee.avatar} />
-                                                                        <AvatarFallback>{slip.data.employee.initials}</AvatarFallback>
-                                                                    </Avatar>
-                                                                    <span className="text-sm font-medium">{slip.data.employee.name}</span>
-                                                                    {slip.data.bonus?.caption && (
-                                                                        <ChevronDown className="h-4 w-4 text-muted-foreground transition-transform group-data-[state=open]:rotate-180" />
-                                                                    )}
+                                            <TableRow key={slip.id}>
+                                                <TableCell className="text-xs">{format(new Date(slip.timestamp), 'dd/MM/yy, p')}</TableCell>
+                                                <TableCell>
+                                                    <div className="flex items-center gap-2 group">
+                                                        <Avatar className="h-6 w-6">
+                                                            <AvatarImage src={slip.data.employee.avatarDataUrl || slip.data.employee.avatar} />
+                                                            <AvatarFallback>{slip.data.employee.initials}</AvatarFallback>
+                                                        </Avatar>
+                                                        <span className="text-sm font-medium">{slip.data.employee.name}</span>
+                                                    </div>
+                                                </TableCell>
+                                                <TableCell className="text-sm">{slip.data.payPeriod}</TableCell>
+                                                <TableCell className="text-right font-mono">₹{(slip.data.bonus?.amount || 0).toLocaleString('en-IN')}</TableCell>
+                                                <TableCell>
+                                                    {slip.data.bonus?.caption && (
+                                                        <Dialog>
+                                                            <DialogTrigger asChild>
+                                                                <Button variant="ghost" size="icon" className="h-8 w-8">
+                                                                    <FileText className="h-4 w-4" />
+                                                                </Button>
+                                                            </DialogTrigger>
+                                                            <DialogContent className="sm:max-w-md">
+                                                                <DialogHeader>
+                                                                    <DialogTitle>Bonus Caption</DialogTitle>
+                                                                </DialogHeader>
+                                                                <div className="py-4 text-sm text-muted-foreground bg-muted/50 p-3 rounded-md">
+                                                                    {slip.data.bonus.caption}
                                                                 </div>
-                                                            </CollapsibleTrigger>
-                                                        </TableCell>
-                                                        <TableCell className="text-sm">{slip.data.payPeriod}</TableCell>
-                                                        <TableCell className="text-right font-mono">₹{(slip.data.bonus?.amount || 0).toLocaleString('en-IN')}</TableCell>
-                                                    </TableRow>
-                                                    <CollapsibleContent asChild>
-                                                        <TableRow>
-                                                            <TableCell colSpan={4} className="py-0">
-                                                                <div className="flex items-center gap-2 text-xs text-muted-foreground p-2 bg-muted/50 rounded-md my-1">
-                                                                    <FileText className="h-3 w-3 shrink-0" />
-                                                                    <span className="whitespace-normal">{slip.data.bonus?.caption}</span>
-                                                                </div>
-                                                            </TableCell>
-                                                        </TableRow>
-                                                    </CollapsibleContent>
-                                                </React.Fragment>
-                                            </Collapsible>
+                                                            </DialogContent>
+                                                        </Dialog>
+                                                    )}
+                                                </TableCell>
+                                            </TableRow>
                                         ))
                                     ) : (
                                         <TableRow>
-                                            <TableCell colSpan={4} className="h-24 text-center">
+                                            <TableCell colSpan={5} className="h-24 text-center">
                                                 No bonuses found for the selected filters.
                                             </TableCell>
                                         </TableRow>
@@ -254,5 +255,3 @@ export default function BonusReportPage() {
         </div>
     );
 }
-
-    
