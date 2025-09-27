@@ -224,8 +224,8 @@ export default function SpecialReportPage() {
                                         filteredTransactions.map(t => {
                                             const employee = employees.find(e => e.id === t.employeeId);
                                             return (
-                                                <React.Fragment key={t.id}>
-                                                    <Collapsible>
+                                                <Collapsible asChild key={t.id}>
+                                                    <React.Fragment>
                                                         <TableRow>
                                                             <TableCell className="text-xs">{format(new Date(t.date), 'dd/MM/yy, p')}</TableCell>
                                                             <TableCell>
@@ -259,8 +259,8 @@ export default function SpecialReportPage() {
                                                                 </TableRow>
                                                             </CollapsibleContent>
                                                         )}
-                                                    </Collapsible>
-                                                </React.Fragment>
+                                                    </React.Fragment>
+                                                </Collapsible>
                                             );
                                         })
                                     ) : (
@@ -283,5 +283,3 @@ export default function SpecialReportPage() {
         </div>
     );
 }
-
-    

@@ -200,8 +200,8 @@ export default function BonusReportPage() {
                                 <TableBody>
                                     {filteredSlipsWithBonus.length > 0 ? (
                                         filteredSlipsWithBonus.map(slip => (
-                                            <React.Fragment key={slip.id}>
-                                                <Collapsible>
+                                            <Collapsible asChild key={slip.id}>
+                                                <React.Fragment>
                                                     <TableRow>
                                                         <TableCell className="text-xs">{format(new Date(slip.timestamp), 'dd/MM/yy, p')}</TableCell>
                                                         <TableCell>
@@ -233,8 +233,8 @@ export default function BonusReportPage() {
                                                             </TableRow>
                                                         </CollapsibleContent>
                                                     )}
-                                                </Collapsible>
-                                            </React.Fragment>
+                                                </React.Fragment>
+                                            </Collapsible>
                                         ))
                                     ) : (
                                         <TableRow>
@@ -256,5 +256,3 @@ export default function BonusReportPage() {
         </div>
     );
 }
-
-    
