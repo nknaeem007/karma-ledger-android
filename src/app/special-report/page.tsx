@@ -132,10 +132,10 @@ export default function SpecialReportPage() {
             
             <Card>
                 <CardHeader>
-                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-                        <div className="flex flex-col sm:flex-row gap-2">
-                             <Select value={filters.dateRange} onValueChange={(v) => setFilters(f => ({...f, dateRange: v, customDate: undefined}))}>
-                                <SelectTrigger className="h-9">
+                    <div className="flex flex-col sm:flex-row flex-wrap items-start gap-2">
+                        <div className="flex-1 flex flex-col sm:flex-row flex-wrap gap-2">
+                            <Select value={filters.dateRange} onValueChange={(v) => setFilters(f => ({...f, dateRange: v, customDate: undefined}))}>
+                                <SelectTrigger className="h-9 w-full sm:w-auto">
                                     <div className="flex items-center gap-2">
                                         <CalendarDays className="h-4 w-4 text-muted-foreground" />
                                         <SelectValue placeholder="Date" />
@@ -148,7 +148,7 @@ export default function SpecialReportPage() {
                             {filters.dateRange === 'custom' && (
                                 <Popover>
                                     <PopoverTrigger asChild>
-                                        <Button variant="outline" className={cn("w-full justify-start text-left font-normal h-9", !filters.customDate && "text-muted-foreground")}>
+                                        <Button variant="outline" className={cn("w-full sm:w-auto justify-start text-left font-normal h-9", !filters.customDate && "text-muted-foreground")}>
                                             <CalendarIcon className="mr-2 h-4 w-4" />
                                             {filters.customDate?.from ? (
                                                 filters.customDate.to ? (
@@ -173,28 +173,29 @@ export default function SpecialReportPage() {
                                     </PopoverContent>
                                 </Popover>
                             )}
+                            <Select value={filters.categoryId} onValueChange={(v) => setFilters(f => ({...f, categoryId: v}))}>
+                                <SelectTrigger className="h-9 w-full sm:w-auto">
+                                    <div className="flex items-center gap-2">
+                                        <Tag className="h-4 w-4 text-muted-foreground" />
+                                        <SelectValue placeholder="Category" />
+                                    </div>
+                                </SelectTrigger>
+                                <SelectContent>
+                                    <SelectItem value="all">All Special</SelectItem>
+                                    {specialCategories.map(c => <SelectItem key={c.id} value={c.id}>{c.name}</SelectItem>)}
+                                </SelectContent>
+                            </Select>
+                            <div className="w-full sm:w-auto flex-grow [&>div]:h-9">
+                                <DynamicEmployeeSelector
+                                    instanceId={employeeSelectorId}
+                                    employees={employees}
+                                    value={filters.employeeId}
+                                    onChange={(v) => setFilters(f => ({...f, employeeId: v || 'all'}))}
+                                />
+                            </div>
                         </div>
-                         <Select value={filters.categoryId} onValueChange={(v) => setFilters(f => ({...f, categoryId: v}))}>
-                            <SelectTrigger className="h-9">
-                                <div className="flex items-center gap-2">
-                                    <Tag className="h-4 w-4 text-muted-foreground" />
-                                    <SelectValue placeholder="Category" />
-                                </div>
-                            </SelectTrigger>
-                            <SelectContent>
-                                <SelectItem value="all">All Special</SelectItem>
-                                {specialCategories.map(c => <SelectItem key={c.id} value={c.id}>{c.name}</SelectItem>)}
-                            </SelectContent>
-                        </Select>
-                        <div className="[&>div]:h-9">
-                            <DynamicEmployeeSelector
-                                instanceId={employeeSelectorId}
-                                employees={employees}
-                                value={filters.employeeId}
-                                onChange={(v) => setFilters(f => ({...f, employeeId: v || 'all'}))}
-                            />
-                        </div>
-                        <div className="flex items-center gap-2 justify-end">
+
+                        <div className="flex items-center gap-2 self-start">
                             <Button variant="ghost" size="icon" onClick={resetFilters} className="h-9 w-9 shrink-0">
                                 <X className="h-4 w-4" />
                                 <span className="sr-only">Reset Filters</span>
