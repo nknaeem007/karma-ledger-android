@@ -106,16 +106,15 @@ const BulkTransactionsPage = () => {
 
 
     return (
-        <div className="flex flex-col gap-4 max-w-4xl mx-auto">
-            <div>
-                <h1 className="text-xl font-bold font-headline">Bulk Transactions</h1>
-                <p className="text-xs text-muted-foreground">Add credit or debit for multiple employees based on company or group.</p>
-            </div>
-
-            <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
-                <Card>
+        <Card>
+             <CardHeader>
+                <CardTitle>Bulk Transactions</CardTitle>
+                <CardDescription>Add credit or debit for multiple employees based on company or group.</CardDescription>
+            </CardHeader>
+            <CardContent className="grid grid-cols-1 lg:grid-cols-2 gap-4">
+                <Card className="bg-muted/30">
                     <CardHeader>
-                        <CardTitle>1. Filter Employees</CardTitle>
+                        <CardTitle className="text-base">1. Filter Employees</CardTitle>
                         <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 pt-2">
                             <div className="space-y-1.5">
                                 <Label>Company</Label>
@@ -191,9 +190,9 @@ const BulkTransactionsPage = () => {
                     </CardContent>
                 </Card>
 
-                <Card>
+                <Card className="bg-muted/30">
                     <CardHeader>
-                        <CardTitle>2. Enter Transaction Details</CardTitle>
+                        <CardTitle className="text-base">2. Enter Transaction Details</CardTitle>
                     </CardHeader>
                     <CardContent className="space-y-4">
                         <div className="grid grid-cols-2 gap-4">
@@ -252,8 +251,8 @@ const BulkTransactionsPage = () => {
                         </Button>
                     </CardFooter>
                 </Card>
-            </div>
-        </div>
+            </CardContent>
+        </Card>
     );
 }
 

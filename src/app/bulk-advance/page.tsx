@@ -110,98 +110,89 @@ const BulkAdvancePageComponent = () => {
 
     return (
     <>
-        <div className="flex flex-col gap-4 max-w-4xl mx-auto">
-            <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2">
-                <div>
-                    <h1 className="text-xl font-bold font-headline">Bulk Advance Debit</h1>
-                    <p className="text-xs text-muted-foreground">Record advance payments for multiple employees at once.</p>
-                </div>
-            </div>
-
-            <Card>
-                <CardHeader>
-                    <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-2">
-                        <div>
-                            <CardTitle>Employee List</CardTitle>
-                            <CardDescription>Enter an amount and click Sign to record.</CardDescription>
-                        </div>
-                        <div className="relative w-full sm:max-w-xs">
-                          <Search className="absolute left-2.5 top-2.5 h-4 w-4 text-muted-foreground" />
-                          <Input
-                            placeholder="Search employees..."
-                            className="pl-8"
-                            value={searchTerm}
-                            onChange={(e) => setSearchTerm(e.target.value)}
-                          />
-                        </div>
+        <Card>
+            <CardHeader>
+                <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4">
+                    <div>
+                        <CardTitle>Bulk Advance Debit</CardTitle>
+                        <CardDescription>Record advance payments for multiple employees at once.</CardDescription>
                     </div>
-                </CardHeader>
-                <CardContent className="space-y-2">
-                     {filteredEmployees.map((employee) => {
-                        const entry = entries[employee.id];
-                        const hasAdvance = entry?.amount > 0;
-                        const isSubmitting = entry?.isSubmitting;
-                        const isSubmitted = entry?.isSubmitted;
+                    <div className="relative w-full sm:max-w-xs">
+                      <Search className="absolute left-2.5 top-2.5 h-4 w-4 text-muted-foreground" />
+                      <Input
+                        placeholder="Search employees..."
+                        className="pl-8"
+                        value={searchTerm}
+                        onChange={(e) => setSearchTerm(e.target.value)}
+                      />
+                    </div>
+                </div>
+            </CardHeader>
+            <CardContent className="space-y-2">
+                 {filteredEmployees.map((employee) => {
+                    const entry = entries[employee.id];
+                    const hasAdvance = entry?.amount > 0;
+                    const isSubmitting = entry?.isSubmitting;
+                    const isSubmitted = entry?.isSubmitted;
 
-                        return(
-                        <div 
-                            key={employee.id} 
-                            className={cn(
-                                "flex items-center gap-2 p-2 border rounded-lg transition-colors",
-                                isSubmitted ? "bg-green-100 dark:bg-green-900/30 border-green-500/50" : "bg-card"
-                            )}
-                        >
-                           <Avatar className="h-8 w-8 border">
-                                <AvatarImage src={employee.avatarDataUrl || employee.avatar} alt={employee.name} data-ai-hint="person portrait" />
-                                <AvatarFallback>{employee.initials}</AvatarFallback>
-                            </Avatar>
-                           <div className="flex-1">
-                                <p className="font-medium text-sm">{employee.name}</p>
-                                <p className="text-xs text-muted-foreground">{employee.company}</p>
-                           </div>
-                           <div className="w-28 sm:w-32">
-                                <div className="relative">
-                                    <IndianRupee className="absolute left-2.5 top-2.5 h-4 w-4 text-muted-foreground" />
-                                    <Input 
-                                        type="number" 
-                                        placeholder="0.00"
-                                        className="pl-8 text-right" 
-                                        step="0.01"
-                                        value={entries[employee.id]?.amount || ''}
-                                        onChange={(e) => handleAmountChange(employee.id, parseFloat(e.target.value) || 0)}
-                                        disabled={isSubmitting || isSubmitted}
-                                    />
-                                </div>
+                    return(
+                    <div 
+                        key={employee.id} 
+                        className={cn(
+                            "flex items-center gap-2 p-2 border rounded-lg transition-colors",
+                            isSubmitted ? "bg-green-100 dark:bg-green-900/30 border-green-500/50" : "bg-card"
+                        )}
+                    >
+                       <Avatar className="h-8 w-8 border">
+                            <AvatarImage src={employee.avatarDataUrl || employee.avatar} alt={employee.name} data-ai-hint="person portrait" />
+                            <AvatarFallback>{employee.initials}</AvatarFallback>
+                        </Avatar>
+                       <div className="flex-1">
+                            <p className="font-medium text-sm">{employee.name}</p>
+                            <p className="text-xs text-muted-foreground">{employee.company}</p>
+                       </div>
+                       <div className="w-28 sm:w-32">
+                            <div className="relative">
+                                <IndianRupee className="absolute left-2.5 top-2.5 h-4 w-4 text-muted-foreground" />
+                                <Input 
+                                    type="number" 
+                                    placeholder="0.00"
+                                    className="pl-8 text-right" 
+                                    step="0.01"
+                                    value={entries[employee.id]?.amount || ''}
+                                    onChange={(e) => handleAmountChange(employee.id, parseFloat(e.target.value) || 0)}
+                                    disabled={isSubmitting || isSubmitted}
+                                />
                             </div>
-                            <Button 
-                                variant={isSubmitted ? "secondary" : "default"} 
-                                size="default" 
-                                className="w-20"
-                                onClick={() => setSignatureRequest(employee.id)}
-                                disabled={!hasAdvance || isSubmitting || isSubmitted}
-                            >
-                                {isSubmitting ? <Loader2 className="h-4 w-4 animate-spin"/> :
-                                 isSubmitted ? <Check className="h-4 w-4"/> :
-                                 (
-                                     <>
-                                        <Signature className="h-4 w-4 sm:mr-1"/>
-                                        <span className="hidden sm:inline">Sign</span>
-                                     </>
-                                 )
-                                }
-                            </Button>
                         </div>
-                     )})}
-                     {filteredEmployees.length === 0 && (
-                        <div className="text-center py-8 text-muted-foreground">
-                            <p>No employees found.</p>
-                            {employees.length > 0 && <p className="text-xs">Try adjusting your search term.</p>}
-                        </div>
-                    )}
-                </CardContent>
-            </Card>
+                        <Button 
+                            variant={isSubmitted ? "secondary" : "default"} 
+                            size="default" 
+                            className="w-20"
+                            onClick={() => setSignatureRequest(employee.id)}
+                            disabled={!hasAdvance || isSubmitting || isSubmitted}
+                        >
+                            {isSubmitting ? <Loader2 className="h-4 w-4 animate-spin"/> :
+                             isSubmitted ? <Check className="h-4 w-4"/> :
+                             (
+                                 <>
+                                    <Signature className="h-4 w-4 sm:mr-1"/>
+                                    <span className="hidden sm:inline">Sign</span>
+                                 </>
+                             )
+                            }
+                        </Button>
+                    </div>
+                 )})}
+                 {filteredEmployees.length === 0 && (
+                    <div className="text-center py-8 text-muted-foreground">
+                        <p>No employees found.</p>
+                        {employees.length > 0 && <p className="text-xs">Try adjusting your search term.</p>}
+                    </div>
+                )}
+            </CardContent>
+        </Card>
 
-        </div>
         {signatureRequest && (
             <SignatureDialog
                 open={!!signatureRequest}

@@ -114,145 +114,139 @@ export default function BonusReportPage() {
     };
 
     return (
-        <div className="flex flex-col gap-4">
-             <div>
-                <h1 className="text-2xl md:text-3xl font-bold font-headline">Bonus Report</h1>
-                <p className="text-sm md:text-base text-muted-foreground">Track and analyze all bonuses paid to employees.</p>
-            </div>
-            
-            <Card>
-                <CardHeader>
-                    <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-                        <div className="flex flex-col sm:flex-row flex-wrap items-center gap-2">
-                           <Select value={filters.dateRange} onValueChange={(v) => setFilters(f => ({...f, dateRange: v, customDate: undefined}))}>
-                                <SelectTrigger className="w-full sm:flex-1 min-w-[150px]">
-                                    <div className="flex items-center gap-2">
-                                        <CalendarDays className="h-4 w-4 text-muted-foreground" />
-                                        <SelectValue placeholder="Date" />
-                                    </div>
-                                </SelectTrigger>
-                                <SelectContent>
-                                    {dateRanges.map(dr => <SelectItem key={dr.value} value={dr.value}>{dr.label}</SelectItem>)}
-                                </SelectContent>
-                            </Select>
-                            {filters.dateRange === 'custom' && (
-                                <Popover>
-                                    <PopoverTrigger asChild>
-                                        <Button variant="outline" className={cn("w-full sm:w-auto justify-start text-left font-normal", !filters.customDate && "text-muted-foreground")}>
-                                            <CalendarIcon className="mr-2 h-4 w-4" />
-                                            {filters.customDate?.from ? (
-                                                filters.customDate.to ? (
-                                                    `${format(filters.customDate.from, "LLL dd")} - ${format(filters.customDate.to, "LLL dd, yy")}`
-                                                ) : (
-                                                    format(filters.customDate.from, "LLL dd, y")
-                                                )
+        <Card>
+             <CardHeader>
+                <CardTitle>Bonus Report</CardTitle>
+                <CardDescription>Track and analyze all bonuses paid to employees.</CardDescription>
+            </CardHeader>
+            <CardContent className="space-y-4">
+                <div className="grid grid-cols-1 md:grid-cols-2 gap-4 p-4 border rounded-lg">
+                    <div className="flex flex-col sm:flex-row flex-wrap items-center gap-2">
+                       <Select value={filters.dateRange} onValueChange={(v) => setFilters(f => ({...f, dateRange: v, customDate: undefined}))}>
+                            <SelectTrigger className="w-full sm:flex-1 min-w-[150px]">
+                                <div className="flex items-center gap-2">
+                                    <CalendarDays className="h-4 w-4 text-muted-foreground" />
+                                    <SelectValue placeholder="Date" />
+                                </div>
+                            </SelectTrigger>
+                            <SelectContent>
+                                {dateRanges.map(dr => <SelectItem key={dr.value} value={dr.value}>{dr.label}</SelectItem>)}
+                            </SelectContent>
+                        </Select>
+                        {filters.dateRange === 'custom' && (
+                            <Popover>
+                                <PopoverTrigger asChild>
+                                    <Button variant="outline" className={cn("w-full sm:w-auto justify-start text-left font-normal", !filters.customDate && "text-muted-foreground")}>
+                                        <CalendarIcon className="mr-2 h-4 w-4" />
+                                        {filters.customDate?.from ? (
+                                            filters.customDate.to ? (
+                                                `${format(filters.customDate.from, "LLL dd")} - ${format(filters.customDate.to, "LLL dd, yy")}`
                                             ) : (
-                                                <span>Pick a range</span>
-                                            )}
-                                        </Button>
-                                    </PopoverTrigger>
-                                    <PopoverContent className="w-auto p-0" align="start">
-                                        <Calendar
-                                            initialFocus
-                                            mode="range"
-                                            defaultMonth={filters.customDate?.from}
-                                            selected={filters.customDate}
-                                            onSelect={(range) => setFilters(f => ({...f, customDate: range}))}
-                                            numberOfMonths={2}
-                                        />
-                                    </PopoverContent>
-                                </Popover>
-                            )}
-                        </div>
-                        <div className="w-full">
-                           <DynamicEmployeeSelector
-                               instanceId={employeeSelectorId}
-                               employees={employees}
-                               value={filters.employeeId}
-                               onChange={(v) => setFilters(f => ({...f, employeeId: v || 'all'}))}
-                           />
-                       </div>
-                       <div className="flex items-center gap-2 md:col-start-2 md:justify-end">
-                            <Button variant="ghost" size="icon" onClick={resetFilters} className="shrink-0">
-                                <X className="h-4 w-4" />
-                                <span className="sr-only">Reset Filters</span>
-                            </Button>
-                            <Button variant="outline" onClick={handleDownloadPdf}>
-                                <FileDown className="mr-2 h-4 w-4" />
-                                <span>Download</span>
-                            </Button>
-                        </div>
+                                                format(filters.customDate.from, "LLL dd, y")
+                                            )
+                                        ) : (
+                                            <span>Pick a range</span>
+                                        )}
+                                    </Button>
+                                </PopoverTrigger>
+                                <PopoverContent className="w-auto p-0" align="start">
+                                    <Calendar
+                                        initialFocus
+                                        mode="range"
+                                        defaultMonth={filters.customDate?.from}
+                                        selected={filters.customDate}
+                                        onSelect={(range) => setFilters(f => ({...f, customDate: range}))}
+                                        numberOfMonths={2}
+                                    />
+                                </PopoverContent>
+                            </Popover>
+                        )}
                     </div>
-                </CardHeader>
-                <CardContent className="p-0">
-                     <ScrollArea className="w-full">
-                        <div ref={reportRef} className="p-4">
-                            <Table>
-                                <TableHeader>
-                                    <TableRow>
-                                        <TableHead>Date Paid</TableHead>
-                                        <TableHead>Employee</TableHead>
-                                        <TableHead>Pay Period</TableHead>
-                                        <TableHead className="text-right">Bonus Amount</TableHead>
-                                        <TableHead className="w-12"></TableHead>
-                                    </TableRow>
-                                </TableHeader>
-                                <TableBody>
-                                    {filteredSlipsWithBonus.length > 0 ? (
-                                        filteredSlipsWithBonus.map(slip => (
-                                            <TableRow key={slip.id}>
-                                                <TableCell className="text-xs">{format(new Date(slip.timestamp), 'dd/MM/yy, p')}</TableCell>
-                                                <TableCell>
-                                                    <div className="flex items-center gap-2 group">
-                                                        <Avatar className="h-6 w-6">
-                                                            <AvatarImage src={slip.data.employee.avatarDataUrl || slip.data.employee.avatar} />
-                                                            <AvatarFallback>{slip.data.employee.initials}</AvatarFallback>
-                                                        </Avatar>
-                                                        <span className="text-sm font-medium">{slip.data.employee.name}</span>
-                                                    </div>
-                                                </TableCell>
-                                                <TableCell className="text-sm">{slip.data.payPeriod}</TableCell>
-                                                <TableCell className="text-right font-mono">₹{(slip.data.bonus?.amount || 0).toLocaleString('en-IN')}</TableCell>
-                                                <TableCell>
-                                                    {slip.data.bonus?.caption && (
-                                                        <Dialog>
-                                                            <DialogTrigger asChild>
-                                                                <Button variant="ghost" size="icon" className="h-8 w-8">
-                                                                    <FileText className="h-4 w-4" />
-                                                                </Button>
-                                                            </DialogTrigger>
-                                                            <DialogContent className="sm:max-w-md">
-                                                                <DialogHeader>
-                                                                    <DialogTitle>Bonus Caption</DialogTitle>
-                                                                </DialogHeader>
-                                                                <div className="py-4 text-sm text-muted-foreground bg-muted/50 p-3 rounded-md">
-                                                                    {slip.data.bonus.caption}
-                                                                </div>
-                                                            </DialogContent>
-                                                        </Dialog>
-                                                    )}
-                                                </TableCell>
-                                            </TableRow>
-                                        ))
-                                    ) : (
-                                        <TableRow>
-                                            <TableCell colSpan={5} className="h-24 text-center">
-                                                No bonuses found for the selected filters.
+                    <div className="w-full">
+                       <DynamicEmployeeSelector
+                           instanceId={employeeSelectorId}
+                           employees={employees}
+                           value={filters.employeeId}
+                           onChange={(v) => setFilters(f => ({...f, employeeId: v || 'all'}))}
+                       />
+                   </div>
+                   <div className="flex items-center gap-2 md:col-start-2 md:justify-end">
+                        <Button variant="ghost" onClick={resetFilters}>
+                            <X className="mr-2 h-4 w-4" />
+                            Reset
+                        </Button>
+                        <Button variant="outline" onClick={handleDownloadPdf}>
+                            <FileDown className="mr-2 h-4 w-4" />
+                            <span>Download</span>
+                        </Button>
+                    </div>
+                </div>
+
+                 <ScrollArea className="w-full h-96">
+                    <div ref={reportRef} className="p-1">
+                        <Table>
+                            <TableHeader>
+                                <TableRow>
+                                    <TableHead>Date Paid</TableHead>
+                                    <TableHead>Employee</TableHead>
+                                    <TableHead>Pay Period</TableHead>
+                                    <TableHead className="text-right">Bonus Amount</TableHead>
+                                    <TableHead className="w-12"></TableHead>
+                                </TableRow>
+                            </TableHeader>
+                            <TableBody>
+                                {filteredSlipsWithBonus.length > 0 ? (
+                                    filteredSlipsWithBonus.map(slip => (
+                                        <TableRow key={slip.id}>
+                                            <TableCell className="text-xs">{format(new Date(slip.timestamp), 'dd/MM/yy, p')}</TableCell>
+                                            <TableCell>
+                                                <div className="flex items-center gap-2 group">
+                                                    <Avatar className="h-6 w-6">
+                                                        <AvatarImage src={slip.data.employee.avatarDataUrl || slip.data.employee.avatar} />
+                                                        <AvatarFallback>{slip.data.employee.initials}</AvatarFallback>
+                                                    </Avatar>
+                                                    <span className="text-sm font-medium">{slip.data.employee.name}</span>
+                                                </div>
+                                            </TableCell>
+                                            <TableCell className="text-sm">{slip.data.payPeriod}</TableCell>
+                                            <TableCell className="text-right font-mono">₹{(slip.data.bonus?.amount || 0).toLocaleString('en-IN')}</TableCell>
+                                            <TableCell>
+                                                {slip.data.bonus?.caption && (
+                                                    <Dialog>
+                                                        <DialogTrigger asChild>
+                                                            <Button variant="ghost" size="icon" className="h-8 w-8">
+                                                                <FileText className="h-4 w-4" />
+                                                            </Button>
+                                                        </DialogTrigger>
+                                                        <DialogContent className="sm:max-w-md">
+                                                            <DialogHeader>
+                                                                <DialogTitle>Bonus Caption</DialogTitle>
+                                                            </DialogHeader>
+                                                            <div className="py-4 text-sm text-muted-foreground bg-muted/50 p-3 rounded-md">
+                                                                {slip.data.bonus.caption}
+                                                            </div>
+                                                        </DialogContent>
+                                                    </Dialog>
+                                                )}
                                             </TableCell>
                                         </TableRow>
-                                    )}
-                                </TableBody>
-                            </Table>
-                        </div>
-                    </ScrollArea>
-                </CardContent>
-                 <CardFooter className="flex justify-end items-center gap-4 bg-muted/50 p-3">
-                    <p className="font-semibold">Total Bonus:</p>
-                    <p className="font-bold text-lg font-mono">₹{totalBonusAmount.toLocaleString('en-IN', { minimumFractionDigits: 2 })}</p>
-                </CardFooter>
-            </Card>
-        </div>
+                                    ))
+                                ) : (
+                                    <TableRow>
+                                        <TableCell colSpan={5} className="h-24 text-center">
+                                            No bonuses found for the selected filters.
+                                        </TableCell>
+                                    </TableRow>
+                                )}
+                            </TableBody>
+                        </Table>
+                    </div>
+                </ScrollArea>
+            </CardContent>
+             <CardFooter className="flex justify-end items-center gap-4 bg-muted/50 p-3">
+                <p className="font-semibold">Total Bonus:</p>
+                <p className="font-bold text-lg font-mono">₹{totalBonusAmount.toLocaleString('en-IN', { minimumFractionDigits: 2 })}</p>
+            </CardFooter>
+        </Card>
     );
 }
-
-    

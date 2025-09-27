@@ -124,164 +124,157 @@ export default function SpecialReportPage() {
     };
 
     return (
-        <div className="flex flex-col gap-4">
-             <div>
-                <h1 className="text-2xl md:text-3xl font-bold font-headline">Special Category Report</h1>
-                <p className="text-sm md:text-base text-muted-foreground">Track and analyze transactions from your special categories.</p>
-            </div>
-            
-            <Card>
-                 <CardHeader>
-                    <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-                        <div className="flex flex-col sm:flex-row flex-wrap items-center gap-2">
-                           <Select value={filters.dateRange} onValueChange={(v) => setFilters(f => ({...f, dateRange: v, customDate: undefined}))}>
-                                <SelectTrigger className="w-full sm:flex-1 min-w-[150px]">
-                                    <div className="flex items-center gap-2">
-                                        <CalendarDays className="h-4 w-4 text-muted-foreground" />
-                                        <SelectValue placeholder="Date" />
-                                    </div>
-                                </SelectTrigger>
-                                <SelectContent>
-                                    {dateRanges.map(dr => <SelectItem key={dr.value} value={dr.value}>{dr.label}</SelectItem>)}
-                                </SelectContent>
-                            </Select>
-                            {filters.dateRange === 'custom' && (
-                                <Popover>
-                                    <PopoverTrigger asChild>
-                                        <Button variant="outline" className={cn("w-full sm:w-auto justify-start text-left font-normal", !filters.customDate && "text-muted-foreground")}>
-                                            <CalendarIcon className="mr-2 h-4 w-4" />
-                                            {filters.customDate?.from ? (
-                                                filters.customDate.to ? (
-                                                    `${format(filters.customDate.from, "LLL dd")} - ${format(filters.customDate.to, "LLL dd, yy")}`
-                                                ) : (
-                                                    format(filters.customDate.from, "LLL dd, y")
-                                                )
-                                            ) : (
-                                                <span>Pick a range</span>
-                                            )}
-                                        </Button>
-                                    </PopoverTrigger>
-                                    <PopoverContent className="w-auto p-0" align="start">
-                                        <Calendar
-                                            initialFocus
-                                            mode="range"
-                                            defaultMonth={filters.customDate?.from}
-                                            selected={filters.customDate}
-                                            onSelect={(range) => setFilters(f => ({...f, customDate: range}))}
-                                            numberOfMonths={2}
-                                        />
-                                    </PopoverContent>
-                                </Popover>
-                            )}
-                        </div>
-                        <Select value={filters.categoryId} onValueChange={(v) => setFilters(f => ({...f, categoryId: v}))}>
-                            <SelectTrigger>
+        <Card>
+            <CardHeader>
+                <CardTitle>Special Category Report</CardTitle>
+                <CardDescription>Track and analyze transactions from your special categories.</CardDescription>
+            </CardHeader>
+            <CardContent className="space-y-4">
+                <div className="grid grid-cols-1 md:grid-cols-2 gap-4 p-4 border rounded-lg">
+                    <div className="flex flex-col sm:flex-row flex-wrap items-center gap-2">
+                       <Select value={filters.dateRange} onValueChange={(v) => setFilters(f => ({...f, dateRange: v, customDate: undefined}))}>
+                            <SelectTrigger className="w-full sm:flex-1 min-w-[150px]">
                                 <div className="flex items-center gap-2">
-                                    <Tag className="h-4 w-4 text-muted-foreground" />
-                                    <SelectValue placeholder="Category" />
+                                    <CalendarDays className="h-4 w-4 text-muted-foreground" />
+                                    <SelectValue placeholder="Date" />
                                 </div>
                             </SelectTrigger>
                             <SelectContent>
-                                <SelectItem value="all">All Special</SelectItem>
-                                {specialCategories.map(c => <SelectItem key={c.id} value={c.id}>{c.name}</SelectItem>)}
+                                {dateRanges.map(dr => <SelectItem key={dr.value} value={dr.value}>{dr.label}</SelectItem>)}
                             </SelectContent>
                         </Select>
-                        <div className="w-full">
-                            <DynamicEmployeeSelector
-                                instanceId={employeeSelectorId}
-                                employees={employees}
-                                value={filters.employeeId}
-                                onChange={(v) => setFilters(f => ({...f, employeeId: v || 'all'}))}
-                            />
-                        </div>
-                        <div className="flex items-center gap-2 justify-end">
-                            <Button variant="ghost" size="icon" onClick={resetFilters} className="shrink-0">
-                                <X className="h-4 w-4" />
-                                <span className="sr-only">Reset Filters</span>
-                            </Button>
-                            <Button variant="outline" onClick={handleDownloadPdf}>
-                                <FileDown className="mr-2 h-4 w-4" />
-                                <span>Download</span>
-                            </Button>
-                        </div>
+                        {filters.dateRange === 'custom' && (
+                            <Popover>
+                                <PopoverTrigger asChild>
+                                    <Button variant="outline" className={cn("w-full sm:w-auto justify-start text-left font-normal", !filters.customDate && "text-muted-foreground")}>
+                                        <CalendarIcon className="mr-2 h-4 w-4" />
+                                        {filters.customDate?.from ? (
+                                            filters.customDate.to ? (
+                                                `${format(filters.customDate.from, "LLL dd")} - ${format(filters.customDate.to, "LLL dd, yy")}`
+                                            ) : (
+                                                format(filters.customDate.from, "LLL dd, y")
+                                            )
+                                        ) : (
+                                            <span>Pick a range</span>
+                                        )}
+                                    </Button>
+                                </PopoverTrigger>
+                                <PopoverContent className="w-auto p-0" align="start">
+                                    <Calendar
+                                        initialFocus
+                                        mode="range"
+                                        defaultMonth={filters.customDate?.from}
+                                        selected={filters.customDate}
+                                        onSelect={(range) => setFilters(f => ({...f, customDate: range}))}
+                                        numberOfMonths={2}
+                                    />
+                                </PopoverContent>
+                            </Popover>
+                        )}
                     </div>
-                </CardHeader>
-                <CardContent className="p-0">
-                     <ScrollArea className="w-full">
-                        <div ref={reportRef} className="p-4">
-                            <Table>
-                                <TableHeader>
+                    <Select value={filters.categoryId} onValueChange={(v) => setFilters(f => ({...f, categoryId: v}))}>
+                        <SelectTrigger>
+                            <div className="flex items-center gap-2">
+                                <Tag className="h-4 w-4 text-muted-foreground" />
+                                <SelectValue placeholder="Category" />
+                            </div>
+                        </SelectTrigger>
+                        <SelectContent>
+                            <SelectItem value="all">All Special</SelectItem>
+                            {specialCategories.map(c => <SelectItem key={c.id} value={c.id}>{c.name}</SelectItem>)}
+                        </SelectContent>
+                    </Select>
+                    <div className="w-full">
+                        <DynamicEmployeeSelector
+                            instanceId={employeeSelectorId}
+                            employees={employees}
+                            value={filters.employeeId}
+                            onChange={(v) => setFilters(f => ({...f, employeeId: v || 'all'}))}
+                        />
+                    </div>
+                    <div className="flex items-center gap-2 justify-end">
+                        <Button variant="ghost" onClick={resetFilters}>
+                            <X className="mr-2 h-4 w-4" /> Reset
+                        </Button>
+                        <Button variant="outline" onClick={handleDownloadPdf}>
+                            <FileDown className="mr-2 h-4 w-4" />
+                            <span>Download</span>
+                        </Button>
+                    </div>
+                </div>
+                
+                 <ScrollArea className="w-full h-96">
+                    <div ref={reportRef} className="p-1">
+                        <Table>
+                            <TableHeader>
+                                <TableRow>
+                                    <TableHead>Date</TableHead>
+                                    <TableHead>Employee</TableHead>
+                                    <TableHead>Category</TableHead>
+                                    <TableHead className="text-right">Amount</TableHead>
+                                    <TableHead className="w-12"></TableHead>
+                                </TableRow>
+                            </TableHeader>
+                            <TableBody>
+                                {filteredTransactions.length > 0 ? (
+                                    filteredTransactions.map(t => {
+                                        const employee = employees.find(e => e.id === t.employeeId);
+                                        return (
+                                            <TableRow key={t.id}>
+                                                <TableCell className="text-xs">{format(new Date(t.date), 'dd/MM/yy, p')}</TableCell>
+                                                <TableCell>
+                                                    {employee && (
+                                                        <div className="flex items-center gap-2 group">
+                                                            <Avatar className="h-6 w-6">
+                                                                <AvatarImage src={employee.avatarDataUrl || employee.avatar} />
+                                                                <AvatarFallback>{employee.initials}</AvatarFallback>
+                                                            </Avatar>
+                                                            <span className="text-sm font-medium">{employee.name}</span>
+                                                        </div>
+                                                    )}
+                                                </TableCell>
+                                                <TableCell className="text-sm">{t.categoryName}</TableCell>
+                                                <TableCell className={cn("text-right font-mono", t.type === 'Credit' ? 'text-green-500' : 'text-red-500')}>
+                                                    {t.type === 'Credit' ? '+' : '-'}₹{t.amount.toLocaleString('en-IN')}
+                                                </TableCell>
+                                                <TableCell>
+                                                    {t.note && (
+                                                        <Dialog>
+                                                            <DialogTrigger asChild>
+                                                                <Button variant="ghost" size="icon" className="h-8 w-8">
+                                                                    <FileText className="h-4 w-4" />
+                                                                </Button>
+                                                            </DialogTrigger>
+                                                            <DialogContent className="sm:max-w-md">
+                                                                <DialogHeader>
+                                                                    <DialogTitle>Transaction Note</DialogTitle>
+                                                                </DialogHeader>
+                                                                <div className="py-4 text-sm text-muted-foreground bg-muted/50 p-3 rounded-md">
+                                                                    {t.note}
+                                                                </div>
+                                                            </DialogContent>
+                                                        </Dialog>
+                                                    )}
+                                                </TableCell>
+                                            </TableRow>
+                                        );
+                                    })
+                                ) : (
                                     <TableRow>
-                                        <TableHead>Date</TableHead>
-                                        <TableHead>Employee</TableHead>
-                                        <TableHead>Category</TableHead>
-                                        <TableHead className="text-right">Amount</TableHead>
-                                        <TableHead className="w-12"></TableHead>
+                                        <TableCell colSpan={5} className="h-24 text-center">
+                                            No transactions found for the selected filters.
+                                        </TableCell>
                                     </TableRow>
-                                </TableHeader>
-                                <TableBody>
-                                    {filteredTransactions.length > 0 ? (
-                                        filteredTransactions.map(t => {
-                                            const employee = employees.find(e => e.id === t.employeeId);
-                                            return (
-                                                <TableRow key={t.id}>
-                                                    <TableCell className="text-xs">{format(new Date(t.date), 'dd/MM/yy, p')}</TableCell>
-                                                    <TableCell>
-                                                        {employee && (
-                                                            <div className="flex items-center gap-2 group">
-                                                                <Avatar className="h-6 w-6">
-                                                                    <AvatarImage src={employee.avatarDataUrl || employee.avatar} />
-                                                                    <AvatarFallback>{employee.initials}</AvatarFallback>
-                                                                </Avatar>
-                                                                <span className="text-sm font-medium">{employee.name}</span>
-                                                            </div>
-                                                        )}
-                                                    </TableCell>
-                                                    <TableCell className="text-sm">{t.categoryName}</TableCell>
-                                                    <TableCell className={cn("text-right font-mono", t.type === 'Credit' ? 'text-green-500' : 'text-red-500')}>
-                                                        {t.type === 'Credit' ? '+' : '-'}₹{t.amount.toLocaleString('en-IN')}
-                                                    </TableCell>
-                                                    <TableCell>
-                                                        {t.note && (
-                                                            <Dialog>
-                                                                <DialogTrigger asChild>
-                                                                    <Button variant="ghost" size="icon" className="h-8 w-8">
-                                                                        <FileText className="h-4 w-4" />
-                                                                    </Button>
-                                                                </DialogTrigger>
-                                                                <DialogContent className="sm:max-w-md">
-                                                                    <DialogHeader>
-                                                                        <DialogTitle>Transaction Note</DialogTitle>
-                                                                    </DialogHeader>
-                                                                    <div className="py-4 text-sm text-muted-foreground bg-muted/50 p-3 rounded-md">
-                                                                        {t.note}
-                                                                    </div>
-                                                                </DialogContent>
-                                                            </Dialog>
-                                                        )}
-                                                    </TableCell>
-                                                </TableRow>
-                                            );
-                                        })
-                                    ) : (
-                                        <TableRow>
-                                            <TableCell colSpan={5} className="h-24 text-center">
-                                                No transactions found for the selected filters.
-                                            </TableCell>
-                                        </TableRow>
-                                    )}
-                                </TableBody>
-                            </Table>
-                        </div>
-                    </ScrollArea>
-                </CardContent>
-                 <CardFooter className="flex justify-end items-center gap-4 bg-muted/50 p-3">
-                    <p className="font-semibold">Total:</p>
-                    <p className="font-bold text-lg font-mono">₹{totalAmount.toLocaleString('en-IN', { minimumFractionDigits: 2 })}</p>
-                </CardFooter>
-            </Card>
-        </div>
+                                )}
+                            </TableBody>
+                        </Table>
+                    </div>
+                </ScrollArea>
+            </CardContent>
+             <CardFooter className="flex justify-end items-center gap-4 bg-muted/50 p-3">
+                <p className="font-semibold">Total:</p>
+                <p className="font-bold text-lg font-mono">₹{totalAmount.toLocaleString('en-IN', { minimumFractionDigits: 2 })}</p>
+            </CardFooter>
+        </Card>
     );
 }
-
-    
