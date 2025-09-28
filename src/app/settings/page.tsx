@@ -1155,32 +1155,34 @@ export default function SettingsPage() {
     }
 
     return (
-        <div className="flex flex-col gap-6">
-            <div>
-                <h1 className="text-2xl md:text-3xl font-bold font-headline">Settings</h1>
-                <p className="text-sm md:text-base text-muted-foreground">Manage your account and application settings.</p>
-            </div>
-            <div className="grid md:grid-cols-[220px_1fr] lg:grid-cols-[280px_1fr] gap-6 items-start">
-                 <nav className="hidden md:flex flex-col gap-1 md:sticky md:top-4">
-                    {navItems.map(item => (
-                        <Button
-                            key={item.id}
-                            variant={activeTab === item.id ? 'secondary' : 'ghost'}
-                            onClick={() => setActiveTab(item.id)}
-                            className={cn(
-                                "justify-start gap-3 px-3 text-base h-10",
-                                activeTab === item.id && "bg-primary/10 text-primary animate-neon-glow"
-                            )}
-                        >
-                            <item.icon className="h-4 w-4" />
-                            {item.label}
-                        </Button>
-                    ))}
-                </nav>
-                <div>
-                   {renderContent()}
+        <Card>
+            <CardHeader>
+                <CardTitle className="text-2xl md:text-3xl font-bold font-headline">Settings</CardTitle>
+                <CardDescription className="text-sm md:text-base text-muted-foreground">Manage your account and application settings.</CardDescription>
+            </CardHeader>
+            <CardContent>
+                <div className="grid md:grid-cols-[220px_1fr] lg:grid-cols-[280px_1fr] gap-6 items-start">
+                    <nav className="hidden md:flex flex-col gap-1 md:sticky md:top-4">
+                        {navItems.map(item => (
+                            <Button
+                                key={item.id}
+                                variant={activeTab === item.id ? 'secondary' : 'ghost'}
+                                onClick={() => setActiveTab(item.id)}
+                                className={cn(
+                                    "justify-start gap-3 px-3 text-base h-10",
+                                    activeTab === item.id && "bg-primary/10 text-primary animate-neon-glow"
+                                )}
+                            >
+                                <item.icon className="h-4 w-4" />
+                                {item.label}
+                            </Button>
+                        ))}
+                    </nav>
+                    <div>
+                    {renderContent()}
+                    </div>
                 </div>
-            </div>
-        </div>
+            </CardContent>
+        </Card>
     );
 }

@@ -372,241 +372,244 @@ const PaymentSlipPageComponent = () => {
 
   return (
     <>
-      <div className="flex flex-col gap-4">
-        <div className="flex justify-between items-start">
-            <div>
-              <h1 className="text-2xl font-bold font-headline">Generate Payment Slip</h1>
-              <p className="text-sm text-muted-foreground">Create and calculate employee payment slips.</p>
+      <Card>
+        <CardHeader>
+            <div className="flex justify-between items-start">
+                <div>
+                    <CardTitle className="text-2xl font-bold font-headline">Generate Payment Slip</CardTitle>
+                    <CardDescription className="text-sm text-muted-foreground">Create and calculate employee payment slips.</CardDescription>
+                </div>
+                <Link href="/gallery" passHref>
+                    <Button variant="outline" size="sm">
+                        <GalleryVertical className="mr-2 h-4 w-4" />
+                        Gallery
+                    </Button>
+                </Link>
             </div>
-             <Link href="/gallery" passHref>
-                <Button variant="outline" size="sm">
-                    <GalleryVertical className="mr-2 h-4 w-4" />
-                    Gallery
-                </Button>
-            </Link>
-        </div>
+        </CardHeader>
+        <CardContent>
+            <form onSubmit={handleSubmit(handleGenerateJpg)} className="space-y-4">
+            <Card>
+                <CardHeader>
+                    <CardTitle className="text-lg">Payment Slip Details</CardTitle>
+                    <CardDescription className="text-sm">Fill in the details to create a payment slip.</CardDescription>
+                </CardHeader>
+                <CardContent className="space-y-4">
+                    <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                        <div className="space-y-1.5">
+                        <Label htmlFor={employeeSelectorId}>Employee</Label>
+                            <Controller
+                                control={control}
+                                name="employeeId"
+                                render={({ field }) => (
+                                    <DynamicEmployeeSelector
+                                        instanceId={employeeSelectorId}
+                                        employees={employees}
+                                        value={field.value || ''}
+                                        onChange={(value) => {
+                                            field.onChange(value);
+                                            if(!value) { // Reset deductions if employee is cleared
+                                                replace([]);
+                                            }
+                                        }}
+                                    />
+                                )}
+                            />
+                        {errors.employeeId && <p className="text-sm font-medium text-destructive">{errors.employeeId.message}</p>}
+                        </div>
+                        <div className="space-y-1.5">
+                        <Label htmlFor="payPeriod">Pay Period</Label>
+                        <Input id="payPeriod" type="month" {...register('payPeriod')} />
+                        </div>
+                    </div>
 
-        <form onSubmit={handleSubmit(handleGenerateJpg)} className="space-y-4">
-           <Card>
-              <CardHeader>
-                  <CardTitle className="text-lg">Payment Slip Details</CardTitle>
-                  <CardDescription className="text-sm">Fill in the details to create a payment slip.</CardDescription>
-              </CardHeader>
-              <CardContent className="space-y-4">
-                  <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-                      <div className="space-y-1.5">
-                      <Label htmlFor={employeeSelectorId}>Employee</Label>
-                          <Controller
-                              control={control}
-                              name="employeeId"
-                              render={({ field }) => (
-                                  <DynamicEmployeeSelector
-                                      instanceId={employeeSelectorId}
-                                      employees={employees}
-                                      value={field.value || ''}
-                                      onChange={(value) => {
-                                        field.onChange(value);
-                                        if(!value) { // Reset deductions if employee is cleared
-                                            replace([]);
-                                        }
-                                      }}
-                                  />
-                              )}
-                          />
-                      {errors.employeeId && <p className="text-sm font-medium text-destructive">{errors.employeeId.message}</p>}
-                      </div>
-                      <div className="space-y-1.5">
-                      <Label htmlFor="payPeriod">Pay Period</Label>
-                      <Input id="payPeriod" type="month" {...register('payPeriod')} />
-                      </div>
-                  </div>
+                    <Separator />
 
-                  <Separator />
-
-                  <div className="space-y-4">
-                      <h3 className="font-medium text-sm">Earnings</h3>
-                          <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-                              <div className="grid grid-cols-2 gap-2">
-                                  <div className="space-y-1.5">
-                                      <Label htmlFor="hourlyRate">Hourly Rate</Label>
-                                      <div className="relative flex items-center">
-                                          <IndianRupee className="absolute left-2.5 h-4 w-4 text-muted-foreground" />
-                                          <Input id="hourlyRate" type="number" step="0.01" value={watchedHourlyRate > 0 ? watchedHourlyRate : ''} onChange={(e) => handleRateChange('hourly', parseFloat(e.target.value))} placeholder="" className="pl-8"/>
-                                      </div>
-                                  </div>
-                                  <div className="space-y-1.5">
-                                      <Label htmlFor="8-hour-rate">8-Hour Rate</Label>
-                                      <div className="relative flex items-center">
-                                          <IndianRupee className="absolute left-2.5 h-4 w-4 text-muted-foreground" />
-                                          <Input id="8-hour-rate" type="number" step="0.01" value={watchedHourlyRate > 0 ? (watchedHourlyRate * 8) : ''} onChange={(e) => handleRateChange('8-hour', parseFloat(e.target.value))} placeholder="" className="pl-8"/>
-                                      </div>
-                                  </div>
-                              </div>
-                              <div className="grid grid-cols-2 gap-2">
-                                  <div className="space-y-1.5">
-                                      <Label htmlFor="12-hour-rate">12-Hour Rate</Label>
-                                      <div className="relative flex items-center">
-                                          <IndianRupee className="absolute left-2.5 h-4 w-4 text-muted-foreground" />
-                                          <Input id="12-hour-rate" type="number" step="0.01" value={watchedHourlyRate > 0 ? (watchedHourlyRate * 12) : ''} onChange={(e) => handleRateChange('12-hour', parseFloat(e.target.value))} placeholder="" className="pl-8"/>
-                                      </div>
-                                  </div>
-                                  <div className="space-y-1.5">
-                                      <Label htmlFor="hoursWorked">Total Hours</Label>
-                                      <Input id="hoursWorked" type="number" step="0.01" {...register('hoursWorked')} placeholder="e.g. 208" />
-                                  </div>
-                              </div>
-                          </div>
-                          <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-                            <div className="space-y-1.5">
-                                <Label htmlFor="bonusAmount">Bonus Amount</Label>
-                                <div className="relative flex items-center">
-                                    <Award className="absolute left-2.5 h-4 w-4 text-muted-foreground" />
-                                    <Input id="bonusAmount" type="number" step="0.01" {...register('bonusAmount')} placeholder="0.00" className="pl-8"/>
+                    <div className="space-y-4">
+                        <h3 className="font-medium text-sm">Earnings</h3>
+                            <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                                <div className="grid grid-cols-2 gap-2">
+                                    <div className="space-y-1.5">
+                                        <Label htmlFor="hourlyRate">Hourly Rate</Label>
+                                        <div className="relative flex items-center">
+                                            <IndianRupee className="absolute left-2.5 h-4 w-4 text-muted-foreground" />
+                                            <Input id="hourlyRate" type="number" step="0.01" value={watchedHourlyRate > 0 ? watchedHourlyRate : ''} onChange={(e) => handleRateChange('hourly', parseFloat(e.target.value))} placeholder="" className="pl-8"/>
+                                        </div>
+                                    </div>
+                                    <div className="space-y-1.5">
+                                        <Label htmlFor="8-hour-rate">8-Hour Rate</Label>
+                                        <div className="relative flex items-center">
+                                            <IndianRupee className="absolute left-2.5 h-4 w-4 text-muted-foreground" />
+                                            <Input id="8-hour-rate" type="number" step="0.01" value={watchedHourlyRate > 0 ? (watchedHourlyRate * 8) : ''} onChange={(e) => handleRateChange('8-hour', parseFloat(e.target.value))} placeholder="" className="pl-8"/>
+                                        </div>
+                                    </div>
+                                </div>
+                                <div className="grid grid-cols-2 gap-2">
+                                    <div className="space-y-1.5">
+                                        <Label htmlFor="12-hour-rate">12-Hour Rate</Label>
+                                        <div className="relative flex items-center">
+                                            <IndianRupee className="absolute left-2.5 h-4 w-4 text-muted-foreground" />
+                                            <Input id="12-hour-rate" type="number" step="0.01" value={watchedHourlyRate > 0 ? (watchedHourlyRate * 12) : ''} onChange={(e) => handleRateChange('12-hour', parseFloat(e.target.value))} placeholder="" className="pl-8"/>
+                                        </div>
+                                    </div>
+                                    <div className="space-y-1.5">
+                                        <Label htmlFor="hoursWorked">Total Hours</Label>
+                                        <Input id="hoursWorked" type="number" step="0.01" {...register('hoursWorked')} placeholder="e.g. 208" />
+                                    </div>
                                 </div>
                             </div>
-                             <div className="space-y-1.5">
-                                <Label htmlFor="bonusCaption">Bonus Caption</Label>
-                                <Input id="bonusCaption" {...register('bonusCaption')} placeholder="e.g. Performance Bonus" />
+                            <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                                <div className="space-y-1.5">
+                                    <Label htmlFor="bonusAmount">Bonus Amount</Label>
+                                    <div className="relative flex items-center">
+                                        <Award className="absolute left-2.5 h-4 w-4 text-muted-foreground" />
+                                        <Input id="bonusAmount" type="number" step="0.01" {...register('bonusAmount')} placeholder="0.00" className="pl-8"/>
+                                    </div>
+                                </div>
+                                <div className="space-y-1.5">
+                                    <Label htmlFor="bonusCaption">Bonus Caption</Label>
+                                    <Input id="bonusCaption" {...register('bonusCaption')} placeholder="e.g. Performance Bonus" />
+                                </div>
                             </div>
-                          </div>
-                  </div>
+                    </div>
 
-                  <Separator />
+                    <Separator />
 
-                      <div className="space-y-2">
-                      <div className="flex justify-between items-center">
-                          <h3 className="font-medium text-sm">Deductions</h3>
-                          <div className="flex gap-2">
-                            <DropdownMenu>
-                                <DropdownMenuTrigger asChild>
-                                    <Button type="button" variant="outline" size="sm">
-                                        <ChevronDown className="mr-2 h-4 w-4" /> Add Special
-                                    </Button>
-                                </DropdownMenuTrigger>
-                                <DropdownMenuContent>
-                                    {specialDebitCategories.map(cat => {
-                                        const Icon = icons[cat.icon];
-                                        return (
-                                            <DropdownMenuItem key={cat.id} onSelect={() => append({ name: cat.name, amount: 0 })}>
-                                                {Icon && <Icon className="mr-2 h-4 w-4" />}
-                                                <span>{cat.name}</span>
-                                            </DropdownMenuItem>
-                                        );
-                                    })}
-                                </DropdownMenuContent>
-                            </DropdownMenu>
-                            <Button
-                              type="button"
-                              variant="outline"
-                              size="sm"
-                              onClick={() => append({ name: '', amount: 0 })}
-                            >
-                              <PlusCircle className="mr-2 h-4 w-4" />
-                              Add Custom
-                            </Button>
-                          </div>
-                      </div>
-                      {fields.length > 0 ? (
-                          <div className="border rounded-lg">
-                          <Table>
-                              <TableHeader>
-                              <TableRow>
-                                  <TableHead className="p-2">Description</TableHead>
-                                  <TableHead className="text-right p-2 w-[120px]">Amount</TableHead>
-                                  <TableHead className="p-1 w-[40px]"></TableHead>
-                              </TableRow>
-                              </TableHeader>
-                              <TableBody>
-                              {fields.map((field, index) => (
-                                  <TableRow key={field.id}>
-                                  <TableCell className="p-2">
-                                      <Input
-                                          {...register(`deductions.${index}.name`)}
-                                          placeholder="Deduction Name"
-                                          className="h-9"
-                                      />
-                                  </TableCell>
-                                  <TableCell className="p-2">
-                                      <div className="relative flex items-center justify-end">
-                                      <IndianRupee className="absolute left-2.5 h-4 w-4 text-muted-foreground" />
-                                      <Controller
-                                          control={control}
-                                          name={`deductions.${index}.amount`}
-                                          render={({ field: controllerField }) => (
-                                          <Input
-                                              type="number"
-                                              step="0.01"
-                                              {...controllerField}
-                                              value={controllerField.value || ''}
-                                              placeholder="Amount"
-                                              className="pl-8 text-right font-mono h-9"
-                                              onChange={(e) => controllerField.onChange(parseFloat(e.target.value) || 0)}
-                                          />
-                                          )}
-                                      />
-                                      </div>
-                                  </TableCell>
-                                  <TableCell className="p-1 text-right">
-                                      <Button 
-                                        type="button" 
-                                        variant="ghost" 
-                                        size="icon" 
-                                        className="h-8 w-8" 
-                                        onClick={() => remove(index)}
-                                      >
-                                        <Trash2 className="h-4 w-4 text-destructive" />
-                                      </Button>
-                                  </TableCell>
-                                  </TableRow>
-                              ))}
-                              </TableBody>
-                              <UiTableFooter>
-                                  <TableRow>
-                                      <TableCell className="font-bold text-right p-2">Total Deductions</TableCell>
-                                      <TableCell className="text-right font-mono p-2 font-bold">₹{calculatedTotals.deductions.toLocaleString('en-IN', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}</TableCell>
-                                      <TableCell className="p-1"></TableCell>
-                                  </TableRow>
-                              </UiTableFooter>
-                          </Table>
-                          </div>
-                      ) : (
-                          <div className="text-center py-4 text-muted-foreground bg-muted/50 rounded-lg text-sm">No deductions to show.</div>
-                      )}
-                      </div>
+                        <div className="space-y-2">
+                        <div className="flex justify-between items-center">
+                            <h3 className="font-medium text-sm">Deductions</h3>
+                            <div className="flex gap-2">
+                                <DropdownMenu>
+                                    <DropdownMenuTrigger asChild>
+                                        <Button type="button" variant="outline" size="sm">
+                                            <ChevronDown className="mr-2 h-4 w-4" /> Add Special
+                                        </Button>
+                                    </DropdownMenuTrigger>
+                                    <DropdownMenuContent>
+                                        {specialDebitCategories.map(cat => {
+                                            const Icon = icons[cat.icon];
+                                            return (
+                                                <DropdownMenuItem key={cat.id} onSelect={() => append({ name: cat.name, amount: 0 })}>
+                                                    {Icon && <Icon className="mr-2 h-4 w-4" />}
+                                                    <span>{cat.name}</span>
+                                                </DropdownMenuItem>
+                                            );
+                                        })}
+                                    </DropdownMenuContent>
+                                </DropdownMenu>
+                                <Button
+                                type="button"
+                                variant="outline"
+                                size="sm"
+                                onClick={() => append({ name: '', amount: 0 })}
+                                >
+                                <PlusCircle className="mr-2 h-4 w-4" />
+                                Add Custom
+                                </Button>
+                            </div>
+                        </div>
+                        {fields.length > 0 ? (
+                            <div className="border rounded-lg">
+                            <Table>
+                                <TableHeader>
+                                <TableRow>
+                                    <TableHead className="p-2">Description</TableHead>
+                                    <TableHead className="text-right p-2 w-[120px]">Amount</TableHead>
+                                    <TableHead className="p-1 w-[40px]"></TableHead>
+                                </TableRow>
+                                </TableHeader>
+                                <TableBody>
+                                {fields.map((field, index) => (
+                                    <TableRow key={field.id}>
+                                    <TableCell className="p-2">
+                                        <Input
+                                            {...register(`deductions.${index}.name`)}
+                                            placeholder="Deduction Name"
+                                            className="h-9"
+                                        />
+                                    </TableCell>
+                                    <TableCell className="p-2">
+                                        <div className="relative flex items-center justify-end">
+                                        <IndianRupee className="absolute left-2.5 h-4 w-4 text-muted-foreground" />
+                                        <Controller
+                                            control={control}
+                                            name={`deductions.${index}.amount`}
+                                            render={({ field: controllerField }) => (
+                                            <Input
+                                                type="number"
+                                                step="0.01"
+                                                {...controllerField}
+                                                value={controllerField.value || ''}
+                                                placeholder="Amount"
+                                                className="pl-8 text-right font-mono h-9"
+                                                onChange={(e) => controllerField.onChange(parseFloat(e.target.value) || 0)}
+                                            />
+                                            )}
+                                        />
+                                        </div>
+                                    </TableCell>
+                                    <TableCell className="p-1 text-right">
+                                        <Button 
+                                            type="button" 
+                                            variant="ghost" 
+                                            size="icon" 
+                                            className="h-8 w-8" 
+                                            onClick={() => remove(index)}
+                                        >
+                                            <Trash2 className="h-4 w-4 text-destructive" />
+                                        </Button>
+                                    </TableCell>
+                                    </TableRow>
+                                ))}
+                                </TableBody>
+                                <UiTableFooter>
+                                    <TableRow>
+                                        <TableCell className="font-bold text-right p-2">Total Deductions</TableCell>
+                                        <TableCell className="text-right font-mono p-2 font-bold">₹{calculatedTotals.deductions.toLocaleString('en-IN', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}</TableCell>
+                                        <TableCell className="p-1"></TableCell>
+                                    </TableRow>
+                                </UiTableFooter>
+                            </Table>
+                            </div>
+                        ) : (
+                            <div className="text-center py-4 text-muted-foreground bg-muted/50 rounded-lg text-sm">No deductions to show.</div>
+                        )}
+                        </div>
 
-                  <Separator/>
-                  
-                  <div className="flex justify-end pt-2">
-                      <div className="w-full max-w-sm space-y-2">
-                          <div className="flex justify-between items-center text-sm">
-                              <span className="font-medium">Total Earnings:</span>
-                              <span className="font-mono">₹{(calculatedTotals.earnings + calculatedTotals.bonus).toLocaleString('en-IN', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}</span>
-                          </div>
-                          <div className="flex justify-between items-center text-sm">
-                              <span className="font-medium">Total Deductions:</span>
-                              <span className="font-mono text-red-500">- ₹{calculatedTotals.deductions.toLocaleString('en-IN', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}</span>
-                          </div>
-                          <Separator/>
-                          <div className="flex justify-between items-center bg-primary/10 p-3 rounded-lg">
-                              <h3 className="text-lg font-bold text-primary">Net Pay</h3>
-                              <p className="text-xl font-bold text-primary font-mono">₹{calculatedTotals.net.toLocaleString('en-in', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}</p>
-                          </div>
-                      </div>
-                  </div>
-              </CardContent>
-           </Card>
-           <div className="grid grid-cols-1 gap-4">
-            <Button type="submit" className="w-full" disabled={isGenerating}>
-              {isGenerating ? (
-                <Loader2 className="mr-2 h-4 w-4 animate-spin" />
-              ) : (
-                <FileImage className="mr-2 h-4 w-4" />
-              )}
-              {isGenerating ? 'Generating...' : 'Generate & Save JPG'}
-            </Button>
-           </div>
-        </form>
-      </div>
+                    <Separator/>
+                    
+                    <div className="flex justify-end pt-2">
+                        <div className="w-full max-w-sm space-y-2">
+                            <div className="flex justify-between items-center text-sm">
+                                <span className="font-medium">Total Earnings:</span>
+                                <span className="font-mono">₹{(calculatedTotals.earnings + calculatedTotals.bonus).toLocaleString('en-IN', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}</span>
+                            </div>
+                            <div className="flex justify-between items-center text-sm">
+                                <span className="font-medium">Total Deductions:</span>
+                                <span className="font-mono text-red-500">- ₹{calculatedTotals.deductions.toLocaleString('en-IN', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}</span>
+                            </div>
+                            <Separator/>
+                            <div className="flex justify-between items-center bg-primary/10 p-3 rounded-lg">
+                                <h3 className="text-lg font-bold text-primary">Net Pay</h3>
+                                <p className="text-xl font-bold text-primary font-mono">₹{calculatedTotals.net.toLocaleString('en-in', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}</p>
+                            </div>
+                        </div>
+                    </div>
+                </CardContent>
+            </Card>
+            <div className="grid grid-cols-1 gap-4">
+                <Button type="submit" className="w-full" disabled={isGenerating}>
+                {isGenerating ? (
+                    <Loader2 className="mr-2 h-4 w-4 animate-spin" />
+                ) : (
+                    <FileImage className="mr-2 h-4 w-4" />
+                )}
+                {isGenerating ? 'Generating...' : 'Generate & Save JPG'}
+                </Button>
+            </div>
+            </form>
+        </CardContent>
+      </Card>
 
       {slipDataForCapture && (
         <div className="absolute left-[-9999px] top-[-9999px] w-[210mm] h-[297mm]">

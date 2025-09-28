@@ -84,7 +84,6 @@ const DashboardPage = () => {
   
 
   return (
-    <div className="flex flex-col gap-4 md:gap-6">
        <Card>
         <CardHeader className="p-3 pb-2 md:p-4">
           <div className="flex flex-col sm:flex-row items-center justify-between gap-2">
@@ -166,8 +165,6 @@ const DashboardPage = () => {
             </div>
         </CardContent>
       </Card>
-      
-    </div>
   );
 };
 export default React.memo(DashboardPage);

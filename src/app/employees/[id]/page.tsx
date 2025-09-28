@@ -343,7 +343,7 @@ const EmployeeDetailPage = () => {
     }
 
     return (
-        <div className="flex flex-col gap-4 md:gap-6 pb-24">
+        <div className="space-y-4 md:space-y-6">
             <Card>
                 <CardHeader>
                     <div className="flex flex-wrap gap-4 items-start justify-between">
@@ -423,25 +423,23 @@ const EmployeeDetailPage = () => {
                 </CardHeader>
             </Card>
 
-            <div>
-                <Card>
-                    <CardHeader className="p-3 md:p-4">
-                        <CardTitle className="text-base font-semibold">Transaction History</CardTitle>
-                    </CardHeader>
-                    <CardContent className="px-2 md:px-4 pb-2 md:pb-4">
-                        <ClientOnly>
-                            <EmployeeTransactionList 
-                                transactions={employeeTransactions} 
-                                employee={employee}
-                                onEdit={(transaction) => setEditingTransaction(transaction)}
-                                onDelete={handleDeleteRequest}
-                                onSplit={handleSplitRequest}
-                                onToggleDiscard={handleToggleDiscard}
-                            />
-                        </ClientOnly>
-                    </CardContent>
-                </Card>
-            </div>
+            <Card>
+                <CardHeader className="p-3 md:p-4">
+                    <CardTitle className="text-base font-semibold">Transaction History</CardTitle>
+                </CardHeader>
+                <CardContent className="px-2 md:px-4 pb-2 md:pb-4">
+                    <ClientOnly>
+                        <EmployeeTransactionList 
+                            transactions={employeeTransactions} 
+                            employee={employee}
+                            onEdit={(transaction) => setEditingTransaction(transaction)}
+                            onDelete={handleDeleteRequest}
+                            onSplit={handleSplitRequest}
+                            onToggleDiscard={handleToggleDiscard}
+                        />
+                    </ClientOnly>
+                </CardContent>
+            </Card>
 
             {addDialogType && (
               <AddTransactionDialog

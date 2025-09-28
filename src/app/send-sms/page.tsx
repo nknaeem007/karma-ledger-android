@@ -1,3 +1,4 @@
+
 "use client";
 
 import { useState, useCallback } from 'react';
@@ -80,123 +81,123 @@ const SendSmsPage = () => {
   }, [toast]);
 
   return (
-    <div className="flex flex-col gap-6">
-      <div>
-        <h1 className="text-3xl font-bold font-headline">Send SMS Notification</h1>
-        <p className="text-muted-foreground">
-          Send a personalized SMS to an employee about their advance payment.
-        </p>
-      </div>
-      <div className="grid md:grid-cols-2 gap-8">
-        <Card>
-          <Form {...form}>
-            <form onSubmit={form.handleSubmit(onSubmit)}>
-              <CardHeader>
-                <CardTitle>Advance Payment Details</CardTitle>
-                <CardDescription>
-                  Fill in the details below to generate and send an SMS.
-                </CardDescription>
-              </CardHeader>
-              <CardContent className="space-y-4">
-                <FormField
-                  control={form.control}
-                  name="employeeName"
-                  render={({ field }) => (
-                    <FormItem>
-                      <FormLabel>Employee Name</FormLabel>
-                      <FormControl>
-                        <Input placeholder="e.g. Ramesh Kumar" {...field} />
-                      </FormControl>
-                      <FormMessage />
-                    </FormItem>
-                  )}
-                />
-                <FormField
-                  control={form.control}
-                  name="advanceAmount"
-                  render={({ field }) => (
-                    <FormItem>
-                      <FormLabel>Advance Amount (₹)</FormLabel>
-                      <FormControl>
-                        <Input type="number" placeholder="e.g. 500" {...field} />
-                      </FormControl>
-                      <FormMessage />
-                    </FormItem>
-                  )}
-                />
-                <FormField
-                  control={form.control}
-                  name="paymentDate"
-                  render={({ field }) => (
-                    <FormItem>
-                      <FormLabel>Payment Date</FormLabel>
-                      <FormControl>
-                        <Input type="date" {...field} />
-                      </FormControl>
-                      <FormMessage />
-                    </FormItem>
-                  )}
-                />
-                <FormField
-                  control={form.control}
-                  name="phoneNumber"
-                  render={({ field }) => (
-                    <FormItem>
-                      <FormLabel>Phone Number</FormLabel>
-                      <FormControl>
-                        <Input type="tel" placeholder="e.g. 9876543210" {...field} />
-                      </FormControl>
-                      <FormMessage />
-                    </FormItem>
-                  )}
-                />
-              </CardContent>
-              <CardFooter>
-                <Button type="submit" disabled={isLoading} className="w-full">
-                  {isLoading ? (
-                    <Loader2 className="mr-2 h-4 w-4 animate-spin" />
-                  ) : (
-                    <Send className="mr-2 h-4 w-4" />
-                  )}
-                  Generate & Send SMS
-                </Button>
-              </CardFooter>
-            </form>
-          </Form>
-        </Card>
-
-        <Card className="flex flex-col">
-          <CardHeader>
-            <CardTitle>Generated Message</CardTitle>
-            <CardDescription>
-              This is the message that will be sent to the employee.
+    <Card>
+        <CardHeader>
+            <CardTitle className="text-3xl font-bold font-headline">Send SMS Notification</CardTitle>
+            <CardDescription className="text-muted-foreground">
+            Send a personalized SMS to an employee about their advance payment.
             </CardDescription>
-          </CardHeader>
-          <CardContent className="flex-grow flex items-center justify-center bg-muted/50 rounded-lg p-4">
-            {isLoading ? (
-                <div className="flex flex-col items-center gap-2 text-muted-foreground">
-                    <Loader2 className="h-8 w-8 animate-spin" />
-                    <span>Generating message...</span>
+        </CardHeader>
+        <CardContent className="grid md:grid-cols-2 gap-8">
+            <Card>
+            <Form {...form}>
+                <form onSubmit={form.handleSubmit(onSubmit)}>
+                <CardHeader>
+                    <CardTitle>Advance Payment Details</CardTitle>
+                    <CardDescription>
+                    Fill in the details below to generate and send an SMS.
+                    </CardDescription>
+                </CardHeader>
+                <CardContent className="space-y-4">
+                    <FormField
+                    control={form.control}
+                    name="employeeName"
+                    render={({ field }) => (
+                        <FormItem>
+                        <FormLabel>Employee Name</FormLabel>
+                        <FormControl>
+                            <Input placeholder="e.g. Ramesh Kumar" {...field} />
+                        </FormControl>
+                        <FormMessage />
+                        </FormItem>
+                    )}
+                    />
+                    <FormField
+                    control={form.control}
+                    name="advanceAmount"
+                    render={({ field }) => (
+                        <FormItem>
+                        <FormLabel>Advance Amount (₹)</FormLabel>
+                        <FormControl>
+                            <Input type="number" placeholder="e.g. 500" {...field} />
+                        </FormControl>
+                        <FormMessage />
+                        </FormItem>
+                    )}
+                    />
+                    <FormField
+                    control={form.control}
+                    name="paymentDate"
+                    render={({ field }) => (
+                        <FormItem>
+                        <FormLabel>Payment Date</FormLabel>
+                        <FormControl>
+                            <Input type="date" {...field} />
+                        </FormControl>
+                        <FormMessage />
+                        </FormItem>
+                    )}
+                    />
+                    <FormField
+                    control={form.control}
+                    name="phoneNumber"
+                    render={({ field }) => (
+                        <FormItem>
+                        <FormLabel>Phone Number</FormLabel>
+                        <FormControl>
+                            <Input type="tel" placeholder="e.g. 9876543210" {...field} />
+                        </FormControl>
+                        <FormMessage />
+                        </FormItem>
+                    )}
+                    />
+                </CardContent>
+                <CardFooter>
+                    <Button type="submit" disabled={isLoading} className="w-full">
+                    {isLoading ? (
+                        <Loader2 className="mr-2 h-4 w-4 animate-spin" />
+                    ) : (
+                        <Send className="mr-2 h-4 w-4" />
+                    )}
+                    Generate & Send SMS
+                    </Button>
+                </CardFooter>
+                </form>
+            </Form>
+            </Card>
+
+            <Card className="flex flex-col">
+            <CardHeader>
+                <CardTitle>Generated Message</CardTitle>
+                <CardDescription>
+                This is the message that will be sent to the employee.
+                </CardDescription>
+            </CardHeader>
+            <CardContent className="flex-grow flex items-center justify-center bg-muted/50 rounded-lg p-4">
+                {isLoading ? (
+                    <div className="flex flex-col items-center gap-2 text-muted-foreground">
+                        <Loader2 className="h-8 w-8 animate-spin" />
+                        <span>Generating message...</span>
+                    </div>
+                ) : result ? (
+                <div className="text-center space-y-4">
+                    <div className="p-4 bg-background rounded-lg shadow-sm">
+                        <p className="text-sm">{result.smsMessage}</p>
+                    </div>
+                    <p className={`text-sm font-medium ${result.success ? 'text-foreground' : 'text-destructive'}`}>
+                        Status: {result.success ? 'Sent Successfully' : 'Failed to Send'}
+                    </p>
                 </div>
-            ) : result ? (
-              <div className="text-center space-y-4">
-                 <div className="p-4 bg-background rounded-lg shadow-sm">
-                    <p className="text-sm">{result.smsMessage}</p>
-                 </div>
-                 <p className={`text-sm font-medium ${result.success ? 'text-foreground' : 'text-destructive'}`}>
-                    Status: {result.success ? 'Sent Successfully' : 'Failed to Send'}
-                 </p>
-              </div>
-            ) : (
-                <div className="flex flex-col items-center gap-2 text-muted-foreground">
-                    <MessageSquareText className="h-10 w-10" />
-                    <p>Your generated SMS will appear here.</p>
-                </div>
-            )}
-          </CardContent>
-        </Card>
-      </div>
-    </div>
+                ) : (
+                    <div className="flex flex-col items-center gap-2 text-muted-foreground">
+                        <MessageSquareText className="h-10 w-10" />
+                        <p>Your generated SMS will appear here.</p>
+                    </div>
+                )}
+            </CardContent>
+            </Card>
+        </CardContent>
+    </Card>
   );
 }
 

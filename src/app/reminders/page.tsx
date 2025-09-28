@@ -247,32 +247,30 @@ const RemindersPage = () => {
     };
     
     return (
-        <div className="flex flex-col gap-4">
-            <div className="flex justify-between items-center">
-                <div>
-                    <h1 className="text-xl font-bold font-headline flex items-center gap-2">
-                        <Bell /> Reminders
-                    </h1>
-                    <p className="text-sm text-muted-foreground">Keep track of your important tasks.</p>
-                </div>
-                 <ReminderDialog onSave={handleSave}>
-                    <Button size="sm">
-                        <Plus className="mr-2 h-4 w-4" /> Add Reminder
-                    </Button>
-                </ReminderDialog>
-            </div>
-
-            <Card>
-                <CardHeader className="flex flex-row items-center justify-between p-4">
-                     <CardTitle className="text-base">Your Reminders</CardTitle>
-                    <div className="flex items-center space-x-2">
-                        <Checkbox id="show-completed" checked={showCompleted} onCheckedChange={(checked) => setShowCompleted(Boolean(checked))} />
-                        <label htmlFor="show-completed" className="text-sm font-medium leading-none peer-disabled:cursor-not-allowed peer-disabled:opacity-70">
-                            Show Completed
-                        </label>
+        <Card>
+            <CardHeader>
+                <div className="flex justify-between items-center">
+                    <div>
+                        <CardTitle className="text-xl font-bold font-headline flex items-center gap-2">
+                            <Bell /> Reminders
+                        </CardTitle>
+                        <CardDescription className="text-sm text-muted-foreground">Keep track of your important tasks.</CardDescription>
                     </div>
-                </CardHeader>
-                <CardContent className="p-2 space-y-2">
+                    <ReminderDialog onSave={handleSave}>
+                        <Button size="sm">
+                            <Plus className="mr-2 h-4 w-4" /> Add Reminder
+                        </Button>
+                    </ReminderDialog>
+                </div>
+            </CardHeader>
+            <CardContent>
+                <div className="flex items-center space-x-2 pb-4">
+                    <Checkbox id="show-completed" checked={showCompleted} onCheckedChange={(checked) => setShowCompleted(Boolean(checked))} />
+                    <label htmlFor="show-completed" className="text-sm font-medium leading-none peer-disabled:cursor-not-allowed peer-disabled:opacity-70">
+                        Show Completed
+                    </label>
+                </div>
+                <div className="space-y-2">
                     {filteredReminders.length > 0 ? (
                         filteredReminders.map(reminder => {
                             const isPastDue = !reminder.isCompleted && new Date(reminder.date) < new Date();
@@ -352,9 +350,9 @@ const RemindersPage = () => {
                             </p>
                         </div>
                     )}
-                </CardContent>
-            </Card>
-        </div>
+                </div>
+            </CardContent>
+        </Card>
     )
 }
 

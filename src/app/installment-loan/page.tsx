@@ -79,117 +79,112 @@ export default function InstallmentLoanPage() {
     };
 
     return (
-        <div className="flex flex-col gap-4 max-w-2xl mx-auto">
-            <div className="flex items-center gap-2">
-                <Repeat className="h-6 w-6" />
-                <div>
-                    <h1 className="text-xl font-bold font-headline">Add Installment Loan</h1>
-                    <p className="text-xs text-muted-foreground">Create a new loan with automated installment tracking.</p>
+        <Card className="max-w-2xl mx-auto">
+            <CardHeader>
+                <div className="flex items-center gap-2">
+                    <Repeat className="h-6 w-6" />
+                    <div>
+                        <CardTitle className="text-xl font-bold font-headline">Add Installment Loan</CardTitle>
+                        <CardDescription className="text-xs text-muted-foreground">Create a new loan with automated installment tracking.</CardDescription>
+                    </div>
                 </div>
-            </div>
-
+            </CardHeader>
             <Form {...form}>
                 <form onSubmit={form.handleSubmit(onSubmit)}>
-                    <Card>
-                        <CardHeader>
-                            <CardTitle>Loan Details</CardTitle>
-                            <CardDescription>Fill out the form to create a new installment-based loan for an employee.</CardDescription>
-                        </CardHeader>
-                        <CardContent className="space-y-4">
+                    <CardContent className="space-y-4">
+                        <FormField
+                            control={form.control}
+                            name="employeeId"
+                            render={({ field }) => (
+                                <FormItem>
+                                    <FormLabel>Employee</FormLabel>
+                                    <FormControl>
+                                        <DynamicEmployeeSelector
+                                            instanceId={employeeSelectorId}
+                                            employees={employees}
+                                            value={field.value}
+                                            onChange={field.onChange}
+                                        />
+                                    </FormControl>
+                                    <FormMessage />
+                                </FormItem>
+                            )}
+                        />
+                        <FormField
+                            control={form.control}
+                            name="categoryId"
+                            render={({ field }) => (
+                                <FormItem>
+                                <FormLabel>Loan Category</FormLabel>
+                                <Select onValueChange={field.onChange} defaultValue={field.value}>
+                                    <FormControl>
+                                    <SelectTrigger>
+                                        <SelectValue placeholder="Select a loan category..." />
+                                    </SelectTrigger>
+                                    </FormControl>
+                                    <SelectContent>
+                                    {counterCategories.map(cat => {
+                                        const Icon = icons[cat.icon] || Tag;
+                                        return (
+                                            <SelectItem key={cat.id} value={cat.id}>
+                                                <div className="flex items-center gap-2">
+                                                    <Icon className="h-4 w-4" style={{color: cat.color}}/>
+                                                    <span>{cat.name}</span>
+                                                </div>
+                                            </SelectItem>
+                                        )
+                                    })}
+                                    </SelectContent>
+                                </Select>
+                                <FormMessage />
+                                {counterCategories.length === 0 && <p className="text-xs text-muted-foreground pt-1">No installment categories found. Go to Settings to enable counters on a category.</p>}
+                                </FormItem>
+                            )}
+                        />
+                        <div className="grid grid-cols-2 gap-4">
                             <FormField
                                 control={form.control}
-                                name="employeeId"
+                                name="totalAmount"
                                 render={({ field }) => (
                                     <FormItem>
-                                        <FormLabel>Employee</FormLabel>
-                                        <FormControl>
-                                            <DynamicEmployeeSelector
-                                                instanceId={employeeSelectorId}
-                                                employees={employees}
-                                                value={field.value}
-                                                onChange={field.onChange}
-                                            />
-                                        </FormControl>
+                                        <FormLabel>Total Loan Amount</FormLabel>
+                                        <div className="relative">
+                                            <IndianRupee className="absolute left-2.5 top-2.5 h-4 w-4 text-muted-foreground" />
+                                            <FormControl>
+                                                <Input type="number" placeholder="0.00" className="pl-8" {...field} />
+                                            </FormControl>
+                                        </div>
                                         <FormMessage />
                                     </FormItem>
                                 )}
                             />
                             <FormField
                                 control={form.control}
-                                name="categoryId"
+                                name="installments"
                                 render={({ field }) => (
                                     <FormItem>
-                                    <FormLabel>Loan Category</FormLabel>
-                                    <Select onValueChange={field.onChange} defaultValue={field.value}>
+                                        <FormLabel># of Installments</FormLabel>
                                         <FormControl>
-                                        <SelectTrigger>
-                                            <SelectValue placeholder="Select a loan category..." />
-                                        </SelectTrigger>
+                                            <Input type="number" placeholder="e.g. 12" {...field} />
                                         </FormControl>
-                                        <SelectContent>
-                                        {counterCategories.map(cat => {
-                                            const Icon = icons[cat.icon] || Tag;
-                                            return (
-                                                <SelectItem key={cat.id} value={cat.id}>
-                                                    <div className="flex items-center gap-2">
-                                                        <Icon className="h-4 w-4" style={{color: cat.color}}/>
-                                                        <span>{cat.name}</span>
-                                                    </div>
-                                                </SelectItem>
-                                            )
-                                        })}
-                                        </SelectContent>
-                                    </Select>
-                                    <FormMessage />
-                                    {counterCategories.length === 0 && <p className="text-xs text-muted-foreground pt-1">No installment categories found. Go to Settings to enable counters on a category.</p>}
+                                        <FormMessage />
                                     </FormItem>
                                 )}
                             />
-                            <div className="grid grid-cols-2 gap-4">
-                                <FormField
-                                    control={form.control}
-                                    name="totalAmount"
-                                    render={({ field }) => (
-                                        <FormItem>
-                                            <FormLabel>Total Loan Amount</FormLabel>
-                                            <div className="relative">
-                                                <IndianRupee className="absolute left-2.5 top-2.5 h-4 w-4 text-muted-foreground" />
-                                                <FormControl>
-                                                    <Input type="number" placeholder="0.00" className="pl-8" {...field} />
-                                                </FormControl>
-                                            </div>
-                                            <FormMessage />
-                                        </FormItem>
-                                    )}
-                                />
-                                <FormField
-                                    control={form.control}
-                                    name="installments"
-                                    render={({ field }) => (
-                                        <FormItem>
-                                            <FormLabel># of Installments</FormLabel>
-                                            <FormControl>
-                                                <Input type="number" placeholder="e.g. 12" {...field} />
-                                            </FormControl>
-                                            <FormMessage />
-                                        </FormItem>
-                                    )}
-                                />
-                            </div>
-                        </CardContent>
-                        <CardFooter>
-                            <Button type="submit" disabled={isLoading || counterCategories.length === 0} className="w-full">
-                                {isLoading ? (
-                                    <Loader2 className="mr-2 h-4 w-4 animate-spin" />
-                                ) : (
-                                    <Repeat className="mr-2 h-4 w-4" />
-                                )}
-                                Create Loan & Installments
-                            </Button>
-                        </CardFooter>
-                    </Card>
+                        </div>
+                    </CardContent>
+                    <CardFooter>
+                        <Button type="submit" disabled={isLoading || counterCategories.length === 0} className="w-full">
+                            {isLoading ? (
+                                <Loader2 className="mr-2 h-4 w-4 animate-spin" />
+                            ) : (
+                                <Repeat className="mr-2 h-4 w-4" />
+                            )}
+                            Create Loan & Installments
+                        </Button>
+                    </CardFooter>
                 </form>
             </Form>
-        </div>
+        </Card>
     );
 }
