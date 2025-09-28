@@ -14,7 +14,7 @@ interface TransactionContextType {
     deleteTransaction: (transactionId: string) => void;
     toggleTransactionDiscard: (transactionId: string, remark?: string) => void;
     updateAndSplitTransaction: (originalTransactionId: string, masterData: Omit<NewTransactionData, 'employeeId' | 'amount' | 'employeeIds'>, splits: TransactionSplit[]) => void;
-    setTransactions: React.Dispatch<React.SetStateAction<Transaction[]>>;
+    _setTransactions: React.Dispatch<React.SetStateAction<Transaction[]>>;
 }
 
 export const TransactionContext = createContext<TransactionContextType>({
@@ -25,13 +25,13 @@ export const TransactionContext = createContext<TransactionContextType>({
     deleteTransaction: () => {},
     toggleTransactionDiscard: () => {},
     updateAndSplitTransaction: () => {},
-    setTransactions: () => {},
+    _setTransactions: () => {},
 });
 
 export const useTransactionContext = () => useContext(TransactionContext);
 
 export const TransactionProvider = ({ children }: { children: ReactNode }) => {
-    const { transactions, setTransactions, attachments, setAttachments, generateUniqueId, commitIdCounter } = useAppComponent();
+    const { _transactions, _setTransactions, _attachments, _setAttachments, generateUniqueId, commitIdCounter } = useAppComponent();
     const { creditCategories, debitCategories } = useSettingsContext();
 
     const addTransaction = useCallback(async (transactionData: NewTransactionData) => {
@@ -47,7 +47,7 @@ export const TransactionProvider = ({ children }: { children: ReactNode }) => {
 
             let installmentCounter;
             if (category?.hasCounter) {
-                const employeeTransactions = (transactions || []).filter(t => t.employeeId === empId && t.categoryId === category.id);
+                const employeeTransactions = (_transactions || []).filter(t => t.employeeId === empId && t.categoryId === category.id);
                 const maxCounter = employeeTransactions.reduce((max, t) => Math.max(max, t.counter || 0), 0);
                 installmentCounter = maxCounter + 1;
             }
@@ -56,7 +56,7 @@ export const TransactionProvider = ({ children }: { children: ReactNode }) => {
                 const reader = new FileReader();
                 reader.onload = (e) => {
                     const dataUrl = e.target?.result as string;
-                    setAttachments(prev => ({...prev, [`attachment_${transactionId}`]: {name: attachmentFile.name, dataUrl}}));
+                    _setAttachments(prev => ({...prev, [`attachment_${transactionId}`]: {name: attachmentFile.name, dataUrl}}));
                 };
                 reader.readAsDataURL(attachmentFile);
             }
@@ -79,15 +79,15 @@ export const TransactionProvider = ({ children }: { children: ReactNode }) => {
             };
             newTransactions.push(newTransaction);
         }
-        setTransactions(prev => ([...(prev || []), ...newTransactions]));
+        _setTransactions(prev => ([...(prev || []), ...newTransactions]));
         commitIdCounter();
-    }, [transactions, creditCategories, debitCategories, setTransactions, setAttachments, generateUniqueId, commitIdCounter]);
+    }, [_transactions, creditCategories, debitCategories, _setTransactions, _setAttachments, generateUniqueId, commitIdCounter]);
     
     const addTransactions = useCallback((newTransactions: Transaction[]) => {
         const transactionsWithIds = newTransactions.map(t => t.id ? t : {...t, id: generateUniqueId('t')});
-        setTransactions(prev => [...(prev || []), ...transactionsWithIds]);
+        _setTransactions(prev => [...(prev || []), ...transactionsWithIds]);
         commitIdCounter();
-    }, [setTransactions, generateUniqueId, commitIdCounter]);
+    }, [_setTransactions, generateUniqueId, commitIdCounter]);
     
     const updateTransaction = useCallback(async (transactionData: UpdateTransactionData) => {
         const { attachmentFile, ...restData } = transactionData;
@@ -96,30 +96,30 @@ export const TransactionProvider = ({ children }: { children: ReactNode }) => {
             const reader = new FileReader();
             reader.onload = (e) => {
                 const dataUrl = e.target?.result as string;
-                setAttachments(prev => ({...prev, [`attachment_${restData.id}`]: {name: attachmentFile.name, dataUrl}}));
+                _setAttachments(prev => ({...prev, [`attachment_${restData.id}`]: {name: attachmentFile.name, dataUrl}}));
             };
             reader.readAsDataURL(attachmentFile);
         }
 
-        setTransactions(prev => (prev || []).map(t => t.id === restData.id ? { ...t, ...restData, attachmentName: attachmentFile?.name ?? t.attachmentName } : t));
-    }, [setTransactions, setAttachments]);
+        _setTransactions(prev => (prev || []).map(t => t.id === restData.id ? { ...t, ...restData, attachmentName: attachmentFile?.name ?? t.attachmentName } : t));
+    }, [_setTransactions, _setAttachments]);
     
     const deleteTransaction = useCallback((transactionId: string) => {
-        setTransactions(prev => (prev || []).filter(t => t.id !== transactionId));
-        setAttachments(prev => {
+        _setTransactions(prev => (prev || []).filter(t => t.id !== transactionId));
+        _setAttachments(prev => {
             const newAttachments = {...prev};
             delete newAttachments[`attachment_${transactionId}`];
             return newAttachments;
         });
-    }, [setTransactions, setAttachments]);
+    }, [_setTransactions, _setAttachments]);
     
     const toggleTransactionDiscard = useCallback((transactionId: string, remark?: string) => {
-        setTransactions(prev => (prev || []).map(t => t.id === transactionId ? { ...t, isDiscarded: !t.isDiscarded, discardRemark: !t.isDiscarded ? remark : undefined } : t));
-    }, [setTransactions]);
+        _setTransactions(prev => (prev || []).map(t => t.id === transactionId ? { ...t, isDiscarded: !t.isDiscarded, discardRemark: !t.isDiscarded ? remark : undefined } : t));
+    }, [_setTransactions]);
 
     const updateAndSplitTransaction = useCallback((originalTransactionId: string, masterData: Omit<NewTransactionData, 'employeeId' | 'amount' | 'employeeIds'>, splits: TransactionSplit[]) => {
         let newTransactions: Transaction[] = [];
-        setTransactions(prev => {
+        _setTransactions(prev => {
             const otherTransactions = (prev || []).filter(t => t.id !== originalTransactionId);
             newTransactions = splits.map((split) => ({
                 id: generateUniqueId('t'),
@@ -136,23 +136,23 @@ export const TransactionProvider = ({ children }: { children: ReactNode }) => {
             return [...otherTransactions, ...newTransactions];
         });
         commitIdCounter();
-    }, [setTransactions, generateUniqueId, commitIdCounter]);
+    }, [_setTransactions, generateUniqueId, commitIdCounter]);
 
     const transactionsWithDetails = useMemo(() => {
-        return (transactions || []).map(t => {
+        return (_transactions || []).map(t => {
             const category = t.type === 'Credit' 
                 ? creditCategories.find(c => c.id === t.categoryId) 
                 : debitCategories.find(c => c.id === t.categoryId);
             
             return {
                 ...t,
-                attachmentDataUrl: attachments?.[`attachment_${t.id}`]?.dataUrl,
+                attachmentDataUrl: _attachments?.[`attachment_${t.id}`]?.dataUrl,
                 categoryName: t.categoryName || category?.name || 'Uncategorized',
                 categoryIcon: t.categoryIcon || category?.icon || 'Tag',
                 categoryColor: t.categoryColor || category?.color,
             };
         });
-    }, [transactions, attachments, creditCategories, debitCategories]);
+    }, [_transactions, _attachments, creditCategories, debitCategories]);
 
     const contextValue: TransactionContextType = {
         transactions: transactionsWithDetails,
@@ -162,7 +162,7 @@ export const TransactionProvider = ({ children }: { children: ReactNode }) => {
         deleteTransaction, 
         toggleTransactionDiscard,
         updateAndSplitTransaction,
-        setTransactions
+        _setTransactions
     };
 
     return (

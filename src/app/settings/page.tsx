@@ -344,8 +344,6 @@ const protectedActionOptions: { id: ProtectedAction, label: string }[] = [
 export default function SettingsPage() {
     const { toast } = useToast();
     const {
-        appIcon,
-        setAppIcon,
         backupData,
         restoreData,
         resetAllData,
@@ -368,6 +366,8 @@ export default function SettingsPage() {
         setCompanyDetails,
         autoBackupSettings,
         setAutoBackupSettings,
+        appIcon,
+        setAppIcon,
     } = useSettingsContext();
 
     const { theme: mode, setTheme: setMode } = useTheme();
@@ -395,6 +395,7 @@ export default function SettingsPage() {
     };
 
     const handleCompanyDetailsChange = (e: React.ChangeEvent<HTMLInputElement | HTMLTextAreaElement>) => {
+        if (!companyDetails) return;
         const { name, value } = e.target;
         setCompanyDetails({...companyDetails, [name]: value});
     };
@@ -405,6 +406,7 @@ export default function SettingsPage() {
             const reader = new FileReader();
             reader.onload = (e) => {
                 const dataUrl = e.target?.result as string;
+                if (!companyDetails) return;
                 setCompanyDetails({...companyDetails, logo: dataUrl});
                 toast({ title: 'Company Logo Updated', description: 'Your company logo has been changed.' });
             };

@@ -9,16 +9,16 @@ import type { Employee, Transaction, Reminder, StoredSlip, AutoBackupSettings, C
 import { Loader2 } from 'lucide-react';
 
 
-const defaultPasswordSettings: PasswordSettings = {
+export const defaultPasswordSettings: PasswordSettings = {
     protectedActions: ['deleteEmployee', 'deleteTransaction', 'clearDebit', 'resetData', 'deleteSlip', 'changeSlipStatus'],
     securityQuestions: [{ question: '', answer: '' }],
 };
 
-const defaultCompanyDetails: CompanyDetails = { name: '', email: '', mobile1: '', mobile2: '', address: '', logo: '' };
+export const defaultCompanyDetails: CompanyDetails = { name: '', email: '', mobile1: '', mobile2: '', address: '', logo: '' };
 
-const defaultAutoBackupSettings: AutoBackupSettings = { enabled: false, frequency: 'weekly', time: '09:00' };
+export const defaultAutoBackupSettings: AutoBackupSettings = { enabled: false, frequency: 'weekly', time: '09:00' };
 
-type Settings = {
+export type Settings = {
     categories: { credit: TransactionCategory[]; debit: TransactionCategory[] };
     adminPassword: string | null;
     passwordSettings: PasswordSettings;
@@ -31,30 +31,28 @@ type Settings = {
 interface AppContextType {
     isLoaded: boolean;
     
-    // Raw Data States
-    rawEmployees: Omit<Employee, 'balance' | 'initials' | 'avatarDataUrl'>[];
-    setRawEmployees: Dispatch<SetStateAction<Omit<Employee, 'balance' | 'initials' | 'avatarDataUrl'>[]>>;
-    transactions: Transaction[];
-    setTransactions: Dispatch<SetStateAction<Transaction[]>>;
-    reminders: Reminder[];
-    setReminders: Dispatch<SetStateAction<Reminder[]>>;
-    paymentSlips: StoredSlip[];
-    setPaymentSlips: Dispatch<SetStateAction<StoredSlip[]>>;
-    allSettings: Settings;
-    setAllSettings: Dispatch<SetStateAction<Settings>>;
-    attachments: Record<string, {name: string, dataUrl: string}>;
-    setAttachments: Dispatch<SetStateAction<Record<string, {name: string, dataUrl: string}>>>;
-    appIcon: string | null;
-    setAppIcon: (icon: string | null) => void;
-    idCounter: number;
-    setIdCounter: Dispatch<SetStateAction<number>>;
-
     // Functions
     backupData: () => Promise<void>;
     restoreData: (file: File) => Promise<boolean>;
     resetAllData: () => Promise<void>;
     generateUniqueId: (prefix: string) => string;
     commitIdCounter: () => void;
+    
+    // Exposed for direct use by other contexts
+    _rawEmployees: Omit<Employee, 'balance' | 'initials' | 'avatarDataUrl'>[];
+    _setRawEmployees: Dispatch<SetStateAction<Omit<Employee, 'balance' | 'initials' | 'avatarDataUrl'>[]>>;
+    _transactions: Transaction[];
+    _setTransactions: Dispatch<SetStateAction<Transaction[]>>;
+    _reminders: Reminder[];
+    _setReminders: Dispatch<SetStateAction<Reminder[]>>;
+    _paymentSlips: StoredSlip[];
+    _setPaymentSlips: Dispatch<SetStateAction<StoredSlip[]>>;
+    _allSettings: Settings;
+    _setAllSettings: Dispatch<SetStateAction<Settings>>;
+    _attachments: Record<string, {name: string, dataUrl: string}>;
+    _setAttachments: Dispatch<SetStateAction<Record<string, {name: string, dataUrl: string}>>>;
+    _appIcon: string | null;
+    _setAppIcon: (icon: string | null) => void;
 }
 
 export const AppContext = createContext<AppContextType | null>(null);
@@ -164,19 +162,25 @@ export const AppProvider = ({ children }: { children: ReactNode }) => {
 
     const contextValue: AppContextType = {
         isLoaded,
-        rawEmployees, setRawEmployees,
-        transactions, setTransactions,
-        reminders, setReminders,
-        paymentSlips, setPaymentSlips,
-        allSettings, setAllSettings,
-        attachments, setAttachments,
-        appIcon, setAppIcon,
-        idCounter, setIdCounter,
         backupData,
         restoreData,
         resetAllData,
         generateUniqueId,
-        commitIdCounter
+        commitIdCounter,
+        _rawEmployees: rawEmployees,
+        _setRawEmployees: setRawEmployees,
+        _transactions: transactions,
+        _setTransactions: setTransactions,
+        _reminders: reminders,
+        _setReminders: setReminders,
+        _paymentSlips: paymentSlips,
+        _setPaymentSlips: setPaymentSlips,
+        _allSettings: allSettings,
+        _setAllSettings: setAllSettings,
+        _attachments: attachments,
+        _setAttachments: setAttachments,
+        _appIcon: appIcon,
+        _setAppIcon: setAppIcon,
     };
 
     if (!isLoaded) {

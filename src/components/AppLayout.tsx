@@ -214,7 +214,7 @@ export function AppLayout({ children }: { children: React.ReactNode }) {
             </SidebarMenu>
         </SidebarFooter>
       </Sidebar>
-      <div className={cn('theme-default', appTheme)}>
+      <div className={cn(appTheme)}>
         <SidebarInset>
            {isGlassTheme && (
               <Image

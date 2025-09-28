@@ -23,14 +23,14 @@ export const PaymentSlipContext = createContext<PaymentSlipContextType>({
 export const usePaymentSlipContext = () => useContext(PaymentSlipContext);
 
 export const PaymentSlipProvider = ({ children }: { children: ReactNode }) => {
-    const { paymentSlips, setPaymentSlips, generateUniqueId, commitIdCounter } = useAppComponent();
+    const { _paymentSlips, _setPaymentSlips, generateUniqueId, commitIdCounter } = useAppComponent();
     const { paymentSlipTemplate } = useSettingsContext();
 
     const saveSlip = useCallback((slip: StoredSlip, overwriteId?: string) => {
         const newSlipId = overwriteId || generateUniqueId('slip');
         const newSlip = { ...slip, id: newSlipId };
         
-        setPaymentSlips(prev => {
+        _setPaymentSlips(prev => {
             const prevSlips = prev || [];
             if (overwriteId) {
                 return prevSlips.map(s => s.id === overwriteId ? newSlip : s);
@@ -41,12 +41,12 @@ export const PaymentSlipProvider = ({ children }: { children: ReactNode }) => {
         if (!overwriteId) {
             commitIdCounter();
         }
-    }, [setPaymentSlips, generateUniqueId, commitIdCounter]);
+    }, [_setPaymentSlips, generateUniqueId, commitIdCounter]);
 
-    const updateSlips = useCallback((slips: StoredSlip[]) => setPaymentSlips(slips), [setPaymentSlips]);
+    const updateSlips = useCallback((slips: StoredSlip[]) => _setPaymentSlips(slips), [_setPaymentSlips]);
 
     const contextValue: PaymentSlipContextType = {
-        paymentSlips,
+        paymentSlips: _paymentSlips,
         saveSlip,
         updateSlips,
         paymentSlipTemplate,

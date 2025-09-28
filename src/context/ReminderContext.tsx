@@ -24,7 +24,7 @@ export const ReminderContext = createContext<ReminderContextType>({
 export const useReminderContext = () => useContext(ReminderContext);
 
 export const ReminderProvider = ({ children }: { children: ReactNode }) => {
-    const { reminders, setReminders, attachments, setAttachments, generateUniqueId, commitIdCounter } = useAppComponent();
+    const { _reminders, _setReminders, _attachments, _setAttachments, generateUniqueId, commitIdCounter } = useAppComponent();
 
     const addReminder = useCallback(async (reminderData: NewReminderData) => {
         const { attachmentFile, ...rest } = reminderData;
@@ -35,14 +35,14 @@ export const ReminderProvider = ({ children }: { children: ReactNode }) => {
             const reader = new FileReader();
             reader.onload = (e) => {
                 const dataUrl = e.target?.result as string;
-                setAttachments(prev => ({...prev, [`attachment_${reminderId}`]: {name: attachmentFile.name, dataUrl: dataUrl}}));
+                _setAttachments(prev => ({...prev, [`attachment_${reminderId}`]: {name: attachmentFile.name, dataUrl: dataUrl}}));
             };
             reader.readAsDataURL(attachmentFile);
         }
 
         const newReminder: Reminder = { ...rest, id: reminderId, isCompleted: false, attachmentName: attachmentFile?.name };
-        setReminders(prev => ([...(prev || []), newReminder]));
-    }, [setReminders, setAttachments, generateUniqueId, commitIdCounter]);
+        _setReminders(prev => ([...(prev || []), newReminder]));
+    }, [_setReminders, _setAttachments, generateUniqueId, commitIdCounter]);
 
     const updateReminder = useCallback(async (reminderData: UpdateReminderData) => {
         const { attachmentFile, ...rest } = reminderData;
@@ -50,32 +50,32 @@ export const ReminderProvider = ({ children }: { children: ReactNode }) => {
             const reader = new FileReader();
             reader.onload = (e) => {
                 const dataUrl = e.target?.result as string;
-                setAttachments(prev => ({...prev, [`attachment_${rest.id}`]: {name: attachmentFile.name, dataUrl: dataUrl}}));
+                _setAttachments(prev => ({...prev, [`attachment_${rest.id}`]: {name: attachmentFile.name, dataUrl: dataUrl}}));
             };
             reader.readAsDataURL(attachmentFile);
         }
-        setReminders(prev => (prev || []).map(r => r.id === rest.id ? {...r, ...rest, attachmentName: attachmentFile?.name ?? r.attachmentName} : r));
-    }, [setReminders, setAttachments]);
+        _setReminders(prev => (prev || []).map(r => r.id === rest.id ? {...r, ...rest, attachmentName: attachmentFile?.name ?? r.attachmentName} : r));
+    }, [_setReminders, _setAttachments]);
 
     const deleteReminder = useCallback((reminderId: string) => {
-        setReminders(prev => (prev || []).filter(r => r.id !== reminderId));
-        setAttachments(prev => {
+        _setReminders(prev => (prev || []).filter(r => r.id !== reminderId));
+        _setAttachments(prev => {
             const newAttachments = {...prev};
             delete newAttachments[`attachment_${reminderId}`];
             return newAttachments;
         });
-    }, [setReminders, setAttachments]);
+    }, [_setReminders, _setAttachments]);
 
     const toggleReminderCompletion = useCallback((reminderId: string) => {
-        setReminders(prev => (prev || []).map(r => r.id === reminderId ? {...r, isCompleted: !r.isCompleted} : r));
-    }, [setReminders]);
+        _setReminders(prev => (prev || []).map(r => r.id === reminderId ? {...r, isCompleted: !r.isCompleted} : r));
+    }, [_setReminders]);
 
     const remindersWithDetails = useMemo(() => {
-        return (reminders || []).map(r => ({
+        return (_reminders || []).map(r => ({
             ...r,
-            attachmentDataUrl: attachments?.[`attachment_${r.id}`]?.dataUrl
+            attachmentDataUrl: _attachments?.[`attachment_${r.id}`]?.dataUrl
         }));
-    }, [reminders, attachments]);
+    }, [_reminders, _attachments]);
 
     const contextValue: ReminderContextType = {
         reminders: remindersWithDetails,

@@ -3,9 +3,8 @@
 
 import React, { createContext, useState, ReactNode, useEffect, useCallback, useMemo, useContext } from 'react';
 import type { TransactionCategory, NewCategoryData, AutoBackupSettings, PasswordSettings, CompanyDetails } from '@/lib/types';
+import { useAppComponent, defaultPasswordSettings, defaultCompanyDetails, defaultAutoBackupSettings, Settings } from './AppContext';
 import { initialCategories } from '@/lib/initial-data';
-import { useAppComponent } from './AppContext';
-
 
 interface SettingsContextType {
     creditCategories: TransactionCategory[];
@@ -25,16 +24,10 @@ interface SettingsContextType {
     setCompanyDetails: (details: CompanyDetails) => void;
     autoBackupSettings: AutoBackupSettings;
     setAutoBackupSettings: (settings: AutoBackupSettings) => void;
+    appIcon: string | null;
+    setAppIcon: (icon: string | null) => void;
 }
 
-const defaultPasswordSettings: PasswordSettings = {
-    protectedActions: ['deleteEmployee', 'deleteTransaction', 'clearDebit', 'resetData', 'deleteSlip', 'changeSlipStatus'],
-    securityQuestions: [{ question: '', answer: '' }],
-};
-
-const defaultCompanyDetails: CompanyDetails = { name: '', email: '', mobile1: '', mobile2: '', address: '', logo: '' };
-
-const defaultAutoBackupSettings: AutoBackupSettings = { enabled: false, frequency: 'weekly', time: '09:00' };
 
 export const SettingsContext = createContext<SettingsContextType>({
     creditCategories: [],
@@ -54,74 +47,74 @@ export const SettingsContext = createContext<SettingsContextType>({
     autoBackupSettings: defaultAutoBackupSettings,
     setAutoBackupSettings: () => {},
     setPasswordSettings: () => {},
+    appIcon: null,
+    setAppIcon: () => {},
 });
 
 export const useSettingsContext = () => useContext(SettingsContext);
 
 export const SettingsProvider = ({ children }: { children: ReactNode }) => {
-    const appComponent = useAppComponent();
+    const { _allSettings, _setAllSettings, _appIcon, _setAppIcon, generateUniqueId, commitIdCounter } = useAppComponent();
 
-    const { allSettings, setAllSettings, generateUniqueId, commitIdCounter } = appComponent;
-
-    const { categories, adminPassword, passwordSettings, appTheme, paymentSlipTemplate, companyDetails, autoBackupSettings } = useMemo(() => allSettings, [allSettings]);
-    const { credit, debit } = useMemo(() => categories || {credit: [], debit: []}, [categories]);
+    const { categories, adminPassword, passwordSettings, appTheme, paymentSlipTemplate, companyDetails, autoBackupSettings } = _allSettings;
+    const { credit, debit } = categories || {credit: [], debit: []};
 
     const setAdminPassword = useCallback((pw: string | null) => {
-        setAllSettings(prev => ({...prev, adminPassword: pw}));
-    }, [setAllSettings]);
+        _setAllSettings(prev => ({...prev, adminPassword: pw}));
+    }, [_setAllSettings]);
 
     const setPasswordSettings = useCallback((ps: PasswordSettings) => {
-        setAllSettings(prev => ({...prev, passwordSettings: ps}));
-    }, [setAllSettings]);
+        _setAllSettings(prev => ({...prev, passwordSettings: ps}));
+    }, [_setAllSettings]);
 
     const setAppTheme = useCallback((theme: string) => {
-        setAllSettings(prev => ({...prev, appTheme: theme}));
-    }, [setAllSettings]);
+        _setAllSettings(prev => ({...prev, appTheme: theme}));
+    }, [_setAllSettings]);
 
     const setPaymentSlipTemplate = useCallback((tmpl: string) => {
-        setAllSettings(prev => ({...prev, paymentSlipTemplate: tmpl}));
-    }, [setAllSettings]);
+        _setAllSettings(prev => ({...prev, paymentSlipTemplate: tmpl}));
+    }, [_setAllSettings]);
 
     const setCompanyDetails = useCallback((cd: CompanyDetails) => {
-        setAllSettings(prev => ({...prev, companyDetails: cd}));
-    }, [setAllSettings]);
+        _setAllSettings(prev => ({...prev, companyDetails: cd}));
+    }, [_setAllSettings]);
 
     const setAutoBackupSettings = useCallback((as: AutoBackupSettings) => {
-        setAllSettings(prev => ({...prev, autoBackupSettings: as}));
-    }, [setAllSettings]);
+        _setAllSettings(prev => ({...prev, autoBackupSettings: as}));
+    }, [_setAllSettings]);
 
 
     const addCategory = useCallback((type: 'credit' | 'debit', category: NewCategoryData) => {
         const newCategory: TransactionCategory = { ...category, id: generateUniqueId('c') };
         commitIdCounter();
-        setAllSettings(prev => ({
+        _setAllSettings(prev => ({
             ...prev,
             categories: {
                 ...(prev.categories || initialCategories),
                 [type]: [...(prev.categories?.[type] || []), newCategory]
             }
         }));
-    }, [setAllSettings, generateUniqueId, commitIdCounter]);
+    }, [_setAllSettings, generateUniqueId, commitIdCounter]);
 
     const updateCategory = useCallback((type: 'credit' | 'debit', category: TransactionCategory) => {
-        setAllSettings(prev => ({
+        _setAllSettings(prev => ({
             ...prev,
             categories: {
                 ...(prev.categories || initialCategories),
                 [type]: (prev.categories?.[type] || []).map(c => c.id === category.id ? category : c)
             }
         }));
-    }, [setAllSettings]);
+    }, [_setAllSettings]);
 
     const deleteCategory = useCallback((type: 'credit' | 'debit', categoryId: string) => {
-        setAllSettings(prev => ({
+        _setAllSettings(prev => ({
             ...prev,
             categories: {
                 ...(prev.categories || initialCategories),
                 [type]: (prev.categories?.[type] || []).filter(c => c.id !== categoryId)
             }
         }));
-    }, [setAllSettings]);
+    }, [_setAllSettings]);
 
     const contextValue: SettingsContextType = {
         creditCategories: credit || [], 
@@ -133,6 +126,8 @@ export const SettingsProvider = ({ children }: { children: ReactNode }) => {
         paymentSlipTemplate: paymentSlipTemplate || 'template1', setPaymentSlipTemplate,
         companyDetails: companyDetails || defaultCompanyDetails, setCompanyDetails,
         autoBackupSettings: autoBackupSettings || defaultAutoBackupSettings, setAutoBackupSettings,
+        appIcon: _appIcon,
+        setAppIcon: _setAppIcon
     };
 
     return (

@@ -29,28 +29,28 @@ export default function RootLayout({
         <link href="https://fonts.googleapis.com/css2?family=Source+Code+Pro&display=swap" rel="stylesheet" />
       </head>
       <body>
-        <AppProvider>
-          <ThemeProvider
+        <ThemeProvider
             attribute="class"
             defaultTheme="system"
             enableSystem
             disableTransitionOnChange
           >
-              <SettingsProvider>
-                <TransactionProvider>
-                  <EmployeeProvider>
-                      <ReminderProvider>
-                        <PaymentSlipProvider>
-                          <AppLayout>
-                            {children}
-                          </AppLayout>
-                        </PaymentSlipProvider>
-                      </ReminderProvider>
-                  </EmployeeProvider>
-                </TransactionProvider>
-              </SettingsProvider>
-          </ThemeProvider>
-        </AppProvider>
+          <AppProvider>
+            <SettingsProvider>
+              <TransactionProvider>
+                <EmployeeProvider>
+                    <ReminderProvider>
+                      <PaymentSlipProvider>
+                        <AppLayout>
+                          {children}
+                        </AppLayout>
+                      </PaymentSlipProvider>
+                    </ReminderProvider>
+                </EmployeeProvider>
+              </TransactionProvider>
+            </SettingsProvider>
+          </AppProvider>
+        </ThemeProvider>
         <Toaster />
       </body>
     </html>
