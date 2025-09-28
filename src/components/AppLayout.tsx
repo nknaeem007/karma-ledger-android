@@ -57,7 +57,7 @@ import { cn } from '@/lib/utils';
 import { useIsMobile } from '@/hooks/use-mobile';
 import { useOrientation } from '@/hooks/useOrientation';
 import dynamic from 'next/dynamic';
-import { EmployeeProvider, EmployeeContext } from '@/context/EmployeeContext';
+import { EmployeeContext } from '@/context/EmployeeContext';
 import { ClientOnly } from './client/ClientOnly';
 import placeholderImages from '@/lib/placeholder-images.json'
 
@@ -79,7 +79,7 @@ const menuItems = [
   { href: '/bulk-transactions', label: 'Bulk Transactions', icon: Users },
 ];
 
-function AppLayoutContent({ children }: { children: React.ReactNode }) {
+export function AppLayout({ children }: { children: React.ReactNode }) {
   const pathname = usePathname();
   const [transactionDialogType, setTransactionDialogType] = useState<'Credit' | 'Debit' | null>(null);
   const [isAddEmployeeDialogOpen, setIsAddEmployeeDialogOpen] = useState(false);
@@ -320,13 +320,4 @@ function AppLayoutContent({ children }: { children: React.ReactNode }) {
       </SidebarInset>
     </SidebarProvider>
   );
-}
-
-
-export function AppLayout({ children }: { children: React.ReactNode }) {
-    return (
-        <EmployeeProvider>
-            <AppLayoutContent>{children}</AppLayoutContent>
-        </EmployeeProvider>
-    )
 }

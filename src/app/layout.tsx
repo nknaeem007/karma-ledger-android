@@ -7,13 +7,13 @@ import { Toaster } from "@/components/ui/toaster";
 import { ThemeProvider } from 'next-themes';
 import React, { useContext, useEffect } from 'react';
 import { AppLayout } from '@/components/AppLayout';
-import { EmployeeContext } from '@/context/EmployeeContext';
+import { EmployeeProvider, EmployeeContext } from '@/context/EmployeeContext';
 
 function ThemedBody({ children }: { children: React.ReactNode }) {
     const { appTheme } = useContext(EmployeeContext);
     
     useEffect(() => {
-        document.body.classList.remove('theme-default', 'theme-ocean', 'theme-forest', 'theme-sunset', 'theme-mint', 'theme-desert', 'theme-ruby');
+        document.body.classList.remove('theme-default', 'theme-ocean', 'theme-forest', 'theme-sunset', 'theme-mint', 'theme-desert', 'theme-ruby', 'theme-glass');
         document.body.classList.add(`theme-${appTheme}`);
     }, [appTheme]);
 
@@ -43,11 +43,13 @@ export default function RootLayout({
             enableSystem
             disableTransitionOnChange
           >
-            <AppLayout>
-              <ThemedBody>
-                {children}
-              </ThemedBody>
-            </AppLayout>
+            <EmployeeProvider>
+                <AppLayout>
+                  <ThemedBody>
+                    {children}
+                  </ThemedBody>
+                </AppLayout>
+            </EmployeeProvider>
           </ThemeProvider>
         <Toaster />
       </body>
