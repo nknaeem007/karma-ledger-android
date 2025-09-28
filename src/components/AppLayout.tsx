@@ -89,6 +89,11 @@ export function AppLayout({ children }: { children: React.ReactNode }) {
   const inactivityTimerRef = React.useRef<NodeJS.Timeout | null>(null);
   const { employees, transactions, appTheme } = useContext(EmployeeContext);
 
+  useEffect(() => {
+    document.body.classList.remove('theme-default', 'theme-ocean', 'theme-forest', 'theme-sunset', 'theme-mint', 'theme-desert', 'theme-ruby', 'theme-glass');
+    document.body.classList.add(`theme-${appTheme}`);
+  }, [appTheme]);
+
   const totalDebit = React.useMemo(() => {
     return (transactions || [])
         .filter(t => t.type === 'Debit' && !t.isDiscarded)

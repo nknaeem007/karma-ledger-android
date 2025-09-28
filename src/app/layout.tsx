@@ -5,21 +5,9 @@
 import './globals.css';
 import { Toaster } from "@/components/ui/toaster";
 import { ThemeProvider } from 'next-themes';
-import React, { useContext, useEffect } from 'react';
+import React from 'react';
 import { AppLayout } from '@/components/AppLayout';
-import { EmployeeProvider, EmployeeContext } from '@/context/EmployeeContext';
-
-function ThemedBody({ children }: { children: React.ReactNode }) {
-    const { appTheme } = useContext(EmployeeContext);
-    
-    useEffect(() => {
-        document.body.classList.remove('theme-default', 'theme-ocean', 'theme-forest', 'theme-sunset', 'theme-mint', 'theme-desert', 'theme-ruby', 'theme-glass');
-        document.body.classList.add(`theme-${appTheme}`);
-    }, [appTheme]);
-
-    return <>{children}</>;
-}
-
+import { EmployeeProvider } from '@/context/EmployeeContext';
 
 export default function RootLayout({
   children,
@@ -45,9 +33,7 @@ export default function RootLayout({
           >
             <EmployeeProvider>
                 <AppLayout>
-                  <ThemedBody>
-                    {children}
-                  </ThemedBody>
+                  {children}
                 </AppLayout>
             </EmployeeProvider>
           </ThemeProvider>
