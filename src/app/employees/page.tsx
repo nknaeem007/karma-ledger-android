@@ -22,7 +22,7 @@ import {
 import { Input } from '@/components/ui/input';
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
 import Link from 'next/link';
-import { EmployeeContext, Employee } from '@/context/EmployeeContext';
+import { Employee } from '@/lib/types';
 import { Checkbox } from '@/components/ui/checkbox';
 import { Button } from '@/components/ui/button';
 import {
@@ -42,13 +42,16 @@ import { PasswordPromptDialog } from '@/components/PasswordPromptDialog';
 import { ScrollArea } from '@/components/ui/scroll-area';
 import { useIsMobile } from '@/hooks/use-mobile';
 import { Label } from '@/components/ui/label';
+import { useEmployeeContext } from '@/context/EmployeeContext';
+import { useTransactionContext } from '@/context/TransactionContext';
 
 const AddEmployeeDialog = dynamic(() => import('@/components/client/AddEmployeeDialog'), { ssr: false });
 
 
 const EmployeesPage = () => {
   noStore();
-  const { employees, deleteEmployee, toggleIgnoreEmployee, clearMultipleEmployeeDebits, addTransactions, toggleMultipleEmployeeDebitLock } = useContext(EmployeeContext);
+  const { employees, deleteEmployee, toggleIgnoreEmployee, clearMultipleEmployeeDebits, toggleMultipleEmployeeDebitLock } = useEmployeeContext();
+  const { addTransactions } = useTransactionContext();
   const { toast } = useToast();
   const [searchTerm, setSearchTerm] = useState('');
   const [selectedEmployeeIds, setSelectedEmployeeIds] = useState<string[]>([]);
@@ -444,4 +447,3 @@ const EmployeesPage = () => {
   )
 };
 export default React.memo(EmployeesPage);
-

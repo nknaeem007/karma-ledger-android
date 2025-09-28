@@ -14,7 +14,7 @@ import {
 import { Input } from '@/components/ui/input';
 import { useToast } from '@/hooks/use-toast';
 import { Loader2, IndianRupee, Users, Plus, Minus, Building, Group } from 'lucide-react';
-import { EmployeeContext, NewTransactionData } from '@/context/EmployeeContext';
+import { NewTransactionData } from '@/lib/types';
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
 import { cn } from '@/lib/utils';
 import * as React from 'react';
@@ -22,10 +22,15 @@ import { Checkbox } from '@/components/ui/checkbox';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { Textarea } from '@/components/ui/textarea';
 import { Label } from '@/components/ui/label';
+import { useEmployeeContext } from '@/context/EmployeeContext';
+import { useTransactionContext } from '@/context/TransactionContext';
+import { useSettingsContext } from '@/context/SettingsContext';
 
 const BulkTransactionsPage = () => {
     const { toast } = useToast();
-    const { employees, addTransaction, creditCategories, debitCategories } = useContext(EmployeeContext);
+    const { employees } = useEmployeeContext();
+    const { addTransaction } = useTransactionContext();
+    const { creditCategories, debitCategories } = useSettingsContext();
 
     const [companyFilter, setCompanyFilter] = useState('all');
     const [groupFilter, setGroupFilter] = useState('all');

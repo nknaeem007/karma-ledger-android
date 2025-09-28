@@ -14,11 +14,14 @@ import {
 import { Input } from '@/components/ui/input';
 import { useToast } from '@/hooks/use-toast';
 import { Loader2, IndianRupee, Check, User, Users, Search, Save, Signature } from 'lucide-react';
-import { EmployeeContext, NewTransactionData } from '@/context/EmployeeContext';
+import { NewTransactionData } from '@/lib/types';
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
 import { cn } from '@/lib/utils';
 import * as React from 'react';
 import { SignatureDialog } from '@/components/SignatureDialog';
+import { useEmployeeContext } from '@/context/EmployeeContext';
+import { useTransactionContext } from '@/context/TransactionContext';
+import { useSettingsContext } from '@/context/SettingsContext';
 
 type AdvanceEntry = {
     employeeId: string;
@@ -31,7 +34,9 @@ type AdvanceEntry = {
 
 const BulkAdvancePageComponent = () => {
     const { toast } = useToast();
-    const { employees, addTransaction, debitCategories } = useContext(EmployeeContext);
+    const { employees } = useEmployeeContext();
+    const { addTransaction } = useTransactionContext();
+    const { debitCategories } = useSettingsContext();
     const [entries, setEntries] = useState<Record<string, AdvanceEntry>>({});
     const [searchTerm, setSearchTerm] = useState('');
     const [signatureRequest, setSignatureRequest] = useState<string | null>(null);

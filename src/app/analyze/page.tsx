@@ -4,17 +4,23 @@
 import * as React from 'react';
 import { Bar, Cell, Legend, Pie, PieChart, Sector, Tooltip, XAxis, YAxis, ResponsiveContainer, CartesianGrid, BarChart } from 'recharts';
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
-import { EmployeeContext } from '@/context/EmployeeContext';
 import { useTheme } from 'next-themes';
 import { ChartContainer, ChartTooltip, ChartTooltipContent, ChartConfig } from '@/components/ui/chart';
 import { format, startOfMonth, subMonths } from 'date-fns';
 import { TrendingDown, TrendingUp, Award } from 'lucide-react';
 import { Separator } from '@/components/ui/separator';
+import { useTransactionContext } from '@/context/TransactionContext';
+import { useEmployeeContext } from '@/context/EmployeeContext';
+import { usePaymentSlipContext } from '@/context/PaymentSlipContext';
+import { useSettingsContext } from '@/context/SettingsContext';
 
 const COLORS = ['#0088FE', '#00C49F', '#FFBB28', '#FF8042', '#8884d8', '#82ca9d'];
 
 const AnalyzePageComponent = () => {
-    const { transactions, employees, paymentSlips, creditCategories, debitCategories } = React.useContext(EmployeeContext);
+    const { transactions } = useTransactionContext();
+    const { employees } = useEmployeeContext();
+    const { paymentSlips } = usePaymentSlipContext();
+    const { creditCategories, debitCategories } = useSettingsContext();
     const { theme } = useTheme();
 
     const totals = React.useMemo(() => {

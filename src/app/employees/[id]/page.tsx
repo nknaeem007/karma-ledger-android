@@ -4,7 +4,7 @@
 
 import React, { useState, useContext, useMemo, useCallback } from 'react';
 import { useParams, useRouter } from 'next/navigation';
-import { EmployeeContext, Transaction, Employee } from '@/context/EmployeeContext';
+import { Transaction, Employee } from '@/lib/types';
 import { Card, CardHeader, CardTitle, CardDescription, CardContent } from "@/components/ui/card";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { IndianRupee, ArrowUpRight, ArrowDownLeft, icons, Edit, Trash2, GitMerge, Lock, Signature, MoreVertical, EyeOff, RotateCw, Eye, Paperclip, Download, FileText, Ban, Info } from 'lucide-react';
@@ -22,6 +22,8 @@ import { cn } from '@/lib/utils';
 import { Textarea } from '@/components/ui/textarea';
 import { Label } from '@/components/ui/label';
 import { AlertDialog, AlertDialogAction, AlertDialogCancel } from '@/components/ui/alert-dialog';
+import { useEmployeeContext } from '@/context/EmployeeContext';
+import { useTransactionContext } from '@/context/TransactionContext';
 
 const AddTransactionDialog = dynamic(() => import('@/components/client/AddTransactionDialog'), { ssr: false });
 const EditTransactionDialog = dynamic(() => import('@/components/EditTransactionDialog'), { ssr: false });
@@ -258,7 +260,8 @@ EmployeeTransactionList.displayName = 'EmployeeTransactionList';
 const EmployeeDetailPage = () => {
     const { id } = useParams();
     const router = useRouter();
-    const { employees, transactions, deleteTransaction, toggleTransactionDiscard, deleteEmployee, toggleIgnoreEmployee } = useContext(EmployeeContext);
+    const { employees, deleteEmployee, toggleIgnoreEmployee } = useEmployeeContext();
+    const { transactions, deleteTransaction, toggleTransactionDiscard } = useTransactionContext();
     const { toast } = useToast();
     const [addDialogType, setAddDialogType] = useState<'Credit' | 'Debit' | null>(null);
     const [editingTransaction, setEditingTransaction] = useState<Transaction | null>(null);
@@ -469,5 +472,3 @@ const EmployeeDetailPage = () => {
     )
 };
 export default React.memo(EmployeeDetailPage);
-
-    

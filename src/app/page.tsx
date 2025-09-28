@@ -20,15 +20,17 @@ import {
   CardTitle,
 } from '@/components/ui/card';
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
-import { EmployeeContext } from '@/context/EmployeeContext';
 import { Calendar } from "@/components/ui/calendar";
 import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover';
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger } from '@/components/ui/dialog';
+import { useEmployeeContext } from '@/context/EmployeeContext';
+import { useTransactionContext } from '@/context/TransactionContext';
 
 
 const DashboardPage = () => {
   noStore();
-  const { transactions, employees } = React.useContext(EmployeeContext);
+  const { transactions } = useTransactionContext();
+  const { employees } = useEmployeeContext();
   const [date, setDate] = React.useState<DateRange | undefined>(undefined);
   const [isCustomPopoverOpen, setIsCustomPopoverOpen] = React.useState(false);
 

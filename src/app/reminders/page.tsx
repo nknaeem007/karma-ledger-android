@@ -7,7 +7,6 @@ import { useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { z } from 'zod';
 import { format, parseISO } from 'date-fns';
-import { EmployeeContext } from '@/context/EmployeeContext';
 import { Button } from '@/components/ui/button';
 import { Card, CardHeader, CardTitle, CardContent, CardDescription, CardFooter } from '@/components/ui/card';
 import { Checkbox } from '@/components/ui/checkbox';
@@ -23,6 +22,7 @@ import { cn } from '@/lib/utils';
 import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover';
 import { Calendar } from '@/components/ui/calendar';
 import Image from 'next/image';
+import { useReminderContext } from '@/context/ReminderContext';
 
 const reminderSchema = z.object({
   title: z.string().min(1, "Title is required."),
@@ -227,7 +227,7 @@ const ReminderDialog: React.FC<{
 
 
 const RemindersPage = () => {
-    const { reminders, addReminder, updateReminder, deleteReminder, toggleReminderCompletion } = useContext(EmployeeContext);
+    const { reminders, addReminder, updateReminder, deleteReminder, toggleReminderCompletion } = useReminderContext();
     const [showCompleted, setShowCompleted] = useState(false);
 
     const sortedReminders = useMemo(() => {
@@ -359,5 +359,3 @@ const RemindersPage = () => {
 }
 
 export default React.memo(RemindersPage);
-
-    

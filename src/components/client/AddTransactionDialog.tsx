@@ -37,7 +37,7 @@ import {
 import { Textarea } from '@/components/ui/textarea';
 import { useToast } from '@/hooks/use-toast';
 import { Loader2, Plus, Minus, IndianRupee, Tag, icons, Paperclip, Clock, Calendar as CalendarIcon } from 'lucide-react';
-import { EmployeeContext, NewTransactionData } from '@/context/EmployeeContext';
+import { NewTransactionData } from '@/lib/types';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '../ui/select';
 import dynamic from 'next/dynamic';
 import { useIsMobile } from '@/hooks/use-mobile';
@@ -46,6 +46,9 @@ import { Popover, PopoverContent, PopoverTrigger } from '../ui/popover';
 import { Calendar } from '../ui/calendar';
 import { cn } from '@/lib/utils';
 import { format, parseISO } from 'date-fns';
+import { useEmployeeContext } from '@/context/EmployeeContext';
+import { useTransactionContext } from '@/context/TransactionContext';
+import { useSettingsContext } from '@/context/SettingsContext';
 
 const MultiSelect = dynamic(() => import('@/components/ui/multi-select'), { ssr: false });
 
@@ -259,7 +262,9 @@ FormFields.displayName = 'FormFields';
 
 const AddTransactionDialog = ({ type, open: openProp, onOpenChange, trigger: triggerProp, employeeId, prefill }: AddTransactionDialogProps) => {
   const { toast } = useToast();
-  const { employees, addTransaction, creditCategories, debitCategories } = useContext(EmployeeContext);
+  const { employees } = useEmployeeContext();
+  const { addTransaction } = useTransactionContext();
+  const { creditCategories, debitCategories } = useSettingsContext();
   const [internalOpen, setInternalOpen] = useState(false);
   const [isLoading, setIsLoading] = useState(false);
   const isMobile = useIsMobile();
@@ -417,5 +422,3 @@ const AddTransactionDialog = ({ type, open: openProp, onOpenChange, trigger: tri
   );
 };
 export default React.memo(AddTransactionDialog);
-
-    

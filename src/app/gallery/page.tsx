@@ -46,7 +46,7 @@ import { ScrollArea } from '@/components/ui/scroll-area';
 import { Separator } from '@/components/ui/separator';
 import { PaymentSlipTemplate } from '@/components/PaymentSlipTemplate';
 import { PasswordPromptDialog } from '@/components/PasswordPromptDialog';
-import { EmployeeContext } from '@/context/EmployeeContext';
+import { usePaymentSlipContext } from '@/context/PaymentSlipContext';
 
 
 const statusConfig: { [key in SlipStatus]: { icon: React.ElementType, color: string, label: string } } = {
@@ -59,7 +59,7 @@ const statusConfig: { [key in SlipStatus]: { icon: React.ElementType, color: str
 
 
 export default function GalleryPage() {
-  const { paymentSlips: slips, updateSlips } = React.useContext(EmployeeContext);
+  const { paymentSlips: slips, updateSlips } = usePaymentSlipContext();
   const [filteredSlips, setFilteredSlips] = React.useState<StoredSlip[]>([]);
   const [searchTerm, setSearchTerm] = React.useState('');
   const [selectedSlips, setSelectedSlips] = React.useState<string[]>([]);

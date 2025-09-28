@@ -15,7 +15,6 @@ import {
 } from '@/components/ui/alert-dialog';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
-import { EmployeeContext } from '@/context/EmployeeContext';
 import { useToast } from '@/hooks/use-toast';
 import { Button } from './ui/button';
 import type { ProtectedAction } from '@/lib/types';
@@ -28,6 +27,7 @@ import {
   DialogFooter,
 } from '@/components/ui/dialog';
 import { VirtualKeyboard } from './ui/virtual-keyboard';
+import { useSettingsContext } from '@/context/SettingsContext';
 
 interface PasswordPromptDialogProps {
   onConfirm: () => void;
@@ -46,7 +46,7 @@ export function PasswordPromptDialog({
 }: PasswordPromptDialogProps) {
   const [isOpen, setIsOpen] = useState(false);
   const [password, setPassword] = useState('');
-  const { adminPassword, passwordSettings, setAdminPassword } = useContext(EmployeeContext);
+  const { adminPassword, passwordSettings, setAdminPassword } = useSettingsContext();
   const { toast } = useToast();
   const [isForgotPasswordOpen, setIsForgotPasswordOpen] = useState(false);
   
@@ -162,7 +162,7 @@ interface ForgotPasswordDialogProps {
 }
 
 function ForgotPasswordDialog({ open, onOpenChange, onReset }: ForgotPasswordDialogProps) {
-    const { passwordSettings } = useContext(EmployeeContext);
+    const { passwordSettings } = useSettingsContext();
     const { toast } = useToast();
     const [securityAnswers, setSecurityAnswers] = useState<string[]>([]);
     const [newPassword, setNewPassword] = useState('');
@@ -235,5 +235,3 @@ function ForgotPasswordDialog({ open, onOpenChange, onReset }: ForgotPasswordDia
         </Dialog>
     );
 }
-
-    

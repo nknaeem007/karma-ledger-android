@@ -22,7 +22,6 @@ import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Separator } from '@/components/ui/separator';
-import { EmployeeContext } from '@/context/EmployeeContext';
 import type { Employee, DeductionItem, Transaction } from '@/lib/types';
 import { PlusCircle, Trash2, IndianRupee, FileImage, Loader2, GalleryVertical, FileText, ChevronDown, icons, Award } from 'lucide-react';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow, TableFooter as UiTableFooter } from '@/components/ui/table';
@@ -47,6 +46,10 @@ import {
   DropdownMenuItem,
   DropdownMenuTrigger,
 } from '@/components/ui/dropdown-menu';
+import { useEmployeeContext } from '@/context/EmployeeContext';
+import { useTransactionContext } from '@/context/TransactionContext';
+import { usePaymentSlipContext } from '@/context/PaymentSlipContext';
+import { useSettingsContext } from '@/context/SettingsContext';
 
 const DynamicEmployeeSelector = dynamic(() => import('@/components/client/EmployeeSelector'), { ssr: false });
 
@@ -76,10 +79,14 @@ type CalculatedTotals = {
 
 
 const PaymentSlipPageComponent = () => {
-  const { employees, transactions, saveSlip, paymentSlipTemplate, companyDetails, paymentSlips, debitCategories, addTransaction, addTransactions, clearMultipleEmployeeDebits, toggleMultipleEmployeeDebitLock } = React.useContext(EmployeeContext);
-  const { toast } = useToast();
-  const [selectedEmployee, setSelectedEmployee] = React.useState<Employee | null>(null);
-  const [calculatedTotals, setCalculatedTotals] = React.useState<CalculatedTotals>({
+    const { employees, clearMultipleEmployeeDebits, toggleMultipleEmployeeDebitLock } = useEmployeeContext();
+    const { addTransaction, addTransactions } = useTransactionContext();
+    const { paymentSlips, saveSlip, paymentSlipTemplate } = usePaymentSlipContext();
+    const { companyDetails, debitCategories } = useSettingsContext();
+
+    const { toast } = useToast();
+    const [selectedEmployee, setSelectedEmployee] = React.useState<Employee | null>(null);
+    const [calculatedTotals, setCalculatedTotals] = React.useState<CalculatedTotals>({
     earnings: 0,
     bonus: 0,
     deductions: 0,
@@ -630,5 +637,3 @@ const PaymentSlipPageComponent = () => {
   );
 }
 export default React.memo(PaymentSlipPageComponent);
-
-    

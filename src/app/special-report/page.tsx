@@ -4,7 +4,6 @@
 import * as React from 'react';
 import jsPDF from 'jspdf';
 import 'jspdf-autotable';
-import { EmployeeContext } from '@/context/EmployeeContext';
 import { Card, CardContent, CardHeader, CardTitle, CardDescription, CardFooter } from '@/components/ui/card';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
 import { format, subDays, startOfMonth, endOfMonth } from 'date-fns';
@@ -19,6 +18,9 @@ import { cn } from '@/lib/utils';
 import dynamic from 'next/dynamic';
 import { ScrollArea } from '@/components/ui/scroll-area';
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger } from '@/components/ui/dialog';
+import { useEmployeeContext } from '@/context/EmployeeContext';
+import { useTransactionContext } from '@/context/TransactionContext';
+import { useSettingsContext } from '@/context/SettingsContext';
 
 const DynamicEmployeeSelector = dynamic(() => import('@/components/client/EmployeeSelector'), { ssr: false });
 
@@ -33,7 +35,9 @@ const dateRanges = [
 ];
 
 export default function SpecialReportPage() {
-    const { employees, transactions, creditCategories, debitCategories, companyDetails } = React.useContext(EmployeeContext);
+    const { employees } = useEmployeeContext();
+    const { transactions } = useTransactionContext();
+    const { creditCategories, debitCategories, companyDetails } = useSettingsContext();
 
     const [filters, setFilters] = React.useState({
         dateRange: 'thismonth' as string,

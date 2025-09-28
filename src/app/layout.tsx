@@ -4,26 +4,14 @@
 import './globals.css';
 import { Toaster } from "@/components/ui/toaster";
 import { ThemeProvider } from 'next-themes';
-import React, { useContext, useEffect } from 'react';
+import React from 'react';
 import { AppLayout } from '@/components/AppLayout';
-import { EmployeeContext, EmployeeProvider } from '@/context/EmployeeContext';
-
-function ThemedBody({ children }: { children: React.ReactNode }) {
-    const { appTheme } = useContext(EmployeeContext);
-
-    useEffect(() => {
-        // Remove all theme classes
-        const themeClasses = ['theme-default', 'theme-ocean', 'theme-forest', 'theme-sunset', 'theme-mint', 'theme-desert', 'theme-ruby', 'theme-glass'];
-        document.body.classList.remove(...themeClasses);
-        // Add the current theme class
-        if (appTheme) {
-            document.body.classList.add(`theme-${appTheme}`);
-        }
-    }, [appTheme]);
-
-    return <>{children}</>;
-}
-
+import { EmployeeProvider } from '@/context/EmployeeContext';
+import { TransactionProvider } from '@/context/TransactionContext';
+import { ReminderProvider } from '@/context/ReminderContext';
+import { PaymentSlipProvider } from '@/context/PaymentSlipContext';
+import { SettingsProvider } from '@/context/SettingsContext';
+import { AppProvider } from '@/context/AppContext';
 
 export default function RootLayout({
   children,
@@ -47,13 +35,21 @@ export default function RootLayout({
           enableSystem
           disableTransitionOnChange
         >
-            <EmployeeProvider>
-                <ThemedBody>
-                    <AppLayout>
-                      {children}
-                    </AppLayout>
-                </ThemedBody>
-            </EmployeeProvider>
+            <AppProvider>
+              <SettingsProvider>
+                <EmployeeProvider>
+                  <TransactionProvider>
+                      <ReminderProvider>
+                        <PaymentSlipProvider>
+                          <AppLayout>
+                            {children}
+                          </AppLayout>
+                        </PaymentSlipProvider>
+                      </ReminderProvider>
+                  </TransactionProvider>
+                </EmployeeProvider>
+              </SettingsProvider>
+            </AppProvider>
         </ThemeProvider>
         <Toaster />
       </body>

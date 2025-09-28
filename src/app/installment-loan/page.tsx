@@ -5,7 +5,6 @@ import React, { useState, useContext } from 'react';
 import { useForm, Controller } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { z } from 'zod';
-import { EmployeeContext } from '@/context/EmployeeContext';
 import { Button } from '@/components/ui/button';
 import { Card, CardHeader, CardTitle, CardContent, CardDescription, CardFooter } from '@/components/ui/card';
 import { Form, FormControl, FormField, FormItem, FormLabel, FormMessage } from '@/components/ui/form';
@@ -14,6 +13,9 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@
 import { useToast } from '@/hooks/use-toast';
 import { Repeat, Loader2, IndianRupee, User, icons, Tag } from 'lucide-react';
 import dynamic from 'next/dynamic';
+import { useEmployeeContext } from '@/context/EmployeeContext';
+import { useTransactionContext } from '@/context/TransactionContext';
+import { useSettingsContext } from '@/context/SettingsContext';
 
 const DynamicEmployeeSelector = dynamic(() => import('@/components/client/EmployeeSelector'), { ssr: false });
 
@@ -27,7 +29,9 @@ const installmentSchema = z.object({
 type InstallmentFormValues = z.infer<typeof installmentSchema>;
 
 export default function InstallmentLoanPage() {
-    const { employees, addTransaction, debitCategories } = useContext(EmployeeContext);
+    const { employees } = useEmployeeContext();
+    const { addTransaction } = useTransactionContext();
+    const { debitCategories } = useSettingsContext();
     const { toast } = useToast();
     const [isLoading, setIsLoading] = useState(false);
     const employeeSelectorId = React.useId();

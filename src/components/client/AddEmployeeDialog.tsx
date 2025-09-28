@@ -37,9 +37,10 @@ import {
 import { Textarea } from '@/components/ui/textarea';
 import { useToast } from '@/hooks/use-toast';
 import { Loader2, Plus, Users, Paperclip, Edit } from 'lucide-react';
-import { EmployeeContext, Employee, NewEmployeeData } from '@/context/EmployeeContext';
+import { Employee, NewEmployeeData } from '@/lib/types';
 import { useIsMobile } from '@/hooks/use-mobile';
 import { ScrollArea } from '../ui/scroll-area';
+import { useEmployeeContext } from '@/context/EmployeeContext';
 
 const createFormSchema = (employees: Employee[], currentEmployeeId?: string) => {
     return z.object({
@@ -173,7 +174,7 @@ const AddEmployeeDialog = ({ open: openProp, onOpenChange: onOpenChangeProp, tri
   const { toast } = useToast();
   const [internalOpen, setInternalOpen] = useState(false);
   const [isLoading, setIsLoading] = useState(false);
-  const { employees, addEmployee, updateEmployee } = useContext(EmployeeContext);
+  const { employees, addEmployee, updateEmployee } = useEmployeeContext();
   const isMobile = useIsMobile();
 
   const isEditMode = !!employee;
@@ -330,5 +331,3 @@ const AddEmployeeDialog = ({ open: openProp, onOpenChange: onOpenChangeProp, tri
 }
 
 export default React.memo(AddEmployeeDialog);
-
-    
