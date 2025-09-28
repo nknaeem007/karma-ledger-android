@@ -1,13 +1,24 @@
 
-
 'use client'
 
 import './globals.css';
 import { Toaster } from "@/components/ui/toaster";
 import { ThemeProvider } from 'next-themes';
-import React from 'react';
+import React, { useContext, useEffect } from 'react';
 import { AppLayout } from '@/components/AppLayout';
-import { EmployeeProvider } from '@/context/EmployeeContext';
+import { EmployeeContext, EmployeeProvider } from '@/context/EmployeeContext';
+
+function ThemedBody({ children }: { children: React.ReactNode }) {
+    const { appTheme } = useContext(EmployeeContext);
+
+    useEffect(() => {
+        document.body.classList.remove('theme-default', 'theme-ocean', 'theme-forest', 'theme-sunset', 'theme-mint', 'theme-desert', 'theme-ruby', 'theme-glass');
+        document.body.classList.add(`theme-${appTheme}`);
+    }, [appTheme]);
+
+    return <>{children}</>;
+}
+
 
 export default function RootLayout({
   children,
@@ -25,18 +36,20 @@ export default function RootLayout({
         <link href="https://fonts.googleapis.com/css2?family=Source+Code+Pro&display=swap" rel="stylesheet" />
       </head>
       <body>
-          <ThemeProvider
-            attribute="class"
-            defaultTheme="system"
-            enableSystem
-            disableTransitionOnChange
-          >
+        <ThemeProvider
+          attribute="class"
+          defaultTheme="system"
+          enableSystem
+          disableTransitionOnChange
+        >
             <EmployeeProvider>
-                <AppLayout>
-                  {children}
-                </AppLayout>
+                <ThemedBody>
+                    <AppLayout>
+                      {children}
+                    </AppLayout>
+                </ThemedBody>
             </EmployeeProvider>
-          </ThemeProvider>
+        </ThemeProvider>
         <Toaster />
       </body>
     </html>

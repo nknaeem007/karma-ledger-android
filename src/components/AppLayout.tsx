@@ -60,6 +60,7 @@ import dynamic from 'next/dynamic';
 import { EmployeeContext } from '@/context/EmployeeContext';
 import { ClientOnly } from './client/ClientOnly';
 import placeholderImages from '@/lib/placeholder-images.json'
+import { useTheme } from 'next-themes';
 
 const AddTransactionDialog = dynamic(() => import('./client/AddTransactionDialog'), { ssr: false });
 const AddEmployeeDialog = dynamic(() => import('@/components/client/AddEmployeeDialog'), { ssr: false });
@@ -88,11 +89,7 @@ export function AppLayout({ children }: { children: React.ReactNode }) {
   const [isFabVisible, setIsFabVisible] = useState(true);
   const inactivityTimerRef = React.useRef<NodeJS.Timeout | null>(null);
   const { employees, transactions, appTheme } = useContext(EmployeeContext);
-
-  useEffect(() => {
-    document.body.classList.remove('theme-default', 'theme-ocean', 'theme-forest', 'theme-sunset', 'theme-mint', 'theme-desert', 'theme-ruby', 'theme-glass');
-    document.body.classList.add(`theme-${appTheme}`);
-  }, [appTheme]);
+  const { theme } = useTheme();
 
   const totalDebit = React.useMemo(() => {
     return (transactions || [])
