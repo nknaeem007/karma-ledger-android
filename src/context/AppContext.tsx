@@ -1,7 +1,7 @@
 
 "use client";
 
-import React, { createContext, useState, ReactNode, useCallback, useMemo, useRef, useContext, Dispatch, SetStateAction } from 'react';
+import React, { createContext, useState, ReactNode, useCallback, useMemo, useRef, useContext, Dispatch, SetStateAction, useEffect } from 'react';
 import { useDataPersistence } from '@/hooks/useDataPersistence';
 import { initialCategories } from '@/lib/initial-data';
 import JSZip from 'jszip';
