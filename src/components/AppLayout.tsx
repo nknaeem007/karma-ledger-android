@@ -214,116 +214,118 @@ export function AppLayout({ children }: { children: React.ReactNode }) {
             </SidebarMenu>
         </SidebarFooter>
       </Sidebar>
-      <SidebarInset>
-         {isGlassTheme && (
-            <Image
-                src={placeholderImages.abstractBackground.src}
-                alt="Abstract background"
-                fill
-                className="object-cover -z-10"
-                data-ai-hint={placeholderImages.abstractBackground.hint}
-                priority
+      <div className={cn('theme-default', appTheme)}>
+        <SidebarInset>
+           {isGlassTheme && (
+              <Image
+                  src={placeholderImages.abstractBackground.src}
+                  alt="Abstract background"
+                  fill
+                  className="object-cover -z-10"
+                  data-ai-hint={placeholderImages.abstractBackground.hint}
+                  priority
+              />
+          )}
+          <header className="sticky top-0 z-30 flex h-14 items-center justify-between gap-4 border-b bg-background/95 px-4 backdrop-blur-sm sm:h-auto sm:border-0 sm:bg-transparent sm:px-6">
+              <div className="flex items-center gap-2">
+                  <SidebarTrigger />
+                  <h1 className="text-base font-semibold md:hidden">Karma Ledger</h1>
+              </div>
+              <div className="flex items-center gap-1 sm:gap-2 border rounded-full px-2 py-1 bg-muted/50 text-sm">
+                  <Link href="/employees" className="flex items-center gap-1.5 hover:text-primary px-2">
+                      <Users className="h-4 w-4 text-muted-foreground" />
+                      <span className="font-bold">{(employees || []).length}</span>
+                  </Link>
+                  <Separator orientation="vertical" className="h-5" />
+                  <div className="flex items-center gap-1.5 px-2">
+                      <TrendingDown className="h-4 w-4 text-red-500" />
+                      <span className="font-bold text-red-500">₹{totalDebit.toLocaleString('en-IN', { maximumFractionDigits: 0 })}</span>
+                  </div>
+                  <Separator orientation="vertical" className="h-5" />
+                  <Link href="/gallery" passHref>
+                      <Button variant="ghost" size="icon" className="h-7 w-7">
+                          <GalleryVertical className="h-4 w-4" />
+                      </Button>
+                  </Link>
+                  <Link href="/reminders" passHref>
+                      <Button variant={pathname === '/reminders' ? "secondary" : "ghost"} size="icon" className="h-7 w-7">
+                          <Bell className="h-4 w-4" />
+                      </Button>
+                  </Link>
+              </div>
+          </header>
+          <main className="flex-1 p-4 sm:px-6 sm:py-4 md:py-6 pb-24">
+              {children}
+          </main>
+          
+          {/* Bottom Navigation */}
+          {showBottomNav && (
+              <div className="fixed bottom-0 left-0 right-0 h-16 bg-background/95 backdrop-blur-sm border-t z-40 flex justify-around items-center">
+                  {bottomNavItems.map(item => (
+                      <Link href={item.href} key={item.href} className={cn(
+                          "flex flex-col items-center justify-center gap-1 w-full h-full text-muted-foreground transition-colors",
+                          pathname === item.href && "text-primary font-medium"
+                      )}>
+                          <item.icon className="h-5 w-5" />
+                          <span className="text-xs">{item.label}</span>
+                      </Link>
+                  ))}
+              </div>
+          )}
+
+          {/* Global Floating Action Button */}
+          <div className={cn(
+            "fixed right-4 z-50 transition-opacity duration-300",
+            showBottomNav ? "bottom-20" : "bottom-4",
+            isFabVisible ? "opacity-100" : "opacity-0 pointer-events-none"
+          )}>
+              <DropdownMenu>
+                  <DropdownMenuTrigger asChild>
+                      <Button className="rounded-full w-14 h-14 shadow-lg" size="icon">
+                          <Plus className="h-6 w-6" />
+                      </Button>
+                  </DropdownMenuTrigger>
+                  <DropdownMenuContent className="w-56 mb-2" align="end">
+                      <DropdownMenuItem onSelect={() => setTransactionDialogType('Credit')}>
+                          <Plus className="mr-2 h-4 w-4 text-green-500" />
+                          <span>Add Credit</span>
+                      </DropdownMenuItem>
+                      <DropdownMenuItem onSelect={() => setTransactionDialogType('Debit')}>
+                              <Minus className="mr-2 h-4 w-4 text-red-500" />
+                          <span>Add Debit</span>
+                      </DropdownMenuItem>
+                      <DropdownMenuSeparator />
+                       <Link href="/bulk-advance">
+                          <DropdownMenuItem>
+                              <Users className="mr-2 h-4 w-4" />
+                              <span>Bulk Advance</span>
+                          </DropdownMenuItem>
+                      </Link>
+                      <DropdownMenuItem onSelect={() => setIsAddEmployeeDialogOpen(true)}>
+                          <UserPlus className="mr-2 h-4 w-4" />
+                          <span>Add Employee</span>
+                      </DropdownMenuItem>
+                  </DropdownMenuContent>
+              </DropdownMenu>
+          </div>
+
+
+          {transactionDialogType && (
+            <AddTransactionDialog
+              type={transactionDialogType}
+              open={!!transactionDialogType}
+              onOpenChange={(isOpen) => !isOpen && setTransactionDialogType(null)}
             />
-        )}
-        <header className="sticky top-0 z-30 flex h-14 items-center justify-between gap-4 border-b bg-background/95 px-4 backdrop-blur-sm sm:h-auto sm:border-0 sm:bg-transparent sm:px-6">
-            <div className="flex items-center gap-2">
-                <SidebarTrigger />
-                <h1 className="text-base font-semibold md:hidden">Karma Ledger</h1>
-            </div>
-            <div className="flex items-center gap-1 sm:gap-2 border rounded-full px-2 py-1 bg-muted/50 text-sm">
-                <Link href="/employees" className="flex items-center gap-1.5 hover:text-primary px-2">
-                    <Users className="h-4 w-4 text-muted-foreground" />
-                    <span className="font-bold">{(employees || []).length}</span>
-                </Link>
-                <Separator orientation="vertical" className="h-5" />
-                <div className="flex items-center gap-1.5 px-2">
-                    <TrendingDown className="h-4 w-4 text-red-500" />
-                    <span className="font-bold text-red-500">₹{totalDebit.toLocaleString('en-IN', { maximumFractionDigits: 0 })}</span>
-                </div>
-                <Separator orientation="vertical" className="h-5" />
-                <Link href="/gallery" passHref>
-                    <Button variant="ghost" size="icon" className="h-7 w-7">
-                        <GalleryVertical className="h-4 w-4" />
-                    </Button>
-                </Link>
-                <Link href="/reminders" passHref>
-                    <Button variant={pathname === '/reminders' ? "secondary" : "ghost"} size="icon" className="h-7 w-7">
-                        <Bell className="h-4 w-4" />
-                    </Button>
-                </Link>
-            </div>
-        </header>
-        <main className="flex-1 p-4 sm:px-6 sm:py-4 md:py-6 pb-24">
-            {children}
-        </main>
-        
-        {/* Bottom Navigation */}
-        {showBottomNav && (
-            <div className="fixed bottom-0 left-0 right-0 h-16 bg-background/95 backdrop-blur-sm border-t z-40 flex justify-around items-center">
-                {bottomNavItems.map(item => (
-                    <Link href={item.href} key={item.href} className={cn(
-                        "flex flex-col items-center justify-center gap-1 w-full h-full text-muted-foreground transition-colors",
-                        pathname === item.href && "text-primary font-medium"
-                    )}>
-                        <item.icon className="h-5 w-5" />
-                        <span className="text-xs">{item.label}</span>
-                    </Link>
-                ))}
-            </div>
-        )}
-
-        {/* Global Floating Action Button */}
-        <div className={cn(
-          "fixed right-4 z-50 transition-opacity duration-300",
-          showBottomNav ? "bottom-20" : "bottom-4",
-          isFabVisible ? "opacity-100" : "opacity-0 pointer-events-none"
-        )}>
-            <DropdownMenu>
-                <DropdownMenuTrigger asChild>
-                    <Button className="rounded-full w-14 h-14 shadow-lg" size="icon">
-                        <Plus className="h-6 w-6" />
-                    </Button>
-                </DropdownMenuTrigger>
-                <DropdownMenuContent className="w-56 mb-2" align="end">
-                    <DropdownMenuItem onSelect={() => setTransactionDialogType('Credit')}>
-                        <Plus className="mr-2 h-4 w-4 text-green-500" />
-                        <span>Add Credit</span>
-                    </DropdownMenuItem>
-                    <DropdownMenuItem onSelect={() => setTransactionDialogType('Debit')}>
-                            <Minus className="mr-2 h-4 w-4 text-red-500" />
-                        <span>Add Debit</span>
-                    </DropdownMenuItem>
-                    <DropdownMenuSeparator />
-                     <Link href="/bulk-advance">
-                        <DropdownMenuItem>
-                            <Users className="mr-2 h-4 w-4" />
-                            <span>Bulk Advance</span>
-                        </DropdownMenuItem>
-                    </Link>
-                    <DropdownMenuItem onSelect={() => setIsAddEmployeeDialogOpen(true)}>
-                        <UserPlus className="mr-2 h-4 w-4" />
-                        <span>Add Employee</span>
-                    </DropdownMenuItem>
-                </DropdownMenuContent>
-            </DropdownMenu>
-        </div>
-
-
-        {transactionDialogType && (
-          <AddTransactionDialog
-            type={transactionDialogType}
-            open={!!transactionDialogType}
-            onOpenChange={(isOpen) => !isOpen && setTransactionDialogType(null)}
-          />
-        )}
-        
-        {isAddEmployeeDialogOpen && (
-          <AddEmployeeDialog 
-              open={isAddEmployeeDialogOpen}
-              onOpenChange={setIsAddEmployeeDialogOpen}
-          />
-        )}
-      </SidebarInset>
+          )}
+          
+          {isAddEmployeeDialogOpen && (
+            <AddEmployeeDialog 
+                open={isAddEmployeeDialogOpen}
+                onOpenChange={setIsAddEmployeeDialogOpen}
+            />
+          )}
+        </SidebarInset>
+      </div>
     </SidebarProvider>
   );
 }
