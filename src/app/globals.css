@@ -499,15 +499,6 @@
   }
 }
 
-@layer base {
-  * {
-    @apply border-border;
-  }
-  body {
-    @apply bg-background text-foreground;
-  }
-}
-
 @layer components {
   #growth {
     overflow-y: scroll;
@@ -515,5 +506,8 @@
   .theme-glass .bg-card, .dark .theme-glass .bg-card {
     background-color: hsl(var(--card));
     @apply backdrop-blur-sm;
+  }
+  .container {
+    display: grid;
   }
 }
