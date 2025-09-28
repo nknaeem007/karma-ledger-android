@@ -2,23 +2,12 @@
 "use client";
 
 import React, { createContext, useState, ReactNode, useEffect, useCallback, useMemo, useContext } from 'react';
-import { useDataPersistence } from '@/hooks/useDataPersistence';
 import type { TransactionCategory, NewCategoryData, AutoBackupSettings, PasswordSettings, CompanyDetails } from '@/lib/types';
 import { initialCategories } from '@/lib/initial-data';
 import { useAppComponent } from './AppContext';
 
 
-const defaultPasswordSettings: PasswordSettings = {
-    protectedActions: ['deleteEmployee', 'deleteTransaction', 'clearDebit', 'resetData', 'deleteSlip', 'changeSlipStatus'],
-    securityQuestions: [{ question: '', answer: '' }],
-};
-
-const defaultCompanyDetails: CompanyDetails = { name: '', email: '', mobile1: '', mobile2: '', address: '', logo: '' };
-
-const defaultAutoBackupSettings: AutoBackupSettings = { enabled: false, frequency: 'weekly', time: '09:00' };
-
 interface SettingsContextType {
-    isLoaded: boolean;
     creditCategories: TransactionCategory[];
     debitCategories: TransactionCategory[];
     addCategory: (type: 'credit' | 'debit', category: NewCategoryData) => void;
@@ -38,8 +27,16 @@ interface SettingsContextType {
     setAutoBackupSettings: (settings: AutoBackupSettings) => void;
 }
 
+const defaultPasswordSettings: PasswordSettings = {
+    protectedActions: ['deleteEmployee', 'deleteTransaction', 'clearDebit', 'resetData', 'deleteSlip', 'changeSlipStatus'],
+    securityQuestions: [{ question: '', answer: '' }],
+};
+
+const defaultCompanyDetails: CompanyDetails = { name: '', email: '', mobile1: '', mobile2: '', address: '', logo: '' };
+
+const defaultAutoBackupSettings: AutoBackupSettings = { enabled: false, frequency: 'weekly', time: '09:00' };
+
 export const SettingsContext = createContext<SettingsContextType>({
-    isLoaded: false,
     creditCategories: [],
     debitCategories: [],
     addCategory: () => {},
@@ -62,22 +59,12 @@ export const SettingsContext = createContext<SettingsContextType>({
 export const useSettingsContext = () => useContext(SettingsContext);
 
 export const SettingsProvider = ({ children }: { children: ReactNode }) => {
-    const { isLoaded: appIsLoaded, generateUniqueId, commitIdCounter } = useAppComponent();
+    const appComponent = useAppComponent();
 
-    const { data: allSettings, setData: setAllSettings, isLoaded: settingsLoaded } = useDataPersistence('settings', {
-        categories: initialCategories,
-        adminPassword: null as string | null,
-        passwordSettings: defaultPasswordSettings,
-        appTheme: 'default',
-        paymentSlipTemplate: 'template1',
-        companyDetails: defaultCompanyDetails,
-        autoBackupSettings: defaultAutoBackupSettings,
-    });
-    
-    const isLoaded = appIsLoaded && settingsLoaded;
+    const { allSettings, setAllSettings, generateUniqueId, commitIdCounter } = appComponent;
 
-    const { categories, adminPassword, passwordSettings, appTheme, paymentSlipTemplate, companyDetails, autoBackupSettings } = allSettings || {};
-    const { credit, debit } = categories || {};
+    const { categories, adminPassword, passwordSettings, appTheme, paymentSlipTemplate, companyDetails, autoBackupSettings } = useMemo(() => allSettings, [allSettings]);
+    const { credit, debit } = useMemo(() => categories || {credit: [], debit: []}, [categories]);
 
     const setAdminPassword = useCallback((pw: string | null) => {
         setAllSettings(prev => ({...prev, adminPassword: pw}));
@@ -137,7 +124,6 @@ export const SettingsProvider = ({ children }: { children: ReactNode }) => {
     }, [setAllSettings]);
 
     const contextValue: SettingsContextType = {
-        isLoaded,
         creditCategories: credit || [], 
         debitCategories: debit || [],
         addCategory, updateCategory, deleteCategory,

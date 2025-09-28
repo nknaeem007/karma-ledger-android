@@ -2,12 +2,10 @@
 "use client";
 
 import React, { createContext, useState, ReactNode, useEffect, useCallback, useMemo, useContext } from 'react';
-import { useDataPersistence } from '@/hooks/useDataPersistence';
 import type { Reminder, NewReminderData, UpdateReminderData } from '@/lib/types';
 import { useAppComponent } from './AppContext';
 
 interface ReminderContextType {
-    isLoaded: boolean;
     reminders: Reminder[];
     addReminder: (reminderData: NewReminderData) => Promise<void>;
     updateReminder: (reminderData: UpdateReminderData) => Promise<void>;
@@ -16,7 +14,6 @@ interface ReminderContextType {
 }
 
 export const ReminderContext = createContext<ReminderContextType>({
-    isLoaded: false,
     reminders: [],
     addReminder: async () => {},
     updateReminder: async () => {},
@@ -27,10 +24,7 @@ export const ReminderContext = createContext<ReminderContextType>({
 export const useReminderContext = () => useContext(ReminderContext);
 
 export const ReminderProvider = ({ children }: { children: ReactNode }) => {
-    const { isLoaded: appIsLoaded, attachments, setAttachments, generateUniqueId, commitIdCounter } = useAppComponent();
-    const { data: reminders, setData: setReminders, isLoaded: remindersLoaded } = useDataPersistence<Reminder[]>('reminders', []);
-
-    const isLoaded = appIsLoaded && remindersLoaded;
+    const { reminders, setReminders, attachments, setAttachments, generateUniqueId, commitIdCounter } = useAppComponent();
 
     const addReminder = useCallback(async (reminderData: NewReminderData) => {
         const { attachmentFile, ...rest } = reminderData;
@@ -84,7 +78,6 @@ export const ReminderProvider = ({ children }: { children: ReactNode }) => {
     }, [reminders, attachments]);
 
     const contextValue: ReminderContextType = {
-        isLoaded,
         reminders: remindersWithDetails,
         addReminder, 
         updateReminder, 

@@ -2,16 +2,12 @@
 "use client";
 
 import React, { createContext, useState, ReactNode, useEffect, useCallback, useMemo, useContext } from 'react';
-import { useDataPersistence } from '@/hooks/useDataPersistence';
 import type { Transaction, NewTransactionData, UpdateTransactionData, TransactionSplit } from '@/lib/types';
 import { useSettingsContext } from './SettingsContext';
 import { useAppComponent } from './AppContext';
 
 interface TransactionContextType {
-    isLoaded: boolean;
     transactions: Transaction[];
-    creditCategories: any[];
-    debitCategories: any[];
     addTransaction: (transactionData: NewTransactionData) => Promise<void>;
     addTransactions: (transactions: Transaction[]) => void;
     updateTransaction: (transactionData: UpdateTransactionData) => Promise<void>;
@@ -22,10 +18,7 @@ interface TransactionContextType {
 }
 
 export const TransactionContext = createContext<TransactionContextType>({
-    isLoaded: false,
     transactions: [],
-    creditCategories: [],
-    debitCategories: [],
     addTransaction: async () => {},
     addTransactions: () => {},
     updateTransaction: async () => {},
@@ -38,11 +31,8 @@ export const TransactionContext = createContext<TransactionContextType>({
 export const useTransactionContext = () => useContext(TransactionContext);
 
 export const TransactionProvider = ({ children }: { children: ReactNode }) => {
-    const { isLoaded: appIsLoaded, attachments, setAttachments, generateUniqueId, commitIdCounter } = useAppComponent();
-    const { creditCategories, debitCategories, isLoaded: settingsLoaded } = useSettingsContext();
-    const { data: transactions, setData: setTransactions, isLoaded: transactionsLoaded } = useDataPersistence<Transaction[]>('transactions', []);
-
-    const isLoaded = appIsLoaded && settingsLoaded && transactionsLoaded;
+    const { transactions, setTransactions, attachments, setAttachments, generateUniqueId, commitIdCounter } = useAppComponent();
+    const { creditCategories, debitCategories } = useSettingsContext();
 
     const addTransaction = useCallback(async (transactionData: NewTransactionData) => {
         const { attachmentFile, employeeIds, date, ...restData } = transactionData;
@@ -165,10 +155,7 @@ export const TransactionProvider = ({ children }: { children: ReactNode }) => {
     }, [transactions, attachments, creditCategories, debitCategories]);
 
     const contextValue: TransactionContextType = {
-        isLoaded,
         transactions: transactionsWithDetails,
-        creditCategories,
-        debitCategories,
         addTransaction, 
         addTransactions, 
         updateTransaction, 

@@ -5,13 +5,51 @@ import React, { createContext, useState, ReactNode, useCallback, useMemo, useRef
 import { useDataPersistence } from '@/hooks/useDataPersistence';
 import { initialCategories } from '@/lib/initial-data';
 import JSZip from 'jszip';
+import type { Employee, Transaction, Reminder, StoredSlip, AutoBackupSettings, CompanyDetails, PasswordSettings, TransactionCategory } from '@/lib/types';
+import { Loader2 } from 'lucide-react';
+
+
+const defaultPasswordSettings: PasswordSettings = {
+    protectedActions: ['deleteEmployee', 'deleteTransaction', 'clearDebit', 'resetData', 'deleteSlip', 'changeSlipStatus'],
+    securityQuestions: [{ question: '', answer: '' }],
+};
+
+const defaultCompanyDetails: CompanyDetails = { name: '', email: '', mobile1: '', mobile2: '', address: '', logo: '' };
+
+const defaultAutoBackupSettings: AutoBackupSettings = { enabled: false, frequency: 'weekly', time: '09:00' };
+
+type Settings = {
+    categories: { credit: TransactionCategory[]; debit: TransactionCategory[] };
+    adminPassword: string | null;
+    passwordSettings: PasswordSettings;
+    appTheme: string;
+    paymentSlipTemplate: string;
+    companyDetails: CompanyDetails;
+    autoBackupSettings: AutoBackupSettings;
+}
 
 interface AppContextType {
     isLoaded: boolean;
+    
+    // Raw Data States
+    rawEmployees: Omit<Employee, 'balance' | 'initials' | 'avatarDataUrl'>[];
+    setRawEmployees: Dispatch<SetStateAction<Omit<Employee, 'balance' | 'initials' | 'avatarDataUrl'>[]>>;
+    transactions: Transaction[];
+    setTransactions: Dispatch<SetStateAction<Transaction[]>>;
+    reminders: Reminder[];
+    setReminders: Dispatch<SetStateAction<Reminder[]>>;
+    paymentSlips: StoredSlip[];
+    setPaymentSlips: Dispatch<SetStateAction<StoredSlip[]>>;
+    allSettings: Settings;
+    setAllSettings: Dispatch<SetStateAction<Settings>>;
     attachments: Record<string, {name: string, dataUrl: string}>;
     setAttachments: Dispatch<SetStateAction<Record<string, {name: string, dataUrl: string}>>>;
     appIcon: string | null;
     setAppIcon: (icon: string | null) => void;
+    idCounter: number;
+    setIdCounter: Dispatch<SetStateAction<number>>;
+
+    // Functions
     backupData: () => Promise<void>;
     restoreData: (file: File) => Promise<boolean>;
     resetAllData: () => Promise<void>;
@@ -19,39 +57,39 @@ interface AppContextType {
     commitIdCounter: () => void;
 }
 
-export const AppContext = createContext<AppContextType>({
-    isLoaded: false,
-    attachments: {},
-    setAttachments: () => {},
-    appIcon: null,
-    setAppIcon: () => {},
-    backupData: async () => {},
-    restoreData: async () => false,
-    resetAllData: async () => {},
-    generateUniqueId: () => '',
-    commitIdCounter: () => {},
-});
+export const AppContext = createContext<AppContextType | null>(null);
 
-export const useAppComponent = () => useContext(AppContext);
+export const useAppComponent = () => {
+    const context = useContext(AppContext);
+    if (!context) {
+        throw new Error('useAppComponent must be used within an AppProvider');
+    }
+    return context;
+}
 
 export const AppProvider = ({ children }: { children: ReactNode }) => {
+    const { data: rawEmployees, setData: setRawEmployees, isLoaded: employeesLoaded } = useDataPersistence<Omit<Employee, 'balance' | 'initials' | 'avatarDataUrl'>[]>('employees', []);
+    const { data: transactions, setData: setTransactions, isLoaded: transactionsLoaded } = useDataPersistence<Transaction[]>('transactions', []);
+    const { data: reminders, setData: setReminders, isLoaded: remindersLoaded } = useDataPersistence<Reminder[]>('reminders', []);
+    const { data: paymentSlips, setData: setPaymentSlips, isLoaded: slipsLoaded } = useDataPersistence<StoredSlip[]>('paymentSlips', []);
     const { data: attachments, setData: setAttachments, isLoaded: attachmentsLoaded } = useDataPersistence<Record<string, {name: string, dataUrl: string}>>('attachments', {});
     const { data: appIcon, setData: setAppIcon, isLoaded: iconLoaded } = useDataPersistence<string | null>('appIcon', null);
     const { data: idCounter, setData: setIdCounter, isLoaded: idCounterLoaded } = useDataPersistence<number>('idCounter', 0);
+    const { data: allSettings, setData: setAllSettings, isLoaded: settingsLoaded } = useDataPersistence<Settings>('settings', {
+        categories: initialCategories,
+        adminPassword: null,
+        passwordSettings: defaultPasswordSettings,
+        appTheme: 'default',
+        paymentSlipTemplate: 'template1',
+        companyDetails: defaultCompanyDetails,
+        autoBackupSettings: defaultAutoBackupSettings,
+    });
+    
     const idCounterRef = useRef(idCounter);
     
-    // Raw data states for backup/restore
-    const { data: rawEmployees, setData: setRawEmployees } = useDataPersistence('employees', []);
-    const { data: transactions, setData: setTransactions } = useDataPersistence('transactions', []);
-    const { data: reminders, setData: setReminders } = useDataPersistence('reminders', []);
-    const { data: paymentSlips, setData: setPaymentSlips } = useDataPersistence('paymentSlips', []);
-    const { data: allSettings, setData: setAllSettings } = useDataPersistence('settings', {});
-
     useEffect(() => {
-        if (idCounterLoaded) {
-            idCounterRef.current = idCounter;
-        }
-    }, [idCounter, idCounterLoaded]);
+        idCounterRef.current = idCounter;
+    }, [idCounter]);
 
     const generateUniqueId = useCallback((prefix: string) => {
         const newId = idCounterRef.current + 1;
@@ -63,7 +101,7 @@ export const AppProvider = ({ children }: { children: ReactNode }) => {
         setIdCounter(idCounterRef.current);
     }, [setIdCounter]);
     
-    const isLoaded = attachmentsLoaded && iconLoaded && idCounterLoaded;
+    const isLoaded = employeesLoaded && transactionsLoaded && remindersLoaded && slipsLoaded && attachmentsLoaded && iconLoaded && idCounterLoaded && settingsLoaded;
     
      const backupData = useCallback(async () => {
         const dataToBackup = { employees: rawEmployees, transactions, reminders, paymentSlips, settings: allSettings, appIcon, attachments, idCounter };
@@ -110,7 +148,15 @@ export const AppProvider = ({ children }: { children: ReactNode }) => {
         setTransactions([]);
         setReminders([]);
         setPaymentSlips([]);
-        setAllSettings({ categories: initialCategories });
+        setAllSettings({ 
+            categories: initialCategories,
+            adminPassword: null,
+            passwordSettings: defaultPasswordSettings,
+            appTheme: 'default',
+            paymentSlipTemplate: 'template1',
+            companyDetails: defaultCompanyDetails,
+            autoBackupSettings: defaultAutoBackupSettings,
+        });
         setAppIcon(null);
         setAttachments({});
         setIdCounter(0);
@@ -118,10 +164,14 @@ export const AppProvider = ({ children }: { children: ReactNode }) => {
 
     const contextValue: AppContextType = {
         isLoaded,
-        attachments,
-        setAttachments,
-        appIcon, 
-        setAppIcon,
+        rawEmployees, setRawEmployees,
+        transactions, setTransactions,
+        reminders, setReminders,
+        paymentSlips, setPaymentSlips,
+        allSettings, setAllSettings,
+        attachments, setAttachments,
+        appIcon, setAppIcon,
+        idCounter, setIdCounter,
         backupData,
         restoreData,
         resetAllData,
@@ -129,6 +179,10 @@ export const AppProvider = ({ children }: { children: ReactNode }) => {
         commitIdCounter
     };
 
+    if (!isLoaded) {
+        return <div className="flex h-screen w-full items-center justify-center"><Loader2 className="animate-spin h-8 w-8"/></div>;
+    }
+    
     return (
         <AppContext.Provider value={contextValue}>
             {children}

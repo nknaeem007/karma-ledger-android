@@ -1,5 +1,4 @@
 
-
 "use client";
 
 import { useState, useContext, useEffect } from 'react';
@@ -27,13 +26,15 @@ import {
 import { Textarea } from '@/components/ui/textarea';
 import { useToast } from '@/hooks/use-toast';
 import { Loader2, IndianRupee, Clock, Edit, Tag, icons, Paperclip, Upload, Calendar as CalendarIcon } from 'lucide-react';
-import { EmployeeContext, Transaction, UpdateTransactionData } from '@/context/EmployeeContext';
+import type { Transaction, UpdateTransactionData } from '@/lib/types';
 import { format, parseISO } from 'date-fns';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from './ui/select';
 import { Label } from './ui/label';
 import { Popover, PopoverContent, PopoverTrigger } from './ui/popover';
 import { Calendar } from './ui/calendar';
 import { cn } from '@/lib/utils';
+import { useTransactionContext } from '@/context/TransactionContext';
+import { useSettingsContext } from '@/context/SettingsContext';
 
 
 const formSchema = z.object({
@@ -55,7 +56,8 @@ type EditTransactionDialogProps = {
 
 export default function EditTransactionDialog({ transaction, open, onOpenChange }: EditTransactionDialogProps) {
   const { toast } = useToast();
-  const { updateTransaction, creditCategories, debitCategories } = useContext(EmployeeContext);
+  const { updateTransaction } = useTransactionContext();
+  const { creditCategories, debitCategories } = useSettingsContext();
   const [isLoading, setIsLoading] = useState(false);
   
   const transactionDate = typeof transaction.date === 'string' ? parseISO(transaction.date) : transaction.date;

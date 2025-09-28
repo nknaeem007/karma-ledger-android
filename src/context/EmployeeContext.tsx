@@ -2,24 +2,21 @@
 "use client";
 
 import React, { createContext, useState, ReactNode, useEffect, useCallback, useMemo, useRef, useContext } from 'react';
-import { useDataPersistence } from '@/hooks/useDataPersistence';
-import type { Employee, NewEmployeeData } from '@/lib/types';
-import { useTransactionContext } from './TransactionContext';
+import type { Employee, NewEmployeeData, Transaction } from '@/lib/types';
 import { useAppComponent } from './AppContext';
+import { useTransactionContext } from './TransactionContext';
 
 interface EmployeeContextType {
-    isLoaded: boolean;
     employees: Employee[];
     addEmployee: (employeeData: NewEmployeeData) => Promise<void>;
     updateEmployee: (employeeId: string, employeeData: NewEmployeeData) => Promise<void>;
     deleteEmployee: (employeeId: string) => void;
     toggleIgnoreEmployee: (employeeId: string) => void;
     toggleMultipleEmployeeDebitLock: (employeeIds: string[]) => void;
-    clearMultipleEmployeeDebits: (employeeIds: string[]) => any[];
+    clearMultipleEmployeeDebits: (employeeIds: string[]) => Transaction[];
 }
 
 export const EmployeeContext = createContext<EmployeeContextType>({
-    isLoaded: false,
     employees: [],
     addEmployee: async () => {},
     updateEmployee: async () => {},
@@ -32,13 +29,13 @@ export const EmployeeContext = createContext<EmployeeContextType>({
 export const useEmployeeContext = () => useContext(EmployeeContext);
 
 export const EmployeeProvider = ({ children }: { children: ReactNode }) => {
-    const { isLoaded: appIsLoaded, attachments, setAttachments, generateUniqueId, commitIdCounter } = useAppComponent();
-    const { data: rawEmployees, setData: setRawEmployees, isLoaded: employeesLoaded } = useDataPersistence<Omit<Employee, 'balance' | 'initials' | 'avatarDataUrl'>[]>('employees', []);
-    const { transactions, setTransactions, creditCategories } = useTransactionContext();
-    const isLoaded = appIsLoaded && employeesLoaded;
+    const { rawEmployees, setRawEmployees, attachments, setAttachments, generateUniqueId, commitIdCounter } = useAppComponent();
+    const { transactions, setTransactions } = useTransactionContext();
+    const { allSettings } = useAppComponent();
+    const creditCategories = allSettings.categories.credit;
+
 
     const employees = useMemo(() => {
-        if (!isLoaded) return [];
         return (rawEmployees || []).map(employee => {
             const employeeTransactions = (transactions || []).filter(
                 t => t.employeeId === employee.id && !t.isDiscarded && new Date(t.date) <= new Date()
@@ -53,7 +50,7 @@ export const EmployeeProvider = ({ children }: { children: ReactNode }) => {
                 initials: employee.name.trim().split(' ').map(n => n[0]).join('').toUpperCase(),
             };
         });
-    }, [rawEmployees, transactions, attachments, isLoaded]);
+    }, [rawEmployees, transactions, attachments]);
 
     const addEmployee = useCallback(async (newEmployeeData: NewEmployeeData) => {
         const { avatarFile, ...restData } = newEmployeeData;
@@ -117,7 +114,7 @@ export const EmployeeProvider = ({ children }: { children: ReactNode }) => {
         setRawEmployees(prev => (prev || []).map(e => employeeIds.includes(e.id) ? { ...e, isDebitLocked: !e.isDebitLocked } : e));
     }, [setRawEmployees]);
     
-    const clearMultipleEmployeeDebits = useCallback((employeeIds: string[]) => {
+    const clearMultipleEmployeeDebits = useCallback((employeeIds: string[]): Transaction[] => {
         const employeesToClear = employees.filter(e => employeeIds.includes(e.id) && e.balance < 0 && !e.isDebitLocked);
         if (employeesToClear.length === 0) return [];
         
@@ -125,7 +122,7 @@ export const EmployeeProvider = ({ children }: { children: ReactNode }) => {
         const newCreditTransactions = employeesToClear.map((employee) => ({
             id: generateUniqueId('t'),
             employeeId: employee.id,
-            type: 'Credit',
+            type: 'Credit' as 'Credit' | 'Debit',
             amount: Math.abs(employee.balance),
             date: new Date().toISOString(),
             note: 'Debit Cleared',
@@ -140,7 +137,6 @@ export const EmployeeProvider = ({ children }: { children: ReactNode }) => {
 
 
     const contextValue: EmployeeContextType = {
-        isLoaded,
         employees, 
         addEmployee, 
         updateEmployee, 
