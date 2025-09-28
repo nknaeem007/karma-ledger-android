@@ -12,7 +12,6 @@ import { Check, Upload, Download, Clock, Save, Building, Mail, Phone, MapPin, Pl
 import { cn } from '@/lib/utils';
 import { Button } from '@/components/ui/button';
 import { useToast } from '@/hooks/use-toast';
-import { EmployeeContext } from '@/context/EmployeeContext';
 import { Input } from '@/components/ui/input';
 import { useTheme } from 'next-themes';
 import Image from 'next/image';
@@ -31,6 +30,8 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@
 import { useIsMobile } from '@/hooks/use-mobile';
 import { Checkbox } from '@/components/ui/checkbox';
 import { ClientOnly } from '@/components/client/ClientOnly';
+import { useSettingsContext } from '@/context/SettingsContext';
+import { useAppComponent } from '@/context/AppContext';
 
 export const dynamic = 'force-dynamic';
 
@@ -343,14 +344,18 @@ const protectedActionOptions: { id: ProtectedAction, label: string }[] = [
 export default function SettingsPage() {
     const { toast } = useToast();
     const {
-        restoreData, 
-        backupData, 
+        appIcon,
+        setAppIcon,
+        backupData,
+        restoreData,
+        resetAllData,
+    } = useAppComponent();
+    const {
         creditCategories, 
         debitCategories, 
         addCategory, 
         updateCategory, 
-        deleteCategory, 
-        resetAllData,
+        deleteCategory,
         adminPassword,
         setAdminPassword,
         passwordSettings,
@@ -361,11 +366,9 @@ export default function SettingsPage() {
         setPaymentSlipTemplate,
         companyDetails,
         setCompanyDetails,
-        appIcon,
-        setAppIcon,
         autoBackupSettings,
         setAutoBackupSettings,
-    } = useContext(EmployeeContext);
+    } = useSettingsContext();
 
     const { theme: mode, setTheme: setMode } = useTheme();
     const [currentPassword, setCurrentPassword] = useState('');
@@ -663,12 +666,12 @@ export default function SettingsPage() {
                         <CardContent className="space-y-4">
                             <div className="space-y-2">
                                 <Label htmlFor="name">Company Name</Label>
-                                <Input id="name" name="name" value={companyDetails.name} onChange={handleCompanyDetailsChange} placeholder="Your Company Inc." />
+                                <Input id="name" name="name" value={companyDetails?.name} onChange={handleCompanyDetailsChange} placeholder="Your Company Inc." />
                             </div>
                              <div className="space-y-2">
                                 <Label>Company Logo</Label>
                                 <div className="flex items-center gap-4">
-                                    {companyDetails.logo ? (
+                                    {companyDetails?.logo ? (
                                         <Image src={companyDetails.logo} alt="Company Logo" width={64} height={64} className="rounded-lg bg-muted p-1" />
                                     ) : (
                                         <div className="w-16 h-16 rounded-lg bg-muted flex items-center justify-center">
@@ -690,22 +693,22 @@ export default function SettingsPage() {
                              <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                                 <div className="space-y-2">
                                     <Label htmlFor="email">Email ID</Label>
-                                    <Input id="email" name="email" type="email" value={companyDetails.email} onChange={handleCompanyDetailsChange} placeholder="contact@company.com" />
+                                    <Input id="email" name="email" type="email" value={companyDetails?.email} onChange={handleCompanyDetailsChange} placeholder="contact@company.com" />
                                 </div>
                                 <div className="space-y-2">
                                     <Label htmlFor="mobile1">Mobile Number 1</Label>
-                                    <Input id="mobile1" name="mobile1" value={companyDetails.mobile1} onChange={handleCompanyDetailsChange} placeholder="e.g. +91 98765 43210" />
+                                    <Input id="mobile1" name="mobile1" value={companyDetails?.mobile1} onChange={handleCompanyDetailsChange} placeholder="e.g. +91 98765 43210" />
                                 </div>
                              </div>
                               <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                                 <div className="space-y-2">
                                      <Label htmlFor="mobile2">Mobile Number 2</Label>
-                                     <Input id="mobile2" name="mobile2" value={companyDetails.mobile2} onChange={handleCompanyDetailsChange} placeholder="Optional secondary number" />
+                                     <Input id="mobile2" name="mobile2" value={companyDetails?.mobile2} onChange={handleCompanyDetailsChange} placeholder="Optional secondary number" />
                                 </div>
                              </div>
                              <div className="space-y-2">
                                 <Label htmlFor="address">Company Address</Label>
-                                <Textarea id="address" name="address" value={companyDetails.address} onChange={handleCompanyDetailsChange} placeholder="123 Business Rd, Suite 456, City, State, 789012" />
+                                <Textarea id="address" name="address" value={companyDetails?.address} onChange={handleCompanyDetailsChange} placeholder="123 Business Rd, Suite 456, City, State, 789012" />
                             </div>
                         </CardContent>
                          <CardFooter>
@@ -1179,5 +1182,3 @@ export default function SettingsPage() {
         </div>
     );
 }
-
-    
