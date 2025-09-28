@@ -1131,7 +1131,10 @@ export default function SettingsPage() {
                                 variant={activeTab === item.id ? 'secondary' : 'ghost'}
                                 size="icon"
                                 onClick={() => setActiveTab(item.id)}
-                                className="justify-center h-12 w-12"
+                                className={cn(
+                                    "justify-center h-12 w-12",
+                                    activeTab === item.id && "bg-primary/10 text-primary animate-neon-glow"
+                                )}
                                 aria-label={item.label}
                             >
                                 <item.icon className="h-5 w-5" />
@@ -1159,7 +1162,10 @@ export default function SettingsPage() {
                             key={item.id}
                             variant={activeTab === item.id ? 'secondary' : 'ghost'}
                             onClick={() => setActiveTab(item.id)}
-                            className="justify-start gap-3 px-3 text-base h-10"
+                            className={cn(
+                                "justify-start gap-3 px-3 text-base h-10",
+                                activeTab === item.id && "bg-primary/10 text-primary animate-neon-glow"
+                            )}
                         >
                             <item.icon className="h-4 w-4" />
                             {item.label}
@@ -1173,3 +1179,5 @@ export default function SettingsPage() {
         </div>
     );
 }
+
+    
