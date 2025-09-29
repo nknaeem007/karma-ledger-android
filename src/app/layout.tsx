@@ -13,21 +13,16 @@ import { PaymentSlipProvider } from '@/context/PaymentSlipContext';
 import { SettingsProvider, useSettingsContext } from '@/context/SettingsContext';
 import { AppProvider } from '@/context/AppContext';
 
-// This component now correctly syncs the theme from settings with the next-themes provider.
-const ThemeController = ({ children }: { children: React.ReactNode }) => {
+// This component correctly syncs the theme from settings with the next-themes provider.
+const ThemeSync = () => {
   const { appTheme } = useSettingsContext();
+  const { setTheme } = useTheme();
 
-  return (
-    <NextThemesProvider
-      attribute="class"
-      theme={appTheme}
-      enableSystem
-      disableTransitionOnChange
-      themes={['light', 'dark', 'default', 'ocean', 'forest', 'sunset', 'mint', 'desert', 'ruby', 'glass']}
-    >
-      {children}
-    </NextThemesProvider>
-  );
+  useEffect(() => {
+    setTheme(appTheme);
+  }, [appTheme, setTheme]);
+
+  return null;
 };
 
 
@@ -49,7 +44,14 @@ export default function RootLayout({
       <body>
         <AppProvider>
           <SettingsProvider>
-            <ThemeController>
+            <NextThemesProvider
+              attribute="class"
+              defaultTheme="system"
+              enableSystem
+              disableTransitionOnChange
+              themes={['light', 'dark', 'default', 'ocean', 'forest', 'sunset', 'mint', 'desert', 'ruby', 'glass']}
+            >
+              <ThemeSync />
               <TransactionProvider>
                 <EmployeeProvider>
                     <ReminderProvider>
@@ -61,7 +63,7 @@ export default function RootLayout({
                     </ReminderProvider>
                 </EmployeeProvider>
               </TransactionProvider>
-            </ThemeController>
+            </NextThemesProvider>
           </SettingsProvider>
         </AppProvider>
         <Toaster />
