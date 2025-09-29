@@ -551,8 +551,12 @@ export default function SettingsPage() {
         setLocalPasswordSettings(prev => ({ ...prev, securityQuestions: prev.securityQuestions.filter((_, i) => i !== index) }));
     };
 
-
     const renderContent = () => {
+        const displayTheme = theme === 'system' ? systemTheme : theme;
+        const colorMode = themes.some(t => t.id === appTheme) && appTheme !== 'default'
+          ? displayTheme
+          : theme;
+
         switch (activeTab) {
             case 'appearance':
                 return (
@@ -566,7 +570,7 @@ export default function SettingsPage() {
                                 <Label>Color Mode</Label>
                                 <ClientOnly>
                                     <RadioGroup
-                                        value={theme}
+                                        value={colorMode}
                                         onValueChange={setTheme}
                                         className="grid grid-cols-2 sm:grid-cols-3 gap-2 md:gap-4 pt-2"
                                     >
