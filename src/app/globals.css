@@ -3,7 +3,8 @@
 @tailwind utilities;
 
 @layer base {
-  :root, body {
+  :root,
+  .theme-default {
     --background: 0 0% 100%;
     --foreground: 240 10% 3.9%;
     --card: 0 0% 100%;
@@ -309,7 +310,7 @@
   }
 
   .dark {
-    body, .theme-default {
+    &.theme-default {
       --background: 240 10% 3.9%;
       --foreground: 0 0% 98%;
       --card: 240 10% 3.9%;
@@ -347,7 +348,7 @@
       --chart-5: 340 75% 55%;
     }
 
-    .theme-ocean {
+    &.theme-ocean {
       --background: 222 84% 4.9%;
       --foreground: 210 40% 98%;
       --card: 222 84% 4.9%;
@@ -378,7 +379,7 @@
       --sidebar-ring: 217 91% 60%;
     }
     
-    .theme-forest {
+    &.theme-forest {
       --background: 120 25% 15%;
       --foreground: 40 33% 95%;
       --card: 120 25% 15%;
@@ -409,7 +410,7 @@
       --sidebar-ring: 142 71% 45%;
     }
 
-    .theme-sunset {
+    &.theme-sunset {
       --background: 25 50% 10%;
       --foreground: 350 85% 98%;
       --card: 25 50% 10%;
@@ -431,7 +432,7 @@
       --ring: 350 85% 65%;
     }
 
-    .theme-mint {
+    &.theme-mint {
       --background: 150 25% 10%;
       --foreground: 160 70% 98%;
       --card: 150 25% 10%;
@@ -453,7 +454,7 @@
       --ring: 160 70% 45%;
     }
 
-    .theme-desert {
+    &.theme-desert {
       --background: 30 40% 15%;
       --foreground: 35 70% 95%;
       --card: 30 40% 15%;
@@ -475,7 +476,7 @@
       --ring: 25 85% 60%;
     }
 
-    .theme-ruby {
+    &.theme-ruby {
       --background: 0 10% 15%;
       --foreground: 0 0% 98%;
       --card: 0 10% 15%;

@@ -4,14 +4,36 @@
 import './globals.css';
 import { Toaster } from "@/components/ui/toaster";
 import { ThemeProvider } from 'next-themes';
-import React from 'react';
+import React, { useContext } from 'react';
 import { AppLayout } from '@/components/AppLayout';
 import { EmployeeProvider } from '@/context/EmployeeContext';
 import { TransactionProvider } from '@/context/TransactionContext';
 import { ReminderProvider } from '@/context/ReminderContext';
 import { PaymentSlipProvider } from '@/context/PaymentSlipContext';
-import { SettingsProvider } from '@/context/SettingsContext';
+import { SettingsProvider, useSettingsContext, SettingsContext } from '@/context/SettingsContext';
 import { AppProvider } from '@/context/AppContext';
+
+const ThemedLayout = ({ children }: { children: React.ReactNode }) => {
+  const settingsContext = useContext(SettingsContext);
+  
+  // Directly use the themes from next-themes, and add our custom themes.
+  const themes = ['light', 'dark', 'system', 'ocean', 'forest', 'sunset', 'mint', 'desert', 'ruby', 'glass'];
+
+  return (
+    <ThemeProvider
+      attribute="class"
+      defaultTheme="system"
+      enableSystem
+      disableTransitionOnChange
+      themes={themes}
+      value={settingsContext?.appTheme}
+    >
+      <AppLayout>
+        {children}
+      </AppLayout>
+    </ThemeProvider>
+  );
+};
 
 export default function RootLayout({
   children,
@@ -29,28 +51,21 @@ export default function RootLayout({
         <link href="https://fonts.googleapis.com/css2?family=Source+Code+Pro&display=swap" rel="stylesheet" />
       </head>
       <body>
-        <ThemeProvider
-            attribute="class"
-            defaultTheme="system"
-            enableSystem
-            disableTransitionOnChange
-          >
-          <AppProvider>
-            <SettingsProvider>
-              <TransactionProvider>
-                <EmployeeProvider>
-                    <ReminderProvider>
-                      <PaymentSlipProvider>
-                        <AppLayout>
-                          {children}
-                        </AppLayout>
-                      </PaymentSlipProvider>
-                    </ReminderProvider>
-                </EmployeeProvider>
-              </TransactionProvider>
-            </SettingsProvider>
-          </AppProvider>
-        </ThemeProvider>
+        <AppProvider>
+          <SettingsProvider>
+            <TransactionProvider>
+              <EmployeeProvider>
+                  <ReminderProvider>
+                    <PaymentSlipProvider>
+                      <ThemedLayout>
+                        {children}
+                      </ThemedLayout>
+                    </PaymentSlipProvider>
+                  </ReminderProvider>
+              </EmployeeProvider>
+            </TransactionProvider>
+          </SettingsProvider>
+        </AppProvider>
         <Toaster />
       </body>
     </html>
