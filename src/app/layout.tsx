@@ -3,15 +3,26 @@
 
 import './globals.css';
 import { Toaster } from "@/components/ui/toaster";
-import { ThemeProvider } from 'next-themes';
-import React from 'react';
+import { ThemeProvider as NextThemesProvider, useTheme } from 'next-themes';
+import React, { useEffect } from 'react';
 import { AppLayout } from '@/components/AppLayout';
 import { EmployeeProvider } from '@/context/EmployeeContext';
 import { TransactionProvider } from '@/context/TransactionContext';
 import { ReminderProvider } from '@/context/ReminderContext';
 import { PaymentSlipProvider } from '@/context/PaymentSlipContext';
-import { SettingsProvider } from '@/context/SettingsContext';
+import { SettingsProvider, useSettingsContext } from '@/context/SettingsContext';
 import { AppProvider } from '@/context/AppContext';
+
+const ThemeSync = () => {
+  const { appTheme } = useSettingsContext();
+  const { setTheme } = useTheme();
+
+  useEffect(() => {
+    setTheme(appTheme);
+  }, [appTheme, setTheme]);
+
+  return null;
+}
 
 export default function RootLayout({
   children,
@@ -29,15 +40,16 @@ export default function RootLayout({
         <link href="https://fonts.googleapis.com/css2?family=Source+Code+Pro&display=swap" rel="stylesheet" />
       </head>
       <body>
-        <ThemeProvider
+        <NextThemesProvider
           attribute="class"
           defaultTheme="system"
           enableSystem
           disableTransitionOnChange
-          themes={['light', 'dark', 'system', 'ocean', 'forest', 'sunset', 'mint', 'desert', 'ruby', 'glass']}
+          themes={['light', 'dark', 'system', 'default', 'ocean', 'forest', 'sunset', 'mint', 'desert', 'ruby', 'glass']}
         >
           <AppProvider>
             <SettingsProvider>
+              <ThemeSync />
               <TransactionProvider>
                 <EmployeeProvider>
                     <ReminderProvider>
@@ -51,7 +63,7 @@ export default function RootLayout({
               </TransactionProvider>
             </SettingsProvider>
           </AppProvider>
-        </ThemeProvider>
+        </NextThemesProvider>
         <Toaster />
       </body>
     </html>

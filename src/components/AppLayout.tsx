@@ -93,7 +93,6 @@ export function AppLayout({ children }: { children: React.ReactNode }) {
   const { employees } = useEmployeeContext();
   const { transactions } = useTransactionContext();
   const { appTheme } = useSettingsContext();
-  const { theme } = useTheme();
 
   const totalDebit = React.useMemo(() => {
     return (transactions || [])
@@ -153,7 +152,7 @@ export function AppLayout({ children }: { children: React.ReactNode }) {
       <Sidebar collapsible="offcanvas">
         <SidebarHeader>
           <div className="flex items-center gap-2 p-2">
-            <div className="p-1.5 rounded-md bg-primary text-primary-foreground">
+            <div className="p-1.5 rounded-md bg-sidebar-primary text-sidebar-primary-foreground">
                 <Wallet size={24} />
             </div>
             <h1 className="text-xl font-semibold font-headline group-data-[collapsible=icon]:hidden">
@@ -214,7 +213,7 @@ export function AppLayout({ children }: { children: React.ReactNode }) {
             </SidebarMenu>
         </SidebarFooter>
       </Sidebar>
-      <div className={cn('theme-' + appTheme)}>
+      
         <SidebarInset>
            {isGlassTheme && (
               <Image
@@ -325,7 +324,7 @@ export function AppLayout({ children }: { children: React.ReactNode }) {
             />
           )}
         </SidebarInset>
-      </div>
+      
     </SidebarProvider>
   );
 }
