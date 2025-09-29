@@ -1169,7 +1169,7 @@ export default function SettingsPage() {
                                 onClick={() => setActiveTab(item.id)}
                                 className={cn(
                                     "justify-start gap-3 px-3 text-base h-10",
-                                    activeTab === item.id && "bg-primary/10 text-primary animate-neon-glow"
+                                    activeTab === item.id && "bg-primary/10 text-primary"
                                 )}
                             >
                                 <item.icon className="h-4 w-4" />

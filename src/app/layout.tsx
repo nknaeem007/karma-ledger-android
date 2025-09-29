@@ -13,18 +13,23 @@ import { PaymentSlipProvider } from '@/context/PaymentSlipContext';
 import { SettingsProvider, useSettingsContext } from '@/context/SettingsContext';
 import { AppProvider } from '@/context/AppContext';
 
-const ThemeSync = () => {
+// This component now correctly syncs the theme from settings with the next-themes provider.
+const ThemeController = ({ children }: { children: React.ReactNode }) => {
   const { appTheme } = useSettingsContext();
-  const { setTheme } = useTheme();
 
-  useEffect(() => {
-    // `next-themes` automatically handles adding the 'dark' class based on system preferences
-    // We just need to set our custom theme name like 'theme-ocean'
-    setTheme(appTheme);
-  }, [appTheme, setTheme]);
+  return (
+    <NextThemesProvider
+      attribute="class"
+      theme={appTheme}
+      enableSystem
+      disableTransitionOnChange
+      themes={['light', 'dark', 'default', 'ocean', 'forest', 'sunset', 'mint', 'desert', 'ruby', 'glass']}
+    >
+      {children}
+    </NextThemesProvider>
+  );
+};
 
-  return null;
-}
 
 export default function RootLayout({
   children,
@@ -44,14 +49,7 @@ export default function RootLayout({
       <body>
         <AppProvider>
           <SettingsProvider>
-            <NextThemesProvider
-              attribute="class"
-              defaultTheme="system"
-              enableSystem
-              disableTransitionOnChange
-              themes={['light', 'dark', 'default', 'ocean', 'forest', 'sunset', 'mint', 'desert', 'ruby', 'glass']}
-            >
-              <ThemeSync />
+            <ThemeController>
               <TransactionProvider>
                 <EmployeeProvider>
                     <ReminderProvider>
@@ -63,7 +61,7 @@ export default function RootLayout({
                     </ReminderProvider>
                 </EmployeeProvider>
               </TransactionProvider>
-            </NextThemesProvider>
+            </ThemeController>
           </SettingsProvider>
         </AppProvider>
         <Toaster />
