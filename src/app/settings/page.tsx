@@ -1,5 +1,4 @@
 
-
 "use client";
 
 import * as React from 'react';
@@ -668,7 +667,7 @@ export default function SettingsPage() {
                         <CardContent className="space-y-4">
                             <div className="space-y-2">
                                 <Label htmlFor="name">Company Name</Label>
-                                <Input id="name" name="name" value={companyDetails?.name} onChange={handleCompanyDetailsChange} placeholder="Your Company Inc." />
+                                <Input id="name" name="name" value={companyDetails?.name || ''} onChange={handleCompanyDetailsChange} placeholder="Your Company Inc." />
                             </div>
                              <div className="space-y-2">
                                 <Label>Company Logo</Label>
@@ -695,22 +694,22 @@ export default function SettingsPage() {
                              <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                                 <div className="space-y-2">
                                     <Label htmlFor="email">Email ID</Label>
-                                    <Input id="email" name="email" type="email" value={companyDetails?.email} onChange={handleCompanyDetailsChange} placeholder="contact@company.com" />
+                                    <Input id="email" name="email" type="email" value={companyDetails?.email || ''} onChange={handleCompanyDetailsChange} placeholder="contact@company.com" />
                                 </div>
                                 <div className="space-y-2">
                                     <Label htmlFor="mobile1">Mobile Number 1</Label>
-                                    <Input id="mobile1" name="mobile1" value={companyDetails?.mobile1} onChange={handleCompanyDetailsChange} placeholder="e.g. +91 98765 43210" />
+                                    <Input id="mobile1" name="mobile1" value={companyDetails?.mobile1 || ''} onChange={handleCompanyDetailsChange} placeholder="e.g. +91 98765 43210" />
                                 </div>
                              </div>
                               <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                                 <div className="space-y-2">
                                      <Label htmlFor="mobile2">Mobile Number 2</Label>
-                                     <Input id="mobile2" name="mobile2" value={companyDetails?.mobile2} onChange={handleCompanyDetailsChange} placeholder="Optional secondary number" />
+                                     <Input id="mobile2" name="mobile2" value={companyDetails?.mobile2 || ''} onChange={handleCompanyDetailsChange} placeholder="Optional secondary number" />
                                 </div>
                              </div>
                              <div className="space-y-2">
                                 <Label htmlFor="address">Company Address</Label>
-                                <Textarea id="address" name="address" value={companyDetails?.address} onChange={handleCompanyDetailsChange} placeholder="123 Business Rd, Suite 456, City, State, 789012" />
+                                <Textarea id="address" name="address" value={companyDetails?.address || ''} onChange={handleCompanyDetailsChange} placeholder="123 Business Rd, Suite 456, City, State, 789012" />
                             </div>
                         </CardContent>
                          <CardFooter>
@@ -1186,3 +1185,5 @@ export default function SettingsPage() {
         </Card>
     );
 }
+
+    
