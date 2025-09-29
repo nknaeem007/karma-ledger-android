@@ -369,7 +369,7 @@ export default function SettingsPage() {
         setAppIcon,
     } = useSettingsContext();
 
-    const { theme, setTheme } = useTheme();
+    const { theme, setTheme, systemTheme } = useTheme();
     const [currentPassword, setCurrentPassword] = useState('');
     const [newPassword, setNewPassword] = useState('');
     const [confirmNewPassword, setConfirmNewPassword] = useState('');
@@ -378,11 +378,30 @@ export default function SettingsPage() {
     const isMobile = useIsMobile();
 
     const [localPasswordSettings, setLocalPasswordSettings] = useState<PasswordSettings>(passwordSettings);
+    
+    // This state will track the UI selection for color mode, but `next-themes` will be the source of truth
+    const [colorMode, setColorMode] = useState(theme);
 
     useEffect(() => {
         setLocalPasswordSettings(passwordSettings);
     }, [passwordSettings]);
     
+     useEffect(() => {
+        // When the theme from next-themes changes (e.g. via system change), update our local state
+        if (theme) {
+            const isCustomTheme = themes.some(t => t.id === theme && t.id !== 'default');
+             if(isCustomTheme) {
+                 setColorMode(theme);
+             } else if (theme === 'dark') {
+                 setColorMode('dark');
+             } else {
+                 // It could be 'light' or 'system' which resolves to light
+                 setColorMode('light');
+             }
+        }
+    }, [theme]);
+
+
     const handleThemeChange = (newTheme: string) => {
         setAppTheme(newTheme);
         toast({ title: 'Theme Updated', description: `Switched to the ${themes.find(t => t.id === newTheme)?.name} theme.` });
@@ -566,8 +585,11 @@ export default function SettingsPage() {
                                 <Label>Color Mode</Label>
                                 <ClientOnly>
                                     <RadioGroup
-                                        value={theme}
-                                        onValueChange={setTheme}
+                                        value={colorMode}
+                                        onValueChange={(value) => {
+                                            setColorMode(value);
+                                            setTheme(value);
+                                        }}
                                         className="grid grid-cols-2 sm:grid-cols-3 gap-2 md:gap-4 pt-2"
                                     >
                                         <Label className="[&:has([data-state=checked])>div]:border-primary cursor-pointer">

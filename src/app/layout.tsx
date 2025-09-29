@@ -15,16 +15,16 @@ import { AppProvider } from '@/context/AppContext';
 
 function ThemeController({ children }: { children: React.ReactNode }) {
   const { appTheme } = useSettingsContext();
-  const { theme, setTheme } = useTheme();
+  const { setTheme, theme } = useTheme();
 
   useEffect(() => {
     const desiredTheme = appTheme === 'default' ? (theme === 'dark' ? 'dark' : 'light') : appTheme;
-    if (document.body.className !== desiredTheme) {
-       document.body.className = desiredTheme;
+    if (theme !== desiredTheme) {
+        setTheme(desiredTheme);
     }
-  }, [appTheme, theme]);
-  
-  return <>{children}</>
+  }, [appTheme, setTheme, theme]);
+
+  return <>{children}</>;
 }
 
 
@@ -48,9 +48,8 @@ export default function RootLayout({
           <SettingsProvider>
             <NextThemesProvider
               attribute="class"
-              defaultTheme="system"
-              enableSystem
-              disableTransitionOnChange
+              themes={['light', 'dark', 'ocean', 'forest', 'sunset', 'mint', 'desert', 'ruby', 'glass']}
+              enableSystem={false}
             >
               <ThemeController>
                 <TransactionProvider>
