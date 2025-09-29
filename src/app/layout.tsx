@@ -13,17 +13,19 @@ import { PaymentSlipProvider } from '@/context/PaymentSlipContext';
 import { SettingsProvider, useSettingsContext } from '@/context/SettingsContext';
 import { AppProvider } from '@/context/AppContext';
 
-// This component correctly syncs the theme from settings with the next-themes provider.
-const ThemeSync = () => {
+function ThemeController({ children }: { children: React.ReactNode }) {
   const { appTheme } = useSettingsContext();
-  const { setTheme } = useTheme();
+  const { theme, setTheme } = useTheme();
 
   useEffect(() => {
-    setTheme(appTheme);
-  }, [appTheme, setTheme]);
-
-  return null;
-};
+    const desiredTheme = appTheme === 'default' ? (theme === 'dark' ? 'dark' : 'light') : appTheme;
+    if (document.body.className !== desiredTheme) {
+       document.body.className = desiredTheme;
+    }
+  }, [appTheme, theme]);
+  
+  return <>{children}</>
+}
 
 
 export default function RootLayout({
@@ -49,20 +51,20 @@ export default function RootLayout({
               defaultTheme="system"
               enableSystem
               disableTransitionOnChange
-              themes={['light', 'dark', 'default', 'ocean', 'forest', 'sunset', 'mint', 'desert', 'ruby', 'glass']}
             >
-              <ThemeSync />
-              <TransactionProvider>
-                <EmployeeProvider>
-                    <ReminderProvider>
-                      <PaymentSlipProvider>
-                        <AppLayout>
-                          {children}
-                        </AppLayout>
-                      </PaymentSlipProvider>
-                    </ReminderProvider>
-                </EmployeeProvider>
-              </TransactionProvider>
+              <ThemeController>
+                <TransactionProvider>
+                  <EmployeeProvider>
+                      <ReminderProvider>
+                        <PaymentSlipProvider>
+                          <AppLayout>
+                            {children}
+                          </AppLayout>
+                        </PaymentSlipProvider>
+                      </ReminderProvider>
+                  </EmployeeProvider>
+                </TransactionProvider>
+              </ThemeController>
             </NextThemesProvider>
           </SettingsProvider>
         </AppProvider>
@@ -71,3 +73,5 @@ export default function RootLayout({
     </html>
   );
 }
+
+    
