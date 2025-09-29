@@ -18,6 +18,8 @@ const ThemeSync = () => {
   const { setTheme } = useTheme();
 
   useEffect(() => {
+    // `next-themes` automatically handles adding the 'dark' class based on system preferences
+    // We just need to set our custom theme name like 'theme-ocean'
     setTheme(appTheme);
   }, [appTheme, setTheme]);
 
@@ -40,15 +42,15 @@ export default function RootLayout({
         <link href="https://fonts.googleapis.com/css2?family=Source+Code+Pro&display=swap" rel="stylesheet" />
       </head>
       <body>
-        <NextThemesProvider
-          attribute="class"
-          defaultTheme="system"
-          enableSystem
-          disableTransitionOnChange
-          themes={['light', 'dark', 'system', 'default', 'ocean', 'forest', 'sunset', 'mint', 'desert', 'ruby', 'glass']}
-        >
-          <AppProvider>
-            <SettingsProvider>
+        <AppProvider>
+          <SettingsProvider>
+            <NextThemesProvider
+              attribute="class"
+              defaultTheme="system"
+              enableSystem
+              disableTransitionOnChange
+              themes={['light', 'dark', 'default', 'ocean', 'forest', 'sunset', 'mint', 'desert', 'ruby', 'glass']}
+            >
               <ThemeSync />
               <TransactionProvider>
                 <EmployeeProvider>
@@ -61,9 +63,9 @@ export default function RootLayout({
                     </ReminderProvider>
                 </EmployeeProvider>
               </TransactionProvider>
-            </SettingsProvider>
-          </AppProvider>
-        </NextThemesProvider>
+            </NextThemesProvider>
+          </SettingsProvider>
+        </AppProvider>
         <Toaster />
       </body>
     </html>
