@@ -711,12 +711,12 @@ export default function SettingsPage() {
                         <CardContent className="space-y-6">
                             <div>
                                 <h3 className="font-medium mb-2 text-sm text-muted-foreground">A4 Templates</h3>
-                                <RadioGroup value={paymentSlipTemplate} onValueChange={handleTemplateChange} className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 gap-4">
+                                <RadioGroup value={paymentSlipTemplate} onValueChange={handleTemplateChange} className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 gap-2">
                                     {a4Templates.map(template => (
                                         <Label key={template.id} className="cursor-pointer">
                                             <RadioGroupItem value={template.id} className="sr-only" />
                                             <div className={cn("rounded-lg border-2 bg-muted p-1 hover:border-primary", paymentSlipTemplate === template.id && "border-primary")}>
-                                                <Image src={template.preview} alt={template.name} width={200} height={282} className="rounded-md w-full" />
+                                                <Image src={template.preview} alt={template.name} width={150} height={212} className="rounded-md w-full" />
                                             </div>
                                             <p className="text-center mt-1 text-xs font-medium">{template.name}</p>
                                         </Label>
@@ -725,12 +725,12 @@ export default function SettingsPage() {
                             </div>
                             <div>
                                 <h3 className="font-medium mb-2 text-sm text-muted-foreground">Thermal Printer (80mm)</h3>
-                                <RadioGroup value={paymentSlipTemplate} onValueChange={handleTemplateChange} className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 gap-4">
+                                <RadioGroup value={paymentSlipTemplate} onValueChange={handleTemplateChange} className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 gap-2">
                                     {thermalTemplates.map(template => (
                                          <Label key={template.id} className="cursor-pointer">
                                             <RadioGroupItem value={template.id} className="sr-only" />
                                             <div className={cn("rounded-lg border-2 bg-muted p-1 hover:border-primary", paymentSlipTemplate === template.id && "border-primary")}>
-                                                <Image src={template.preview} alt={template.name} width={200} height={282} className="rounded-md w-full object-contain aspect-[3/4]" />
+                                                <Image src={template.preview} alt={template.name} width={150} height={212} className="rounded-md w-full object-contain aspect-[3/4]" />
                                             </div>
                                             <p className="text-center mt-1 text-xs font-medium">{template.name}</p>
                                         </Label>
@@ -1009,46 +1009,43 @@ export default function SettingsPage() {
     };
 
     return (
-        <div className="flex h-full">
-            <div className="hidden md:flex flex-col w-64 border-r">
-                <div className="p-4">
-                    <h1 className="text-2xl font-bold font-headline">Settings</h1>
+        <div className="flex flex-col h-full">
+            <header className="p-4 border-b">
+                <h1 className="text-2xl font-bold font-headline">Settings</h1>
+                 <div className="md:hidden mt-4">
+                     <Select value={activeTab} onValueChange={(v) => setActiveTab(v as NavItem)}>
+                        <SelectTrigger>
+                            <SelectValue placeholder="Select a setting" />
+                        </SelectTrigger>
+                        <SelectContent>
+                            {navItems.map(item => (
+                                <SelectItem key={item.id} value={item.id}>{item.label}</SelectItem>
+                            ))}
+                        </SelectContent>
+                    </Select>
                 </div>
-                <nav className="flex flex-col gap-1 p-2">
+            </header>
+            <div className="flex flex-1">
+                <nav className="hidden md:flex flex-col items-center gap-4 p-4 border-r">
                     {navItems.map(item => (
                         <Button
                             key={item.id}
-                            variant={activeTab === item.id ? 'secondary' : 'ghost'}
-                            onClick={() => setActiveTab(item.id)}
+                            variant={activeTab === item.id ? 'default' : 'ghost'}
+                            size="icon"
                             className={cn(
-                                "justify-start gap-3 px-3 h-9",
-                                activeTab === item.id && "bg-primary/10 text-primary"
+                                "rounded-lg w-12 h-12",
+                                activeTab === item.id && "shadow-lg shadow-primary/50"
                             )}
+                            onClick={() => setActiveTab(item.id)}
                         >
-                            <item.icon className="h-4 w-4" />
-                            {item.label}
+                            <item.icon className="h-6 w-6" />
                         </Button>
                     ))}
                 </nav>
-            </div>
-            <div className="flex-1 overflow-y-auto">
-                <div className="p-4 md:p-6">
-                    <div className="md:hidden mb-4">
-                         <Select value={activeTab} onValueChange={(v) => setActiveTab(v as NavItem)}>
-                            <SelectTrigger>
-                                <SelectValue placeholder="Select a setting" />
-                            </SelectTrigger>
-                            <SelectContent>
-                                {navItems.map(item => (
-                                    <SelectItem key={item.id} value={item.id}>{item.label}</SelectItem>
-                                ))}
-                            </SelectContent>
-                        </Select>
-                    </div>
+                <div className="flex-1 overflow-y-auto p-4 md:p-6">
                     {renderContent()}
                 </div>
             </div>
         </div>
     );
 }
-
