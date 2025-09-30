@@ -21,6 +21,7 @@ import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger } from 
 import { useEmployeeContext } from '@/context/EmployeeContext';
 import { useTransactionContext } from '@/context/TransactionContext';
 import { useSettingsContext } from '@/context/SettingsContext';
+import { Badge } from '@/components/ui/badge';
 
 const DynamicEmployeeSelector = dynamic(() => import('@/components/client/EmployeeSelector'), { ssr: false });
 
@@ -136,10 +137,11 @@ export default function SpecialReportPage() {
             head: [['Date & Time', 'Employee', 'Category', 'Note', 'Amount (INR)']],
             body: filteredTransactions.map(t => {
                 const employee = employees.find(e => e.id === t.employeeId);
+                const categoryWithCounter = t.categoryInstanceCount ? `${t.categoryName} #${t.categoryInstanceCount}` : t.categoryName;
                 return [
                     format(new Date(t.date), 'dd/MM/yy, p'),
                     employee?.name || 'N/A',
-                    t.categoryName || 'N/A',
+                    categoryWithCounter || 'N/A',
                     t.note || '-',
                     `${t.type === 'Credit' ? '+' : '-'} ${t.amount.toLocaleString('en-IN')}`
                 ];
@@ -276,7 +278,16 @@ export default function SpecialReportPage() {
                                                     </div>
                                                 )}
                                             </TableCell>
-                                            <TableCell className="text-sm">{t.categoryName}</TableCell>
+                                            <TableCell className="text-sm">
+                                                <div className="flex items-center gap-2">
+                                                    <span>{t.categoryName}</span>
+                                                    {t.categoryInstanceCount && (
+                                                        <Badge variant="outline" className="py-0.5 px-1.5 text-[10px] whitespace-nowrap bg-yellow-200 text-yellow-800 border-yellow-300">
+                                                            #{t.categoryInstanceCount}
+                                                        </Badge>
+                                                    )}
+                                                </div>
+                                            </TableCell>
                                             <TableCell className="text-sm">{t.note}</TableCell>
                                             <TableCell className={cn("text-right font-mono", t.type === 'Credit' ? 'text-green-500' : 'text-red-500')}>
                                                 {t.type === 'Credit' ? '+' : '-'}₹{t.amount.toLocaleString('en-IN')}
