@@ -552,9 +552,17 @@ export default function SettingsPage() {
     };
 
     const renderContent = () => {
-        const isCustomTheme = themes.some(t => t.id === theme && t.id !== 'default');
-        const displayTheme = isCustomTheme ? resolvedTheme : theme;
+        const isCustomTheme = themes.some(t => t.id === appTheme && t.id !== 'default');
         
+        let displayTheme;
+        if (theme === 'system') {
+            displayTheme = 'system';
+        } else if (isCustomTheme) {
+            displayTheme = resolvedTheme;
+        } else {
+            displayTheme = theme;
+        }
+
         return (
             <Card>
                 <CardHeader>
