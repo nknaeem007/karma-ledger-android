@@ -145,11 +145,10 @@ export function AppLayout({ children }: { children: React.ReactNode }) {
   ];
   
   const showBottomNav = isMobile || (!isMobile && orientation === 'portrait');
-  const isGlassTheme = appTheme === 'glass';
-
+  
   return (
     <SidebarProvider>
-      <Sidebar collapsible="offcanvas">
+      <Sidebar collapsible={isMobile ? "offcanvas" : "icon"}>
         <SidebarHeader>
           <div className="flex items-center gap-2 p-2">
             <div className="p-1.5 rounded-md bg-sidebar-primary text-sidebar-primary-foreground">
@@ -215,16 +214,6 @@ export function AppLayout({ children }: { children: React.ReactNode }) {
       </Sidebar>
       
       <SidebarInset>
-          {isGlassTheme && (
-            <Image
-                src={placeholderImages.abstractBackground.src}
-                alt="Abstract background"
-                fill
-                className="object-cover -z-10"
-                data-ai-hint={placeholderImages.abstractBackground.hint}
-                priority
-            />
-          )}
           <div className="flex flex-col h-full">
             <header className="flex h-14 shrink-0 items-center justify-between gap-4 border-b bg-background/95 px-4 backdrop-blur-sm sm:px-6">
                 <div className="flex items-center gap-2">
@@ -327,3 +316,5 @@ export function AppLayout({ children }: { children: React.ReactNode }) {
     </SidebarProvider>
   );
 }
+
+    

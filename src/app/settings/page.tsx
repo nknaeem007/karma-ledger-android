@@ -13,7 +13,7 @@ import { useToast } from '@/hooks/use-toast';
 import { Input } from '@/components/ui/input';
 import { useTheme } from 'next-themes';
 import Image from 'next/image';
-import { Textarea } from '@/components/ui/textarea';
+import { Textarea } from "@/components/ui/textarea";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription, DialogFooter, DialogTrigger } from "@/components/ui/dialog";
 import { Form, FormControl, FormField, FormItem, FormLabel, FormMessage } from "@/components/ui/form";
 import { zodResolver } from '@hookform/resolvers/zod';
@@ -1012,7 +1012,7 @@ export default function SettingsPage() {
                                     size="icon"
                                     className={cn(
                                         "rounded-lg justify-center w-10 h-10 transition-colors",
-                                        activeTab === item.id && "bg-primary text-primary-foreground"
+                                        activeTab === item.id && "bg-primary text-primary-foreground animate-glow"
                                     )}
                                     onClick={() => setActiveTab(item.id)}
                                 >
@@ -1025,14 +1025,14 @@ export default function SettingsPage() {
                         </Tooltip>
                     ))}
                 </nav>
-                <div className="min-h-0">
-                    <ScrollArea className="h-[calc(100vh-8rem)]">
-                        <div className="pr-4">
-                            {renderContent(activeTab)}
-                        </div>
+                <div className="flex flex-col h-full">
+                    <ScrollArea className="flex-grow pr-4">
+                        {renderContent(activeTab)}
                     </ScrollArea>
                 </div>
             </div>
         </TooltipProvider>
     );
 }
+
+    
