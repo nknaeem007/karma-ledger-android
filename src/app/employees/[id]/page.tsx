@@ -345,12 +345,12 @@ const EmployeeDetailPage = () => {
     }
 
     return (
-        <div className="space-y-4 md:space-y-6">
+        <div className="space-y-4">
             <Card>
-                <CardHeader className="p-3 sm:p-4">
-                     <div className="flex items-start gap-3 sm:gap-4">
-                        <div className="relative group shrink-0">
-                            <Avatar className="h-14 w-14 sm:h-16 sm:w-16 border">
+                <CardHeader>
+                    <div className="flex flex-col sm:flex-row sm:items-center sm:gap-4">
+                        <div className="relative group shrink-0 mb-2 sm:mb-0">
+                            <Avatar className="h-12 w-12 border">
                                 <AvatarImage src={employee.avatarDataUrl || employee.avatar} alt={employee.name} data-ai-hint="person portrait"/>
                                 <AvatarFallback>{employee.initials}</AvatarFallback>
                             </Avatar>
@@ -358,13 +358,11 @@ const EmployeeDetailPage = () => {
                             <Dialog>
                                 <DialogTrigger asChild>
                                     <div className="absolute inset-0 bg-black/50 flex items-center justify-center rounded-full opacity-0 group-hover:opacity-100 transition-opacity cursor-pointer">
-                                        <Eye className="h-5 w-5 sm:h-6 sm:w-6 text-white" />
+                                        <Eye className="h-5 w-5 text-white" />
                                     </div>
                                 </DialogTrigger>
                                 <DialogContent className="max-w-md">
-                                    <DialogHeader>
-                                        <DialogTitle>Profile Photo</DialogTitle>
-                                    </DialogHeader>
+                                    <DialogHeader><DialogTitle>Profile Photo</DialogTitle></DialogHeader>
                                     <div className="p-4 bg-muted rounded-lg">
                                         <Image src={employee.avatarDataUrl} alt="Employee Avatar" width={400} height={400} className="w-full h-auto rounded-lg" />
                                     </div>
@@ -376,20 +374,17 @@ const EmployeeDetailPage = () => {
                         <div className="flex-1 min-w-0">
                             <div className="flex items-center justify-between">
                                 <div>
-                                    <CardTitle className="text-lg sm:text-xl font-semibold truncate">{employee.name}</CardTitle>
-                                    <CardDescription className="text-xs sm:text-sm text-muted-foreground truncate">{employee.company} - {employee.group}</CardDescription>
+                                    <CardTitle className="text-lg font-semibold truncate">{employee.name}</CardTitle>
+                                    <CardDescription className="text-xs text-muted-foreground truncate">{employee.company} - {employee.group}</CardDescription>
                                 </div>
                                 <DropdownMenu>
                                     <DropdownMenuTrigger asChild>
-                                        <Button variant="ghost" size="icon" className="h-8 w-8 sm:h-9 sm:w-9 shrink-0">
+                                        <Button variant="ghost" size="icon" className="h-8 w-8 shrink-0">
                                             <MoreVertical className="h-4 w-4" />
                                         </Button>
                                     </DropdownMenuTrigger>
                                     <DropdownMenuContent align="end">
-                                        <DropdownMenuItem onSelect={() => setIsEditingEmployee(true)}>
-                                            <Edit className="mr-2 h-4 w-4" />
-                                            <span>Edit Profile</span>
-                                        </DropdownMenuItem>
+                                        <DropdownMenuItem onSelect={() => setIsEditingEmployee(true)}><Edit className="mr-2 h-4 w-4" /><span>Edit Profile</span></DropdownMenuItem>
                                         <DropdownMenuItem onSelect={handleToggleIgnore}>
                                         {employee.isIgnored ? <RotateCw className="mr-2 h-4 w-4" /> : <EyeOff className="mr-2 h-4 w-4" />}
                                         <span>{employee.isIgnored ? 'Restore Profile' : 'Unignore Profile'}</span>
@@ -401,43 +396,40 @@ const EmployeeDetailPage = () => {
                                             onConfirm={handleEmployeeDelete}
                                             action="deleteEmployee"
                                         >
-                                            <DropdownMenuItem className="text-destructive" onSelect={(e) => e.preventDefault()}>
-                                                <Trash2 className="mr-2 h-4 w-4" />
-                                                <span>Delete Permanently</span>
-                                            </DropdownMenuItem>
+                                            <DropdownMenuItem className="text-destructive" onSelect={(e) => e.preventDefault()}><Trash2 className="mr-2 h-4 w-4" /><span>Delete Permanently</span></DropdownMenuItem>
                                         </PasswordPromptDialog>
                                     </DropdownMenuContent>
                                 </DropdownMenu>
                             </div>
-                             <div className="flex flex-col sm:flex-row sm:items-center gap-2 sm:gap-4 mt-2">
-                                <div className="flex items-center gap-2">
-                                    <IndianRupee className="h-5 w-5 text-muted-foreground" />
-                                    <span className={`text-xl sm:text-2xl font-bold ${employee.balance >= 0 ? 'text-green-500' : 'text-red-500'}`}>
-                                        {Math.abs(employee.balance).toLocaleString('en-IN', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
-                                    </span>
-                                </div>
-                                <div className="flex items-center gap-2">
-                                     <Button size="sm" variant="outline" className="h-8 text-green-600 border-green-600/50 hover:bg-green-50 hover:text-green-700" onClick={() => openAddDialog('Credit')}>
-                                        <Plus className="h-4 w-4 sm:mr-1" />
-                                        <span className="hidden sm:inline">Credit</span>
-                                     </Button>
-                                     <Button size="sm" variant="outline" className="h-8 text-red-600 border-red-600/50 hover:bg-red-50 hover:text-red-700" onClick={() => openAddDialog('Debit')}>
-                                        <Minus className="h-4 w-4 sm:mr-1" />
-                                        <span className="hidden sm:inline">Debit</span>
-                                     </Button>
-                                </div>
-                             </div>
                         </div>
 
+                        <div className="sm:ml-auto flex items-center gap-2 sm:gap-4 mt-2 sm:mt-0">
+                            <div className="flex items-center gap-2">
+                                <IndianRupee className="h-5 w-5 text-muted-foreground" />
+                                <span className={`text-xl font-bold ${employee.balance >= 0 ? 'text-green-500' : 'text-red-500'}`}>
+                                    {Math.abs(employee.balance).toLocaleString('en-IN', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
+                                </span>
+                            </div>
+                            <div className="flex items-center gap-2">
+                                <Button size="sm" variant="outline" className="h-8 text-green-600 border-green-600/50 hover:bg-green-50 hover:text-green-700" onClick={() => openAddDialog('Credit')}>
+                                    <Plus className="h-4 w-4 sm:mr-1" />
+                                    <span className="hidden sm:inline">Credit</span>
+                                </Button>
+                                <Button size="sm" variant="outline" className="h-8 text-red-600 border-red-600/50 hover:bg-red-50 hover:text-red-700" onClick={() => openAddDialog('Debit')}>
+                                    <Minus className="h-4 w-4 sm:mr-1" />
+                                    <span className="hidden sm:inline">Debit</span>
+                                </Button>
+                            </div>
+                        </div>
                     </div>
                 </CardHeader>
             </Card>
 
             <Card>
-                <CardHeader className="p-3 md:p-4">
+                <CardHeader>
                     <CardTitle className="text-base font-semibold">Transaction History</CardTitle>
                 </CardHeader>
-                <CardContent className="px-2 md:px-4 pb-2 md:pb-4">
+                <CardContent>
                     <ClientOnly>
                         <EmployeeTransactionList 
                             transactions={employeeTransactions} 
@@ -480,15 +472,3 @@ const EmployeeDetailPage = () => {
     )
 };
 export default React.memo(EmployeeDetailPage);
-
-    
-
-    
-
-
-
-    
-
-
-
-    
