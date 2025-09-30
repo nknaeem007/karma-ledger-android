@@ -2,7 +2,7 @@
 
 "use client";
 
-import React, { useState, useEffect, useCallback } from 'react';
+import React, { useState, useEffect, useCallback, useMemo } from 'react';
 import { useForm } from 'react-hook-form';
 import { Card, CardHeader, CardTitle, CardDescription, CardContent, CardFooter } from "@/components/ui/card";
 import { Label } from "@/components/ui/label";
@@ -32,7 +32,6 @@ import { ClientOnly } from '@/components/client/ClientOnly';
 import { useSettingsContext } from '@/context/SettingsContext';
 import { useAppComponent } from '@/context/AppContext';
 import { Badge } from '@/components/ui/badge';
-import { useMemo } from 'react';
 
 export const dynamic = 'force-dynamic';
 
@@ -708,8 +707,8 @@ export default function SettingsPage() {
                         </CardHeader>
                         <CardContent className="space-y-6">
                             <div>
-                                <h3 className="text-lg font-medium mb-2">A4 Templates</h3>
-                                <RadioGroup value={paymentSlipTemplate} onValueChange={handleTemplateChange} className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 gap-2">
+                                <h3 className="font-medium mb-2 text-sm text-muted-foreground">A4 Templates</h3>
+                                <RadioGroup value={paymentSlipTemplate} onValueChange={handleTemplateChange} className="grid grid-cols-3 sm:grid-cols-4 md:grid-cols-5 gap-2">
                                     {a4Templates.map(template => (
                                         <Label key={template.id} className="cursor-pointer">
                                             <RadioGroupItem value={template.id} className="sr-only" />
@@ -722,8 +721,8 @@ export default function SettingsPage() {
                                 </RadioGroup>
                             </div>
                             <div>
-                                <h3 className="text-lg font-medium mb-2">Thermal Printer (80mm)</h3>
-                                <RadioGroup value={paymentSlipTemplate} onValueChange={handleTemplateChange} className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 gap-2">
+                                <h3 className="font-medium mb-2 text-sm text-muted-foreground">Thermal Printer (80mm)</h3>
+                                <RadioGroup value={paymentSlipTemplate} onValueChange={handleTemplateChange} className="grid grid-cols-3 sm:grid-cols-4 md:grid-cols-5 gap-2">
                                     {thermalTemplates.map(template => (
                                          <Label key={template.id} className="cursor-pointer">
                                             <RadioGroupItem value={template.id} className="sr-only" />
@@ -874,7 +873,7 @@ export default function SettingsPage() {
                                         <Input id="confirm-new-password" type="password" value={confirmNewPassword} onChange={e => setConfirmNewPassword(e.target.value)} />
                                     </div>
                                 </CardContent>
-                                <CardFooter className="flex justify-between">
+                                <CardFooter className="flex flex-col sm:flex-row gap-2">
                                     <Button onClick={handlePasswordSave}><Save className="mr-2 h-4 w-4"/>{adminPassword ? 'Change Password' : 'Set Password'}</Button>
                                     {adminPassword && (
                                         <PasswordPromptDialog
@@ -958,7 +957,7 @@ export default function SettingsPage() {
                                     <CardDescription>Save all your data to a file or restore from one.</CardDescription>
                                 </CardHeader>
                                 <CardFooter>
-                                     <div className="flex flex-col sm:flex-row gap-4">
+                                     <div className="flex flex-col sm:flex-row gap-2">
                                         <Button onClick={handleLocalBackup} className="w-full sm:w-auto">
                                             <Download className="mr-2 h-4 w-4"/>
                                             Backup Data
