@@ -415,7 +415,7 @@ export default function SettingsPage() {
             const reader = new FileReader();
             reader.onload = (e) => {
                 const dataUrl = e.target?.result as string;
-                setLocalCompanyDetails(prev => ({...prev, logo: dataUrl}));
+                setLocalCompanyDetails(prev => ({...prev, [name]: dataUrl}));
                 toast({ title: 'Company Logo Updated', description: 'Click Save to apply your new logo.' });
             };
             reader.readAsDataURL(file);
@@ -738,106 +738,102 @@ export default function SettingsPage() {
                 );
             case 'categories':
                  return (
-                    <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
+                    <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
                         <Card>
-                            <CardHeader>
+                            <CardHeader className="p-3">
                                 <div className="flex justify-between items-center">
-                                    <CardTitle>Credit Categories</CardTitle>
+                                    <CardTitle className="text-base">Credit Categories</CardTitle>
                                     <CategoryDialog type="credit" onSave={handleSaveCategory('credit')}>
                                         <Button size="sm" variant="outline"><PlusCircle className="mr-2 h-4 w-4"/>Add</Button>
                                     </CategoryDialog>
                                 </div>
                             </CardHeader>
-                            <CardContent>
-                                <div className="space-y-2">
-                                    {creditCategories.map(cat => {
-                                        const Icon = icons[cat.icon];
-                                        return (
-                                            <div key={cat.id} className="flex items-center p-2 border rounded-md">
-                                                <div className="w-8 h-8 rounded-md flex items-center justify-center mr-3" style={{backgroundColor: `${cat.color}20`}}>
-                                                    {Icon && <Icon className="h-5 w-5" style={{color: cat.color}}/>}
-                                                </div>
-                                                <div className="flex-1">
-                                                    <p className="font-medium">{cat.name}</p>
-                                                    <div className="flex gap-2">
-                                                        {cat.isSpecial && <Badge variant="outline" className="text-xs">Special</Badge>}
-                                                    </div>
-                                                </div>
-                                                <CategoryDialog type="credit" category={cat} onSave={handleSaveCategory('credit')}>
-                                                    <Button variant="ghost" size="icon" className="h-8 w-8"><Edit className="h-4 w-4"/></Button>
-                                                </CategoryDialog>
-                                                <AlertDialog>
-                                                    <AlertDialogTrigger asChild>
-                                                        <Button variant="ghost" size="icon" className="h-8 w-8 text-destructive"><Trash2 className="h-4 w-4"/></Button>
-                                                    </AlertDialogTrigger>
-                                                    <AlertDialogContent>
-                                                        <AlertDialogHeader>
-                                                            <AlertDialogTitle>Delete "{cat.name}"?</AlertDialogTitle>
-                                                            <AlertDialogDescription>
-                                                                This action cannot be undone. This will permanently delete the category.
-                                                            </AlertDialogDescription>
-                                                        </AlertDialogHeader>
-                                                        <AlertDialogFooter>
-                                                            <AlertDialogCancel>Cancel</AlertDialogCancel>
-                                                            <AlertDialogAction onClick={() => handleDeleteCategory('credit', cat)}>Delete</AlertDialogAction>
-                                                        </AlertDialogFooter>
-                                                    </AlertDialogContent>
-                                                </AlertDialog>
+                            <CardContent className="p-2 space-y-1">
+                                {creditCategories.map(cat => {
+                                    const Icon = icons[cat.icon];
+                                    return (
+                                        <div key={cat.id} className="flex items-center p-1.5 border rounded-md">
+                                            <div className="w-7 h-7 rounded-md flex items-center justify-center mr-2" style={{backgroundColor: `${cat.color}20`}}>
+                                                {Icon && <Icon className="h-4 w-4" style={{color: cat.color}}/>}
                                             </div>
-                                        );
-                                    })}
-                                </div>
+                                            <div className="flex-1">
+                                                <p className="font-medium text-sm">{cat.name}</p>
+                                                <div className="flex gap-1">
+                                                    {cat.isSpecial && <Badge variant="outline" className="text-[10px] px-1 py-0">Special</Badge>}
+                                                </div>
+                                            </div>
+                                            <CategoryDialog type="credit" category={cat} onSave={handleSaveCategory('credit')}>
+                                                <Button variant="ghost" size="icon" className="h-7 w-7"><Edit className="h-3 w-3"/></Button>
+                                            </CategoryDialog>
+                                            <AlertDialog>
+                                                <AlertDialogTrigger asChild>
+                                                    <Button variant="ghost" size="icon" className="h-7 w-7 text-destructive"><Trash2 className="h-3 w-3"/></Button>
+                                                </AlertDialogTrigger>
+                                                <AlertDialogContent>
+                                                    <AlertDialogHeader>
+                                                        <AlertDialogTitle>Delete "{cat.name}"?</AlertDialogTitle>
+                                                        <AlertDialogDescription>
+                                                            This action cannot be undone. This will permanently delete the category.
+                                                        </AlertDialogDescription>
+                                                    </AlertDialogHeader>
+                                                    <AlertDialogFooter>
+                                                        <AlertDialogCancel>Cancel</AlertDialogCancel>
+                                                        <AlertDialogAction onClick={() => handleDeleteCategory('credit', cat)}>Delete</AlertDialogAction>
+                                                    </AlertDialogFooter>
+                                                </AlertDialogContent>
+                                            </AlertDialog>
+                                        </div>
+                                    );
+                                })}
                             </CardContent>
                         </Card>
                          <Card>
-                            <CardHeader>
+                            <CardHeader className="p-3">
                                 <div className="flex justify-between items-center">
-                                    <CardTitle>Debit Categories</CardTitle>
+                                    <CardTitle className="text-base">Debit Categories</CardTitle>
                                      <CategoryDialog type="debit" onSave={handleSaveCategory('debit')}>
                                         <Button size="sm" variant="outline"><PlusCircle className="mr-2 h-4 w-4"/>Add</Button>
                                     </CategoryDialog>
                                 </div>
                             </CardHeader>
-                            <CardContent>
-                                <div className="space-y-2">
-                                    {debitCategories.map(cat => {
-                                        const Icon = icons[cat.icon];
-                                        return (
-                                            <div key={cat.id} className="flex items-center p-2 border rounded-md">
-                                                <div className="w-8 h-8 rounded-md flex items-center justify-center mr-3" style={{backgroundColor: `${cat.color}20`}}>
-                                                    {Icon && <Icon className="h-5 w-5" style={{color: cat.color}}/>}
-                                                </div>
-                                                 <div className="flex-1">
-                                                    <p className="font-medium">{cat.name}</p>
-                                                     <div className="flex gap-2">
-                                                        {cat.isSpecial && <Badge variant="outline" className="text-xs">Special</Badge>}
-                                                        {cat.hasCounter && <Badge variant="outline" className="text-xs">Counter</Badge>}
-                                                    </div>
-                                                </div>
-                                                <CategoryDialog type="debit" category={cat} onSave={handleSaveCategory('debit')}>
-                                                    <Button variant="ghost" size="icon" className="h-8 w-8"><Edit className="h-4 w-4"/></Button>
-                                                </CategoryDialog>
-                                                <AlertDialog>
-                                                    <AlertDialogTrigger asChild>
-                                                        <Button variant="ghost" size="icon" className="h-8 w-8 text-destructive"><Trash2 className="h-4 w-4"/></Button>
-                                                    </AlertDialogTrigger>
-                                                     <AlertDialogContent>
-                                                        <AlertDialogHeader>
-                                                            <AlertDialogTitle>Delete "{cat.name}"?</AlertDialogTitle>
-                                                            <AlertDialogDescription>
-                                                                This action cannot be undone. This will permanently delete the category.
-                                                            </AlertDialogDescription>
-                                                        </AlertDialogHeader>
-                                                        <AlertDialogFooter>
-                                                            <AlertDialogCancel>Cancel</AlertDialogCancel>
-                                                            <AlertDialogAction onClick={() => handleDeleteCategory('debit', cat)}>Delete</AlertDialogAction>
-                                                        </AlertDialogFooter>
-                                                    </AlertDialogContent>
-                                                </AlertDialog>
+                            <CardContent className="p-2 space-y-1">
+                                {debitCategories.map(cat => {
+                                    const Icon = icons[cat.icon];
+                                    return (
+                                        <div key={cat.id} className="flex items-center p-1.5 border rounded-md">
+                                            <div className="w-7 h-7 rounded-md flex items-center justify-center mr-2" style={{backgroundColor: `${cat.color}20`}}>
+                                                {Icon && <Icon className="h-4 w-4" style={{color: cat.color}}/>}
                                             </div>
-                                        );
-                                    })}
-                                </div>
+                                             <div className="flex-1">
+                                                <p className="font-medium text-sm">{cat.name}</p>
+                                                 <div className="flex gap-1">
+                                                    {cat.isSpecial && <Badge variant="outline" className="text-[10px] px-1 py-0">Special</Badge>}
+                                                    {cat.hasCounter && <Badge variant="outline" className="text-[10px] px-1 py-0">Counter</Badge>}
+                                                </div>
+                                            </div>
+                                            <CategoryDialog type="debit" category={cat} onSave={handleSaveCategory('debit')}>
+                                                <Button variant="ghost" size="icon" className="h-7 w-7"><Edit className="h-3 w-3"/></Button>
+                                            </CategoryDialog>
+                                            <AlertDialog>
+                                                <AlertDialogTrigger asChild>
+                                                    <Button variant="ghost" size="icon" className="h-7 w-7 text-destructive"><Trash2 className="h-3 w-3"/></Button>
+                                                </AlertDialogTrigger>
+                                                 <AlertDialogContent>
+                                                    <AlertDialogHeader>
+                                                        <AlertDialogTitle>Delete "{cat.name}"?</AlertDialogTitle>
+                                                        <AlertDialogDescription>
+                                                            This action cannot be undone. This will permanently delete the category.
+                                                        </AlertDialogDescription>
+                                                    </AlertDialogHeader>
+                                                    <AlertDialogFooter>
+                                                        <AlertDialogCancel>Cancel</AlertDialogCancel>
+                                                        <AlertDialogAction onClick={() => handleDeleteCategory('debit', cat)}>Delete</AlertDialogAction>
+                                                    </AlertDialogFooter>
+                                                </AlertDialogContent>
+                                            </AlertDialog>
+                                        </div>
+                                    );
+                                })}
                             </CardContent>
                         </Card>
                     </div>
@@ -1031,3 +1027,5 @@ export default function SettingsPage() {
         </div>
     );
 }
+
+    
