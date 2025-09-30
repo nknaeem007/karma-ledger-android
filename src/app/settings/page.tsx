@@ -31,6 +31,7 @@ import { ClientOnly } from '@/components/client/ClientOnly';
 import { useSettingsContext } from '@/context/SettingsContext';
 import { useAppComponent } from '@/context/AppContext';
 import { Badge } from '@/components/ui/badge';
+import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from '@/components/ui/tooltip';
 
 
 export const dynamic = 'force-dynamic';
@@ -926,7 +927,7 @@ export default function SettingsPage() {
                                                     </div>
                                                     <div className="space-y-1">
                                                         <Label htmlFor={`sq-a-${index}`}>Answer {index + 1}</Label>
-                                                        <Input id={`sq-a-${index}`} value={sq.answer} onChange={e => handleSecurityQuestionChange(index, 'answer', e.target.value)} />
+                                                        <Input id={`sq-a-${index}`} value={sq.answer} onChange={(e) => handleSecurityQuestionChange(index, 'answer', e.target.value)} />
                                                     </div>
                                                     {localPasswordSettings.securityQuestions.length > 1 && (
                                                         <Button variant="ghost" size="icon" className="absolute top-1 right-1 h-7 w-7" onClick={() => removeSecurityQuestion(index)}>
@@ -1012,28 +1013,39 @@ export default function SettingsPage() {
                 <h1 className="text-3xl font-bold tracking-tight">Settings</h1>
                 <p className="text-muted-foreground">Manage your app and account settings.</p>
             </div>
+    
+            <div className="grid grid-cols-1 md:grid-cols-[180px_1fr] gap-6">
+                <TooltipProvider>
+                    <nav className="flex flex-col space-y-1">
+                        {navItems.map((item) => (
+                             <Tooltip key={item.id}>
+                                <TooltipTrigger asChild>
+                                    <Button
+                                        variant="ghost"
+                                        className={cn(
+                                            "justify-start gap-2",
+                                            activeTab === item.id && "bg-secondary font-semibold"
+                                        )}
+                                        onClick={() => setActiveTab(item.id)}
+                                    >
+                                        <item.icon className="h-5 w-5" />
+                                        <span className="hidden md:inline">{item.label}</span>
+                                    </Button>
+                                </TooltipTrigger>
+                                <TooltipContent side="right" className="md:hidden">
+                                    <p>{item.label}</p>
+                                </TooltipContent>
+                            </Tooltip>
+                        ))}
+                    </nav>
+                </TooltipProvider>
 
-            <div className="w-full overflow-x-auto">
-                <div className="inline-flex h-10 items-center justify-start rounded-md bg-muted p-1 text-muted-foreground mb-4">
-                    {navItems.map((item) => (
-                        <button
-                            key={item.id}
-                            onClick={() => setActiveTab(item.id)}
-                            className={cn(
-                                "inline-flex items-center justify-center whitespace-nowrap rounded-sm px-3 py-1.5 text-sm font-medium ring-offset-background transition-all focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 disabled:pointer-events-none disabled:opacity-50",
-                                activeTab === item.id ? "bg-background text-foreground shadow-sm" : "hover:bg-background/50"
-                            )}
-                        >
-                             <item.icon className="mr-2 h-4 w-4" />
-                            {item.label}
-                        </button>
-                    ))}
+                <div className="md:col-span-1">
+                    {renderContent()}
                 </div>
-            </div>
-            
-            <div>
-                {renderContent()}
             </div>
         </div>
     );
 }
+
+    
