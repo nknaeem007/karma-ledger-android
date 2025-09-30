@@ -13,7 +13,7 @@ interface TransactionContextType {
     updateTransaction: (transactionData: UpdateTransactionData) => Promise<void>;
     deleteTransaction: (transactionId: string) => void;
     toggleTransactionDiscard: (transactionId: string, remark?: string) => void;
-    updateAndSplitTransaction: (originalTransactionId: string, masterData: Omit<NewTransactionData, 'employeeId' | 'amount' | 'employeeIds'>, splits: TransactionSplit[]) => void;
+    updateAndSplitTransaction: (originalTransactionId: string, masterData: Omit<NewTransactionData, 'employeeId' | 'amount' | 'employeeIds' | 'time'>, splits: TransactionSplit[]) => void;
     _setTransactions: React.Dispatch<React.SetStateAction<Transaction[]>>;
 }
 
@@ -35,8 +35,14 @@ export const TransactionProvider = ({ children }: { children: ReactNode }) => {
     const { creditCategories, debitCategories } = useSettingsContext();
 
     const addTransaction = useCallback(async (transactionData: NewTransactionData) => {
-        const { attachmentFile, employeeIds, date, ...restData } = transactionData;
+        const { attachmentFile, employeeIds, date, time, ...restData } = transactionData;
         const newTransactions: Transaction[] = [];
+
+        const transactionDate = new Date(date);
+        if (time) {
+            const [hours, minutes] = time.split(':').map(Number);
+            transactionDate.setHours(hours, minutes);
+        }
         
         for (const empId of employeeIds || []) {
             const transactionId = generateUniqueId('t');
@@ -60,7 +66,7 @@ export const TransactionProvider = ({ children }: { children: ReactNode }) => {
                 employeeId: empId,
                 type: restData.type,
                 amount: restData.amount,
-                date: typeof date === 'string' ? date : date.toISOString(),
+                date: transactionDate.toISOString(),
                 note: restData.note || category?.name || '',
                 categoryId: category?.id,
                 categoryName: category?.name,
@@ -110,13 +116,13 @@ export const TransactionProvider = ({ children }: { children: ReactNode }) => {
         _setTransactions(prev => (prev || []).map(t => t.id === transactionId ? { ...t, isDiscarded: !t.isDiscarded, discardRemark: !t.isDiscarded ? remark : undefined } : t));
     }, [_setTransactions]);
 
-    const updateAndSplitTransaction = useCallback((originalTransactionId: string, masterData: Omit<NewTransactionData, 'employeeId' | 'amount' | 'employeeIds'>, splits: TransactionSplit[]) => {
+    const updateAndSplitTransaction = useCallback((originalTransactionId: string, masterData: Omit<NewTransactionData, 'employeeId' | 'amount' | 'employeeIds' | 'time'>, splits: TransactionSplit[]) => {
         let newTransactions: Transaction[] = [];
         _setTransactions(prev => {
             const otherTransactions = (prev || []).filter(t => t.id !== originalTransactionId);
             newTransactions = splits.map((split) => ({
                 id: generateUniqueId('t'),
-                date: masterData.date || new Date().toISOString(),
+                date: typeof masterData.date === 'string' ? masterData.date : masterData.date.toISOString(),
                 note: "Split Transaction",
                 type: masterData.type,
                 employeeId: split.employeeId,

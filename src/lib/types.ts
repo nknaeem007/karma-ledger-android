@@ -78,7 +78,7 @@ export type NewTransactionData = {
     type: 'Credit' | 'Debit';
     amount: number;
     date: Date | string;
-    time: string;
+    time?: string;
     note?: string;
     categoryId?: string;
     attachmentFile?: File;
