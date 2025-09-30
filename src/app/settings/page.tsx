@@ -992,7 +992,7 @@ export default function SettingsPage() {
     };
     
     return (
-        <div className="grid grid-cols-[auto_1fr] gap-4 h-full">
+        <div className="grid grid-cols-[auto_1fr] gap-4">
             <nav className="flex flex-col items-center gap-1 p-1 bg-muted/50 rounded-lg sticky top-4 h-fit">
                 {navItems.map((item) => (
                     <TooltipProvider key={item.id}>
@@ -1017,12 +1017,10 @@ export default function SettingsPage() {
                     </TooltipProvider>
                 ))}
             </nav>
-            <div className="h-full flex flex-col">
-                <ScrollArea className="flex-1 pr-4">
-                    <div key={activeTab} className="animate-in fade-in zoom-in-95 duration-300">
-                        {renderContent(activeTab)}
-                    </div>
-                </ScrollArea>
+            <div className="pr-4">
+                <div key={activeTab} className="animate-in fade-in zoom-in-95 duration-300">
+                    {renderContent(activeTab)}
+                </div>
             </div>
         </div>
     );
