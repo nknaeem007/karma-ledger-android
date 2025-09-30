@@ -1,4 +1,5 @@
 
+
 "use client";
 
 import * as React from 'react';
@@ -7,7 +8,7 @@ import { useForm } from 'react-hook-form';
 import { Card, CardHeader, CardTitle, CardDescription, CardContent, CardFooter } from "@/components/ui/card";
 import { Label } from "@/components/ui/label";
 import { RadioGroup, RadioGroupItem } from "@/components/ui/radio-group";
-import { Check, Upload, Download, Clock, Save, Building, Mail, Phone, MapPin, PlusCircle, Trash2, Edit, Tag, icons, Search, AlertTriangle, Smartphone, Palette, LayoutTemplate, Shield, Database, Tags, Eye, KeyRound, HelpCircle, FileUp, LogOut, Loader2, LogIn, Badge } from 'lucide-react';
+import { Check, Upload, Download, Clock, Save, Building, Mail, Phone, MapPin, PlusCircle, Trash2, Edit, Tag, icons, Search, AlertTriangle, Smartphone, Palette, LayoutTemplate, Shield, Database, Tags, Eye, KeyRound, HelpCircle, FileUp, LogOut, Loader2, LogIn } from 'lucide-react';
 import { cn } from "@/lib/utils";
 import { Button } from '@/components/ui/button';
 import { useToast } from '@/hooks/use-toast';
@@ -31,6 +32,7 @@ import { Checkbox } from '@/components/ui/checkbox';
 import { ClientOnly } from '@/components/client/ClientOnly';
 import { useSettingsContext } from '@/context/SettingsContext';
 import { useAppComponent } from '@/context/AppContext';
+import { Badge } from '@/components/ui/badge';
 
 export const dynamic = 'force-dynamic';
 
@@ -235,7 +237,11 @@ const CategoryFormFields: React.FC<{ form: ReturnType<typeof useForm<CategoryFor
                     <FormControl>
                         <Switch
                             checked={field.value}
-                            onCheckedChange={field.onChange}
+                            onCheckedChange={(checked) => {
+                              React.startTransition(() => {
+                                field.onChange(checked);
+                              });
+                            }}
                         />
                     </FormControl>
                 </FormItem>
@@ -255,7 +261,11 @@ const CategoryFormFields: React.FC<{ form: ReturnType<typeof useForm<CategoryFor
                     <FormControl>
                         <Switch
                             checked={field.value}
-                            onCheckedChange={field.onChange}
+                            onCheckedChange={(checked) => {
+                              React.startTransition(() => {
+                                field.onChange(checked);
+                              });
+                            }}
                         />
                     </FormControl>
                 </FormItem>
@@ -707,28 +717,28 @@ export default function SettingsPage() {
                         <CardContent className="space-y-6">
                             <div>
                                 <h3 className="text-lg font-medium mb-2">A4 Templates</h3>
-                                <RadioGroup value={paymentSlipTemplate} onValueChange={handleTemplateChange} className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
+                                <RadioGroup value={paymentSlipTemplate} onValueChange={handleTemplateChange} className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 gap-2">
                                     {a4Templates.map(template => (
                                         <Label key={template.id} className="cursor-pointer">
                                             <RadioGroupItem value={template.id} className="sr-only" />
-                                            <div className={cn("rounded-lg border-2 bg-muted p-2 hover:border-primary", paymentSlipTemplate === template.id && "border-primary")}>
-                                                <Image src={template.preview} alt={template.name} width={400} height={565} className="rounded-md w-full" />
+                                            <div className={cn("rounded-lg border-2 bg-muted p-1 hover:border-primary", paymentSlipTemplate === template.id && "border-primary")}>
+                                                <Image src={template.preview} alt={template.name} width={200} height={282} className="rounded-md w-full" />
                                             </div>
-                                            <p className="text-center mt-2 text-sm font-medium">{template.name}</p>
+                                            <p className="text-center mt-1 text-xs font-medium">{template.name}</p>
                                         </Label>
                                     ))}
                                 </RadioGroup>
                             </div>
                             <div>
                                 <h3 className="text-lg font-medium mb-2">Thermal Printer (80mm)</h3>
-                                <RadioGroup value={paymentSlipTemplate} onValueChange={handleTemplateChange} className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
+                                <RadioGroup value={paymentSlipTemplate} onValueChange={handleTemplateChange} className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 gap-2">
                                     {thermalTemplates.map(template => (
                                          <Label key={template.id} className="cursor-pointer">
                                             <RadioGroupItem value={template.id} className="sr-only" />
-                                            <div className={cn("rounded-lg border-2 bg-muted p-2 hover:border-primary", paymentSlipTemplate === template.id && "border-primary")}>
-                                                <Image src={template.preview} alt={template.name} width={400} height={565} className="rounded-md w-full object-contain aspect-[3/4]" />
+                                            <div className={cn("rounded-lg border-2 bg-muted p-1 hover:border-primary", paymentSlipTemplate === template.id && "border-primary")}>
+                                                <Image src={template.preview} alt={template.name} width={200} height={282} className="rounded-md w-full object-contain aspect-[3/4]" />
                                             </div>
-                                            <p className="text-center mt-2 text-sm font-medium">{template.name}</p>
+                                            <p className="text-center mt-1 text-xs font-medium">{template.name}</p>
                                         </Label>
                                     ))}
                                 </RadioGroup>
@@ -1038,7 +1048,7 @@ export default function SettingsPage() {
             </CardHeader>
             <CardContent>
                 <div className="grid md:grid-cols-[220px_1fr] lg:grid-cols-[280px_1fr] gap-x-6">
-                    <nav className="hidden md:flex flex-col gap-1">
+                    <nav className="flex flex-col gap-1">
                         {navItems.map(item => (
                             <Button
                                 key={item.id}
