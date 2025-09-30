@@ -105,8 +105,8 @@ const EmployeeTransactionList = React.memo(({
                     : transaction.categoryName;
 
                  return(
-                     <div key={transaction.id} className={cn("border rounded-lg group p-3", transaction.isDiscarded && "bg-destructive/10 border-destructive/20", isBulkDebitClear && "bg-blue-500/10 border-blue-500/20")}>
-                        <div className="flex items-center gap-3">
+                     <div key={transaction.id} className={cn("border rounded-lg group", transaction.isDiscarded && "bg-destructive/10 border-destructive/20", isBulkDebitClear && "bg-blue-500/10 border-blue-500/20")}>
+                        <div className="flex items-center gap-3 p-3">
                             <div className="flex items-center justify-center w-8 h-8 rounded-full" style={{ backgroundColor: transaction.categoryColor ? `${transaction.categoryColor}20` : (transaction.type === 'Credit' ? 'hsl(var(--chart-2) / 0.2)' : 'hsl(var(--chart-5) / 0.2)') }}>
                                 <CategoryIcon className="h-4 w-4" style={{ color: transaction.categoryColor || (transaction.type === 'Credit' ? 'hsl(var(--chart-2))' : 'hsl(var(--chart-5))') }} />
                             </div>
@@ -117,7 +117,12 @@ const EmployeeTransactionList = React.memo(({
                                      <Badge variant="outline" className="py-0.5 px-1.5 text-[10px] whitespace-nowrap bg-yellow-200 text-yellow-800 border-yellow-300">{categoryWithCounter}</Badge>
                                   )}
                                </div>
-                               <p className="text-xs text-muted-foreground">{format(new Date(transaction.date), 'dd MMM yy, h:mm a')}</p>
+                                <div className="flex items-center gap-2 text-xs text-muted-foreground mt-1">
+                                    <span>{format(new Date(transaction.date), 'dd MMM yy, h:mm a')}</span>
+                                    {transaction.isDiscarded && <Ban className="h-3 w-3 text-destructive" />}
+                                    {transaction.signatureData && <Signature className="h-3 w-3" />}
+                                    {transaction.attachmentDataUrl && <Paperclip className="h-3 w-3" />}
+                                </div>
                             </div>
                             <div className={cn("text-right font-mono text-sm", transaction.isDiscarded && "line-through text-muted-foreground")}>
                                <span className={transaction.type === 'Credit' ? 'text-green-500' : 'text-red-500'}>
@@ -466,5 +471,7 @@ const EmployeeDetailPage = () => {
     )
 };
 export default React.memo(EmployeeDetailPage);
+
+    
 
     
