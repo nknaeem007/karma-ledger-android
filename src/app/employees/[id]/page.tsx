@@ -21,7 +21,7 @@ import { ClientOnly } from '@/components/client/ClientOnly';
 import { cn } from '@/lib/utils';
 import { Textarea } from '@/components/ui/textarea';
 import { Label } from '@/components/ui/label';
-import { AlertDialog, AlertDialogAction, AlertDialogCancel } from '@/components/ui/alert-dialog';
+import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle, AlertDialogTrigger } from '@/components/ui/alert-dialog';
 import { useEmployeeContext } from '@/context/EmployeeContext';
 import { useTransactionContext } from '@/context/TransactionContext';
 
@@ -45,15 +45,15 @@ const DiscardTransactionDialog: React.FC<{
     };
 
     return (
-         <Dialog open={isOpen} onOpenChange={setIsOpen}>
-            <DialogTrigger asChild>{children}</DialogTrigger>
-            <DialogContent>
-                <DialogHeader>
-                    <DialogTitle>Discard Transaction?</DialogTitle>
-                    <DialogDescription>
+         <AlertDialog open={isOpen} onOpenChange={setIsOpen}>
+            <AlertDialogTrigger asChild>{children}</AlertDialogTrigger>
+            <AlertDialogContent>
+                <AlertDialogHeader>
+                    <AlertDialogTitle>Discard Transaction?</AlertDialogTitle>
+                    <AlertDialogDescription>
                         This will ignore the transaction from all calculations. Add a remark for why it's being discarded.
-                    </DialogDescription>
-                </DialogHeader>
+                    </AlertDialogDescription>
+                </AlertDialogHeader>
                 <div className="py-4">
                     <Label htmlFor="discard-remark">Remark</Label>
                     <Textarea
@@ -64,12 +64,12 @@ const DiscardTransactionDialog: React.FC<{
                         className="mt-2"
                     />
                 </div>
-                <DialogFooter>
+                <AlertDialogFooter>
                     <AlertDialogCancel>Cancel</AlertDialogCancel>
                     <AlertDialogAction onClick={handleConfirm} disabled={!remark}>Confirm Discard</AlertDialogAction>
-                </DialogFooter>
-            </DialogContent>
-        </Dialog>
+                </AlertDialogFooter>
+            </AlertDialogContent>
+        </AlertDialog>
     );
 };
 
