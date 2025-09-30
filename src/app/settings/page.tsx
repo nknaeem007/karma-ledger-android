@@ -388,7 +388,8 @@ export default function SettingsPage() {
     
     const handleThemeChange = (newTheme: string) => {
         setTheme(newTheme);
-        toast({ title: 'Theme Updated', description: `Switched to the ${themes.find(t => t.id === newTheme)?.name} theme.` });
+        const themeName = themes.find(t => t.id === newTheme)?.name || newTheme;
+        toast({ title: 'Theme Updated', description: `Switched to the ${themeName} theme.` });
     };
 
     const handleTemplateChange = (templateId: string) => {
@@ -571,7 +572,7 @@ export default function SettingsPage() {
                                 <Label>Color Mode</Label>
                                 <RadioGroup
                                     value={theme}
-                                    onValueChange={setTheme}
+                                    onValueChange={handleThemeChange}
                                     className="flex gap-2"
                                 >
                                    <Label className="flex items-center gap-2 border rounded-md p-2 cursor-pointer has-[:checked]:bg-accent has-[:checked]:text-accent-foreground has-[:checked]:border-primary">
