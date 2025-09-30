@@ -564,47 +564,6 @@ export default function SettingsPage() {
                 </CardHeader>
                 <CardContent className="space-y-6">
                     <div className="space-y-2">
-                        <Label>Color Mode</Label>
-                        <ClientOnly>
-                            <RadioGroup
-                                value={displayTheme}
-                                onValueChange={setTheme}
-                                className="grid grid-cols-2 sm:grid-cols-3 gap-2 md:gap-4 pt-2"
-                            >
-                                <Label className="[&:has([data-state=checked])>div]:border-primary cursor-pointer">
-                                    <RadioGroupItem value="light" className="sr-only" />
-                                    <div className="items-center rounded-md border-2 border-muted p-1 hover:border-accent">
-                                        <div className="space-y-2 rounded-sm bg-[#ecedef] p-2">
-                                            <div className="h-2 w-[80px] rounded-lg bg-slate-400" />
-                                            <div className="h-2 w-[100px] rounded-lg bg-slate-400" />
-                                        </div>
-                                    </div>
-                                    <span className="block w-full p-2 text-center font-normal">Light</span>
-                                </Label>
-                                <Label className="[&:has([data-state=checked])>div]:border-primary cursor-pointer">
-                                    <RadioGroupItem value="dark" className="sr-only" />
-                                    <div className="items-center rounded-md border-2 border-muted bg-popover p-1 hover:bg-accent hover:text-accent-foreground">
-                                        <div className="space-y-2 rounded-sm bg-slate-950 p-2">
-                                            <div className="h-2 w-[80px] rounded-lg bg-slate-400" />
-                                            <div className="h-2 w-[100px] rounded-lg bg-slate-400" />
-                                        </div>
-                                    </div>
-                                    <span className="block w-full p-2 text-center font-normal">Dark</span>
-                                </Label>
-                                <Label className="[&:has([data-state=checked])>div]:border-primary cursor-pointer">
-                                    <RadioGroupItem value="system" className="sr-only" />
-                                    <div className="items-center rounded-md border-2 border-muted bg-popover p-1 hover:bg-accent hover:text-accent-foreground">
-                                        <div className="flex h-full items-center justify-center py-2">
-                                            <Smartphone className="h-6 w-6 text-muted-foreground"/>
-                                        </div>
-                                    </div>
-                                    <span className="block w-full p-2 text-center font-normal">System</span>
-                                </Label>
-                            </RadioGroup>
-                        </ClientOnly>
-                    </div>
-
-                    <div className="space-y-2">
                         <Label>Theme</Label>
                         <RadioGroup
                             value={appTheme}
@@ -719,5 +678,3 @@ export default function SettingsPage() {
         </Card>
     );
 }
-
-    
