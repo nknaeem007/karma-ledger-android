@@ -740,34 +740,34 @@ export default function SettingsPage() {
                  return (
                     <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
                         <Card>
-                            <CardHeader className="p-3">
+                            <CardHeader className="p-2 sm:p-3">
                                 <div className="flex justify-between items-center">
-                                    <CardTitle className="text-base">Credit Categories</CardTitle>
+                                    <CardTitle className="text-sm sm:text-base">Credit Categories</CardTitle>
                                     <CategoryDialog type="credit" onSave={handleSaveCategory('credit')}>
-                                        <Button size="sm" variant="outline"><PlusCircle className="mr-2 h-4 w-4"/>Add</Button>
+                                        <Button size="sm" variant="outline"><PlusCircle className="mr-1 h-3 w-3"/>Add</Button>
                                     </CategoryDialog>
                                 </div>
                             </CardHeader>
-                            <CardContent className="p-2 space-y-1">
+                            <CardContent className="p-1 sm:p-2 space-y-1">
                                 {creditCategories.map(cat => {
                                     const Icon = icons[cat.icon];
                                     return (
-                                        <div key={cat.id} className="flex items-center p-1.5 border rounded-md">
-                                            <div className="w-7 h-7 rounded-md flex items-center justify-center mr-2" style={{backgroundColor: `${cat.color}20`}}>
-                                                {Icon && <Icon className="h-4 w-4" style={{color: cat.color}}/>}
+                                        <div key={cat.id} className="flex items-center p-1 border rounded-md">
+                                            <div className="w-6 h-6 rounded-md flex items-center justify-center mr-2" style={{backgroundColor: `${cat.color}20`}}>
+                                                {Icon && <Icon className="h-3 w-3" style={{color: cat.color}}/>}
                                             </div>
-                                            <div className="flex-1">
-                                                <p className="font-medium text-sm">{cat.name}</p>
+                                            <div className="flex-1 min-w-0">
+                                                <p className="font-medium text-xs truncate">{cat.name}</p>
                                                 <div className="flex gap-1">
-                                                    {cat.isSpecial && <Badge variant="outline" className="text-[10px] px-1 py-0">Special</Badge>}
+                                                    {cat.isSpecial && <Badge variant="outline" className="text-[9px] px-1 py-0 leading-tight">Special</Badge>}
                                                 </div>
                                             </div>
                                             <CategoryDialog type="credit" category={cat} onSave={handleSaveCategory('credit')}>
-                                                <Button variant="ghost" size="icon" className="h-7 w-7"><Edit className="h-3 w-3"/></Button>
+                                                <Button variant="ghost" size="icon" className="h-6 w-6"><Edit className="h-3 w-3"/></Button>
                                             </CategoryDialog>
                                             <AlertDialog>
                                                 <AlertDialogTrigger asChild>
-                                                    <Button variant="ghost" size="icon" className="h-7 w-7 text-destructive"><Trash2 className="h-3 w-3"/></Button>
+                                                    <Button variant="ghost" size="icon" className="h-6 w-6 text-destructive"><Trash2 className="h-3 w-3"/></Button>
                                                 </AlertDialogTrigger>
                                                 <AlertDialogContent>
                                                     <AlertDialogHeader>
@@ -788,35 +788,35 @@ export default function SettingsPage() {
                             </CardContent>
                         </Card>
                          <Card>
-                            <CardHeader className="p-3">
+                            <CardHeader className="p-2 sm:p-3">
                                 <div className="flex justify-between items-center">
-                                    <CardTitle className="text-base">Debit Categories</CardTitle>
+                                    <CardTitle className="text-sm sm:text-base">Debit Categories</CardTitle>
                                      <CategoryDialog type="debit" onSave={handleSaveCategory('debit')}>
-                                        <Button size="sm" variant="outline"><PlusCircle className="mr-2 h-4 w-4"/>Add</Button>
+                                        <Button size="sm" variant="outline"><PlusCircle className="mr-1 h-3 w-3"/>Add</Button>
                                     </CategoryDialog>
                                 </div>
                             </CardHeader>
-                            <CardContent className="p-2 space-y-1">
+                            <CardContent className="p-1 sm:p-2 space-y-1">
                                 {debitCategories.map(cat => {
                                     const Icon = icons[cat.icon];
                                     return (
-                                        <div key={cat.id} className="flex items-center p-1.5 border rounded-md">
-                                            <div className="w-7 h-7 rounded-md flex items-center justify-center mr-2" style={{backgroundColor: `${cat.color}20`}}>
-                                                {Icon && <Icon className="h-4 w-4" style={{color: cat.color}}/>}
+                                        <div key={cat.id} className="flex items-center p-1 border rounded-md">
+                                            <div className="w-6 h-6 rounded-md flex items-center justify-center mr-2" style={{backgroundColor: `${cat.color}20`}}>
+                                                {Icon && <Icon className="h-3 w-3" style={{color: cat.color}}/>}
                                             </div>
-                                             <div className="flex-1">
-                                                <p className="font-medium text-sm">{cat.name}</p>
+                                             <div className="flex-1 min-w-0">
+                                                <p className="font-medium text-xs truncate">{cat.name}</p>
                                                  <div className="flex gap-1">
-                                                    {cat.isSpecial && <Badge variant="outline" className="text-[10px] px-1 py-0">Special</Badge>}
-                                                    {cat.hasCounter && <Badge variant="outline" className="text-[10px] px-1 py-0">Counter</Badge>}
+                                                    {cat.isSpecial && <Badge variant="outline" className="text-[9px] px-1 py-0 leading-tight">Special</Badge>}
+                                                    {cat.hasCounter && <Badge variant="outline" className="text-[9px] px-1 py-0 leading-tight">Counter</Badge>}
                                                 </div>
                                             </div>
                                             <CategoryDialog type="debit" category={cat} onSave={handleSaveCategory('debit')}>
-                                                <Button variant="ghost" size="icon" className="h-7 w-7"><Edit className="h-3 w-3"/></Button>
+                                                <Button variant="ghost" size="icon" className="h-6 w-6"><Edit className="h-3 w-3"/></Button>
                                             </CategoryDialog>
                                             <AlertDialog>
                                                 <AlertDialogTrigger asChild>
-                                                    <Button variant="ghost" size="icon" className="h-7 w-7 text-destructive"><Trash2 className="h-3 w-3"/></Button>
+                                                    <Button variant="ghost" size="icon" className="h-6 w-6 text-destructive"><Trash2 className="h-3 w-3"/></Button>
                                                 </AlertDialogTrigger>
                                                  <AlertDialogContent>
                                                     <AlertDialogHeader>
@@ -1028,4 +1028,3 @@ export default function SettingsPage() {
     );
 }
 
-    
