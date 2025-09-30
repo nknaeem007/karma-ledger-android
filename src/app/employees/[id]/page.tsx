@@ -240,7 +240,7 @@ const EmployeeTransactionList = React.memo(({
                         <div className="flex flex-wrap items-center gap-x-3 gap-y-1 mt-1 text-xs text-muted-foreground">
                             <span className="text-xs">{format(new Date(transaction.date), 'dd/MM/yy, h:mm a')}</span>
                             <span className="text-muted-foreground/50">|</span>
-                            {categoryWithCounter && <Badge variant="outline" className="py-0 px-1.5 text-[10px] whitespace-nowrap">{categoryWithCounter}</Badge>}
+                            {categoryWithCounter && <Badge variant="outline" className="py-0.5 px-1.5 text-[10px] whitespace-nowrap bg-yellow-200 text-yellow-800 border-yellow-300">{categoryWithCounter}</Badge>}
                             
                             <div className="flex items-center gap-3 ml-auto">
                                 {transaction.signatureData && <div className="flex items-center gap-1"><Signature className="h-3 w-3" /></div>}
