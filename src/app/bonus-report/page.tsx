@@ -159,8 +159,8 @@ export default function BonusReportPage() {
                 <CardDescription>Track and analyze all bonuses paid to employees.</CardDescription>
             </CardHeader>
             <CardContent className="space-y-4">
-                 <div className="p-4 border rounded-lg grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-[1fr,1fr,auto] gap-4 items-end">
-                    <div className="flex flex-col sm:flex-row gap-2">
+                 <div className="p-4 border rounded-lg grid grid-cols-1 md:grid-cols-2 lg:grid-cols-[1fr,1fr,auto] gap-4 items-end">
+                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
                        <Select value={filters.dateRange} onValueChange={(v) => setFilters(f => ({...f, dateRange: v, customDate: undefined}))}>
                             <SelectTrigger>
                                 <div className="flex items-center gap-2">
@@ -175,7 +175,7 @@ export default function BonusReportPage() {
                         {filters.dateRange === 'custom' && (
                             <Popover>
                                 <PopoverTrigger asChild>
-                                    <Button variant="outline" className={cn("w-full sm:w-auto justify-start text-left font-normal", !filters.customDate && "text-muted-foreground")}>
+                                    <Button variant="outline" className={cn("w-full justify-start text-left font-normal", !filters.customDate && "text-muted-foreground")}>
                                         <CalendarIcon className="mr-2 h-4 w-4" />
                                         {filters.customDate?.from ? (
                                             filters.customDate.to ? (

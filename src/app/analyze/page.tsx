@@ -151,10 +151,10 @@ const AnalyzePageComponent = () => {
                 <CardTitle className="text-2xl md:text-3xl font-bold font-headline">Analysis</CardTitle>
                 <CardDescription className="text-sm md:text-base text-muted-foreground">Visual insights into your financial data.</CardDescription>
             </CardHeader>
-            <CardContent className="space-y-4">
+            <CardContent className="space-y-4 md:space-y-6">
                 <Card>
-                    <CardContent className="p-3 md:p-4 flex justify-around items-center">
-                        <div className="flex items-center gap-2 md:gap-3">
+                    <CardContent className="p-3 md:p-4 flex flex-col sm:flex-row justify-around items-stretch sm:items-center gap-3">
+                        <div className="flex items-center gap-2 md:gap-3 flex-1">
                             <div className="p-2 md:p-3 bg-green-500/20 rounded-md">
                             <TrendingUp className="h-5 w-5 md:h-6 md:w-6 text-green-600" />
                             </div>
@@ -163,8 +163,9 @@ const AnalyzePageComponent = () => {
                                 <p className="text-base md:text-lg font-bold text-green-600">₹{totals.totalCredit.toLocaleString('en-IN')}</p>
                             </div>
                         </div>
-                        <Separator orientation="vertical" className="h-10 md:h-12"/>
-                        <div className="flex items-center gap-2 md:gap-3">
+                        <Separator orientation="vertical" className="h-auto hidden sm:block"/>
+                         <Separator className="sm:hidden"/>
+                        <div className="flex items-center gap-2 md:gap-3 flex-1">
                             <div className="p-2 md:p-3 bg-red-500/20 rounded-md">
                             <TrendingDown className="h-5 w-5 md:h-6 md:w-6 text-red-600" />
                             </div>
@@ -173,8 +174,9 @@ const AnalyzePageComponent = () => {
                                 <p className="text-base md:text-lg font-bold text-red-600">₹{totals.totalDebit.toLocaleString('en-IN')}</p>
                             </div>
                         </div>
-                        <Separator orientation="vertical" className="h-10 md:h-12"/>
-                        <div className="flex items-center gap-2 md:gap-3">
+                        <Separator orientation="vertical" className="h-auto hidden sm:block"/>
+                        <Separator className="sm:hidden"/>
+                        <div className="flex items-center gap-2 md:gap-3 flex-1">
                             <div className="p-2 md:p-3 bg-yellow-500/20 rounded-md">
                             <Award className="h-5 w-5 md:h-6 md:w-6 text-yellow-600" />
                             </div>
