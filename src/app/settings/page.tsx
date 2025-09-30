@@ -1008,29 +1008,33 @@ export default function SettingsPage() {
     };
     
     return (
-        <div className="grid md:grid-cols-[220px_1fr] gap-6 items-start">
-            <nav className="sticky top-4 flex flex-col gap-1">
-                 <h2 className="font-semibold text-lg px-2 mb-2">Settings</h2>
+        <div className="grid md:grid-cols-[250px_1fr] gap-8 items-start">
+            <nav className="sticky top-4 flex flex-col gap-2">
+                 <h2 className="font-semibold text-lg px-4 mb-2">Settings</h2>
                 {navItems.map((item) => (
-                    <Button
+                    <Card
                         key={item.id}
-                        variant="ghost"
-                        className={cn(
-                            "justify-start gap-2",
-                            activeTab === item.id && "bg-secondary font-semibold"
-                        )}
                         onClick={() => setActiveTab(item.id)}
+                        className={cn(
+                            "cursor-pointer transition-all hover:border-primary",
+                            activeTab === item.id ? "border-primary bg-secondary" : "border-transparent"
+                        )}
                     >
-                        <item.icon className="h-4 w-4" />
-                        {item.label}
-                    </Button>
+                        <CardContent className="p-3">
+                            <div className="flex items-center gap-3">
+                                <item.icon className="h-5 w-5 text-muted-foreground" />
+                                <span className={cn("font-medium", activeTab === item.id && "text-primary")}>
+                                    {item.label}
+                                </span>
+                            </div>
+                        </CardContent>
+                    </Card>
                 ))}
             </nav>
-            <div className="h-[calc(100vh-5rem)] overflow-y-auto pr-4 -mr-4">
+            <div className="h-full">
                 {renderContent()}
             </div>
         </div>
     );
 }
 
-    
