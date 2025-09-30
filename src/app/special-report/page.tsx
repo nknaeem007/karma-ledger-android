@@ -175,7 +175,7 @@ export default function SpecialReportPage() {
                 <CardDescription>Track and analyze transactions from your special categories.</CardDescription>
             </CardHeader>
             <CardContent className="space-y-4">
-                 <div className="p-4 border rounded-lg grid grid-cols-1 md:grid-cols-2 lg:grid-cols-[1fr,1fr,1fr,auto] gap-4 items-end">
+                 <div className="p-2 border rounded-lg grid grid-cols-1 md:grid-cols-2 lg:grid-cols-[1fr,1fr,1fr,auto] gap-2 items-end">
                     <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
                        <Select value={filters.dateRange} onValueChange={(v) => setFilters(f => ({...f, dateRange: v, customDate: undefined}))}>
                             <SelectTrigger>
@@ -238,26 +238,25 @@ export default function SpecialReportPage() {
                         />
                     </div>
                     <div className="flex items-center gap-2 justify-end">
-                        <Button variant="ghost" onClick={resetFilters}>
-                            <X className="mr-2 h-4 w-4" /> Reset
+                        <Button variant="ghost" onClick={resetFilters} size="sm">
+                            <X className="mr-1 h-4 w-4" /> Reset
                         </Button>
-                        <Button variant="outline" onClick={handleDownloadPdf}>
-                            <FileDown className="mr-2 h-4 w-4" />
+                        <Button variant="outline" onClick={handleDownloadPdf} size="sm">
+                            <FileDown className="mr-1 h-4 w-4" />
                             <span>Download</span>
                         </Button>
                     </div>
                 </div>
                 
-                 <ScrollArea className="w-full h-96">
+                 <ScrollArea className="w-full h-[60vh]">
                     <Table>
                         <TableHeader>
                             <TableRow>
-                                <TableHead>Date</TableHead>
-                                <TableHead>Employee</TableHead>
-                                <TableHead>Category</TableHead>
-                                <TableHead>Note</TableHead>
-                                <TableHead className="text-right">Amount</TableHead>
-                                <TableHead className="w-12"></TableHead>
+                                <TableHead className="p-2">Date</TableHead>
+                                <TableHead className="p-2">Employee</TableHead>
+                                <TableHead className="p-2">Category</TableHead>
+                                <TableHead className="p-2 text-right">Amount</TableHead>
+                                <TableHead className="p-2 w-10"></TableHead>
                             </TableRow>
                         </TableHeader>
                         <TableBody>
@@ -266,38 +265,37 @@ export default function SpecialReportPage() {
                                     const employee = employees.find(e => e.id === t.employeeId);
                                     return (
                                         <TableRow key={t.id}>
-                                            <TableCell className="text-xs">{format(new Date(t.date), 'dd/MM/yy, p')}</TableCell>
-                                            <TableCell>
+                                            <TableCell className="p-2 text-[11px]">{format(new Date(t.date), 'dd/MM/yy, p')}</TableCell>
+                                            <TableCell className="p-2">
                                                 {employee && (
                                                     <div className="flex items-center gap-2 group">
                                                         <Avatar className="h-6 w-6">
                                                             <AvatarImage src={employee.avatarDataUrl || employee.avatar} />
                                                             <AvatarFallback>{employee.initials}</AvatarFallback>
                                                         </Avatar>
-                                                        <span className="text-sm font-medium">{employee.name}</span>
+                                                        <span className="text-xs font-medium">{employee.name}</span>
                                                     </div>
                                                 )}
                                             </TableCell>
-                                            <TableCell className="text-sm">
-                                                <div className="flex items-center gap-2">
+                                            <TableCell className="p-2 text-xs">
+                                                <div className="flex items-center gap-1">
                                                     <span>{t.categoryName}</span>
                                                     {t.categoryInstanceCount && (
-                                                        <Badge variant="outline" className="py-0.5 px-1.5 text-[10px] whitespace-nowrap bg-yellow-200 text-yellow-800 border-yellow-300">
+                                                        <Badge variant="outline" className="py-0.5 px-1 text-[9px] whitespace-nowrap">
                                                             #{t.categoryInstanceCount}
                                                         </Badge>
                                                     )}
                                                 </div>
                                             </TableCell>
-                                            <TableCell className="text-sm">{t.note}</TableCell>
-                                            <TableCell className={cn("text-right font-mono", t.type === 'Credit' ? 'text-green-500' : 'text-red-500')}>
+                                            <TableCell className={cn("p-2 text-right font-mono text-xs", t.type === 'Credit' ? 'text-green-500' : 'text-red-500')}>
                                                 {t.type === 'Credit' ? '+' : '-'}₹{t.amount.toLocaleString('en-IN')}
                                             </TableCell>
-                                            <TableCell>
+                                            <TableCell className="p-1">
                                                 {t.note && (
                                                     <Dialog>
                                                         <DialogTrigger asChild>
-                                                            <Button variant="ghost" size="icon" className="h-8 w-8">
-                                                                <FileText className="h-4 w-4" />
+                                                            <Button variant="ghost" size="icon" className="h-7 w-7">
+                                                                <FileText className="h-3 w-3" />
                                                             </Button>
                                                         </DialogTrigger>
                                                         <DialogContent className="sm:max-w-md">
@@ -316,7 +314,7 @@ export default function SpecialReportPage() {
                                 })
                             ) : (
                                 <TableRow>
-                                    <TableCell colSpan={6} className="h-24 text-center">
+                                    <TableCell colSpan={5} className="h-24 text-center">
                                         No transactions found for the selected filters.
                                     </TableCell>
                                 </TableRow>
@@ -325,9 +323,9 @@ export default function SpecialReportPage() {
                     </Table>
                 </ScrollArea>
             </CardContent>
-             <CardFooter className="flex justify-end items-center gap-4 bg-muted/50 p-3">
-                <p className="font-semibold">Total:</p>
-                <p className="font-bold text-lg font-mono">₹{totalAmount.toLocaleString('en-IN', { minimumFractionDigits: 2 })}</p>
+             <CardFooter className="flex justify-end items-center gap-4 bg-muted/50 p-2">
+                <p className="font-semibold text-sm">Total:</p>
+                <p className="font-bold text-base font-mono">₹{totalAmount.toLocaleString('en-IN', { minimumFractionDigits: 2 })}</p>
             </CardFooter>
         </Card>
     );
