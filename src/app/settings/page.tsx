@@ -1,4 +1,5 @@
 
+
 "use client";
 
 import React, { useState, useEffect, useCallback, useMemo } from 'react';
@@ -25,7 +26,7 @@ import type { AutoBackupSettings, CompanyDetails, TransactionCategory, NewCatego
 import { Switch } from '@/components/ui/switch';
 import { PasswordPromptDialog } from '@/components/PasswordPromptDialog';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
-import { useIsMobile } from '@/hooks/use-mobile';
+import { useIsMobile } from '@/hooks/use-is-mobile';
 import { Checkbox } from '@/components/ui/checkbox';
 import { ClientOnly } from '@/components/client/ClientOnly';
 import { useSettingsContext } from '@/context/SettingsContext';
@@ -1002,7 +1003,7 @@ export default function SettingsPage() {
     
     return (
         <TooltipProvider>
-            <div className="grid grid-cols-[auto_1fr] gap-4 h-full">
+            <div className="grid grid-cols-[auto_1fr] gap-4">
                 <nav className="flex flex-col items-center gap-1 p-1 bg-muted/50 rounded-lg sticky top-4 h-fit">
                     {navItems.map((item) => (
                         <Tooltip key={item.id}>
@@ -1012,7 +1013,7 @@ export default function SettingsPage() {
                                     size="icon"
                                     className={cn(
                                         "rounded-lg justify-center w-10 h-10 transition-colors",
-                                        activeTab === item.id && "bg-primary text-primary-foreground animate-glow"
+                                        activeTab === item.id && "bg-primary text-primary-foreground"
                                     )}
                                     onClick={() => setActiveTab(item.id)}
                                 >
@@ -1025,14 +1026,14 @@ export default function SettingsPage() {
                         </Tooltip>
                     ))}
                 </nav>
-                <div className="flex flex-col h-full">
-                    <ScrollArea className="flex-grow pr-4">
-                        {renderContent(activeTab)}
-                    </ScrollArea>
+                <div className="overflow-y-auto">
+                    {renderContent(activeTab)}
                 </div>
             </div>
         </TooltipProvider>
     );
 }
+
+    
 
     
