@@ -100,7 +100,7 @@ const EmployeeTransactionList = React.memo(({
                  const isBulkAdvance = transaction.note === 'Bulk Advance';
                  const isBulkDebitClear = transaction.note === 'Bulk Debit Cleared' || transaction.note === 'Debit Cleared';
                  const isSplit = transaction.note === 'Split Transaction';
-                 const categoryWithCounter = transaction.categoryName && transaction.counter ? `${transaction.categoryName} (${transaction.counter})` : transaction.categoryName;
+                 const categoryWithCounter = transaction.categoryName;
 
                  return(
                      <div key={transaction.id} className={cn("border rounded-lg group p-2", transaction.isDiscarded && "bg-destructive/10 border-destructive/20", isBulkDebitClear && "bg-blue-500/10 border-blue-500/20")}>

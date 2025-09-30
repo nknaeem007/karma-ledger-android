@@ -45,12 +45,6 @@ export const TransactionProvider = ({ children }: { children: ReactNode }) => {
                 ? creditCategories.find(c => c.id === restData.categoryId)
                 : debitCategories.find(c => c.id === restData.categoryId);
 
-            let installmentCounter;
-            if (category?.hasCounter) {
-                const employeeTransactions = (_transactions || []).filter(t => t.employeeId === empId && t.categoryId === category.id);
-                const maxCounter = employeeTransactions.reduce((max, t) => Math.max(max, t.counter || 0), 0);
-                installmentCounter = maxCounter + 1;
-            }
 
             if (attachmentFile) {
                 const reader = new FileReader();
@@ -68,7 +62,6 @@ export const TransactionProvider = ({ children }: { children: ReactNode }) => {
                 amount: restData.amount,
                 date: typeof date === 'string' ? date : date.toISOString(),
                 note: restData.note || category?.name || '',
-                counter: installmentCounter,
                 categoryId: category?.id,
                 categoryName: category?.name,
                 categoryIcon: category?.icon,
@@ -96,7 +89,7 @@ export const TransactionProvider = ({ children }: { children: ReactNode }) => {
             const reader = new FileReader();
             reader.onload = (e) => {
                 const dataUrl = e.target?.result as string;
-                _setAttachments(prev => ({...prev, [`attachment_${restData.id}`]: {name: attachmentFile.name, dataUrl}}));
+                _setAttachments(prev => ({...prev, [`attachment_${restData.id}`]: {name: attachmentFile.name, dataUrl: dataUrl}}));
             };
             reader.readAsDataURL(attachmentFile);
         }

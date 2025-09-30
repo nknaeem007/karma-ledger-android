@@ -60,7 +60,6 @@ export type Transaction = {
     amount: number;
     date: string;
     note: string;
-    counter?: number;
     categoryId?: string;
     categoryName?: string;
     categoryIcon?: keyof typeof icons;
@@ -84,7 +83,6 @@ export type NewTransactionData = {
     attachmentFile?: File;
     signatureData?: string;
     remark?: string;
-    installments?: number;
 };
 
 export type UpdateTransactionData = Partial<Omit<Transaction, 'id' | 'employeeId'>> & { id: string, employeeId: string, attachmentFile?: File, date?: Date | string, time?: string };
@@ -95,7 +93,6 @@ export type TransactionCategory = {
     name: string;
     icon: keyof typeof icons;
     color?: string;
-    hasCounter?: boolean;
     isSpecial?: boolean;
 }
 export type NewCategoryData = Omit<TransactionCategory, 'id'>;

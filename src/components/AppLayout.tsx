@@ -79,7 +79,6 @@ const menuItems = [
   { href: '/gallery', label: 'Gallery', icon: GalleryVertical },
   { href: '/bulk-advance', label: 'Bulk Advance', icon: UserPlus },
   { href: '/bulk-transactions', label: 'Bulk Transactions', icon: Users },
-  { href: '/installment-loan', label: 'Installment Loan', icon: Repeat },
 ];
 
 export function AppLayout({ children }: { children: React.ReactNode }) {

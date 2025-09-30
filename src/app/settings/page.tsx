@@ -75,7 +75,6 @@ const categorySchema = z.object({
     name: z.string().min(1, 'Category name is required.'),
     icon: z.string().min(1, 'Icon is required.'),
     color: z.string().optional(),
-    hasCounter: z.boolean().optional(),
     isSpecial: z.boolean().optional(),
 });
 type CategoryFormValues = z.infer<typeof categorySchema>;
@@ -222,26 +221,6 @@ const CategoryFormFields: React.FC<{ form: ReturnType<typeof useForm<CategoryFor
                 )}
             />
         </div>
-        <FormField
-            control={form.control}
-            name="hasCounter"
-            render={({ field }) => (
-                <FormItem className="flex flex-row items-center justify-between rounded-lg border p-3 shadow-sm">
-                    <div className="space-y-0.5">
-                        <FormLabel>Enable installment counter</FormLabel>
-                        <DialogDescription>
-                            Use for EMI or loan payments with serial numbers.
-                        </DialogDescription>
-                    </div>
-                    <FormControl>
-                        <Switch
-                            checked={field.value}
-                            onCheckedChange={field.onChange}
-                        />
-                    </FormControl>
-                </FormItem>
-            )}
-        />
          <FormField
             control={form.control}
             name="isSpecial"
@@ -275,7 +254,6 @@ function CategoryDialog({ type, category, onSave, children }: CategoryDialogProp
             name: '',
             icon: 'Package',
             color: categoryColors[0],
-            hasCounter: false,
             isSpecial: false,
         },
     });
@@ -286,7 +264,6 @@ function CategoryDialog({ type, category, onSave, children }: CategoryDialogProp
                 name: category?.name || '',
                 icon: category?.icon || 'Package',
                 color: category?.color || categoryColors[0],
-                hasCounter: category?.hasCounter || false,
                 isSpecial: category?.isSpecial || false,
             });
         }
@@ -475,7 +452,6 @@ export default function SettingsPage() {
             name: newValues.name, 
             icon: newValues.icon as keyof typeof icons, 
             color: newValues.color,
-            hasCounter: newValues.hasCounter,
             isSpecial: newValues.isSpecial,
         };
         
@@ -758,7 +734,6 @@ export default function SettingsPage() {
                                                 <div className="flex-1">
                                                     <p className="font-medium">{cat.name}</p>
                                                     <div className="flex gap-2">
-                                                        {cat.hasCounter && <Badge variant="outline" className="text-xs">Counter</Badge>}
                                                         {cat.isSpecial && <Badge variant="outline" className="text-xs">Special</Badge>}
                                                     </div>
                                                 </div>
@@ -809,7 +784,6 @@ export default function SettingsPage() {
                                                  <div className="flex-1">
                                                     <p className="font-medium">{cat.name}</p>
                                                     <div className="flex gap-2">
-                                                        {cat.hasCounter && <Badge variant="outline" className="text-xs">Counter</Badge>}
                                                         {cat.isSpecial && <Badge variant="outline" className="text-xs">Special</Badge>}
                                                     </div>
                                                 </div>
@@ -1030,5 +1004,3 @@ export default function SettingsPage() {
         </div>
     );
 }
-
-    
