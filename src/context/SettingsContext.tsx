@@ -5,6 +5,7 @@ import React, { createContext, useState, ReactNode, useEffect, useCallback, useM
 import type { TransactionCategory, NewCategoryData, AutoBackupSettings, PasswordSettings, CompanyDetails } from '@/lib/types';
 import { useAppComponent, defaultPasswordSettings, defaultCompanyDetails, defaultAutoBackupSettings, Settings } from './AppContext';
 import { initialCategories } from '@/lib/initial-data';
+import { useTheme } from 'next-themes';
 
 interface SettingsContextType {
     creditCategories: TransactionCategory[];
@@ -55,6 +56,7 @@ export const useSettingsContext = () => useContext(SettingsContext);
 
 export const SettingsProvider = ({ children }: { children: ReactNode }) => {
     const { _allSettings, _setAllSettings, _appIcon, _setAppIcon, generateUniqueId, commitIdCounter } = useAppComponent();
+    const { setTheme } = useTheme();
 
     const { categories, adminPassword, passwordSettings, appTheme, paymentSlipTemplate, companyDetails, autoBackupSettings } = _allSettings;
     const { credit, debit } = categories || {credit: [], debit: []};

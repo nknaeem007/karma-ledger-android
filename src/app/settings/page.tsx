@@ -392,23 +392,14 @@ export default function SettingsPage() {
     
     const handleThemeChange = (newTheme: string) => {
         setAppTheme(newTheme);
-        if (newTheme !== 'default') {
-            setTheme(newTheme);
-        }
+        setTheme(newTheme);
         toast({ title: 'Theme Updated', description: `Switched to the ${themes.find(t => t.id === newTheme)?.name} theme.` });
     };
 
-    const handleColorModeChange = (value: 'light' | 'dark' | 'system') => {
-        setAppTheme('default');
-        setTheme(value);
-    }
-    
-    const displayColorMode = useMemo(() => {
-        if (appTheme && appTheme !== 'default') {
-            return 'custom';
-        }
-        return theme;
-    }, [appTheme, theme]);
+    const isCustomTheme = useMemo(() => {
+        if (!theme) return false;
+        return !['light', 'dark', 'system', 'default'].includes(theme);
+    }, [theme]);
 
     const handleTemplateChange = (templateId: string) => {
         setPaymentSlipTemplate(templateId);
@@ -586,8 +577,13 @@ export default function SettingsPage() {
                              <div className="space-y-2">
                                 <Label>Color Mode</Label>
                                 <RadioGroup
-                                    value={displayColorMode}
-                                    onValueChange={(v) => handleColorModeChange(v as 'light' | 'dark' | 'system')}
+                                    value={isCustomTheme ? 'custom' : theme}
+                                    onValueChange={(v) => {
+                                        if (v !== 'custom') {
+                                            setAppTheme('default');
+                                            setTheme(v);
+                                        }
+                                    }}
                                     className="flex gap-2"
                                 >
                                    <Label className="flex items-center gap-2 border rounded-md p-2 cursor-pointer has-[:checked]:bg-accent has-[:checked]:text-accent-foreground has-[:checked]:border-primary">

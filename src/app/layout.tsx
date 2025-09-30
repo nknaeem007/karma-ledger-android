@@ -19,13 +19,8 @@ function ThemeController({ children }: { children: React.ReactNode }) {
   const { setTheme, theme } = useTheme();
 
   useEffect(() => {
-    if (appTheme && appTheme !== 'default' && theme !== appTheme) {
+    if (appTheme && theme !== appTheme) {
         setTheme(appTheme);
-    } else if (!appTheme || appTheme === 'default') {
-        const isCustomTheme = !['light', 'dark', 'system'].includes(theme || '');
-        if (isCustomTheme) {
-            setTheme('system'); 
-        }
     }
   }, [appTheme, setTheme, theme]);
   
@@ -53,7 +48,7 @@ export default function RootLayout({
           <SettingsProvider>
             <NextThemesProvider
               attribute="class"
-              themes={['light', 'dark', 'system', 'ocean', 'forest', 'sunset', 'mint', 'desert', 'ruby', 'glass', 'theme-3d', 'transparent']}
+              themes={['light', 'dark', 'system', 'default', 'ocean', 'forest', 'sunset', 'mint', 'desert', 'ruby', 'glass', 'theme-3d', 'transparent']}
             >
               <ThemeController>
                 <TransactionProvider>
@@ -76,5 +71,3 @@ export default function RootLayout({
     </html>
   );
 }
-
-    
