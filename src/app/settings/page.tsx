@@ -1,5 +1,4 @@
 
-
 "use client";
 
 import React, { useState, useEffect, useCallback, useMemo } from 'react';
@@ -1008,29 +1007,31 @@ export default function SettingsPage() {
     };
     
     return (
-        <div className="grid md:grid-cols-[250px_1fr] gap-8 items-start">
-            <nav className="sticky top-4 flex flex-col gap-2">
-                 <h2 className="font-semibold text-lg px-4 mb-2">Settings</h2>
+        <div className="space-y-6">
+            <div className="flex flex-col items-start justify-between gap-4 border-b pb-4 sm:flex-row">
+                <div>
+                    <h1 className="text-3xl font-bold tracking-tight">Settings</h1>
+                    <p className="text-muted-foreground">Manage your app and account settings.</p>
+                </div>
+            </div>
+
+            <nav className="flex flex-wrap gap-x-2 gap-y-1">
                 {navItems.map((item) => (
-                    <Card
+                    <button
                         key={item.id}
                         onClick={() => setActiveTab(item.id)}
                         className={cn(
-                            "cursor-pointer transition-all hover:border-primary",
-                            activeTab === item.id ? "border-primary bg-secondary" : "border-transparent"
+                            "inline-flex items-center whitespace-nowrap rounded-md px-3 py-1.5 text-sm font-medium transition-all focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring disabled:pointer-events-none disabled:opacity-50",
+                            activeTab === item.id
+                                ? "border-b-2 border-primary font-semibold text-primary"
+                                : "text-muted-foreground hover:text-foreground"
                         )}
                     >
-                        <CardContent className="p-3">
-                            <div className="flex items-center gap-3">
-                                <item.icon className="h-5 w-5 text-muted-foreground" />
-                                <span className={cn("font-medium", activeTab === item.id && "text-primary")}>
-                                    {item.label}
-                                </span>
-                            </div>
-                        </CardContent>
-                    </Card>
+                       {item.label}
+                    </button>
                 ))}
             </nav>
+            
             <div className="h-full">
                 {renderContent()}
             </div>
@@ -1038,3 +1039,4 @@ export default function SettingsPage() {
     );
 }
 
+    
