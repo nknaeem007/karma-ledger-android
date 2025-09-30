@@ -10,15 +10,17 @@ import type { Employee } from '@/lib/types';
 const animatedComponents = makeAnimated();
 
 interface EmployeeSelectorProps {
-  options: { value: string, label: string }[];
+  options?: { value: string, label: string }[];
   value: string;
-  onChange: (value: string) => void;
+  onChange: (value: string | null) => void;
   instanceId: string;
+  employees?: Employee[];
 }
 
-const EmployeeSelector: React.FC<EmployeeSelectorProps> = ({ options, value, onChange, instanceId }) => {
+const EmployeeSelector: React.FC<EmployeeSelectorProps> = ({ options = [], value, onChange, instanceId }) => {
     const { theme } = useTheme();
-    const selectedOption = options.find(o => o.value === value) || null;
+    const currentOptions = options || [];
+    const selectedOption = currentOptions.find(o => o.value === value) || null;
 
     const selectStyles = {
         control: (base: any, state: any) => ({
@@ -50,9 +52,9 @@ const EmployeeSelector: React.FC<EmployeeSelectorProps> = ({ options, value, onC
     return (
         <Select
             instanceId={instanceId}
-            options={options}
+            options={currentOptions}
             value={selectedOption}
-            onChange={(option) => onChange(option ? option.value : '')}
+            onChange={(option) => onChange(option ? option.value : null)}
             components={animatedComponents}
             styles={selectStyles}
             placeholder="Select employee"
