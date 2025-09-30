@@ -35,6 +35,7 @@ export default function SplitTransactionPage() {
     const { transactions, updateAndSplitTransaction } = useTransactionContext();
     const { employees } = useEmployeeContext();
     const [isLoading, setIsLoading] = useState(false);
+    const multiSelectId = React.useId();
     
     const originalTransaction = useMemo(() => {
         return transactions.find(t => t.id === transactionId);
@@ -162,8 +163,6 @@ export default function SplitTransactionPage() {
         );
     }
     
-    const multiSelectId = React.useId();
-
     return (
         <form onSubmit={handleSubmit(onSubmit)}>
             <Card>
