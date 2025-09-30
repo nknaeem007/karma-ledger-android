@@ -1,4 +1,5 @@
 
+
 "use client";
 
 import React, { useState, useEffect, useCallback, useMemo } from 'react';
@@ -1010,13 +1011,10 @@ export default function SettingsPage() {
     
     return (
         <TooltipProvider>
-            <div className="space-y-6">
-                <div>
+            <div className="grid grid-cols-1 md:grid-cols-[auto,1fr] gap-x-6">
+                <div className="flex flex-col gap-y-6">
                     <h1 className="text-3xl font-bold tracking-tight">Settings</h1>
-                    <p className="text-muted-foreground">Manage your app and account settings.</p>
-                </div>
-                <div className="grid grid-cols-[auto,1fr] gap-6">
-                    <nav className="flex flex-col items-start gap-2">
+                    <nav className="flex flex-col items-start gap-2 sticky top-4">
                         {navItems.map((item) => (
                             <Tooltip key={item.id}>
                                 <TooltipTrigger asChild>
@@ -1024,11 +1022,14 @@ export default function SettingsPage() {
                                         variant="ghost"
                                         size="icon"
                                         className={cn(
-                                            "rounded-lg justify-center w-12 h-12",
+                                            "rounded-lg justify-center w-12 h-12 relative transition-all duration-300",
                                             activeTab === item.id && "bg-primary text-primary-foreground shadow-lg"
                                         )}
                                         onClick={() => setActiveTab(item.id)}
                                     >
+                                         {activeTab === item.id && (
+                                            <span className="absolute left-1/2 -translate-x-1/2 top-1/2 -translate-y-1/2 w-10 h-10 bg-primary/50 rounded-full animate-ping z-0"></span>
+                                        )}
                                         <item.icon className="h-5 w-5" />
                                     </Button>
                                 </TooltipTrigger>
@@ -1038,13 +1039,13 @@ export default function SettingsPage() {
                             </Tooltip>
                         ))}
                     </nav>
-                    <div className="min-w-0">
-                        {renderContent(activeTab)}
-                    </div>
+                </div>
+
+                <div className="min-w-0">
+                    {renderContent(activeTab)}
                 </div>
             </div>
         </TooltipProvider>
     );
 }
 
-    
