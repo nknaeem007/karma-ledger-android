@@ -159,7 +159,7 @@ export default function BonusReportPage() {
                 <CardDescription>Track and analyze all bonuses paid to employees.</CardDescription>
             </CardHeader>
             <CardContent className="space-y-4">
-                 <div className="p-4 border rounded-lg grid grid-cols-1 md:grid-cols-2 lg:grid-cols-[1fr,1fr,auto] gap-4 items-end">
+                 <div className="p-2 border rounded-lg grid grid-cols-1 md:grid-cols-2 lg:grid-cols-[1fr,1fr,auto] gap-2 items-end">
                     <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
                        <Select value={filters.dateRange} onValueChange={(v) => setFilters(f => ({...f, dateRange: v, customDate: undefined}))}>
                             <SelectTrigger>
@@ -210,52 +210,52 @@ export default function BonusReportPage() {
                        />
                    </div>
                    <div className="flex items-center gap-2 justify-end">
-                        <Button variant="ghost" onClick={resetFilters}>
-                            <X className="mr-2 h-4 w-4" />
+                        <Button variant="ghost" onClick={resetFilters} size="sm">
+                            <X className="mr-1 h-4 w-4" />
                             Reset
                         </Button>
-                        <Button variant="outline" onClick={handleDownloadPdf}>
-                            <FileDown className="mr-2 h-4 w-4" />
+                        <Button variant="outline" onClick={handleDownloadPdf} size="sm">
+                            <FileDown className="mr-1 h-4 w-4" />
                             <span>Download</span>
                         </Button>
                     </div>
                 </div>
 
-                 <ScrollArea className="w-full h-96">
+                 <ScrollArea className="w-full h-[60vh]">
                     <Table>
                         <TableHeader>
                             <TableRow>
-                                <TableHead>Date Paid</TableHead>
-                                <TableHead>Employee</TableHead>
-                                <TableHead>Pay Period</TableHead>
-                                <TableHead>Bonus Caption</TableHead>
-                                <TableHead className="text-right">Bonus Amount</TableHead>
-                                <TableHead className="w-12"></TableHead>
+                                <TableHead className="p-2">Date Paid</TableHead>
+                                <TableHead className="p-2">Employee</TableHead>
+                                <TableHead className="p-2">Pay Period</TableHead>
+                                <TableHead className="p-2">Bonus Caption</TableHead>
+                                <TableHead className="p-2 text-right">Bonus Amount</TableHead>
+                                <TableHead className="p-2 w-12"></TableHead>
                             </TableRow>
                         </TableHeader>
                         <TableBody>
                             {filteredSlipsWithBonus.length > 0 ? (
                                 filteredSlipsWithBonus.map(slip => (
                                     <TableRow key={slip.id}>
-                                        <TableCell className="text-xs">{format(new Date(slip.timestamp), 'dd/MM/yy, p')}</TableCell>
-                                        <TableCell>
+                                        <TableCell className="p-2 text-xs">{format(new Date(slip.timestamp), 'dd/MM/yy, p')}</TableCell>
+                                        <TableCell className="p-2">
                                             <div className="flex items-center gap-2 group">
                                                 <Avatar className="h-6 w-6">
                                                     <AvatarImage src={slip.data.employee.avatarDataUrl || slip.data.employee.avatar} />
                                                     <AvatarFallback>{slip.data.employee.initials}</AvatarFallback>
                                                 </Avatar>
-                                                <span className="text-sm font-medium">{slip.data.employee.name}</span>
+                                                <span className="text-xs font-medium">{slip.data.employee.name}</span>
                                             </div>
                                         </TableCell>
-                                        <TableCell className="text-sm">{slip.data.payPeriod}</TableCell>
-                                        <TableCell className="text-sm">{slip.data.bonus?.caption || '-'}</TableCell>
-                                        <TableCell className="text-right font-mono">₹{(slip.data.bonus?.amount || 0).toLocaleString('en-IN')}</TableCell>
-                                        <TableCell>
+                                        <TableCell className="p-2 text-xs">{slip.data.payPeriod}</TableCell>
+                                        <TableCell className="p-2 text-xs">{slip.data.bonus?.caption || '-'}</TableCell>
+                                        <TableCell className="p-2 text-right font-mono text-sm">₹{(slip.data.bonus?.amount || 0).toLocaleString('en-IN')}</TableCell>
+                                        <TableCell className="p-1">
                                             {slip.data.bonus?.caption && (
                                                 <Dialog>
                                                     <DialogTrigger asChild>
-                                                        <Button variant="ghost" size="icon" className="h-8 w-8">
-                                                            <FileText className="h-4 w-4" />
+                                                        <Button variant="ghost" size="icon" className="h-7 w-7">
+                                                            <FileText className="h-3 w-3" />
                                                         </Button>
                                                     </DialogTrigger>
                                                     <DialogContent className="sm:max-w-md">
@@ -282,9 +282,9 @@ export default function BonusReportPage() {
                     </Table>
                 </ScrollArea>
             </CardContent>
-             <CardFooter className="flex justify-end items-center gap-4 bg-muted/50 p-3">
-                <p className="font-semibold">Total Bonus:</p>
-                <p className="font-bold text-lg font-mono">₹{totalBonusAmount.toLocaleString('en-IN', { minimumFractionDigits: 2 })}</p>
+             <CardFooter className="flex justify-end items-center gap-4 bg-muted/50 p-2">
+                <p className="font-semibold text-sm">Total Bonus:</p>
+                <p className="font-bold text-base font-mono">₹{totalBonusAmount.toLocaleString('en-IN', { minimumFractionDigits: 2 })}</p>
             </CardFooter>
         </Card>
     );
