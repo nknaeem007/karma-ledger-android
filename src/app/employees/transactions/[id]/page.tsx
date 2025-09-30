@@ -160,7 +160,7 @@ export default function SplitTransactionPage() {
                             {originalTransaction.note && (
                                 <div className="text-xs bg-background/50 p-2 rounded-md">
                                     <p className="font-semibold text-muted-foreground">ORIGINAL NOTE:</p>
-                                    <p>{originalTransaction.note}</p>
+                                    <p>{originalTransaction.remark || originalTransaction.note}</p>
                                 </div>
                             )}
                         </CardContent>
@@ -170,8 +170,8 @@ export default function SplitTransactionPage() {
                         <h3 className="text-lg font-semibold mb-2">Splits</h3>
                         <div className="space-y-2">
                             {fields.map((field, index) => (
-                                <div key={field.id} className="flex items-end gap-2 p-2 border rounded-lg">
-                                    <div className="flex-1">
+                                <div key={field.id} className="flex flex-col sm:flex-row sm:items-end gap-2 p-2 border rounded-lg">
+                                    <div className="flex-1 space-y-1">
                                         <Label>Employee</Label>
                                         <Controller
                                             control={control}
@@ -186,7 +186,7 @@ export default function SplitTransactionPage() {
                                             )}
                                         />
                                     </div>
-                                    <div className="w-40">
+                                    <div className="sm:w-40 space-y-1">
                                         <Label>Amount</Label>
                                         <div className="relative">
                                             <IndianRupee className="absolute left-2.5 top-2.5 h-4 w-4 text-muted-foreground" />
@@ -205,7 +205,7 @@ export default function SplitTransactionPage() {
                                             />
                                         </div>
                                     </div>
-                                    <Button type="button" variant="ghost" size="icon" className="text-destructive shrink-0" onClick={() => remove(index)}>
+                                    <Button type="button" variant="ghost" size="icon" className="text-destructive shrink-0 h-9 w-9 self-end" onClick={() => remove(index)}>
                                         <Trash2 className="h-4 w-4" />
                                     </Button>
                                 </div>
