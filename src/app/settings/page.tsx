@@ -1023,13 +1023,10 @@ export default function SettingsPage() {
                                         size="icon"
                                         className={cn(
                                             "rounded-lg justify-center w-9 h-9 relative transition-all duration-300",
-                                            activeTab === item.id && "bg-primary text-primary-foreground shadow-md"
+                                            activeTab === item.id && "bg-primary text-primary-foreground animate-glow"
                                         )}
                                         onClick={() => setActiveTab(item.id)}
                                     >
-                                        {activeTab === item.id && (
-                                            <span className="absolute left-1/2 -translate-x-1/2 top-1/2 -translate-y-1/2 w-8 h-8 bg-primary/50 rounded-full animate-ping z-0"></span>
-                                        )}
                                         <item.icon className="h-5 w-5" />
                                     </Button>
                                 </TooltipTrigger>
@@ -1048,3 +1045,4 @@ export default function SettingsPage() {
     );
 }
 
+    
