@@ -226,7 +226,7 @@ export function AppLayout({ children }: { children: React.ReactNode }) {
               />
           )}
           <div className="flex flex-col h-full">
-            <header className="sticky top-0 z-30 flex h-14 items-center justify-between gap-4 border-b bg-background/95 px-4 backdrop-blur-sm sm:h-auto sm:border-0 sm:bg-transparent sm:px-6">
+            <header className="flex h-14 shrink-0 items-center justify-between gap-4 border-b bg-background/95 px-4 backdrop-blur-sm sm:h-auto sm:border-0 sm:bg-transparent sm:px-6">
                 <div className="flex items-center gap-2">
                     <SidebarTrigger />
                     <h1 className="text-base font-semibold md:hidden">Karma Ledger</h1>
@@ -254,7 +254,7 @@ export function AppLayout({ children }: { children: React.ReactNode }) {
                     </Link>
                 </div>
             </header>
-            <main className="flex-1 p-4 sm:px-6 sm:py-4 md:py-6 pb-24 overflow-y-auto">
+            <main className="flex-1 overflow-y-auto p-4 sm:px-6 sm:py-4 md:py-6 pb-24">
                 {children}
             </main>
           </div>
