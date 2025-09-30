@@ -74,7 +74,7 @@
   }
 }
 
-.ocean {
+.theme-ocean {
   --background: 210 40% 98%;
   --foreground: 222 84% 4.9%;
   --card: 210 40% 100%;
@@ -102,7 +102,7 @@
   --sidebar-ring: 221 83% 53%;
 }
 
-.forest {
+.theme-forest {
   --background: 40 33% 97%;
   --foreground: 120 25% 15%;
   --card: 40 33% 100%;
@@ -130,7 +130,7 @@
   --sidebar-ring: 142 71% 35%;
 }
 
-.sunset {
+.theme-sunset {
   --background: 20 50% 98%;
   --foreground: 25 50% 10%;
   --card: 20 50% 100%;
@@ -158,7 +158,7 @@
   --sidebar-ring: 350 85% 60%;
 }
 
-.mint {
+.theme-mint {
   --background: 150 40% 98%;
   --foreground: 150 25% 10%;
   --card: 150 40% 100%;
@@ -186,7 +186,7 @@
   --sidebar-ring: 160 70% 40%;
 }
 
-.desert {
+.theme-desert {
   --background: 35 70% 97%;
   --foreground: 30 40% 15%;
   --card: 35 70% 100%;
@@ -214,7 +214,7 @@
   --sidebar-ring: 25 85% 55%;
 }
 
-.ruby {
+.theme-ruby {
   --background: 0 0% 98%;
   --foreground: 0 0% 15%;
   --card: 0 0% 100%;
@@ -242,7 +242,7 @@
   --sidebar-ring: 0 75% 55%;
 }
 
-.glass {
+.theme-glass {
   --background: 0 0% 100%;
   --foreground: 222 84% 4.9%;
   --card: 210 40% 98% / 0.8;
@@ -274,40 +274,79 @@
   --sidebar-ring: 221 83% 53%;
 }
 
-.dark.glass {
-  --background: 0 0% 100%;
-  --foreground: 222 84% 4.9%;
-  --card: 210 40% 98% / 0.8;
-  --card-foreground: 222 84% 4.9%;
-  --popover: 210 40% 100%;
-  --popover-foreground: 222 84% 4.9%;
-  --primary: 221 83% 53%;
-  --primary-foreground: 210 40% 98%;
-  --secondary: 210 40% 96.1% / 0.8;
-  --secondary-foreground: 222 47% 11.2%;
-  --muted: 210 40% 96.1%;
-  --muted-foreground: 215 20% 45.1%;
-  --accent: 210 40% 96.1%;
-  --accent-foreground: 222 47% 11.2%;
-  --destructive: 0 84.2% 60.2%;
-  --destructive-foreground: 0 0% 98%;
-  --border: 214.3 31.8% 91.4% / 0.5;
-  --input: 214.3 31.8% 91.4% / 0.5;
-  --ring: 221 83% 53%;
+.theme-transparent {
+  --background: transparent;
+  --foreground: 240 10% 3.9%;
+  --card: 0 0% 100% / 0.6;
+  --card-foreground: 240 10% 3.9%;
+  --popover: 0 0% 100%;
+  --popover-foreground: 240 10% 3.9%;
+  --primary: 260 85% 60%;
+  --primary-foreground: 0 0% 98%;
+  --secondary: 240 4.8% 95.9% / 0.7;
+  --secondary-foreground: 240 5.9% 10%;
+  --muted: 240 4.8% 95.9% / 0.7;
+  --muted-foreground: 240 3.8% 46.1%;
+  --accent: 240 4.8% 95.9% / 0.7;
+  --accent-foreground: 240 5.9% 10%;
+  --border: 240 5.9% 90% / 0.5;
+  --input: 240 5.9% 90% / 0.5;
+  --ring: 260 85% 60%;
 
   --sidebar-background: 0 0% 100% / 0.5;
-  --sidebar-foreground: 222 84% 4.9%;
-  --sidebar-primary: 221 83% 53%;
-  --sidebar-primary-foreground: 210 40% 98%;
-  --sidebar-accent: 210 40% 96.1% / 0.8;
-  --sidebar-accent-foreground: 222 47% 11.2%;
-  --sidebar-border: 214.3 31.8% 91.4% / 0.5;
-  --sidebar-ring: 221 83% 53%;
+  --sidebar-foreground: 240 10% 3.9%;
+  --sidebar-primary: 260 85% 60%;
+  --sidebar-primary-foreground: 0 0% 98%;
+  --sidebar-accent: 240 4.8% 95.9% / 0.8;
+  --sidebar-accent-foreground: 240 5.9% 10%;
+  --sidebar-border: 240 5.9% 90% / 0.5;
+  --sidebar-ring: 260 85% 60%;
+}
+
+.theme-3d {
+  --background: 220 20% 94%;
+  --foreground: 220 10% 20%;
+  --card: 220 20% 94%;
+  --card-foreground: 220 10% 20%;
+  --popover: 220 20% 94%;
+  --popover-foreground: 220 10% 20%;
+  --primary: 225 70% 55%;
+  --primary-foreground: 220 20% 98%;
+  --secondary: 220 20% 90%;
+  --secondary-foreground: 220 10% 20%;
+  --muted: 220 20% 90%;
+  --muted-foreground: 220 10% 45%;
+  --accent: 220 20% 90%;
+  --accent-foreground: 220 10% 20%;
+  --border: 220 20% 85%;
+  --input: 220 20% 94%;
+  --ring: 225 70% 55%;
+  
+  --shadow-sm: 3px 3px 6px #b8b9be, -3px -3px 6px #ffffff;
+  --shadow-md: 6px 6px 12px #b8b9be, -6px -6px 12px #ffffff;
+  --shadow-inner: inset 3px 3px 6px #b8b9be, inset -3px -3px 6px #ffffff;
 }
 
 @layer components {
-  .glass .bg-card, .dark.glass .bg-card {
+  .theme-3d .bg-card {
+    box-shadow: var(--shadow-md);
+  }
+  .theme-3d .shadow-sm {
+    box-shadow: var(--shadow-sm);
+  }
+  .theme-3d .neumorphic-pressed {
+    box-shadow: var(--shadow-inner);
+  }
+  .theme-3d .border {
+     border-color: transparent;
+  }
+}
+
+@layer components {
+  .theme-glass .bg-card, .dark.theme-glass .bg-card, .theme-transparent .bg-card {
     background-color: hsl(var(--card));
     @apply backdrop-blur-sm;
   }
 }
+
+    
