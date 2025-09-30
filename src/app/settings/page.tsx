@@ -843,102 +843,94 @@ export default function SettingsPage() {
                 );
             case 'security':
                 return (
-                    <Card>
-                        <CardHeader>
-                            <CardTitle>Security</CardTitle>
-                            <CardDescription>Manage your admin password and protected actions.</CardDescription>
-                        </CardHeader>
-                         <CardContent className="space-y-6">
-                            <Card className="bg-muted/30">
-                                <CardHeader>
-                                    <CardTitle className="text-base">Admin Password</CardTitle>
-                                    <CardDescription>Set or change your password for protected actions.</CardDescription>
-                                </CardHeader>
-                                <CardContent className="space-y-4">
-                                     {adminPassword && (
-                                         <div className="space-y-2">
-                                            <Label htmlFor="current-password">Current Password</Label>
-                                            <Input id="current-password" type="password" value={currentPassword} onChange={e => setCurrentPassword(e.target.value)} />
-                                        </div>
-                                     )}
-                                     <div className="space-y-2">
-                                        <Label htmlFor="new-password">New Password</Label>
-                                        <Input id="new-password" type="password" value={newPassword} onChange={e => setNewPassword(e.target.value)} />
-                                    </div>
+                    <div className="space-y-6">
+                        <Card>
+                            <CardHeader>
+                                <CardTitle className="text-base">Admin Password</CardTitle>
+                                <CardDescription>Set or change your password for protected actions.</CardDescription>
+                            </CardHeader>
+                            <CardContent className="space-y-4">
+                                {adminPassword && (
                                     <div className="space-y-2">
-                                        <Label htmlFor="confirm-new-password">Confirm New Password</Label>
-                                        <Input id="confirm-new-password" type="password" value={confirmNewPassword} onChange={e => setConfirmNewPassword(e.target.value)} />
+                                        <Label htmlFor="current-password">Current Password</Label>
+                                        <Input id="current-password" type="password" value={currentPassword} onChange={e => setCurrentPassword(e.target.value)} />
                                     </div>
-                                </CardContent>
-                                <CardFooter className="flex flex-col sm:flex-row gap-2">
-                                    <Button onClick={handlePasswordSave}><Save className="mr-2 h-4 w-4"/>{adminPassword ? 'Change Password' : 'Set Password'}</Button>
-                                    {adminPassword && (
-                                        <PasswordPromptDialog
-                                            title="Remove Password?"
-                                            description="This will disable password protection for all actions. Are you sure?"
-                                            onConfirm={handlePasswordRemove}
-                                            action="removeAdminPassword"
-                                        >
-                                            <Button variant="destructive">Remove Password</Button>
-                                        </PasswordPromptDialog>
-                                    )}
-                                </CardFooter>
-                            </Card>
+                                )}
+                                <div className="space-y-2">
+                                    <Label htmlFor="new-password">New Password</Label>
+                                    <Input id="new-password" type="password" value={newPassword} onChange={e => setNewPassword(e.target.value)} />
+                                </div>
+                                <div className="space-y-2">
+                                    <Label htmlFor="confirm-new-password">Confirm New Password</Label>
+                                    <Input id="confirm-new-password" type="password" value={confirmNewPassword} onChange={e => setConfirmNewPassword(e.target.value)} />
+                                </div>
+                            </CardContent>
+                            <CardFooter className="flex flex-col sm:flex-row gap-2">
+                                <Button onClick={handlePasswordSave}><Save className="mr-2 h-4 w-4"/>{adminPassword ? 'Change Password' : 'Set Password'}</Button>
+                                {adminPassword && (
+                                    <PasswordPromptDialog
+                                        title="Remove Password?"
+                                        description="This will disable password protection for all actions. Are you sure?"
+                                        onConfirm={handlePasswordRemove}
+                                        action="removeAdminPassword"
+                                    >
+                                        <Button variant="destructive">Remove Password</Button>
+                                    </PasswordPromptDialog>
+                                )}
+                            </CardFooter>
+                        </Card>
 
-                             {adminPassword && (
-                                <Card className="bg-muted/30">
-                                    <CardHeader>
-                                        <CardTitle className="text-base">Password Protection Settings</CardTitle>
-                                        <CardDescription>Choose which actions require a password.</CardDescription>
-                                    </CardHeader>
-                                    <CardContent className="space-y-4">
-                                        <div className="space-y-2">
-                                            <h4 className="font-medium">Protected Actions</h4>
-                                            <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
-                                                {protectedActionOptions.map(action => (
-                                                     <div key={action.id} className="flex items-center space-x-2">
-                                                        <Checkbox 
-                                                            id={`action-${action.id}`}
-                                                            checked={localPasswordSettings.protectedActions.includes(action.id)}
-                                                            onCheckedChange={(checked) => handleProtectedActionToggle(action.id, !!checked)}
-                                                        />
-                                                        <label htmlFor={`action-${action.id}`} className="text-sm font-medium leading-none peer-disabled:cursor-not-allowed peer-disabled:opacity-70">
-                                                            {action.label}
-                                                        </label>
-                                                    </div>
-                                                ))}
+                        <Card>
+                            <CardHeader>
+                                <CardTitle className="text-base">Password Protection Settings</CardTitle>
+                                <CardDescription>Choose which actions require a password. This is only active when an admin password is set.</CardDescription>
+                            </CardHeader>
+                            <CardContent className="space-y-4">
+                                <div className="space-y-2">
+                                    <h4 className="font-medium">Protected Actions</h4>
+                                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
+                                        {protectedActionOptions.map(action => (
+                                            <div key={action.id} className="flex items-center space-x-2">
+                                                <Checkbox 
+                                                    id={`action-${action.id}`}
+                                                    checked={localPasswordSettings.protectedActions.includes(action.id)}
+                                                    onCheckedChange={(checked) => handleProtectedActionToggle(action.id, !!checked)}
+                                                />
+                                                <label htmlFor={`action-${action.id}`} className="text-sm font-medium leading-none peer-disabled:cursor-not-allowed peer-disabled:opacity-70">
+                                                    {action.label}
+                                                </label>
                                             </div>
-                                        </div>
+                                        ))}
+                                    </div>
+                                </div>
 
-                                        <div className="space-y-2 pt-4 border-t">
-                                            <h4 className="font-medium">Security Questions (for password recovery)</h4>
-                                             {localPasswordSettings.securityQuestions.map((sq, index) => (
-                                                <div key={index} className="space-y-2 p-3 border rounded-lg relative">
-                                                    <div className="space-y-1">
-                                                        <Label htmlFor={`sq-q-${index}`}>Question {index + 1}</Label>
-                                                        <Input id={`sq-q-${index}`} value={sq.question} onChange={e => handleSecurityQuestionChange(index, 'question', e.target.value)} />
-                                                    </div>
-                                                    <div className="space-y-1">
-                                                        <Label htmlFor={`sq-a-${index}`}>Answer {index + 1}</Label>
-                                                        <Input id={`sq-a-${index}`} value={sq.answer} onChange={(e) => handleSecurityQuestionChange(index, 'answer', e.target.value)} />
-                                                    </div>
-                                                    {localPasswordSettings.securityQuestions.length > 1 && (
-                                                        <Button variant="ghost" size="icon" className="absolute top-1 right-1 h-7 w-7" onClick={() => removeSecurityQuestion(index)}>
-                                                            <Trash2 className="h-4 w-4 text-destructive" />
-                                                        </Button>
-                                                    )}
-                                                </div>
-                                            ))}
-                                            <Button variant="outline" size="sm" onClick={addSecurityQuestion}><PlusCircle className="mr-2 h-4 w-4"/>Add Question</Button>
+                                <div className="space-y-2 pt-4 border-t">
+                                    <h4 className="font-medium">Security Questions (for password recovery)</h4>
+                                    {localPasswordSettings.securityQuestions.map((sq, index) => (
+                                        <div key={index} className="space-y-2 p-3 border rounded-lg relative">
+                                            <div className="space-y-1">
+                                                <Label htmlFor={`sq-q-${index}`}>Question {index + 1}</Label>
+                                                <Input id={`sq-q-${index}`} value={sq.question} onChange={e => handleSecurityQuestionChange(index, 'question', e.target.value)} />
+                                            </div>
+                                            <div className="space-y-1">
+                                                <Label htmlFor={`sq-a-${index}`}>Answer {index + 1}</Label>
+                                                <Input id={`sq-a-${index}`} value={sq.answer} onChange={(e) => handleSecurityQuestionChange(index, 'answer', e.target.value)} />
+                                            </div>
+                                            {localPasswordSettings.securityQuestions.length > 1 && (
+                                                <Button variant="ghost" size="icon" className="absolute top-1 right-1 h-7 w-7" onClick={() => removeSecurityQuestion(index)}>
+                                                    <Trash2 className="h-4 w-4 text-destructive" />
+                                                </Button>
+                                            )}
                                         </div>
-                                    </CardContent>
-                                    <CardFooter>
-                                        <Button onClick={handlePasswordSettingsSave}><Save className="mr-2 h-4 w-4"/>Save Security Settings</Button>
-                                    </CardFooter>
-                                </Card>
-                            )}
-                        </CardContent>
-                    </Card>
+                                    ))}
+                                    <Button variant="outline" size="sm" onClick={addSecurityQuestion}><PlusCircle className="mr-2 h-4 w-4"/>Add Question</Button>
+                                </div>
+                            </CardContent>
+                            <CardFooter>
+                                <Button onClick={handlePasswordSettingsSave}><Save className="mr-2 h-4 w-4"/>Save Security Settings</Button>
+                            </CardFooter>
+                        </Card>
+                    </div>
                 );
             case 'data':
                  return (
@@ -1036,3 +1028,5 @@ export default function SettingsPage() {
         </div>
     );
 }
+
+    
