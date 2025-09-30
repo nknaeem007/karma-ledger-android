@@ -12,19 +12,30 @@ import { ReminderProvider } from '@/context/ReminderContext';
 import { PaymentSlipProvider } from '@/context/PaymentSlipContext';
 import { SettingsProvider, useSettingsContext } from '@/context/SettingsContext';
 import { AppProvider } from '@/context/AppContext';
+import { cn } from '@/lib/utils';
 
 function ThemeController({ children }: { children: React.ReactNode }) {
-  const { appTheme } = useSettingsContext();
+  const { appTheme, neonEffectEnabled } = useSettingsContext();
   const { setTheme, theme } = useTheme();
 
   useEffect(() => {
     // If the user's saved setting is 'default', next-themes controls light/dark/system
     // If it's a specific theme, we command next-themes to use that class.
-    const effectiveTheme = appTheme === 'default' ? (theme || 'system') : appTheme;
-    if (appTheme && appTheme !== 'default') {
+    if (appTheme && appTheme !== 'default' && theme !== appTheme) {
         setTheme(appTheme);
+    } else if (!appTheme || appTheme === 'default') {
+        // If the setting is default, let next-themes do its thing,
+        // but if the current theme is a custom one, switch it back to system/light/dark
+        const isCustomTheme = !['light', 'dark', 'system'].includes(theme || '');
+        if (isCustomTheme) {
+            setTheme('system'); // or whatever default you prefer
+        }
     }
   }, [appTheme, setTheme, theme]);
+  
+  useEffect(() => {
+    document.body.classList.toggle('neon-enabled', neonEffectEnabled);
+  }, [neonEffectEnabled]);
 
   return <>{children}</>;
 }
@@ -50,7 +61,7 @@ export default function RootLayout({
           <SettingsProvider>
             <NextThemesProvider
               attribute="class"
-              themes={['light', 'dark', 'theme-ocean', 'theme-forest', 'theme-sunset', 'theme-mint', 'theme-desert', 'theme-ruby', 'theme-glass', 'theme-transparent', 'theme-3d']}
+              themes={['light', 'dark', 'system', 'ocean', 'forest', 'sunset', 'mint', 'desert', 'ruby', 'glass', 'theme-3d', 'transparent']}
             >
               <ThemeController>
                 <TransactionProvider>

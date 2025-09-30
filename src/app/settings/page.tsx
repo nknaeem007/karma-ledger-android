@@ -37,14 +37,14 @@ export const dynamic = 'force-dynamic';
 
 const themes = [
   { name: 'Default', id: 'default', primary: 'hsl(195 90% 50%)', background: 'hsl(0 0% 100%)', card: 'hsl(0 0% 100%)' },
-  { name: 'Ocean', id: 'theme-ocean', primary: 'hsl(221 83% 53%)', background: 'hsl(210 40% 98%)', card: 'hsl(210 40% 100%)' },
-  { name: 'Forest', id: 'theme-forest', primary: 'hsl(142 71% 35%)', background: 'hsl(40 33% 97%)', card: 'hsl(40 33% 100%)' },
-  { name: 'Sunset', id: 'theme-sunset', primary: 'hsl(350 85% 60%)', background: 'hsl(20 50% 98%)', card: 'hsl(20 50% 100%)' },
-  { name: 'Mint', id: 'theme-mint', primary: 'hsl(160 70% 40%)', background: 'hsl(150 40% 98%)', card: 'hsl(150 40% 100%)' },
-  { name: 'Desert', id: 'theme-desert', primary: 'hsl(25 85% 55%)', background: 'hsl(35 70% 97%)', card: 'hsl(35 70% 100%)' },
-  { name: 'Ruby', id: 'theme-ruby', primary: 'hsl(0 75% 55%)', background: 'hsl(0 0% 98%)', card: 'hsl(0 0% 100%)' },
-  { name: 'Glass', id: 'theme-glass', primary: 'hsl(260 85% 65%)', background: 'hsl(220 20% 10%)', card: 'hsl(220 15% 50% / 0.1)' },
-  { name: 'Transparent', id: 'theme-transparent', primary: 'hsl(260 85% 60%)', background: 'transparent', card: 'hsl(0 0% 100% / 0.6)' },
+  { name: 'Ocean', id: 'ocean', primary: 'hsl(221 83% 53%)', background: 'hsl(210 40% 98%)', card: 'hsl(210 40% 100%)' },
+  { name: 'Forest', id: 'forest', primary: 'hsl(142 71% 35%)', background: 'hsl(40 33% 97%)', card: 'hsl(40 33% 100%)' },
+  { name: 'Sunset', id: 'sunset', primary: 'hsl(350 85% 60%)', background: 'hsl(20 50% 98%)', card: 'hsl(20 50% 100%)' },
+  { name: 'Mint', id: 'mint', primary: 'hsl(160 70% 40%)', background: 'hsl(150 40% 98%)', card: 'hsl(150 40% 100%)' },
+  { name: 'Desert', id: 'desert', primary: 'hsl(25 85% 55%)', background: 'hsl(35 70% 97%)', card: 'hsl(35 70% 100%)' },
+  { name: 'Ruby', id: 'ruby', primary: 'hsl(0 75% 55%)', background: 'hsl(0 0% 98%)', card: 'hsl(0 0% 100%)' },
+  { name: 'Glass', id: 'glass', primary: 'hsl(260 85% 65%)', background: 'hsl(220 20% 10%)', card: 'hsl(220 15% 50% / 0.1)' },
+  { name: 'Transparent', id: 'transparent', primary: 'hsl(260 85% 60%)', background: 'transparent', card: 'hsl(0 0% 100% / 0.6)' },
   { name: '3D', id: 'theme-3d', primary: 'hsl(225 70% 55%)', background: 'hsl(220 20% 94%)', card: 'hsl(220 20% 94%)' },
 ];
 
@@ -370,6 +370,8 @@ export default function SettingsPage() {
         setAutoBackupSettings,
         appIcon,
         setAppIcon,
+        neonEffectEnabled,
+        setNeonEffectEnabled,
     } = useSettingsContext();
 
     const { theme, setTheme, resolvedTheme } = useTheme();
@@ -560,11 +562,13 @@ export default function SettingsPage() {
     };
     
     let displayTheme: 'light' | 'dark' | 'system' = 'system';
-    if (appTheme === 'default') {
-        displayTheme = theme as 'light' | 'dark' | 'system';
-    } else {
+    const customThemes = themes.map(t => t.id).filter(t => t !== 'default');
+    if (customThemes.includes(appTheme)) {
         displayTheme = resolvedTheme as 'light' | 'dark';
+    } else {
+        displayTheme = theme as 'light' | 'dark' | 'system';
     }
+    
 
     const renderContent = () => {
         switch (activeTab) {
@@ -576,26 +580,27 @@ export default function SettingsPage() {
                             <CardDescription>Customize the look and feel of the application.</CardDescription>
                         </CardHeader>
                         <CardContent className="space-y-6">
-                            <div className="space-y-2">
-                                <Label>Color Mode</Label>
-                                <RadioGroup
-                                    value={displayTheme}
-                                    onValueChange={(v) => handleColorModeChange(v as 'light' | 'dark' | 'system')}
-                                    className="flex gap-2 pt-2"
-                                >
-                                   <Label className="flex items-center gap-2 border rounded-md p-2 cursor-pointer has-[:checked]:bg-accent has-[:checked]:text-accent-foreground has-[:checked]:border-primary">
-                                        <RadioGroupItem value="light" /> Light
-                                    </Label>
-                                     <Label className="flex items-center gap-2 border rounded-md p-2 cursor-pointer has-[:checked]:bg-accent has-[:checked]:text-accent-foreground has-[:checked]:border-primary">
-                                        <RadioGroupItem value="dark" /> Dark
-                                    </Label>
-                                     <Label className="flex items-center gap-2 border rounded-md p-2 cursor-pointer has-[:checked]:bg-accent has-[:checked]:text-accent-foreground has-[:checked]:border-primary">
-                                        <RadioGroupItem value="system" /> System
-                                    </Label>
-                                </RadioGroup>
+                             <div className="space-y-2">
+                                <div className="flex items-center justify-between">
+                                    <Label>Color Mode</Label>
+                                    <RadioGroup
+                                        value={displayTheme}
+                                        onValueChange={(v) => handleColorModeChange(v as 'light' | 'dark' | 'system')}
+                                        className="flex gap-2"
+                                    >
+                                       <Label className="flex items-center gap-2 border rounded-md p-2 cursor-pointer has-[:checked]:bg-accent has-[:checked]:text-accent-foreground has-[:checked]:border-primary">
+                                            <RadioGroupItem value="light" /> Light
+                                        </Label>
+                                         <Label className="flex items-center gap-2 border rounded-md p-2 cursor-pointer has-[:checked]:bg-accent has-[:checked]:text-accent-foreground has-[:checked]:border-primary">
+                                            <RadioGroupItem value="dark" /> Dark
+                                        </Label>
+                                         <Label className="flex items-center gap-2 border rounded-md p-2 cursor-pointer has-[:checked]:bg-accent has-[:checked]:text-accent-foreground has-[:checked]:border-primary">
+                                            <RadioGroupItem value="system" /> System
+                                        </Label>
+                                    </RadioGroup>
+                                </div>
                             </div>
-
-                            <div className="space-y-2">
+                            <div className="space-y-4">
                                 <Label>Theme</Label>
                                 <RadioGroup
                                     value={appTheme}
@@ -617,6 +622,20 @@ export default function SettingsPage() {
                                 </RadioGroup>
                             </div>
                             
+                            <div className="space-y-4">
+                                <Label>Effects</Label>
+                                <div className="flex flex-row items-center justify-between rounded-lg border p-3 shadow-sm">
+                                    <div className="space-y-0.5">
+                                        <h3 className="font-medium">Neon Glow Effect</h3>
+                                        <p className="text-sm text-muted-foreground">Apply a glowing effect to primary elements.</p>
+                                    </div>
+                                    <Switch
+                                        checked={neonEffectEnabled}
+                                        onCheckedChange={setNeonEffectEnabled}
+                                    />
+                                </div>
+                            </div>
+
                              <div className="space-y-2">
                                 <Label>App Icon</Label>
                                 <div className="flex items-center gap-4">
