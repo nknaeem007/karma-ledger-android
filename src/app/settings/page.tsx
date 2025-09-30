@@ -46,9 +46,6 @@ const themes = [
   { name: 'Mint', id: 'mint', primary: 'hsl(160 70% 40%)', background: 'hsl(150 40% 98%)', card: 'hsl(150 40% 100%)' },
   { name: 'Desert', id: 'desert', primary: 'hsl(25 85% 55%)', background: 'hsl(35 70% 97%)', card: 'hsl(35 70% 100%)' },
   { name: 'Ruby', id: 'ruby', primary: 'hsl(0 75% 55%)', background: 'hsl(0 0% 98%)', card: 'hsl(0 0% 100%)' },
-  { name: 'Glass', id: 'glass', primary: 'hsl(221 83% 53%)', background: 'hsl(210 40% 98%)', card: 'hsl(210 40% 98% / 0.8)' },
-  { name: 'Transparent', id: 'transparent', primary: 'hsl(260 85% 60%)', background: 'transparent', card: 'hsl(0 0% 100% / 0.6)' },
-  { name: '3D', id: 'theme-3d', primary: 'hsl(225 70% 55%)', background: 'hsl(220 20% 94%)', card: 'hsl(220 20% 94%)' },
 ];
 
 
@@ -395,9 +392,7 @@ export default function SettingsPage() {
     };
 
     const handleThemeChange = (newTheme: string) => {
-        setAppTheme(newTheme);
-        const themeName = themes.find(t => t.id === newTheme)?.name || newTheme;
-        toast({ title: 'Theme Updated', description: `Switched to the ${themeName} theme.` });
+        setTheme(newTheme);
     }
 
     const handleTemplateChange = (templateId: string) => {
@@ -580,7 +575,7 @@ export default function SettingsPage() {
                                 <Label>Color Mode</Label>
                                 <RadioGroup
                                     value={theme}
-                                    onValueChange={setTheme}
+                                    onValueChange={handleThemeChange}
                                     className="flex gap-2"
                                 >
                                    <Label className="flex items-center gap-2 border rounded-md p-2 cursor-pointer has-[:checked]:bg-accent has-[:checked]:text-accent-foreground has-[:checked]:border-primary">
@@ -598,7 +593,7 @@ export default function SettingsPage() {
                                 <Label>Theme</Label>
                                 <RadioGroup
                                     value={appTheme}
-                                    onValueChange={handleThemeChange}
+                                    onValueChange={setAppTheme}
                                     className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 gap-2 md:gap-4 pt-2"
                                 >
                                     {themes.map((t) => (
@@ -1042,9 +1037,3 @@ export default function SettingsPage() {
         </TooltipProvider>
     );
 }
-
-    
-
-    
-
-    
