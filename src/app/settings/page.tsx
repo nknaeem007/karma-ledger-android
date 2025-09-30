@@ -32,6 +32,7 @@ import { useSettingsContext } from '@/context/SettingsContext';
 import { useAppComponent } from '@/context/AppContext';
 import { Badge } from '@/components/ui/badge';
 import { Tooltip, TooltipProvider, TooltipTrigger } from '@/components/ui/tooltip';
+import { Tabs, TabsList, TabsTrigger, TabsContent } from '@/components/ui/tabs';
 
 
 export const dynamic = 'force-dynamic';
@@ -569,8 +570,8 @@ export default function SettingsPage() {
         setLocalPasswordSettings(prev => ({ ...prev, securityQuestions: prev.securityQuestions.filter((_, i) => i !== index) }));
     };
 
-    const renderContent = () => {
-        switch (activeTab) {
+    const renderContent = (tab: NavItem) => {
+        switch (tab) {
             case 'appearance':
                 return (
                     <Card>
@@ -1013,31 +1014,21 @@ export default function SettingsPage() {
                 <h1 className="text-3xl font-bold tracking-tight">Settings</h1>
                 <p className="text-muted-foreground">Manage your app and account settings.</p>
             </div>
-            <div className="grid md:grid-cols-[200px_1fr] lg:grid-cols-[250px_1fr] gap-6">
-                <aside>
-                    <nav className="flex flex-col gap-1">
-                        {navItems.map((item) => (
-                            <Button
-                                key={item.id}
-                                variant="ghost"
-                                onClick={() => setActiveTab(item.id)}
-                                className={cn(
-                                    "justify-start gap-2",
-                                    activeTab === item.id && "bg-muted font-semibold text-primary"
-                                )}
-                            >
-                                <item.icon className="h-4 w-4" />
-                                <span>{item.label}</span>
-                            </Button>
-                        ))}
-                    </nav>
-                </aside>
-                <main>
-                    {renderContent()}
-                </main>
-            </div>
+            <Tabs defaultValue="appearance" className="w-full">
+                <TabsList className="grid w-full grid-cols-3 md:grid-cols-6 h-auto">
+                    {navItems.map((item) => (
+                        <TabsTrigger key={item.id} value={item.id} className="flex-col md:flex-row gap-1 h-auto py-2">
+                            <item.icon className="h-4 w-4" />
+                            <span>{item.label}</span>
+                        </TabsTrigger>
+                    ))}
+                </TabsList>
+                {navItems.map((item) => (
+                    <TabsContent key={item.id} value={item.id} className="mt-6">
+                        {renderContent(item.id)}
+                    </TabsContent>
+                ))}
+            </Tabs>
         </div>
     );
 }
-
-    
