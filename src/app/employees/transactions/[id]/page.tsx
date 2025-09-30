@@ -13,7 +13,7 @@ import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { useToast } from '@/hooks/use-toast';
-import { IndianRupee, ArrowLeft, GitMerge, Loader2 } from 'lucide-react';
+import { IndianRupee, ArrowLeft, GitMerge, Loader2, Divide } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import dynamic from 'next/dynamic';
 import { format } from 'date-fns';
@@ -48,7 +48,7 @@ export default function SplitTransactionPage() {
         },
     });
 
-    const { control, watch, handleSubmit, setValue } = form;
+    const { control, watch, handleSubmit, setValue, getValues } = form;
 
     const watchedEmployeeIds = watch('employeeIds');
     const watchedAmounts = watch('amounts');
@@ -69,10 +69,33 @@ export default function SplitTransactionPage() {
         employees.map(e => ({ value: e.id, label: e.name }))
     , [employees]);
 
+    const handleDistributeEqually = useCallback(() => {
+        if (!originalTransaction || watchedEmployeeIds.length === 0) return;
+        
+        const amount = originalTransaction.amount;
+        const numEmployees = watchedEmployeeIds.length;
+        const amountPerEmployee = Math.floor((amount / numEmployees) * 100) / 100;
+        const remainder = amount - (amountPerEmployee * numEmployees);
+
+        const newAmounts = { ...getValues('amounts') };
+
+        watchedEmployeeIds.forEach((id, index) => {
+            let value = amountPerEmployee;
+            if (index === numEmployees - 1) { // Distribute remainder to the last person
+                value += remainder;
+            }
+            newAmounts[id] = parseFloat(value.toFixed(2));
+        });
+        
+        setValue('amounts', newAmounts, { shouldValidate: true });
+
+    }, [originalTransaction, watchedEmployeeIds, setValue, getValues]);
+
     const onSubmit = useCallback((data: FormValues) => {
         if (!originalTransaction) return;
 
-        if (remaining !== 0) {
+        // Use a small tolerance for floating point comparisons
+        if (Math.abs(remaining) > 0.01) {
             toast({
                 variant: 'destructive',
                 title: 'Split Mismatch',
@@ -201,17 +224,31 @@ export default function SplitTransactionPage() {
 
                         {selectedEmployees.length > 0 && (
                             <div className="space-y-2">
-                                <h3 className="text-lg font-semibold">Enter Amounts</h3>
+                                 <div className="flex justify-between items-center">
+                                    <h3 className="text-lg font-semibold">Enter Amounts</h3>
+                                     <Button
+                                        type="button"
+                                        variant="outline"
+                                        size="sm"
+                                        onClick={handleDistributeEqually}
+                                        disabled={watchedEmployeeIds.length === 0 || !originalTransaction || originalTransaction.amount <= 0}
+                                    >
+                                        <Divide className="mr-2 h-4 w-4" />
+                                        Distribute Equally
+                                    </Button>
+                                </div>
                                 {selectedEmployees.map((employee) => (
-                                    <div key={employee.id} className="flex items-center gap-2 p-2 border rounded-lg">
-                                        <Avatar className="h-9 w-9 border">
-                                            <AvatarImage src={employee.avatarDataUrl || employee.avatar} alt={employee.name} data-ai-hint="person portrait" />
-                                            <AvatarFallback>{employee.initials}</AvatarFallback>
-                                        </Avatar>
-                                        <div className="flex-1">
-                                            <p className="font-medium text-sm">{employee.name}</p>
+                                    <div key={employee.id} className="flex flex-col sm:flex-row items-start sm:items-center gap-2 p-2 border rounded-lg">
+                                        <div className="flex items-center gap-2 flex-1">
+                                            <Avatar className="h-9 w-9 border">
+                                                <AvatarImage src={employee.avatarDataUrl || employee.avatar} alt={employee.name} data-ai-hint="person portrait" />
+                                                <AvatarFallback>{employee.initials}</AvatarFallback>
+                                            </Avatar>
+                                            <div className="flex-1">
+                                                <p className="font-medium text-sm">{employee.name}</p>
+                                            </div>
                                         </div>
-                                        <div className="sm:w-40">
+                                        <div className="w-full sm:w-40">
                                             <div className="relative">
                                                 <IndianRupee className="absolute left-2.5 top-2.5 h-4 w-4 text-muted-foreground" />
                                                 <Controller
@@ -243,7 +280,7 @@ export default function SplitTransactionPage() {
                                 <span>Total Split Amount:</span>
                                 <span className="font-mono">₹{totalSplit.toLocaleString('en-IN')}</span>
                             </div>
-                             <div className={cn("flex justify-between items-center text-sm font-bold", remaining !== 0 ? 'text-destructive' : 'text-green-500')}>
+                             <div className={cn("flex justify-between items-center text-sm font-bold", Math.abs(remaining) > 0.01 ? 'text-destructive' : 'text-green-500')}>
                                 <span>Remaining to Split:</span>
                                 <span className="font-mono">₹{remaining.toLocaleString('en-IN')}</span>
                             </div>
@@ -252,7 +289,7 @@ export default function SplitTransactionPage() {
 
                 </CardContent>
                 <CardFooter className="gap-2">
-                    <Button type="submit" disabled={remaining !== 0 || isLoading || watchedEmployeeIds.length === 0}>
+                    <Button type="submit" disabled={Math.abs(remaining) > 0.01 || isLoading || watchedEmployeeIds.length === 0}>
                         {isLoading ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : <GitMerge className="mr-2 h-4 w-4" />}
                         Save Split
                     </Button>

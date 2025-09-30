@@ -80,6 +80,7 @@ export {
     UtensilsCrossed,
     CircleOff,
     PanelLeft,
+    Divide,
 } from 'lucide-react';
 
     
