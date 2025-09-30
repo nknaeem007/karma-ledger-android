@@ -122,6 +122,7 @@ const EmployeeTransactionList = React.memo(({
                                     {transaction.isDiscarded && <Ban className="h-3 w-3 text-destructive" />}
                                     {transaction.signatureData && <Signature className="h-3 w-3" />}
                                     {transaction.attachmentDataUrl && <Paperclip className="h-3 w-3" />}
+                                    {transaction.remark && <Info className="h-3 w-3" />}
                                 </div>
                             </div>
                             <div className={cn("text-right font-mono text-sm", transaction.isDiscarded && "line-through text-muted-foreground")}>
