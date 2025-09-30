@@ -236,7 +236,11 @@ const CategoryFormFields: React.FC<{ form: ReturnType<typeof useForm<CategoryFor
                     <FormControl>
                         <Switch
                             checked={field.value}
-                            onCheckedChange={field.onChange}
+                            onCheckedChange={(checked) => {
+                                React.startTransition(() => {
+                                    field.onChange(checked);
+                                });
+                            }}
                         />
                     </FormControl>
                 </FormItem>
@@ -256,7 +260,11 @@ const CategoryFormFields: React.FC<{ form: ReturnType<typeof useForm<CategoryFor
                     <FormControl>
                          <Switch
                             checked={field.value}
-                            onCheckedChange={field.onChange}
+                            onCheckedChange={(checked) => {
+                                React.startTransition(() => {
+                                    field.onChange(checked);
+                                });
+                            }}
                         />
                     </FormControl>
                 </FormItem>
@@ -1039,17 +1047,17 @@ export default function SettingsPage() {
     }
 
     return (
-        <div className="flex h-full flex-col">
-            <h1 className="text-2xl font-bold font-headline mb-4">Settings</h1>
-            <div className="flex flex-1 gap-6 overflow-hidden">
-                <nav className="flex flex-col gap-1 sticky top-4 self-start">
+        <div className="grid md:grid-cols-[200px_1fr] gap-6 h-full">
+            <div>
+                <h1 className="text-2xl font-bold font-headline mb-4">Settings</h1>
+                <nav className="grid gap-1 sticky top-4">
                     {navItems.map(item => (
                         <Button
                             key={item.id}
                             variant={activeTab === item.id ? 'secondary' : 'ghost'}
                             onClick={() => setActiveTab(item.id)}
                             className={cn(
-                                "justify-start gap-3 px-3 h-9 w-48",
+                                "justify-start gap-3 px-3 h-9",
                                 activeTab === item.id && "bg-primary/10 text-primary"
                             )}
                         >
@@ -1058,10 +1066,11 @@ export default function SettingsPage() {
                         </Button>
                     ))}
                 </nav>
-                <div className="flex-1 overflow-y-auto pr-2">
-                    {renderContent()}
-                </div>
+            </div>
+            <div className="min-w-0">
+                {renderContent()}
             </div>
         </div>
     );
 }
+
