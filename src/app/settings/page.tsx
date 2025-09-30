@@ -1017,7 +1017,7 @@ export default function SettingsPage() {
                     </TooltipProvider>
                 ))}
             </nav>
-            <div className="pr-4">
+            <div className="min-w-0">
                 <div key={activeTab} className="animate-in fade-in zoom-in-95 duration-300">
                     {renderContent(activeTab)}
                 </div>
@@ -1025,4 +1025,3 @@ export default function SettingsPage() {
         </div>
     );
 }
-
