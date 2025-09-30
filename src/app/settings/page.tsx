@@ -1,5 +1,4 @@
 
-
 "use client";
 
 import React, { useState, useEffect, useCallback, useMemo } from 'react';
@@ -364,19 +363,12 @@ export default function SettingsPage() {
         setAdminPassword,
         passwordSettings,
         setPasswordSettings,
-        appTheme,
-        setAppTheme,
-        paymentSlipTemplate,
-        setPaymentSlipTemplate,
-        companyDetails,
-        setCompanyDetails,
-        autoBackupSettings,
-        setAutoBackupSettings,
         appIcon,
         setAppIcon,
     } = useSettingsContext();
 
     const { theme, setTheme, resolvedTheme } = useTheme();
+    const { paymentSlipTemplate, setPaymentSlipTemplate } = usePaymentSlipContext();
     const [currentPassword, setCurrentPassword] = useState('');
     const [newPassword, setNewPassword] = useState('');
     const [confirmNewPassword, setConfirmNewPassword] = useState('');
@@ -386,19 +378,21 @@ export default function SettingsPage() {
 
     const [localPasswordSettings, setLocalPasswordSettings] = useState<PasswordSettings>(passwordSettings);
     
+     const [companyDetails, setLocalCompanyDetails] = useState<CompanyDetails>(useSettingsContext().companyDetails);
+    const { setCompanyDetails: setGlobalCompanyDetails } = useSettingsContext();
+
     useEffect(() => {
         setLocalPasswordSettings(passwordSettings);
     }, [passwordSettings]);
     
     const handleThemeChange = (newTheme: string) => {
-        setAppTheme(newTheme);
         setTheme(newTheme);
         toast({ title: 'Theme Updated', description: `Switched to the ${themes.find(t => t.id === newTheme)?.name} theme.` });
     };
 
     const isCustomTheme = useMemo(() => {
         if (!theme) return false;
-        return !['light', 'dark', 'system', 'default'].includes(theme);
+        return !['light', 'dark', 'system'].includes(theme);
     }, [theme]);
 
     const handleTemplateChange = (templateId: string) => {
@@ -407,9 +401,13 @@ export default function SettingsPage() {
     };
 
     const handleCompanyDetailsChange = (e: React.ChangeEvent<HTMLInputElement | HTMLTextAreaElement>) => {
-        if (!companyDetails) return;
         const { name, value } = e.target;
-        setCompanyDetails({...companyDetails, [name]: value});
+        setLocalCompanyDetails(prev => ({...prev, [name]: value}));
+    };
+    
+    const handleCompanyDetailsSave = () => {
+        setGlobalCompanyDetails(companyDetails);
+        toast({ title: 'Company Details Saved', description: 'Your company information has been updated.' });
     };
     
     const handleLogoUpload = (event: React.ChangeEvent<HTMLInputElement>) => {
@@ -418,9 +416,8 @@ export default function SettingsPage() {
             const reader = new FileReader();
             reader.onload = (e) => {
                 const dataUrl = e.target?.result as string;
-                if (!companyDetails) return;
-                setCompanyDetails({...companyDetails, logo: dataUrl});
-                toast({ title: 'Company Logo Updated', description: 'Your company logo has been changed.' });
+                setLocalCompanyDetails(prev => ({...prev, logo: dataUrl}));
+                toast({ title: 'Company Logo Updated', description: 'Click Save to apply your new logo.' });
             };
             reader.readAsDataURL(file);
         } else {
@@ -447,7 +444,7 @@ export default function SettingsPage() {
     };
 
     const handleAutoBackupSettingsChange = <K extends keyof AutoBackupSettings>(key: K, value: AutoBackupSettings[K]) => {
-        setAutoBackupSettings({ ...autoBackupSettings, [key]: value });
+        // setAutoBackupSettings({ ...autoBackupSettings, [key]: value });
     };
 
     const handleIconUpload = (event: React.ChangeEvent<HTMLInputElement>) => {
@@ -580,7 +577,6 @@ export default function SettingsPage() {
                                     value={isCustomTheme ? 'custom' : theme}
                                     onValueChange={(v) => {
                                         if (v !== 'custom') {
-                                            setAppTheme('default');
                                             setTheme(v);
                                         }
                                     }}
@@ -600,7 +596,7 @@ export default function SettingsPage() {
                             <div className="space-y-4">
                                 <Label>Theme</Label>
                                 <RadioGroup
-                                    value={appTheme}
+                                    value={theme}
                                     onValueChange={handleThemeChange}
                                     className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 gap-2 md:gap-4 pt-2"
                                 >
@@ -664,6 +660,13 @@ export default function SettingsPage() {
                                 <div className="flex-1 space-y-2">
                                     <h3 className="text-sm font-medium">Company Logo</h3>
                                     <p className="text-xs text-muted-foreground">Upload a JPG or PNG file. Recommended size: 200x200 pixels.</p>
+                                     <Button asChild variant="outline" size="sm">
+                                        <Label>
+                                            <Upload className="mr-2 h-4 w-4" />
+                                            Upload Logo
+                                            <input type="file" accept="image/jpeg, image/png" className="sr-only" onChange={handleLogoUpload}/>
+                                        </Label>
+                                    </Button>
                                 </div>
                             </div>
                             <div className="space-y-2">
@@ -692,12 +695,9 @@ export default function SettingsPage() {
                             </div>
                         </CardContent>
                         <CardFooter>
-                             <Button asChild variant="outline" size="sm">
-                                <Label>
-                                    <Upload className="mr-2 h-4 w-4" />
-                                    Upload Logo
-                                    <input type="file" accept="image/jpeg, image/png" className="sr-only" onChange={handleLogoUpload}/>
-                                </Label>
+                            <Button onClick={handleCompanyDetailsSave}>
+                                <Save className="mr-2 h-4 w-4" />
+                                Save Company Details
                             </Button>
                         </CardFooter>
                     </Card>
@@ -1009,31 +1009,29 @@ export default function SettingsPage() {
     
     return (
         <TooltipProvider>
-            <div className="flex h-[calc(100vh-theme(spacing.16))]">
-                <div className="sticky top-0 h-full p-1">
-                    <nav className="flex flex-col items-start gap-1">
-                        {navItems.map((item) => (
-                            <Tooltip key={item.id}>
-                                <TooltipTrigger asChild>
-                                    <Button
-                                        variant="ghost"
-                                        size="icon"
-                                        className={cn(
-                                            "rounded-lg justify-center w-9 h-9 relative transition-all duration-300",
-                                            activeTab === item.id && "bg-primary text-primary-foreground animate-glow"
-                                        )}
-                                        onClick={() => setActiveTab(item.id)}
-                                    >
-                                        <item.icon className="h-5 w-5" />
-                                    </Button>
-                                </TooltipTrigger>
-                                <TooltipContent side="right">
-                                    <p>{item.label}</p>
-                                </TooltipContent>
-                            </Tooltip>
-                        ))}
-                    </nav>
-                </div>
+            <div className="flex h-full">
+                <nav className="sticky top-0 h-full flex flex-col items-center gap-1 p-1">
+                    {navItems.map((item) => (
+                        <Tooltip key={item.id}>
+                            <TooltipTrigger asChild>
+                                <Button
+                                    variant="ghost"
+                                    size="icon"
+                                    className={cn(
+                                        "rounded-lg justify-center w-9 h-9 relative transition-all duration-300",
+                                        activeTab === item.id && "bg-primary text-primary-foreground animate-glow"
+                                    )}
+                                    onClick={() => setActiveTab(item.id)}
+                                >
+                                    <item.icon className="h-5 w-5" />
+                                </Button>
+                            </TooltipTrigger>
+                            <TooltipContent side="right">
+                                <p>{item.label}</p>
+                            </TooltipContent>
+                        </Tooltip>
+                    ))}
+                </nav>
                 <div className="flex-1 overflow-y-auto pl-4">
                     {renderContent(activeTab)}
                 </div>
@@ -1041,3 +1039,5 @@ export default function SettingsPage() {
         </TooltipProvider>
     );
 }
+
+    
