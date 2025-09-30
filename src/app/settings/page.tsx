@@ -1008,39 +1008,31 @@ export default function SettingsPage() {
     
     return (
         <div className="space-y-6">
-            <div className="flex flex-col items-start justify-between gap-4">
-                <div>
-                    <h1 className="text-3xl font-bold tracking-tight">Settings</h1>
-                    <p className="text-muted-foreground">Manage your app and account settings.</p>
-                </div>
-                <div className="w-full overflow-x-auto">
-                    <RadioGroup 
-                        value={activeTab} 
-                        onValueChange={(v) => setActiveTab(v as NavItem)}
-                        className="flex w-full gap-2 p-1 border rounded-lg bg-muted"
-                    >
-                        {navItems.map((item) => (
-                            <Label 
-                                key={item.id}
-                                htmlFor={item.id}
-                                className={cn(
-                                    "flex-1 text-center px-3 py-1.5 text-sm font-medium transition-colors rounded-md cursor-pointer",
-                                    "text-muted-foreground hover:text-foreground",
-                                    activeTab === item.id && "bg-background text-foreground shadow-sm"
-                                )}
-                            >
-                                <RadioGroupItem value={item.id} id={item.id} className="sr-only" />
-                                <span className="hidden sm:inline">{item.label}</span>
-                                <item.icon className="inline sm:hidden h-5 w-5" />
-                            </Label>
-                        ))}
-                    </RadioGroup>
-                </div>
+            <div>
+                <h1 className="text-3xl font-bold tracking-tight">Settings</h1>
+                <p className="text-muted-foreground">Manage your app and account settings.</p>
             </div>
 
-            <main className="h-full">
-                {renderContent()}
-            </main>
+            <div className="flex flex-col space-y-8 lg:flex-row lg:space-x-12 lg:space-y-0">
+                <aside className="-mx-4 lg:w-1/5">
+                    <nav className="flex space-x-2 lg:flex-col lg:space-x-0 lg:space-y-1">
+                        {navItems.map((item) => (
+                            <Button
+                                key={item.id}
+                                variant={activeTab === item.id ? 'secondary' : 'ghost'}
+                                className="w-full justify-start"
+                                onClick={() => setActiveTab(item.id)}
+                            >
+                                <item.icon className="mr-2 h-4 w-4" />
+                                {item.label}
+                            </Button>
+                        ))}
+                    </nav>
+                </aside>
+                <div className="flex-1 lg:max-w-4xl">
+                    {renderContent()}
+                </div>
+            </div>
         </div>
     );
 }
