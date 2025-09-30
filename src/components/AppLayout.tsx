@@ -1,5 +1,4 @@
 
-
 "use client";
 
 import Link from 'next/link';
@@ -80,6 +79,7 @@ const menuItems = [
   { href: '/gallery', label: 'Gallery', icon: GalleryVertical },
   { href: '/bulk-advance', label: 'Bulk Advance', icon: UserPlus },
   { href: '/bulk-transactions', label: 'Bulk Transactions', icon: Users },
+  { href: '/installment-loan', label: 'Installment Loan', icon: Repeat },
 ];
 
 export function AppLayout({ children }: { children: React.ReactNode }) {
@@ -214,19 +214,19 @@ export function AppLayout({ children }: { children: React.ReactNode }) {
         </SidebarFooter>
       </Sidebar>
       
-        <SidebarInset>
-           {isGlassTheme && (
-              <Image
-                  src={placeholderImages.abstractBackground.src}
-                  alt="Abstract background"
-                  fill
-                  className="object-cover -z-10"
-                  data-ai-hint={placeholderImages.abstractBackground.hint}
-                  priority
-              />
+      <SidebarInset>
+          {isGlassTheme && (
+            <Image
+                src={placeholderImages.abstractBackground.src}
+                alt="Abstract background"
+                fill
+                className="object-cover -z-10"
+                data-ai-hint={placeholderImages.abstractBackground.hint}
+                priority
+            />
           )}
           <div className="flex flex-col h-full">
-            <header className="flex h-14 shrink-0 items-center justify-between gap-4 border-b bg-background/95 px-4 backdrop-blur-sm sm:h-auto sm:border-0 sm:bg-transparent sm:px-6">
+            <header className="flex h-14 shrink-0 items-center justify-between gap-4 border-b bg-background/95 px-4 backdrop-blur-sm sm:px-6">
                 <div className="flex items-center gap-2">
                     <SidebarTrigger />
                     <h1 className="text-base font-semibold md:hidden">Karma Ledger</h1>
@@ -259,7 +259,6 @@ export function AppLayout({ children }: { children: React.ReactNode }) {
             </main>
           </div>
           
-          {/* Bottom Navigation */}
           {showBottomNav && (
               <div className="fixed bottom-0 left-0 right-0 h-16 bg-background/95 backdrop-blur-sm border-t z-40 flex justify-around items-center">
                   {bottomNavItems.map(item => (
@@ -274,7 +273,6 @@ export function AppLayout({ children }: { children: React.ReactNode }) {
               </div>
           )}
 
-          {/* Global Floating Action Button */}
           <div className={cn(
             "fixed right-4 z-50 transition-opacity duration-300",
             showBottomNav ? "bottom-20" : "bottom-4",
@@ -325,8 +323,7 @@ export function AppLayout({ children }: { children: React.ReactNode }) {
                 onOpenChange={setIsAddEmployeeDialogOpen}
             />
           )}
-        </SidebarInset>
-      
+      </SidebarInset>
     </SidebarProvider>
   );
 }
