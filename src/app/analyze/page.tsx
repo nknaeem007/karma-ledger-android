@@ -76,7 +76,7 @@ const AnalyzePageComponent = () => {
                 }
             })
             .sort((a,b) => b.value - a.value)
-            .slice(0, 6);
+            .slice(0, 5);
             
     }, [transactions, employees]);
     
@@ -84,7 +84,7 @@ const AnalyzePageComponent = () => {
         return employees.map(employee => ({
             name: employee.name,
             value: Math.abs(employee.balance < 0 ? employee.balance : 0)
-        })).filter(e => e.value > 0).sort((a, b) => b.value - a.value).slice(0, 6);
+        })).filter(e => e.value > 0).sort((a, b) => b.value - a.value).slice(0, 5);
     }, [employees]);
 
     const topBonusEmployees = React.useMemo(() => {
@@ -101,7 +101,7 @@ const AnalyzePageComponent = () => {
                 return { name: employee?.name || 'Unknown', value: totalBonus };
             })
             .sort((a, b) => b.value - a.value)
-            .slice(0, 6);
+            .slice(0, 5);
     }, [paymentSlips, employees]);
     
     const specialCategories = React.useMemo(() => 
@@ -138,8 +138,8 @@ const AnalyzePageComponent = () => {
     const renderCustomizedLabel = ({ cx, cy, midAngle, innerRadius, outerRadius, percent, index, name }: any) => {
         const RADIAN = Math.PI / 180;
         const radius = isMobile 
-            ? outerRadius + 10 // Closer for mobile
-            : innerRadius + (outerRadius - innerRadius) * 1.2; // Further for desktop
+            ? outerRadius + 5
+            : innerRadius + (outerRadius - innerRadius) * 1.1; 
         
         const x = cx + radius * Math.cos(-midAngle * RADIAN);
         const y = cy + radius * Math.sin(-midAngle * RADIAN);
@@ -149,7 +149,7 @@ const AnalyzePageComponent = () => {
             : `${name.split(' ')[0]} (${(percent * 100).toFixed(0)}%)`;
 
         return (
-            <text x={x} y={y} fill="currentColor" textAnchor={x > cx ? 'start' : 'end'} dominantBaseline="central" className="text-[9px] sm:text-xs fill-foreground">
+            <text x={x} y={y} fill="currentColor" textAnchor={x > cx ? 'start' : 'end'} dominantBaseline="central" className="text-[8px] sm:text-[10px] fill-foreground">
                 {text}
             </text>
         );
@@ -157,65 +157,65 @@ const AnalyzePageComponent = () => {
 
     return (
         <Card>
-            <CardHeader className="p-4 md:p-6">
-                <CardTitle className="text-xl md:text-2xl font-bold font-headline">Analysis</CardTitle>
-                <CardDescription className="text-xs md:text-sm text-muted-foreground">Visual insights into your financial data.</CardDescription>
+            <CardHeader className="p-4">
+                <CardTitle className="text-lg md:text-xl font-bold font-headline">Analysis</CardTitle>
+                <CardDescription className="text-xs text-muted-foreground">Visual insights into your financial data.</CardDescription>
             </CardHeader>
-            <CardContent className="space-y-4 md:space-y-6 p-2 sm:p-4">
+            <CardContent className="space-y-4 p-2 sm:p-4">
                 <Card>
-                    <CardContent className="p-2 md:p-3 flex flex-col sm:flex-row justify-around items-stretch sm:items-center gap-2">
+                    <CardContent className="p-2 flex flex-col sm:flex-row justify-around items-stretch sm:items-center gap-2">
                         <div className="flex items-center gap-2 flex-1">
-                            <div className="p-2 bg-green-500/20 rounded-md">
-                            <TrendingUp className="h-4 w-4 md:h-5 md:w-5 text-green-600" />
+                            <div className="p-1.5 bg-green-500/20 rounded-md">
+                            <TrendingUp className="h-4 w-4 text-green-600" />
                             </div>
                             <div>
-                                <p className="text-xs md:text-sm text-muted-foreground">Total Credit</p>
-                                <p className="text-sm md:text-base font-bold text-green-600">₹{totals.totalCredit.toLocaleString('en-IN')}</p>
+                                <p className="text-xs text-muted-foreground">Total Credit</p>
+                                <p className="text-sm font-bold text-green-600">₹{totals.totalCredit.toLocaleString('en-IN')}</p>
                             </div>
                         </div>
                         <Separator orientation="vertical" className="h-auto hidden sm:block"/>
                          <Separator className="sm:hidden"/>
                         <div className="flex items-center gap-2 flex-1">
-                            <div className="p-2 bg-red-500/20 rounded-md">
-                            <TrendingDown className="h-4 w-4 md:h-5 md:w-5 text-red-600" />
+                            <div className="p-1.5 bg-red-500/20 rounded-md">
+                            <TrendingDown className="h-4 w-4 text-red-600" />
                             </div>
                             <div>
-                                <p className="text-xs md:text-sm text-muted-foreground">Total Debit</p>
-                                <p className="text-sm md:text-base font-bold text-red-600">₹{totals.totalDebit.toLocaleString('en-IN')}</p>
+                                <p className="text-xs text-muted-foreground">Total Debit</p>
+                                <p className="text-sm font-bold text-red-600">₹{totals.totalDebit.toLocaleString('en-IN')}</p>
                             </div>
                         </div>
                         <Separator orientation="vertical" className="h-auto hidden sm:block"/>
                         <Separator className="sm:hidden"/>
                         <div className="flex items-center gap-2 flex-1">
-                            <div className="p-2 bg-yellow-500/20 rounded-md">
-                            <Award className="h-4 w-4 md:h-5 md:w-5 text-yellow-600" />
+                            <div className="p-1.5 bg-yellow-500/20 rounded-md">
+                            <Award className="h-4 w-4 text-yellow-600" />
                             </div>
                             <div>
-                                <p className="text-xs md:text-sm text-muted-foreground">Total Bonus</p>
-                                <p className="text-sm md:text-base font-bold text-yellow-600">₹{totals.totalBonus.toLocaleString('en-IN')}</p>
+                                <p className="text-xs text-muted-foreground">Total Bonus</p>
+                                <p className="text-sm font-bold text-yellow-600">₹{totals.totalBonus.toLocaleString('en-IN')}</p>
                             </div>
                         </div>
                     </CardContent>
                 </Card>
 
                 <Card>
-                    <CardHeader className="p-3 md:p-4">
-                        <CardTitle className="text-base md:text-lg">Monthly Credit vs Debit</CardTitle>
-                        <CardDescription className="text-xs md:text-sm">Last 6 months.</CardDescription>
+                    <CardHeader className="p-2 md:p-3">
+                        <CardTitle className="text-sm md:text-base">Monthly Credit vs Debit</CardTitle>
+                        <CardDescription className="text-xs">Last 6 months.</CardDescription>
                     </CardHeader>
-                    <CardContent className="pl-0 pr-1 sm:pr-4">
-                    <ChartContainer config={chartConfig} className="w-full h-[200px] md:h-[250px]">
-                            <BarChart data={monthlyData}>
+                    <CardContent className="pl-0 pr-1 sm:pr-2">
+                    <ChartContainer config={chartConfig} className="w-full h-[180px] md:h-[220px]">
+                            <BarChart data={monthlyData} margin={{ top: 5, right: 5, left: -20, bottom: -5 }}>
                                 <CartesianGrid vertical={false} />
-                                <XAxis dataKey="name" tickLine={false} axisLine={false} tick={{fontSize: 10}} />
-                                <YAxis tickLine={false} axisLine={false} tickFormatter={(value) => `₹${Number(value)/1000}k`} tick={{fontSize: 10}} width={40} />
+                                <XAxis dataKey="name" tickLine={false} axisLine={false} tick={{fontSize: 9}} />
+                                <YAxis tickLine={false} axisLine={false} tickFormatter={(value) => `₹${Number(value)/1000}k`} tick={{fontSize: 9}} width={40} />
                                 <Tooltip
                                     cursor={false}
                                     content={<ChartTooltipContent indicator="dot" />}
                                 />
-                                <Legend wrapperStyle={{fontSize: '12px'}}/>
-                                <Bar dataKey="Credit" fill="var(--color-Credit)" radius={3} />
-                                <Bar dataKey="Debit" fill="var(--color-Debit)" radius={3} />
+                                <Legend wrapperStyle={{fontSize: '10px'}}/>
+                                <Bar dataKey="Credit" fill="var(--color-Credit)" radius={2} />
+                                <Bar dataKey="Debit" fill="var(--color-Debit)" radius={2} />
                             </BarChart>
                         </ChartContainer>
                     </CardContent>
@@ -223,20 +223,20 @@ const AnalyzePageComponent = () => {
 
                 <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
                     <Card>
-                        <CardHeader className="p-3 md:p-4">
-                            <CardTitle className="text-base md:text-lg">Top 6 Employee Debits</CardTitle>
-                            <CardDescription className="text-xs md:text-sm">Highest outstanding debit.</CardDescription>
+                        <CardHeader className="p-2 md:p-3">
+                            <CardTitle className="text-sm md:text-base">Top 5 Employee Debits</CardTitle>
+                            <CardDescription className="text-xs">Highest outstanding debit.</CardDescription>
                         </CardHeader>
                         <CardContent>
-                            <ChartContainer config={{}} className="w-full h-[200px] md:h-[250px]">
+                            <ChartContainer config={{}} className="w-full h-[180px] md:h-[220px]">
                                 <PieChart>
                                     <Tooltip content={<ChartTooltipContent nameKey="name" />} />
                                     <Pie
                                         data={employeeDebitData}
                                         cx="50%"
                                         cy="50%"
-                                        innerRadius={isMobile ? 25 : 40}
-                                        outerRadius={isMobile ? 40 : 60}
+                                        innerRadius={isMobile ? 20 : 35}
+                                        outerRadius={isMobile ? 35 : 55}
                                         fill="#8884d8"
                                         paddingAngle={5}
                                         dataKey="value"
@@ -253,18 +253,18 @@ const AnalyzePageComponent = () => {
                         </CardContent>
                     </Card>
                     <Card>
-                        <CardHeader className="p-3 md:p-4">
-                            <CardTitle className="text-base md:text-lg">Top 6 Employee Transaction Volume</CardTitle>
-                             <CardDescription className="text-xs md:text-sm">Most transactions.</CardDescription>
+                        <CardHeader className="p-2 md:p-3">
+                            <CardTitle className="text-sm md:text-base">Top 5 Employee Txn Volume</CardTitle>
+                             <CardDescription className="text-xs">Most transactions.</CardDescription>
                         </CardHeader>
-                        <CardContent className="pl-0 pr-1 sm:pr-4">
-                            <ChartContainer config={{}} className="w-full h-[200px] md:h-[250px]">
-                                <BarChart data={employeeTransactionVolume} layout="vertical" margin={{ left: 5, right: 10 }}>
+                        <CardContent className="pl-0 pr-1 sm:pr-2">
+                            <ChartContainer config={{}} className="w-full h-[180px] md:h-[220px]">
+                                <BarChart data={employeeTransactionVolume} layout="vertical" margin={{ left: -10, right: 10, top: 5, bottom: -10 }}>
                                     <CartesianGrid horizontal={false} />
                                     <XAxis type="number" hide />
-                                    <YAxis dataKey="name" type="category" tickLine={false} axisLine={false} width={60} tick={{fontSize: 10}} />
+                                    <YAxis dataKey="name" type="category" tickLine={false} axisLine={false} width={55} tick={{fontSize: 9}} />
                                     <Tooltip cursor={{ fill: 'hsl(var(--muted))' }} content={<ChartTooltipContent />} />
-                                    <Bar dataKey="value" name="Transactions" fill="var(--color-Credit)" radius={3} />
+                                    <Bar dataKey="value" name="Transactions" fill="var(--color-Credit)" radius={2} barSize={isMobile ? 15 : 20}/>
                                 </BarChart>
                             </ChartContainer>
                         </CardContent>
@@ -272,20 +272,20 @@ const AnalyzePageComponent = () => {
                 </div>
                 <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
                     <Card>
-                        <CardHeader className="p-3 md:p-4">
-                            <CardTitle className="text-base md:text-lg">Top 6 Employees by Bonus</CardTitle>
-                            <CardDescription className="text-xs md:text-sm">Highest bonus amounts.</CardDescription>
+                        <CardHeader className="p-2 md:p-3">
+                            <CardTitle className="text-sm md:text-base">Top 5 Employees by Bonus</CardTitle>
+                            <CardDescription className="text-xs">Highest bonus amounts.</CardDescription>
                         </CardHeader>
                         <CardContent>
-                            <ChartContainer config={{}} className="w-full h-[200px] md:h-[250px]">
+                            <ChartContainer config={{}} className="w-full h-[180px] md:h-[220px]">
                                 <PieChart>
                                     <Tooltip content={<ChartTooltipContent nameKey="name" />} />
                                     <Pie
                                         data={topBonusEmployees}
                                         cx="50%"
                                         cy="50%"
-                                        innerRadius={isMobile ? 25 : 40}
-                                        outerRadius={isMobile ? 40 : 60}
+                                        innerRadius={isMobile ? 20 : 35}
+                                        outerRadius={isMobile ? 35 : 55}
                                         fill="#ffc658"
                                         paddingAngle={5}
                                         dataKey="value"
@@ -302,20 +302,20 @@ const AnalyzePageComponent = () => {
                         </CardContent>
                     </Card>
                     <Card>
-                        <CardHeader className="p-3 md:p-4">
-                            <CardTitle className="text-base md:text-lg">Special Category Breakdown</CardTitle>
-                            <CardDescription className="text-xs md:text-sm">Distribution of special transactions.</CardDescription>
+                        <CardHeader className="p-2 md:p-3">
+                            <CardTitle className="text-sm md:text-base">Special Category Breakdown</CardTitle>
+                            <CardDescription className="text-xs">Distribution of special transactions.</CardDescription>
                         </CardHeader>
                         <CardContent>
-                            <ChartContainer config={{}} className="w-full h-[200px] md:h-[250px]">
+                            <ChartContainer config={{}} className="w-full h-[180px] md:h-[220px]">
                                 <PieChart>
                                     <Tooltip content={<ChartTooltipContent nameKey="name" />} />
                                     <Pie
                                         data={specialCategoryData}
                                         cx="50%"
                                         cy="50%"
-                                        innerRadius={isMobile ? 25 : 40}
-                                        outerRadius={isMobile ? 40 : 60}
+                                        innerRadius={isMobile ? 20 : 35}
+                                        outerRadius={isMobile ? 35 : 55}
                                         fill="#82ca9d"
                                         paddingAngle={5}
                                         dataKey="value"
@@ -337,3 +337,5 @@ const AnalyzePageComponent = () => {
     );
 };
 export default React.memo(AnalyzePageComponent);
+
+    
