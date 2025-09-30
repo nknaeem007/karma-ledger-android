@@ -448,7 +448,7 @@ const PaymentSlipPageComponent = () => {
                             </div>
                         </div>
                         <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 items-end">
-                            <div className="space-y-1.5 sm:col-span-1">
+                            <div className="space-y-1.5">
                                 <Label htmlFor="hoursWorked" className="text-xs">Total Hours</Label>
                                 <Input id="hoursWorked" type="number" step="0.01" {...register('hoursWorked')} placeholder="e.g. 208" className="h-9 text-xs"/>
                             </div>
@@ -615,3 +615,5 @@ const PaymentSlipPageComponent = () => {
     );
 }
 export default React.memo(PaymentSlipPageComponent);
+
+    
