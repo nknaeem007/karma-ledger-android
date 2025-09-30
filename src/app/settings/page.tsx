@@ -1007,7 +1007,7 @@ export default function SettingsPage() {
     
     return (
         <TooltipProvider>
-            <div className="flex h-[calc(100vh-theme(spacing.24))]">
+            <div className="flex h-full">
                 <nav className="sticky top-0 h-full flex flex-col items-center gap-1 p-1">
                     {navItems.map((item) => (
                         <Tooltip key={item.id}>
@@ -1031,7 +1031,7 @@ export default function SettingsPage() {
                     ))}
                 </nav>
                 <ScrollArea className="flex-1 overflow-y-auto pl-4">
-                    <div className="pb-4">
+                    <div className="pb-4 pr-4">
                         {renderContent(activeTab)}
                     </div>
                 </ScrollArea>
