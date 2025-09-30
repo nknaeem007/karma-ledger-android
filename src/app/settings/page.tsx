@@ -236,11 +236,7 @@ const CategoryFormFields: React.FC<{ form: ReturnType<typeof useForm<CategoryFor
                     <FormControl>
                         <Switch
                             checked={field.value}
-                            onCheckedChange={(checked) => {
-                                React.startTransition(() => {
-                                    field.onChange(checked);
-                                });
-                            }}
+                            onCheckedChange={field.onChange}
                         />
                     </FormControl>
                 </FormItem>
@@ -260,11 +256,7 @@ const CategoryFormFields: React.FC<{ form: ReturnType<typeof useForm<CategoryFor
                     <FormControl>
                          <Switch
                             checked={field.value}
-                            onCheckedChange={(checked) => {
-                                React.startTransition(() => {
-                                    field.onChange(checked);
-                                });
-                            }}
+                            onCheckedChange={field.onChange}
                         />
                     </FormControl>
                 </FormItem>
@@ -671,13 +663,6 @@ export default function SettingsPage() {
                                 <div className="flex-1 space-y-2">
                                     <h3 className="text-sm font-medium">Company Logo</h3>
                                     <p className="text-xs text-muted-foreground">Upload a JPG or PNG file. Recommended size: 200x200 pixels.</p>
-                                     <Button asChild variant="outline" size="sm">
-                                        <Label>
-                                            <Upload className="mr-2 h-4 w-4" />
-                                            Upload Logo
-                                            <input type="file" accept="image/jpeg, image/png" className="sr-only" onChange={handleLogoUpload}/>
-                                        </Label>
-                                    </Button>
                                 </div>
                             </div>
                             <div className="space-y-2">
@@ -706,7 +691,13 @@ export default function SettingsPage() {
                             </div>
                         </CardContent>
                         <CardFooter>
-                             <Button><Save className="mr-2 h-4 w-4"/>Save Company Details</Button>
+                             <Button asChild variant="outline" size="sm">
+                                <Label>
+                                    <Upload className="mr-2 h-4 w-4" />
+                                    Upload Logo
+                                    <input type="file" accept="image/jpeg, image/png" className="sr-only" onChange={handleLogoUpload}/>
+                                </Label>
+                            </Button>
                         </CardFooter>
                     </Card>
                 );
@@ -1017,12 +1008,12 @@ export default function SettingsPage() {
 
     if (isMobile) {
         return (
-             <div className="flex flex-col gap-4">
-                <div className="flex justify-between items-center">
+             <div className="flex flex-col gap-4 h-full">
+                <div className="flex justify-between items-center px-4 pt-4">
                     <h1 className="text-xl font-bold font-headline">Settings</h1>
                 </div>
-                 <div className="grid grid-cols-1 gap-4">
-                    <nav className="flex flex-wrap gap-1">
+                 <div className="flex flex-col gap-4 flex-1 overflow-hidden">
+                    <nav className="flex flex-wrap gap-1 px-4">
                         {navItems.map(item => (
                             <Button
                                 key={item.id}
@@ -1039,7 +1030,7 @@ export default function SettingsPage() {
                             </Button>
                         ))}
                     </nav>
-                    <div className="min-w-0">
+                    <div className="min-w-0 flex-1 overflow-y-auto px-4 pb-4">
                        {renderContent()}
                     </div>
                 </div>
@@ -1048,9 +1039,9 @@ export default function SettingsPage() {
     }
 
     return (
-        <div className="grid md:grid-cols-[200px_1fr] gap-6">
-            <div>
-                <h1 className="text-2xl font-bold font-headline mb-4">Settings</h1>
+        <div className="flex h-full flex-col">
+            <h1 className="text-2xl font-bold font-headline mb-4">Settings</h1>
+            <div className="flex flex-1 gap-6 overflow-hidden">
                 <nav className="flex flex-col gap-1 sticky top-4 self-start">
                     {navItems.map(item => (
                         <Button
@@ -1058,7 +1049,7 @@ export default function SettingsPage() {
                             variant={activeTab === item.id ? 'secondary' : 'ghost'}
                             onClick={() => setActiveTab(item.id)}
                             className={cn(
-                                "justify-start gap-3 px-3 h-9",
+                                "justify-start gap-3 px-3 h-9 w-48",
                                 activeTab === item.id && "bg-primary/10 text-primary"
                             )}
                         >
@@ -1067,9 +1058,9 @@ export default function SettingsPage() {
                         </Button>
                     ))}
                 </nav>
-            </div>
-            <div className="min-w-0">
-                {renderContent()}
+                <div className="flex-1 overflow-y-auto pr-2">
+                    {renderContent()}
+                </div>
             </div>
         </div>
     );
