@@ -146,6 +146,11 @@ export default function BonusReportPage() {
 
         doc.save(`bonus-report-${format(new Date(), 'yyyy-MM-dd')}.pdf`);
     };
+    
+    const employeeOptions = React.useMemo(() => [
+        { value: 'all', label: 'All Employees' },
+        ...employees.map(e => ({ value: e.id, label: e.name }))
+    ], [employees]);
 
     return (
         <Card>
@@ -199,7 +204,7 @@ export default function BonusReportPage() {
                     <div className="w-full">
                        <DynamicEmployeeSelector
                            instanceId={employeeSelectorId}
-                           employees={employees}
+                           options={employeeOptions}
                            value={filters.employeeId}
                            onChange={(v) => setFilters(f => ({...f, employeeId: v || 'all'}))}
                        />
@@ -223,6 +228,7 @@ export default function BonusReportPage() {
                                 <TableHead>Date Paid</TableHead>
                                 <TableHead>Employee</TableHead>
                                 <TableHead>Pay Period</TableHead>
+                                <TableHead>Bonus Caption</TableHead>
                                 <TableHead className="text-right">Bonus Amount</TableHead>
                                 <TableHead className="w-12"></TableHead>
                             </TableRow>
@@ -242,6 +248,7 @@ export default function BonusReportPage() {
                                             </div>
                                         </TableCell>
                                         <TableCell className="text-sm">{slip.data.payPeriod}</TableCell>
+                                        <TableCell className="text-sm">{slip.data.bonus?.caption || '-'}</TableCell>
                                         <TableCell className="text-right font-mono">₹{(slip.data.bonus?.amount || 0).toLocaleString('en-IN')}</TableCell>
                                         <TableCell>
                                             {slip.data.bonus?.caption && (
@@ -266,7 +273,7 @@ export default function BonusReportPage() {
                                 ))
                             ) : (
                                 <TableRow>
-                                    <TableCell colSpan={5} className="h-24 text-center">
+                                    <TableCell colSpan={6} className="h-24 text-center">
                                         No bonuses found for the selected filters.
                                     </TableCell>
                                 </TableRow>

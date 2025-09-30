@@ -62,7 +62,7 @@ const DashboardPage = () => {
     setDate(prev => {
         if (!prev?.from) return prev;
         const newFrom = subDays(prev.from, 1);
-        const newTo = prev.to && prev.from === prev.to ? subDays(prev.to, 1) : newFrom;
+        const newTo = prev.to && prev.from.getTime() === prev.to.getTime() ? subDays(prev.to, 1) : newFrom;
         return { from: newFrom, to: newTo };
     });
   }, []);
@@ -71,7 +71,7 @@ const DashboardPage = () => {
     setDate(prev => {
         if (!prev?.from) return prev;
         const newFrom = addDays(prev.from, 1);
-        const newTo = prev.to && prev.from === prev.to ? addDays(prev.to, 1) : newFrom;
+        const newTo = prev.to && prev.from.getTime() === prev.to.getTime() ? addDays(prev.to, 1) : newFrom;
         return { from: newFrom, to: newTo };
     });
   }, []);
@@ -79,7 +79,9 @@ const DashboardPage = () => {
 
   const handleDateSelect = React.useCallback((newDate: DateRange | undefined) => {
     setDate(newDate);
-    setIsCustomPopoverOpen(false);
+    if(newDate?.from && newDate?.to) {
+        setIsCustomPopoverOpen(false);
+    }
   }, []);
   
 

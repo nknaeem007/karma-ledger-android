@@ -161,6 +161,11 @@ export default function SpecialReportPage() {
         doc.save(`special-report-${format(new Date(), 'yyyy-MM-dd')}.pdf`);
     };
 
+    const employeeOptions = React.useMemo(() => [
+        { value: 'all', label: 'All Employees' },
+        ...employees.map(e => ({ value: e.id, label: e.name }))
+    ], [employees]);
+
     return (
         <Card>
             <CardHeader>
@@ -225,7 +230,7 @@ export default function SpecialReportPage() {
                     <div className="w-full">
                         <DynamicEmployeeSelector
                             instanceId={employeeSelectorId}
-                            employees={employees}
+                            options={employeeOptions}
                             value={filters.employeeId}
                             onChange={(v) => setFilters(f => ({...f, employeeId: v || 'all'}))}
                         />
@@ -248,6 +253,7 @@ export default function SpecialReportPage() {
                                 <TableHead>Date</TableHead>
                                 <TableHead>Employee</TableHead>
                                 <TableHead>Category</TableHead>
+                                <TableHead>Note</TableHead>
                                 <TableHead className="text-right">Amount</TableHead>
                                 <TableHead className="w-12"></TableHead>
                             </TableRow>
@@ -271,6 +277,7 @@ export default function SpecialReportPage() {
                                                 )}
                                             </TableCell>
                                             <TableCell className="text-sm">{t.categoryName}</TableCell>
+                                            <TableCell className="text-sm">{t.note}</TableCell>
                                             <TableCell className={cn("text-right font-mono", t.type === 'Credit' ? 'text-green-500' : 'text-red-500')}>
                                                 {t.type === 'Credit' ? '+' : '-'}₹{t.amount.toLocaleString('en-IN')}
                                             </TableCell>
@@ -298,7 +305,7 @@ export default function SpecialReportPage() {
                                 })
                             ) : (
                                 <TableRow>
-                                    <TableCell colSpan={5} className="h-24 text-center">
+                                    <TableCell colSpan={6} className="h-24 text-center">
                                         No transactions found for the selected filters.
                                     </TableCell>
                                 </TableRow>

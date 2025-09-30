@@ -208,7 +208,7 @@ const ModernTemplate = ({ data }: { data: PaymentSlipData }) => {
                     <h2 className="text-4xl font-bold text-gray-800 mt-4">Payslip</h2>
                     <p className="text-gray-500">For {formatDate(payPeriod)}</p>
                 </div>
-                <div className="text-right">
+                <div className="text-right flex-shrink-0 ml-4">
                     <h3 className="text-sm font-semibold text-gray-500 uppercase tracking-wider mb-2">Employee Details</h3>
                     <p className="text-lg font-bold text-gray-800">{employee.name}</p>
                     <p className="text-gray-600">{employee.company} - {employee.group}</p>
