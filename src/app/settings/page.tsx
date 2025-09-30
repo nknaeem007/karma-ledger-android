@@ -876,20 +876,18 @@ export default function SettingsPage() {
                                         <Input id="confirm-new-password" type="password" value={confirmNewPassword} onChange={e => setConfirmNewPassword(e.target.value)} />
                                     </div>
                                 </CardContent>
-                                <CardFooter>
-                                     <div className="flex flex-col sm:flex-row gap-2">
-                                        <Button onClick={handlePasswordSave}><Save className="mr-2 h-4 w-4"/>{adminPassword ? 'Change Password' : 'Set Password'}</Button>
-                                        {adminPassword && (
-                                            <PasswordPromptDialog
-                                                title="Remove Password?"
-                                                description="This will disable password protection for all actions. Are you sure?"
-                                                onConfirm={handlePasswordRemove}
-                                                action="removeAdminPassword"
-                                            >
-                                                <Button variant="destructive">Remove Password</Button>
-                                            </PasswordPromptDialog>
-                                        )}
-                                    </div>
+                                <CardFooter className="flex flex-col sm:flex-row gap-2">
+                                    <Button onClick={handlePasswordSave}><Save className="mr-2 h-4 w-4"/>{adminPassword ? 'Change Password' : 'Set Password'}</Button>
+                                    {adminPassword && (
+                                        <PasswordPromptDialog
+                                            title="Remove Password?"
+                                            description="This will disable password protection for all actions. Are you sure?"
+                                            onConfirm={handlePasswordRemove}
+                                            action="removeAdminPassword"
+                                        >
+                                            <Button variant="destructive">Remove Password</Button>
+                                        </PasswordPromptDialog>
+                                    )}
                                 </CardFooter>
                             </Card>
 
@@ -1009,8 +1007,8 @@ export default function SettingsPage() {
     };
 
     return (
-        <div className="flex flex-col md:flex-row h-full">
-            <header className="p-4 border-b md:border-b-0 md:border-r">
+        <div className="flex h-full">
+             <header className="p-4 border-r">
                 <h1 className="text-2xl font-bold font-headline hidden md:block">Settings</h1>
                  <div className="md:hidden">
                      <Select value={activeTab} onValueChange={(v) => setActiveTab(v as NavItem)}>
@@ -1024,18 +1022,21 @@ export default function SettingsPage() {
                         </SelectContent>
                     </Select>
                 </div>
-                <nav className="hidden md:flex flex-col items-center gap-4 py-4">
+                <nav className="hidden md:flex flex-col gap-4 py-4">
                     {navItems.map(item => (
                         <Button
                             key={item.id}
-                            variant={activeTab === item.id ? 'default' : 'ghost'}
+                            variant="ghost"
                             size="icon"
                             className={cn(
-                                "rounded-lg w-12 h-12",
-                                activeTab === item.id && "shadow-lg"
+                                "rounded-lg w-12 h-12 relative",
+                                activeTab === item.id && "bg-primary/20 text-primary"
                             )}
                             onClick={() => setActiveTab(item.id)}
                         >
+                            {activeTab === item.id && (
+                                <div className="absolute inset-0 bg-primary/20 rounded-lg shadow-[0_0_15px_theme(colors.primary)] -z-10"></div>
+                            )}
                             <item.icon className="h-6 w-6" />
                         </Button>
                     ))}
