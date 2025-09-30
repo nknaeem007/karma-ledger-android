@@ -1007,35 +1007,6 @@ export default function SettingsPage() {
         }
     };
     
-    if (isMobile) {
-        return (
-            <div className="space-y-4">
-                 <div>
-                    <h1 className="text-2xl font-bold tracking-tight">Settings</h1>
-                    <p className="text-muted-foreground text-sm">Manage your app and account settings.</p>
-                </div>
-                 <Select value={activeTab} onValueChange={(v) => setActiveTab(v as NavItem)}>
-                    <SelectTrigger>
-                        <SelectValue placeholder="Select a section..." />
-                    </SelectTrigger>
-                    <SelectContent>
-                        {navItems.map((item) => (
-                            <SelectItem key={item.id} value={item.id}>
-                                <div className="flex items-center gap-2">
-                                    <item.icon className="h-4 w-4" />
-                                    <span>{item.label}</span>
-                                </div>
-                            </SelectItem>
-                        ))}
-                    </SelectContent>
-                </Select>
-                <div>
-                    {renderContent()}
-                </div>
-            </div>
-        );
-    }
-    
     return (
         <div className="space-y-6">
             <div>
@@ -1043,34 +1014,25 @@ export default function SettingsPage() {
                 <p className="text-muted-foreground">Manage your app and account settings.</p>
             </div>
     
-            <div className="grid grid-cols-[1fr_auto] gap-6">
-                <div className="md:col-span-1">
-                    {renderContent()}
-                </div>
-                <TooltipProvider>
-                    <nav className="flex flex-col space-y-1 rounded-lg border p-2 bg-muted/50">
-                        {navItems.map((item) => (
-                             <Tooltip key={item.id}>
-                                <TooltipTrigger asChild>
-                                    <Button
-                                        variant={activeTab === item.id ? "secondary" : "ghost"}
-                                        size="icon"
-                                        className="justify-center"
-                                        onClick={() => setActiveTab(item.id)}
-                                    >
-                                        <item.icon className="h-5 w-5" />
-                                    </Button>
-                                </TooltipTrigger>
-                                <TooltipContent side="left">
-                                    <p>{item.label}</p>
-                                </TooltipContent>
-                            </Tooltip>
-                        ))}
-                    </nav>
-                </TooltipProvider>
+            <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-6 gap-4">
+                 {navItems.map((item) => (
+                    <button
+                        key={item.id}
+                        onClick={() => setActiveTab(item.id)}
+                        className={cn(
+                            "group flex flex-col items-center justify-center gap-2 rounded-lg border p-4 text-center transition-colors hover:bg-accent hover:text-accent-foreground",
+                            activeTab === item.id ? "bg-muted border-primary text-primary" : "bg-card"
+                        )}
+                    >
+                        <item.icon className={cn("h-6 w-6", activeTab === item.id ? "text-primary" : "text-muted-foreground group-hover:text-accent-foreground")} />
+                        <span className="text-sm font-medium">{item.label}</span>
+                    </button>
+                ))}
+            </div>
+
+            <div className="mt-6">
+                {renderContent()}
             </div>
         </div>
     );
 }
-
-    
