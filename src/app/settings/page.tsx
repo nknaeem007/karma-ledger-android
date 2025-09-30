@@ -31,7 +31,7 @@ import { ClientOnly } from '@/components/client/ClientOnly';
 import { useSettingsContext } from '@/context/SettingsContext';
 import { useAppComponent } from '@/context/AppContext';
 import { Badge } from '@/components/ui/badge';
-import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from '@/components/ui/tooltip';
+import { Tooltip, TooltipProvider, TooltipTrigger } from '@/components/ui/tooltip';
 
 
 export const dynamic = 'force-dynamic';
@@ -1009,30 +1009,35 @@ export default function SettingsPage() {
     
     return (
         <div className="space-y-6">
-            <div>
+             <div>
                 <h1 className="text-3xl font-bold tracking-tight">Settings</h1>
                 <p className="text-muted-foreground">Manage your app and account settings.</p>
             </div>
-    
-            <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-6 gap-4">
-                 {navItems.map((item) => (
-                    <button
-                        key={item.id}
-                        onClick={() => setActiveTab(item.id)}
-                        className={cn(
-                            "group flex flex-col items-center justify-center gap-2 rounded-lg border p-4 text-center transition-colors hover:bg-accent hover:text-accent-foreground",
-                            activeTab === item.id ? "bg-muted border-primary text-primary" : "bg-card"
-                        )}
-                    >
-                        <item.icon className={cn("h-6 w-6", activeTab === item.id ? "text-primary" : "text-muted-foreground group-hover:text-accent-foreground")} />
-                        <span className="text-sm font-medium">{item.label}</span>
-                    </button>
-                ))}
-            </div>
-
-            <div className="mt-6">
-                {renderContent()}
+            <div className="grid md:grid-cols-[200px_1fr] lg:grid-cols-[250px_1fr] gap-6">
+                <aside>
+                    <nav className="flex flex-col gap-1">
+                        {navItems.map((item) => (
+                            <Button
+                                key={item.id}
+                                variant="ghost"
+                                onClick={() => setActiveTab(item.id)}
+                                className={cn(
+                                    "justify-start gap-2",
+                                    activeTab === item.id && "bg-muted font-semibold text-primary"
+                                )}
+                            >
+                                <item.icon className="h-4 w-4" />
+                                <span>{item.label}</span>
+                            </Button>
+                        ))}
+                    </nav>
+                </aside>
+                <main>
+                    {renderContent()}
+                </main>
             </div>
         </div>
     );
 }
+
+    
