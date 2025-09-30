@@ -13,6 +13,7 @@ import { useTransactionContext } from '@/context/TransactionContext';
 import { useEmployeeContext } from '@/context/EmployeeContext';
 import { usePaymentSlipContext } from '@/context/PaymentSlipContext';
 import { useSettingsContext } from '@/context/SettingsContext';
+import { useIsMobile } from '@/hooks/use-mobile';
 
 const COLORS = ['#0088FE', '#00C49F', '#FFBB28', '#FF8042', '#8884d8', '#82ca9d'];
 
@@ -22,6 +23,7 @@ const AnalyzePageComponent = () => {
     const { paymentSlips } = usePaymentSlipContext();
     const { creditCategories, debitCategories } = useSettingsContext();
     const { theme } = useTheme();
+    const isMobile = useIsMobile();
 
     const totals = React.useMemo(() => {
         const totalCredit = transactions
@@ -135,12 +137,21 @@ const AnalyzePageComponent = () => {
 
     const renderCustomizedLabel = ({ cx, cy, midAngle, innerRadius, outerRadius, percent, index, name }: any) => {
         const RADIAN = Math.PI / 180;
-        const radius = innerRadius + (outerRadius - innerRadius) * 1.3;
+        // Position label further away on desktop, closer on mobile
+        const radius = isMobile 
+            ? outerRadius + 15
+            : innerRadius + (outerRadius - innerRadius) * 1.3;
+        
         const x = cx + radius * Math.cos(-midAngle * RADIAN);
         const y = cy + radius * Math.sin(-midAngle * RADIAN);
+
+        const text = isMobile
+            ? `${(percent * 100).toFixed(0)}%`
+            : `${name.split(' ')[0]} (${(percent * 100).toFixed(0)}%)`;
+
         return (
             <text x={x} y={y} fill="currentColor" textAnchor={x > cx ? 'start' : 'end'} dominantBaseline="central" className="text-[10px] sm:text-xs fill-foreground">
-                {name.split(' ')[0]} ({(percent * 100).toFixed(0)}%)
+                {text}
             </text>
         );
     };
@@ -225,8 +236,8 @@ const AnalyzePageComponent = () => {
                                         data={employeeDebitData}
                                         cx="50%"
                                         cy="50%"
-                                        innerRadius={50}
-                                        outerRadius={80}
+                                        innerRadius={isMobile ? 30 : 50}
+                                        outerRadius={isMobile ? 50 : 80}
                                         fill="#8884d8"
                                         paddingAngle={5}
                                         dataKey="value"
@@ -274,8 +285,8 @@ const AnalyzePageComponent = () => {
                                         data={topBonusEmployees}
                                         cx="50%"
                                         cy="50%"
-                                        innerRadius={50}
-                                        outerRadius={80}
+                                        innerRadius={isMobile ? 30 : 50}
+                                        outerRadius={isMobile ? 50 : 80}
                                         fill="#ffc658"
                                         paddingAngle={5}
                                         dataKey="value"
@@ -304,8 +315,8 @@ const AnalyzePageComponent = () => {
                                         data={specialCategoryData}
                                         cx="50%"
                                         cy="50%"
-                                        innerRadius={50}
-                                        outerRadius={80}
+                                        innerRadius={isMobile ? 30 : 50}
+                                        outerRadius={isMobile ? 50 : 80}
                                         fill="#82ca9d"
                                         paddingAngle={5}
                                         dataKey="value"
@@ -327,3 +338,5 @@ const AnalyzePageComponent = () => {
     );
 };
 export default React.memo(AnalyzePageComponent);
+
+    
