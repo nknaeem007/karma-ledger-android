@@ -24,7 +24,7 @@ import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, 
 import type { AutoBackupSettings, CompanyDetails, TransactionCategory, NewCategoryData, PasswordSettings, ProtectedAction } from '@/lib/types';
 import { Switch } from '@/components/ui/switch';
 import { PasswordPromptDialog } from '@/components/PasswordPromptDialog';
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { useIsMobile } from '@/hooks/use-is-mobile';
 import { Checkbox } from '@/components/ui/checkbox';
 import { ClientOnly } from '@/components/client/ClientOnly';
@@ -1026,9 +1026,9 @@ export default function SettingsPage() {
                     </TooltipProvider>
                 ))}
             </nav>
-            <div className="flex flex-col h-full">
-                <ScrollArea className="h-full">
-                    <div className="pr-4">
+            <div className="h-full flex flex-col">
+                <ScrollArea className="flex-1 pr-4">
+                    <div key={activeTab} className="animate-in fade-in zoom-in-95 duration-300">
                         {renderContent(activeTab)}
                     </div>
                 </ScrollArea>
@@ -1036,3 +1036,5 @@ export default function SettingsPage() {
         </div>
     );
 }
+
+    
