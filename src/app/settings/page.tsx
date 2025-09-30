@@ -1012,9 +1012,9 @@ export default function SettingsPage() {
     return (
         <TooltipProvider>
             <div className="flex h-[calc(100vh-theme(spacing.16))]">
-                <div className="sticky top-0 h-full">
-                    <h1 className="text-3xl font-bold tracking-tight mb-6">Settings</h1>
-                    <nav className="flex flex-col items-start gap-2">
+                <div className="sticky top-0 h-full p-2">
+                    <h1 className="text-xl font-bold tracking-tight mb-4 px-2">Settings</h1>
+                    <nav className="flex flex-col items-start gap-1">
                         {navItems.map((item) => (
                             <Tooltip key={item.id}>
                                 <TooltipTrigger asChild>
@@ -1022,15 +1022,15 @@ export default function SettingsPage() {
                                         variant="ghost"
                                         size="icon"
                                         className={cn(
-                                            "rounded-lg justify-center w-12 h-12 relative transition-all duration-300",
-                                            activeTab === item.id && "bg-primary text-primary-foreground shadow-lg"
+                                            "rounded-lg justify-center w-10 h-10 relative transition-all duration-300",
+                                            activeTab === item.id && "bg-primary text-primary-foreground shadow-md"
                                         )}
                                         onClick={() => setActiveTab(item.id)}
                                     >
-                                         {activeTab === item.id && (
-                                            <span className="absolute left-1/2 -translate-x-1/2 top-1/2 -translate-y-1/2 w-10 h-10 bg-primary/50 rounded-full animate-ping z-0"></span>
+                                        {activeTab === item.id && (
+                                            <span className="absolute left-1/2 -translate-x-1/2 top-1/2 -translate-y-1/2 w-8 h-8 bg-primary/50 rounded-full animate-ping z-0"></span>
                                         )}
-                                        <item.icon className="h-5 w-5" />
+                                        <item.icon className="h-4 w-4" />
                                     </Button>
                                 </TooltipTrigger>
                                 <TooltipContent side="right">
@@ -1040,10 +1040,11 @@ export default function SettingsPage() {
                         ))}
                     </nav>
                 </div>
-                <div className="flex-1 overflow-y-auto pl-6">
+                <div className="flex-1 overflow-y-auto pl-4">
                     {renderContent(activeTab)}
                 </div>
             </div>
         </TooltipProvider>
     );
 }
+
