@@ -389,7 +389,6 @@ export default function SettingsPage() {
     
     const handleModeChange = (newMode: string) => {
         setTheme(newMode);
-        // When changing mode, switch to the 'default' theme for that mode
         if (appTheme !== 'default') {
             setAppTheme('default');
         }
@@ -1011,8 +1010,8 @@ export default function SettingsPage() {
     
     return (
         <TooltipProvider>
-            <div className="grid grid-cols-[auto,1fr] gap-4 h-[calc(100vh-10rem)]">
-                <nav className="flex flex-col items-center gap-1 p-1 bg-muted/50 rounded-lg">
+            <div className="grid grid-cols-[auto,1fr] gap-6 h-full">
+                <nav className="flex flex-col items-center gap-2 p-1 bg-muted/50 rounded-lg sticky top-4 h-fit">
                     {navItems.map((item) => (
                         <Tooltip key={item.id}>
                             <TooltipTrigger asChild>
@@ -1034,12 +1033,16 @@ export default function SettingsPage() {
                         </Tooltip>
                     ))}
                 </nav>
-                <div className="overflow-y-auto pr-4">
-                    {renderContent(activeTab)}
-                </div>
+                 <ScrollArea className="h-[calc(100vh-8rem)]">
+                    <div className="pr-4">
+                        {renderContent(activeTab)}
+                    </div>
+                </ScrollArea>
             </div>
         </TooltipProvider>
     );
 }
+
+    
 
     
