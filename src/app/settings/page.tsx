@@ -33,6 +33,7 @@ import { useAppComponent } from '@/context/AppContext';
 import { Badge } from '@/components/ui/badge';
 import { Tooltip, TooltipProvider, TooltipTrigger, TooltipContent } from '@/components/ui/tooltip';
 import { Tabs, TabsList, TabsTrigger, TabsContent } from '@/components/ui/tabs';
+import { usePaymentSlipContext } from '@/context/PaymentSlipContext';
 
 
 export const dynamic = 'force-dynamic';
@@ -367,7 +368,7 @@ export default function SettingsPage() {
         setAppIcon,
     } = useSettingsContext();
 
-    const { theme, setTheme, resolvedTheme } = useTheme();
+    const { theme, setTheme } = useTheme();
     const { paymentSlipTemplate, setPaymentSlipTemplate } = usePaymentSlipContext();
     const [currentPassword, setCurrentPassword] = useState('');
     const [newPassword, setNewPassword] = useState('');
@@ -389,11 +390,6 @@ export default function SettingsPage() {
         setTheme(newTheme);
         toast({ title: 'Theme Updated', description: `Switched to the ${themes.find(t => t.id === newTheme)?.name} theme.` });
     };
-
-    const isCustomTheme = useMemo(() => {
-        if (!theme) return false;
-        return !['light', 'dark', 'system'].includes(theme);
-    }, [theme]);
 
     const handleTemplateChange = (templateId: string) => {
         setPaymentSlipTemplate(templateId);
@@ -574,12 +570,8 @@ export default function SettingsPage() {
                              <div className="space-y-2">
                                 <Label>Color Mode</Label>
                                 <RadioGroup
-                                    value={isCustomTheme ? 'custom' : theme}
-                                    onValueChange={(v) => {
-                                        if (v !== 'custom') {
-                                            setTheme(v);
-                                        }
-                                    }}
+                                    value={theme}
+                                    onValueChange={setTheme}
                                     className="flex gap-2"
                                 >
                                    <Label className="flex items-center gap-2 border rounded-md p-2 cursor-pointer has-[:checked]:bg-accent has-[:checked]:text-accent-foreground has-[:checked]:border-primary">
@@ -1039,5 +1031,3 @@ export default function SettingsPage() {
         </TooltipProvider>
     );
 }
-
-    
