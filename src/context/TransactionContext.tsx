@@ -116,26 +116,50 @@ export const TransactionProvider = ({ children }: { children: ReactNode }) => {
         _setTransactions(prev => (prev || []).map(t => t.id === transactionId ? { ...t, isDiscarded: !t.isDiscarded, discardRemark: !t.isDiscarded ? remark : undefined } : t));
     }, [_setTransactions]);
 
-    const updateAndSplitTransaction = useCallback((originalTransactionId: string, masterData: Omit<NewTransactionData, 'employeeId' | 'amount' | 'employeeIds' | 'time'>, splits: TransactionSplit[]) => {
-        let newTransactions: Transaction[] = [];
+    const updateAndSplitTransaction = useCallback((originalTransactionId: string, masterData: Omit<NewTransactionData & Transaction, 'employeeId' | 'amount' | 'employeeIds' | 'time'>, splits: TransactionSplit[]) => {
         _setTransactions(prev => {
-            const otherTransactions = (prev || []).filter(t => t.id !== originalTransactionId);
-            newTransactions = splits.map((split) => ({
-                id: generateUniqueId('t'),
-                date: typeof masterData.date === 'string' ? masterData.date : masterData.date.toISOString(),
-                note: "Split Transaction",
-                type: masterData.type,
-                employeeId: split.employeeId,
-                amount: split.amount,
-                categoryId: masterData.categoryId,
-                categoryName: masterData.categoryName,
-                categoryIcon: masterData.categoryIcon,
-                categoryColor: masterData.categoryColor,
-            }));
+            const allTransactions = prev || [];
+            const originalTransaction = allTransactions.find(t => t.id === originalTransactionId);
+            if (!originalTransaction) return allTransactions;
+
+            const otherTransactions = allTransactions.filter(t => t.id !== originalTransactionId);
+            
+            const newTransactions = splits.map((split): Transaction => {
+                const newId = generateUniqueId('t');
+                
+                // Copy attachment if it exists
+                if (originalTransaction.attachmentName) {
+                    const attachmentKey = `attachment_${originalTransaction.id}`;
+                    const newAttachmentKey = `attachment_${newId}`;
+                    const attachment = _attachments[attachmentKey];
+                    if (attachment) {
+                         _setAttachments(prevAttachments => ({
+                            ...prevAttachments,
+                            [newAttachmentKey]: attachment
+                        }));
+                    }
+                }
+
+                return {
+                    id: newId,
+                    date: typeof masterData.date === 'string' ? masterData.date : masterData.date.toISOString(),
+                    note: "Split Transaction",
+                    remark: originalTransaction.note, // Carry over original note as remark
+                    type: masterData.type,
+                    employeeId: split.employeeId,
+                    amount: split.amount,
+                    categoryId: masterData.categoryId,
+                    categoryName: masterData.categoryName,
+                    categoryIcon: masterData.categoryIcon,
+                    categoryColor: masterData.categoryColor,
+                    attachmentName: originalTransaction.attachmentName, // Persist attachment info
+                };
+            });
+            commitIdCounter();
             return [...otherTransactions, ...newTransactions];
         });
-        commitIdCounter();
-    }, [_setTransactions, generateUniqueId, commitIdCounter]);
+    }, [_setTransactions, _setAttachments, _attachments, generateUniqueId, commitIdCounter]);
+
 
     const transactionsWithDetails = useMemo(() => {
         const allCategories = [...creditCategories, ...debitCategories];

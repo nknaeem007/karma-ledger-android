@@ -17,6 +17,7 @@ import { IndianRupee, Trash2, PlusCircle, ArrowLeft, GitMerge, Loader2 } from 'l
 import { cn } from '@/lib/utils';
 import dynamic from 'next/dynamic';
 import type { Employee } from '@/lib/types';
+import { format } from 'date-fns';
 
 const DynamicEmployeeSelector = dynamic(() => import('@/components/client/EmployeeSelector'), { ssr: false });
 
@@ -141,18 +142,27 @@ export default function SplitTransactionPage() {
                         <CardHeader className="p-4">
                             <CardTitle className="text-base">Original Transaction</CardTitle>
                         </CardHeader>
-                        <CardContent className="p-4 pt-0">
+                        <CardContent className="p-4 pt-0 space-y-2">
                             <div className="flex justify-between items-center">
                                 <div>
-                                    <p className="text-sm text-muted-foreground">{originalTransaction.note || originalTransaction.categoryName}</p>
+                                    <p className="text-sm text-muted-foreground">{originalTransaction.categoryName}</p>
                                     <p className="text-xs text-muted-foreground">
                                         From: {employees.find(e => e.id === originalTransaction.employeeId)?.name}
+                                    </p>
+                                    <p className="text-xs text-muted-foreground">
+                                        Date: {format(new Date(originalTransaction.date), 'dd MMM yyyy')}
                                     </p>
                                 </div>
                                 <p className={cn("text-2xl font-mono font-bold", originalTransaction.type === 'Credit' ? 'text-green-500' : 'text-red-500')}>
                                     {originalTransaction.type === 'Credit' ? '+' : '-'}₹{originalTransaction.amount.toLocaleString('en-IN')}
                                 </p>
                             </div>
+                            {originalTransaction.note && (
+                                <div className="text-xs bg-background/50 p-2 rounded-md">
+                                    <p className="font-semibold text-muted-foreground">ORIGINAL NOTE:</p>
+                                    <p>{originalTransaction.note}</p>
+                                </div>
+                            )}
                         </CardContent>
                     </Card>
 
@@ -239,4 +249,3 @@ export default function SplitTransactionPage() {
         </form>
     );
 }
-
