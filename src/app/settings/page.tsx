@@ -31,6 +31,7 @@ import { Checkbox } from '@/components/ui/checkbox';
 import { ClientOnly } from '@/components/client/ClientOnly';
 import { useSettingsContext } from '@/context/SettingsContext';
 import { useAppComponent } from '@/context/AppContext';
+import { Badge } from '@/components/ui/badge';
 
 export const dynamic = 'force-dynamic';
 
