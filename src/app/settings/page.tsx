@@ -32,7 +32,6 @@ import { ClientOnly } from '@/components/client/ClientOnly';
 import { useSettingsContext } from '@/context/SettingsContext';
 import { useAppComponent } from '@/context/AppContext';
 import { Badge } from '@/components/ui/badge';
-import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 
 
 export const dynamic = 'force-dynamic';
@@ -380,6 +379,7 @@ export default function SettingsPage() {
     const [newPassword, setNewPassword] = useState('');
     const [confirmNewPassword, setConfirmNewPassword] = useState('');
 
+    const [activeTab, setActiveTab] = useState<NavItem>('appearance');
     const isMobile = useIsMobile();
 
     const [localPasswordSettings, setLocalPasswordSettings] = useState<PasswordSettings>(passwordSettings);
@@ -568,22 +568,12 @@ export default function SettingsPage() {
     const removeSecurityQuestion = (index: number) => {
         setLocalPasswordSettings(prev => ({ ...prev, securityQuestions: prev.securityQuestions.filter((_, i) => i !== index) }));
     };
-    
-    return (
-        <div>
-            <h1 className="text-2xl font-bold font-headline mb-4">Settings</h1>
-            <Tabs defaultValue="appearance" className="w-full">
-                <TabsList className="grid w-full grid-cols-3 md:grid-cols-6">
-                    {navItems.map(item => (
-                        <TabsTrigger key={item.id} value={item.id}>
-                            <item.icon className="mr-2 h-4 w-4" />
-                            {item.label}
-                        </TabsTrigger>
-                    ))}
-                </TabsList>
 
-                <TabsContent value="appearance" className="mt-4">
-                     <Card>
+    const renderContent = () => {
+        switch (activeTab) {
+            case 'appearance':
+                return (
+                    <Card>
                         <CardHeader>
                             <CardTitle>Appearance</CardTitle>
                             <CardDescription>Customize the look and feel of the application.</CardDescription>
@@ -654,10 +644,10 @@ export default function SettingsPage() {
                             </div>
                         </CardContent>
                     </Card>
-                </TabsContent>
-
-                <TabsContent value="company" className="mt-4">
-                     <Card>
+                );
+            case 'company':
+                return (
+                    <Card>
                         <CardHeader>
                             <CardTitle>Company Details</CardTitle>
                             <CardDescription>This information will appear on payment slips.</CardDescription>
@@ -711,9 +701,9 @@ export default function SettingsPage() {
                             </Button>
                         </CardFooter>
                     </Card>
-                </TabsContent>
-
-                <TabsContent value="templates" className="mt-4">
+                );
+            case 'templates':
+                return (
                      <Card>
                         <CardHeader>
                             <CardTitle>Payment Slip Templates</CardTitle>
@@ -750,9 +740,9 @@ export default function SettingsPage() {
                             </div>
                         </CardContent>
                     </Card>
-                </TabsContent>
-
-                <TabsContent value="categories" className="mt-4">
+                );
+            case 'categories':
+                 return (
                     <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
                         <Card>
                             <CardHeader>
@@ -857,10 +847,10 @@ export default function SettingsPage() {
                             </CardContent>
                         </Card>
                     </div>
-                </TabsContent>
-
-                <TabsContent value="security" className="mt-4">
-                     <Card>
+                );
+            case 'security':
+                return (
+                    <Card>
                         <CardHeader>
                             <CardTitle>Security</CardTitle>
                             <CardDescription>Manage your admin password and protected actions.</CardDescription>
@@ -956,9 +946,9 @@ export default function SettingsPage() {
                             )}
                         </CardContent>
                     </Card>
-                </TabsContent>
-
-                <TabsContent value="data" className="mt-4">
+                );
+            case 'data':
+                 return (
                      <Card>
                         <CardHeader>
                             <CardTitle>Data Management</CardTitle>
@@ -1011,8 +1001,33 @@ export default function SettingsPage() {
                             </Card>
                         </CardContent>
                     </Card>
-                </TabsContent>
-            </Tabs>
+                );
+            default:
+                return null;
+        }
+    };
+    
+    return (
+        <div>
+            <h1 className="text-2xl font-bold font-headline mb-4">Settings</h1>
+            <div className="grid grid-cols-1 md:grid-cols-[200px_1fr] gap-6 items-start">
+                <nav className="flex flex-col gap-1 sticky top-4">
+                    {navItems.map((item) => (
+                        <Button
+                            key={item.id}
+                            variant={activeTab === item.id ? 'secondary' : 'ghost'}
+                            className="justify-start"
+                            onClick={() => setActiveTab(item.id)}
+                        >
+                            <item.icon className="mr-2 h-4 w-4" />
+                            {item.label}
+                        </Button>
+                    ))}
+                </nav>
+                <div className="space-y-6">
+                    {renderContent()}
+                </div>
+            </div>
         </div>
     );
 }
