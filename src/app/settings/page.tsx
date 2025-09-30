@@ -392,21 +392,23 @@ export default function SettingsPage() {
     
     const handleThemeChange = (newTheme: string) => {
         setAppTheme(newTheme);
+        if (newTheme !== 'default') {
+            setTheme(newTheme);
+        }
         toast({ title: 'Theme Updated', description: `Switched to the ${themes.find(t => t.id === newTheme)?.name} theme.` });
     };
 
     const handleColorModeChange = (value: 'light' | 'dark' | 'system') => {
-        setAppTheme('default'); // Switch to default theme when changing color mode
+        setAppTheme('default');
         setTheme(value);
     }
     
-    const displayTheme = useMemo(() => {
-        const isCustomTheme = !['light', 'dark', 'system'].includes(appTheme);
-        if (isCustomTheme) {
-            return resolvedTheme;
+    const displayColorMode = useMemo(() => {
+        if (appTheme && appTheme !== 'default') {
+            return 'custom';
         }
         return theme;
-    }, [appTheme, theme, resolvedTheme]);
+    }, [appTheme, theme]);
 
     const handleTemplateChange = (templateId: string) => {
         setPaymentSlipTemplate(templateId);
@@ -584,7 +586,7 @@ export default function SettingsPage() {
                              <div className="space-y-2">
                                 <Label>Color Mode</Label>
                                 <RadioGroup
-                                    value={displayTheme}
+                                    value={displayColorMode}
                                     onValueChange={(v) => handleColorModeChange(v as 'light' | 'dark' | 'system')}
                                     className="flex gap-2"
                                 >
@@ -1013,7 +1015,6 @@ export default function SettingsPage() {
         <TooltipProvider>
             <div className="flex h-[calc(100vh-theme(spacing.16))]">
                 <div className="sticky top-0 h-full p-1">
-                    <h1 className="text-base font-bold tracking-tight mb-4 px-2 hidden">Settings</h1>
                     <nav className="flex flex-col items-start gap-1">
                         {navItems.map((item) => (
                             <Tooltip key={item.id}>
@@ -1044,5 +1045,3 @@ export default function SettingsPage() {
         </TooltipProvider>
     );
 }
-
-    
