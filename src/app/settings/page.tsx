@@ -369,7 +369,7 @@ export default function SettingsPage() {
         setAppIcon,
     } = useSettingsContext();
 
-    const { theme, setTheme, systemTheme } = useTheme();
+    const { theme, setTheme, systemTheme, resolvedTheme } = useTheme();
     const [currentPassword, setCurrentPassword] = useState('');
     const [newPassword, setNewPassword] = useState('');
     const [confirmNewPassword, setConfirmNewPassword] = useState('');
@@ -552,570 +552,106 @@ export default function SettingsPage() {
     };
 
     const renderContent = () => {
-        const displayTheme = theme === 'system' ? systemTheme : theme;
-        const colorMode = themes.some(t => t.id === appTheme) && appTheme !== 'default'
-          ? displayTheme
-          : theme;
+        // This is the correct way to determine which radio button should be checked.
+        // It accounts for when 'system' is the theme, and what the system theme resolves to.
+        const displayTheme = theme === 'system' ? 'system' : resolvedTheme;
 
-        switch (activeTab) {
-            case 'appearance':
-                return (
-                    <Card>
-                        <CardHeader>
-                            <CardTitle>Appearance</CardTitle>
-                            <CardDescription>Customize the look and feel of the application.</CardDescription>
-                        </CardHeader>
-                        <CardContent className="space-y-6">
-                            <div className="space-y-2">
-                                <Label>Color Mode</Label>
-                                <ClientOnly>
-                                    <RadioGroup
-                                        value={colorMode}
-                                        onValueChange={setTheme}
-                                        className="grid grid-cols-2 sm:grid-cols-3 gap-2 md:gap-4 pt-2"
-                                    >
-                                        <Label className="[&:has([data-state=checked])>div]:border-primary cursor-pointer">
-                                            <RadioGroupItem value="light" className="sr-only" />
-                                            <div className="items-center rounded-md border-2 border-muted p-1 hover:border-accent">
-                                                <div className="space-y-2 rounded-sm bg-[#ecedef] p-2">
-                                                    <div className="h-2 w-[80px] rounded-lg bg-slate-400" />
-                                                    <div className="h-2 w-[100px] rounded-lg bg-slate-400" />
-                                                </div>
-                                            </div>
-                                            <span className="block w-full p-2 text-center font-normal">Light</span>
-                                        </Label>
-                                        <Label className="[&:has([data-state=checked])>div]:border-primary cursor-pointer">
-                                            <RadioGroupItem value="dark" className="sr-only" />
-                                            <div className="items-center rounded-md border-2 border-muted bg-popover p-1 hover:bg-accent hover:text-accent-foreground">
-                                                <div className="space-y-2 rounded-sm bg-slate-950 p-2">
-                                                    <div className="h-2 w-[80px] rounded-lg bg-slate-400" />
-                                                    <div className="h-2 w-[100px] rounded-lg bg-slate-400" />
-                                                </div>
-                                            </div>
-                                            <span className="block w-full p-2 text-center font-normal">Dark</span>
-                                        </Label>
-                                        <Label className="[&:has([data-state=checked])>div]:border-primary cursor-pointer">
-                                            <RadioGroupItem value="system" className="sr-only" />
-                                            <div className="items-center rounded-md border-2 border-muted bg-popover p-1 hover:bg-accent hover:text-accent-foreground">
-                                                <div className="flex h-full items-center justify-center py-2">
-                                                    <Smartphone className="h-6 w-6 text-muted-foreground"/>
-                                                </div>
-                                            </div>
-                                            <span className="block w-full p-2 text-center font-normal">System</span>
-                                        </Label>
-                                    </RadioGroup>
-                                </ClientOnly>
-                            </div>
-
-                            <div className="space-y-2">
-                                <Label>Theme</Label>
-                                <RadioGroup
-                                    value={appTheme}
-                                    onValueChange={handleThemeChange}
-                                    className="grid grid-cols-2 sm:grid-cols-3 gap-2 md:gap-4 pt-2"
-                                >
-                                    {themes.map((t) => (
-                                        <Label key={t.id} className="[&:has([data-state=checked])>div]:border-primary cursor-pointer">
-                                            <RadioGroupItem value={t.id} className="sr-only" />
-                                            <div className="items-center rounded-md border-2 border-muted p-1 hover:border-accent">
-                                                <div className="flex items-center gap-2 rounded-sm p-2" style={{backgroundColor: t.background}}>
-                                                    <div className="h-4 w-4 rounded-full" style={{backgroundColor: t.primary}}/>
-                                                    <div className="h-2 flex-1 rounded-lg" style={{backgroundColor: t.card}}/>
-                                                </div>
-                                            </div>
-                                            <span className="block w-full p-2 text-center font-normal">{t.name}</span>
-                                        </Label>
-                                    ))}
-                                </RadioGroup>
-                            </div>
-                            
-                             <div className="space-y-2">
-                                <Label>App Icon</Label>
-                                <div className="flex items-center gap-4">
-                                    <Image 
-                                        src={appIcon || DEFAULT_ICON}
-                                        alt="Current App Icon"
-                                        width={64}
-                                        height={64}
-                                        className="rounded-lg shadow-md"
-                                        unoptimized
-                                    />
-                                    <div className="flex-1 space-y-1">
-                                        <p className="text-xs text-muted-foreground">Upload a 192x192 PNG image to use as the PWA icon.</p>
-                                        <Button variant="outline" size="sm" asChild>
-                                        <Label>
-                                            <Upload className="mr-2 h-4 w-4" />
-                                            Upload Icon
-                                            <input type="file" accept="image/png" className="sr-only" onChange={handleIconUpload} />
-                                        </Label>
-                                        </Button>
-                                    </div>
-                                </div>
-                            </div>
-                        </CardContent>
-                    </Card>
-                );
-            case 'company':
-                return (
-                    <Card>
-                        <CardHeader>
-                            <CardTitle>Company Information</CardTitle>
-                            <CardDescription>This information will be displayed on payment slips.</CardDescription>
-                        </CardHeader>
-                        <CardContent className="space-y-4">
-                            <div className="space-y-2">
-                                <Label htmlFor="name">Company Name</Label>
-                                <Input id="name" name="name" value={companyDetails?.name || ''} onChange={handleCompanyDetailsChange} placeholder="Your Company Inc." />
-                            </div>
-                             <div className="space-y-2">
-                                <Label>Company Logo</Label>
-                                <div className="flex items-center gap-4">
-                                    {companyDetails?.logo ? (
-                                        <Image src={companyDetails.logo} alt="Company Logo" width={64} height={64} className="rounded-lg bg-muted p-1" />
-                                    ) : (
-                                        <div className="w-16 h-16 rounded-lg bg-muted flex items-center justify-center">
-                                            <Building className="h-8 w-8 text-muted-foreground" />
+        return (
+            <Card>
+                <CardHeader>
+                    <CardTitle>Appearance</CardTitle>
+                    <CardDescription>Customize the look and feel of the application.</CardDescription>
+                </CardHeader>
+                <CardContent className="space-y-6">
+                    <div className="space-y-2">
+                        <Label>Color Mode</Label>
+                        <ClientOnly>
+                            <RadioGroup
+                                value={displayTheme}
+                                onValueChange={setTheme}
+                                className="grid grid-cols-2 sm:grid-cols-3 gap-2 md:gap-4 pt-2"
+                            >
+                                <Label className="[&:has([data-state=checked])>div]:border-primary cursor-pointer">
+                                    <RadioGroupItem value="light" className="sr-only" />
+                                    <div className="items-center rounded-md border-2 border-muted p-1 hover:border-accent">
+                                        <div className="space-y-2 rounded-sm bg-[#ecedef] p-2">
+                                            <div className="h-2 w-[80px] rounded-lg bg-slate-400" />
+                                            <div className="h-2 w-[100px] rounded-lg bg-slate-400" />
                                         </div>
-                                    )}
-                                    <div className="flex-1">
-                                        <p className="text-xs text-muted-foreground">Upload a JPG or PNG to use as company logo on payment slips.</p>
-                                        <Button variant="outline" size="sm" asChild className="mt-2">
-                                            <Label>
-                                                <Upload className="mr-2 h-4 w-4" />
-                                                Upload Logo
-                                                <input type="file" accept="image/jpeg, image/png" className="sr-only" onChange={handleLogoUpload} />
-                                            </Label>
-                                        </Button>
                                     </div>
-                                </div>
-                            </div>
-                             <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-                                <div className="space-y-2">
-                                    <Label htmlFor="email">Email ID</Label>
-                                    <Input id="email" name="email" type="email" value={companyDetails?.email || ''} onChange={handleCompanyDetailsChange} placeholder="contact@company.com" />
-                                </div>
-                                <div className="space-y-2">
-                                    <Label htmlFor="mobile1">Mobile Number 1</Label>
-                                    <Input id="mobile1" name="mobile1" value={companyDetails?.mobile1 || ''} onChange={handleCompanyDetailsChange} placeholder="e.g. +91 98765 43210" />
-                                </div>
-                             </div>
-                              <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-                                <div className="space-y-2">
-                                     <Label htmlFor="mobile2">Mobile Number 2</Label>
-                                     <Input id="mobile2" name="mobile2" value={companyDetails?.mobile2 || ''} onChange={handleCompanyDetailsChange} placeholder="Optional secondary number" />
-                                </div>
-                             </div>
-                             <div className="space-y-2">
-                                <Label htmlFor="address">Company Address</Label>
-                                <Textarea id="address" name="address" value={companyDetails?.address || ''} onChange={handleCompanyDetailsChange} placeholder="123 Business Rd, Suite 456, City, State, 789012" />
-                            </div>
-                        </CardContent>
-                         <CardFooter>
-                            <Button onClick={() => toast({ title: "Company Details Saved" })}>
-                                <Save className="mr-2 h-4 w-4" /> Save Details
-                            </Button>
-                        </CardFooter>
-                    </Card>
-                );
-            case 'templates':
-                return (
-                     <Card>
-                        <CardHeader>
-                            <CardTitle>Payment Slip Templates</CardTitle>
-                            <CardDescription>Choose a template for generating slips.</CardDescription>
-                        </CardHeader>
-                        <CardContent className="space-y-6">
-                            <div>
-                                <h3 className="font-medium mb-2">A4 Page Templates</h3>
-                                <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-4">
-                                    {a4Templates.map((template) => (
-                                        <div key={template.id} className="space-y-2">
-                                            <Card 
-                                                onClick={() => handleTemplateChange(template.id)}
-                                                className={cn(
-                                                    "cursor-pointer transition-all hover:shadow-lg",
-                                                    paymentSlipTemplate === template.id && "ring-2 ring-primary ring-offset-2"
-                                                )}
-                                            >
-                                                <CardContent className="p-0 aspect-[3/4] relative">
-                                                    <Image 
-                                                        src={template.preview} 
-                                                        alt={`${template.name} Template Preview`} 
-                                                        fill
-                                                        className="rounded-t-lg object-cover"
-                                                        data-ai-hint="payment slip"
-                                                    />
-                                                     {paymentSlipTemplate === template.id && (
-                                                        <div className="absolute top-2 right-2 bg-primary rounded-full p-1.5 text-primary-foreground">
-                                                            <Check className="h-4 w-4"/>
-                                                        </div>
-                                                    )}
-                                                </CardContent>
-                                                <CardFooter className="p-2">
-                                                    <p className="text-sm font-medium text-center w-full">{template.name}</p>
-                                                </CardFooter>
-                                            </Card>
-                                             <Dialog>
-                                                <DialogTrigger asChild>
-                                                    <Button variant="outline" size="sm" className="w-full">
-                                                        <Eye className="mr-2 h-4 w-4" /> Preview
-                                                    </Button>
-                                                </DialogTrigger>
-                                                <DialogContent className="max-w-4xl h-[90vh]">
-                                                    <DialogHeader>
-                                                        <DialogTitle>{template.name} - Preview</DialogTitle>
-                                                    </DialogHeader>
-                                                    <ScrollArea className="h-full">
-                                                        <Image src={template.preview} alt={`${template.name} Template Preview`} width={800} height={1130} className="w-full h-auto" />
-                                                    </ScrollArea>
-                                                </DialogContent>
-                                            </Dialog>
-                                        </div>
-                                    ))}
-                                </div>
-                            </div>
-                             <div>
-                                <h3 className="font-medium mb-2">80mm Thermal Printer Templates</h3>
-                                <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-4">
-                                     {thermalTemplates.map((template) => (
-                                        <div key={template.id} className="space-y-2">
-                                            <Card 
-                                                onClick={() => handleTemplateChange(template.id)}
-                                                className={cn(
-                                                    "cursor-pointer transition-all hover:shadow-lg",
-                                                    paymentSlipTemplate === template.id && "ring-2 ring-primary ring-offset-2"
-                                                )}
-                                            >
-                                                <CardContent className="p-0 aspect-[9/16] relative">
-                                                    <Image 
-                                                        src={template.preview} 
-                                                        alt={`${template.name} Template Preview`} 
-                                                        fill
-                                                        className="rounded-t-lg object-contain p-2 bg-gray-100"
-                                                        data-ai-hint="payment slip"
-                                                    />
-                                                     {paymentSlipTemplate === template.id && (
-                                                        <div className="absolute top-2 right-2 bg-primary rounded-full p-1.5 text-primary-foreground">
-                                                            <Check className="h-4 w-4"/>
-                                                        </div>
-                                                    )}
-                                                </CardContent>
-                                                <CardFooter className="p-2">
-                                                    <p className="text-sm font-medium text-center w-full">{template.name}</p>
-                                                </CardFooter>
-                                            </Card>
-                                            <Dialog>
-                                                <DialogTrigger asChild>
-                                                    <Button variant="outline" size="sm" className="w-full">
-                                                        <Eye className="mr-2 h-4 w-4" /> Preview
-                                                    </Button>
-                                                </DialogTrigger>
-                                                <DialogContent className="max-w-sm">
-                                                    <DialogHeader>
-                                                        <DialogTitle>{template.name} - Preview</DialogTitle>
-                                                    </DialogHeader>
-                                                    <div className="bg-gray-100 p-2 rounded-lg">
-                                                        <Image src={template.preview} alt={`${template.name} Template Preview`} width={300} height={533} className="w-full h-auto" />
-                                                    </div>
-                                                </DialogContent>
-                                            </Dialog>
-                                        </div>
-                                    ))}
-                                </div>
-                            </div>
-                        </CardContent>
-                    </Card>
-                );
-            case 'categories':
-                return (
-                    <Card>
-                        <CardHeader>
-                            <CardTitle>Transaction Categories</CardTitle>
-                            <CardDescription>Customize categories for credits and debits.</CardDescription>
-                        </CardHeader>
-                        <CardContent className="grid grid-cols-1 md:grid-cols-2 gap-6">
-                            { (['credit', 'debit'] as const).map(type => (
-                                <div key={type} className="space-y-2">
-                                     <div className="flex justify-between items-center">
-                                        <h3 className="font-medium capitalize">{type} Categories</h3>
-                                        <CategoryDialog type={type} onSave={handleSaveCategory(type)}>
-                                            <Button variant="ghost" size="sm">
-                                                <PlusCircle className="mr-2 h-4 w-4" />
-                                                Add
-                                            </Button>
-                                        </CategoryDialog>
-                                     </div>
-                                     <div className="border rounded-lg p-2 space-y-1 min-h-[100px]">
-                                        {(type === 'credit' ? creditCategories : debitCategories)?.map(cat => {
-                                            const Icon = icons[cat.icon] || Tag;
-                                            return (
-                                                <div key={cat.id} className="flex items-center justify-between p-1 rounded-md hover:bg-muted/50 group">
-                                                    <div className="flex items-center gap-2">
-                                                        <div className="w-5 h-5 rounded-sm flex items-center justify-center" style={{ backgroundColor: cat.color ? `${cat.color}20` : 'transparent' }}>
-                                                            <Icon className="h-4 w-4" style={{ color: cat.color }} />
-                                                        </div>
-                                                        <span className="text-sm">{cat.name}</span>
-                                                    </div>
-                                                    <div className="flex items-center opacity-0 group-hover:opacity-100">
-                                                         <CategoryDialog type={type} category={cat} onSave={handleSaveCategory(type)}>
-                                                            <Button variant="ghost" size="icon" className="h-7 w-7">
-                                                                <Edit className="h-4 w-4" />
-                                                            </Button>
-                                                         </CategoryDialog>
-                                                        <PasswordPromptDialog
-                                                          title="Delete Category?"
-                                                          description={`Are you sure you want to delete the "${cat.name}" category? This action cannot be undone.`}
-                                                          onConfirm={() => handleDeleteCategory(type, cat)}
-                                                          action="deleteTransaction"
-                                                        >
-                                                            <Button variant="ghost" size="icon" className="h-7 w-7 text-destructive hover:text-destructive">
-                                                                <Trash2 className="h-4 w-4" />
-                                                            </Button>
-                                                        </PasswordPromptDialog>
-                                                    </div>
-                                                </div>
-                                            )
-                                        })}
-                                     </div>
-                                </div>
-                            ))}
-                        </CardContent>
-                    </Card>
-                );
-            case 'security':
-                 return (
-                    <div className="space-y-6">
-                        <Card>
-                            <CardHeader>
-                                <CardTitle className="flex items-center gap-2"><KeyRound/> Admin Password</CardTitle>
-                                <CardDescription>Set or update a password to protect sensitive actions within the app.</CardDescription>
-                            </CardHeader>
-                            <CardContent className="space-y-4">
-                                <div className="space-y-2">
-                                    {adminPassword && (
-                                        <div className="space-y-2">
-                                            <Label htmlFor="currentPassword">Current Password</Label>
-                                            <Input 
-                                                id="currentPassword" 
-                                                type="password" 
-                                                value={currentPassword}
-                                                onChange={(e) => setCurrentPassword(e.target.value)}
-                                                placeholder="Enter current password" 
-                                            />
-                                        </div>
-                                    )}
-                                    <div className="space-y-2">
-                                        <Label htmlFor="newPassword">New Password</Label>
-                                        <Input 
-                                            id="newPassword" 
-                                            type="password" 
-                                            value={newPassword}
-                                            onChange={(e) => setNewPassword(e.target.value)}
-                                            placeholder={adminPassword ? "Enter new password" : "Enter password"} 
-                                        />
-                                    </div>
-                                    <div className="space-y-2">
-                                        <Label htmlFor="confirmNewPassword">Confirm New Password</Label>
-                                        <Input 
-                                            id="confirmNewPassword" 
-                                            type="password"
-                                            value={confirmNewPassword}
-                                            onChange={(e) => setConfirmNewPassword(e.target.value)}
-                                            placeholder="Confirm new password"
-                                        />
-                                    </div>
-                                </div>
-                            </CardContent>
-                            <CardFooter className="flex-col sm:flex-row justify-between items-center gap-2">
-                                <Button onClick={handlePasswordSave}>
-                                    <Save className="mr-2 h-4 w-4" />
-                                    {adminPassword ? 'Update Password' : 'Set Password'}
-                                </Button>
-                                {adminPassword && (
-                                    <PasswordPromptDialog
-                                        title="Remove Password?"
-                                        description="This will disable password protection for all actions. You must enter your current password to confirm."
-                                        onConfirm={handlePasswordRemove}
-                                        action={null} 
-                                    >
-                                        <Button variant="destructive">
-                                            <Trash2 className="mr-2 h-4 w-4" />
-                                            Remove Password
-                                        </Button>
-                                    </PasswordPromptDialog>
-                                )}
-                            </CardFooter>
-                        </Card>
-                        
-                        <Card>
-                            <CardHeader>
-                                <CardTitle className="flex items-center gap-2"><Shield /> Protected Actions</CardTitle>
-                                <CardDescription>Choose which actions require the admin password. Protection is only active if a password is set.</CardDescription>
-                            </CardHeader>
-                            <CardContent className="space-y-2">
-                                <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
-                                    {protectedActionOptions.map(item => (
-                                        <div key={item.id} className="flex items-center space-x-2 p-2 rounded-md hover:bg-muted/50">
-                                            <Checkbox
-                                                id={`pa-${item.id}`}
-                                                checked={localPasswordSettings.protectedActions.includes(item.id)}
-                                                onCheckedChange={(checked) => handleProtectedActionToggle(item.id, Boolean(checked))}
-                                            />
-                                            <Label htmlFor={`pa-${item.id}`} className="text-sm font-normal cursor-pointer">{item.label}</Label>
-                                        </div>
-                                    ))}
-                                </div>
-                            </CardContent>
-                            <CardFooter>
-                                <Button onClick={handlePasswordSettingsSave}><Save className="mr-2 h-4 w-4" /> Save Protection Settings</Button>
-                            </CardFooter>
-                        </Card>
-                        
-                        <Card>
-                            <CardHeader>
-                                <CardTitle className="flex items-center gap-2"><HelpCircle/> Security Questions</CardTitle>
-                                <CardDescription>Set up security questions to recover your password if you forget it. This is required if a password is set.</CardDescription>
-                            </CardHeader>
-                            <CardContent className="space-y-4">
-                                 {localPasswordSettings.securityQuestions.map((qa, index) => (
-                                    <div key={index} className="space-y-2 border p-4 rounded-lg relative">
-                                        <Label htmlFor={`question-${index}`}>Question {index + 1}</Label>
-                                        <Input
-                                            id={`question-${index}`}
-                                            value={qa.question}
-                                            onChange={(e) => handleSecurityQuestionChange(index, 'question', e.target.value)}
-                                            placeholder="e.g., What is your mother's maiden name?"
-                                        />
-                                        <Label htmlFor={`answer-${index}`}>Answer {index + 1}</Label>
-                                        <Input
-                                            id={`answer-${index}`}
-                                            type="password"
-                                            value={qa.answer}
-                                            onChange={(e) => handleSecurityQuestionChange(index, 'answer', e.target.value)}
-                                            placeholder="Enter your answer"
-                                        />
-                                        {localPasswordSettings.securityQuestions.length > 1 && (
-                                            <Button
-                                                variant="ghost"
-                                                size="icon"
-                                                className="absolute top-2 right-2 h-7 w-7"
-                                                onClick={() => removeSecurityQuestion(index)}
-                                            >
-                                                <Trash2 className="h-4 w-4 text-destructive" />
-                                            </Button>
-                                        )}
-                                    </div>
-                                ))}
-                                <Button variant="outline" size="sm" onClick={addSecurityQuestion}>
-                                    <PlusCircle className="mr-2 h-4 w-4" /> Add Question
-                                </Button>
-                            </CardContent>
-                            <CardFooter>
-                                 <Button onClick={handlePasswordSettingsSave}><Save className="mr-2 h-4 w-4" /> Save Security Questions</Button>
-                            </CardFooter>
-                        </Card>
-                    </div>
-                 );
-             case 'data':
-                return (
-                     <Card>
-                        <CardHeader>
-                            <CardTitle>Data Management</CardTitle>
-                            <CardDescription>Create backups and restore your application data.</CardDescription>
-                        </CardHeader>
-                        <CardContent className="space-y-6">
-                             <div className="space-y-3 p-4 border rounded-lg">
-                                 <Label className="font-semibold">Local Data Backup</Label>
-                                 <p className="text-xs text-muted-foreground">Save a backup file to your device or restore from a previously saved backup.</p>
-                                <div className="flex flex-col sm:flex-row gap-2">
-                                    <Button onClick={handleLocalBackup} className="flex-1">
-                                        <Download className="mr-2 h-4 w-4" />
-                                        Backup to Device
-                                    </Button>
-                                    <Button variant="outline" className="flex-1" asChild>
-                                    <Label className="cursor-pointer flex items-center justify-center">
-                                        <Upload className="mr-2 h-4 w-4" />
-                                        Restore from Device
-                                        <input type="file" accept=".zip" className="sr-only" onChange={handleRestore} />
-                                    </Label>
-                                    </Button>
-                                </div>
-                             </div>
-                             <div className="space-y-2">
-                                <Label>Automatic Local Backup</Label>
-                                 <div className="space-y-4 p-4 border rounded-lg">
-                                    <div className="flex items-center space-x-2">
-                                        <Switch id="auto-backup-enabled" checked={autoBackupSettings.enabled} onCheckedChange={(checked) => handleAutoBackupSettingsChange('enabled', checked)} />
-                                        <Label htmlFor="auto-backup-enabled">Enable Automatic Backups</Label>
-                                    </div>
-
-                                    {autoBackupSettings.enabled && (
-                                        <div className="space-y-4">
-                                            <div>
-                                                <Label className="text-xs">Frequency</Label>
-                                                <RadioGroup
-                                                    value={autoBackupSettings.frequency}
-                                                    onValueChange={(value: 'daily' | 'weekly' | 'monthly') => handleAutoBackupSettingsChange('frequency', value)}
-                                                    className="flex space-x-4 pt-2"
-                                                >
-                                                    <div className="flex items-center space-x-2">
-                                                        <RadioGroupItem value="daily" id="daily"/>
-                                                        <Label htmlFor="daily" className="text-sm font-normal">Daily</Label>
-                                                    </div>
-                                                    <div className="flex items-center space-x-2">
-                                                        <RadioGroupItem value="weekly" id="weekly"/>
-                                                        <Label htmlFor="weekly" className="text-sm font-normal">Weekly</Label>
-                                                    </div>
-                                                    <div className="flex items-center space-x-2">
-                                                        <RadioGroupItem value="monthly" id="monthly"/>
-                                                        <Label htmlFor="monthly" className="text-sm font-normal">Monthly</Label>
-                                                    </div>
-                                                </RadioGroup>
-                                            </div>
-                                            <div>
-                                                <Label htmlFor="backup-time" className="text-xs">Backup Time</Label>
-                                                <div className="relative mt-1">
-                                                    <Clock className="absolute left-2.5 top-2.5 h-4 w-4 text-muted-foreground" />
-                                                    <Input 
-                                                        id="backup-time" 
-                                                        type="time" 
-                                                        className="pl-8 w-32" 
-                                                        value={autoBackupSettings.time} 
-                                                        onChange={(e) => handleAutoBackupSettingsChange('time', e.target.value)}
-                                                    />
-                                                </div>
-                                            </div>
-                                        </div>
-                                    )}
-                                </div>
-                            </div>
-                        </CardContent>
-                        <CardFooter className="border-t p-4">
-                           <div className="space-y-2">
-                                <Label className="flex items-center gap-2 text-destructive">
-                                    <AlertTriangle className="h-4 w-4"/>
-                                    Danger Zone
+                                    <span className="block w-full p-2 text-center font-normal">Light</span>
                                 </Label>
-                                <p className="text-xs text-muted-foreground">
-                                    This action is irreversible. A local backup will be automatically downloaded before deleting data.
-                                </p>
-                                <PasswordPromptDialog
-                                    title="Are you absolutely sure?"
-                                    description="This will permanently delete all data, including employees, transactions, and settings. A backup will be automatically downloaded first. This action cannot be undone."
-                                    onConfirm={handleResetDataConfirm}
-                                    action="resetData"
-                                >
-                                    <Button variant="destructive" size="sm">
-                                        Reset All Data
-                                    </Button>
-                                </PasswordPromptDialog>
+                                <Label className="[&:has([data-state=checked])>div]:border-primary cursor-pointer">
+                                    <RadioGroupItem value="dark" className="sr-only" />
+                                    <div className="items-center rounded-md border-2 border-muted bg-popover p-1 hover:bg-accent hover:text-accent-foreground">
+                                        <div className="space-y-2 rounded-sm bg-slate-950 p-2">
+                                            <div className="h-2 w-[80px] rounded-lg bg-slate-400" />
+                                            <div className="h-2 w-[100px] rounded-lg bg-slate-400" />
+                                        </div>
+                                    </div>
+                                    <span className="block w-full p-2 text-center font-normal">Dark</span>
+                                </Label>
+                                <Label className="[&:has([data-state=checked])>div]:border-primary cursor-pointer">
+                                    <RadioGroupItem value="system" className="sr-only" />
+                                    <div className="items-center rounded-md border-2 border-muted bg-popover p-1 hover:bg-accent hover:text-accent-foreground">
+                                        <div className="flex h-full items-center justify-center py-2">
+                                            <Smartphone className="h-6 w-6 text-muted-foreground"/>
+                                        </div>
+                                    </div>
+                                    <span className="block w-full p-2 text-center font-normal">System</span>
+                                </Label>
+                            </RadioGroup>
+                        </ClientOnly>
+                    </div>
+
+                    <div className="space-y-2">
+                        <Label>Theme</Label>
+                        <RadioGroup
+                            value={appTheme}
+                            onValueChange={handleThemeChange}
+                            className="grid grid-cols-2 sm:grid-cols-3 gap-2 md:gap-4 pt-2"
+                        >
+                            {themes.map((t) => (
+                                <Label key={t.id} className="[&:has([data-state=checked])>div]:border-primary cursor-pointer">
+                                    <RadioGroupItem value={t.id} className="sr-only" />
+                                    <div className="items-center rounded-md border-2 border-muted p-1 hover:border-accent">
+                                        <div className="flex items-center gap-2 rounded-sm p-2" style={{backgroundColor: t.background}}>
+                                            <div className="h-4 w-4 rounded-full" style={{backgroundColor: t.primary}}/>
+                                            <div className="h-2 flex-1 rounded-lg" style={{backgroundColor: t.card}}/>
+                                        </div>
+                                    </div>
+                                    <span className="block w-full p-2 text-center font-normal">{t.name}</span>
+                                </Label>
+                            ))}
+                        </RadioGroup>
+                    </div>
+                    
+                     <div className="space-y-2">
+                        <Label>App Icon</Label>
+                        <div className="flex items-center gap-4">
+                            <Image 
+                                src={appIcon || DEFAULT_ICON}
+                                alt="Current App Icon"
+                                width={64}
+                                height={64}
+                                className="rounded-lg shadow-md"
+                                unoptimized
+                            />
+                            <div className="flex-1 space-y-1">
+                                <p className="text-xs text-muted-foreground">Upload a 192x192 PNG image to use as the PWA icon.</p>
+                                <Button variant="outline" size="sm" asChild>
+                                <Label>
+                                    <Upload className="mr-2 h-4 w-4" />
+                                    Upload Icon
+                                    <input type="file" accept="image/png" className="sr-only" onChange={handleIconUpload} />
+                                </Label>
+                                </Button>
                             </div>
-                        </CardFooter>
-                    </Card>
-                );
-            default:
-                return null;
-        }
+                        </div>
+                    </div>
+                </CardContent>
+            </Card>
+        );
     };
 
 
@@ -1183,7 +719,5 @@ export default function SettingsPage() {
         </Card>
     );
 }
-
-    
 
     
