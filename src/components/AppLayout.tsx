@@ -214,8 +214,8 @@ export function AppLayout({ children }: { children: React.ReactNode }) {
       </Sidebar>
       
       <SidebarInset>
-          <div className="flex flex-col h-full">
-            <header className="flex h-14 shrink-0 items-center justify-between gap-4 border-b bg-background/95 px-4 backdrop-blur-sm sm:px-6">
+          <div className="flex flex-col h-svh overflow-hidden">
+            <header className="flex h-14 shrink-0 items-center justify-between gap-4 border-b bg-background/95 px-4 backdrop-blur-sm sm:px-6 z-10">
                 <div className="flex items-center gap-2">
                     <SidebarTrigger />
                     <h1 className="text-base font-semibold md:hidden">Karma Ledger</h1>
@@ -316,5 +316,3 @@ export function AppLayout({ children }: { children: React.ReactNode }) {
     </SidebarProvider>
   );
 }
-
-    
