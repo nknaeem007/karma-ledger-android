@@ -392,9 +392,14 @@ export default function SettingsPage() {
     };
 
     const handleColorModeChange = (value: 'light' | 'dark' | 'system') => {
-        setAppTheme('default');
+        setAppTheme('default'); // Switch to default theme when changing color mode
         setTheme(value);
     }
+    
+    const displayTheme = useMemo(() => {
+        if (appTheme !== 'default') return resolvedTheme;
+        return theme;
+    }, [appTheme, theme, resolvedTheme]);
 
     const handleTemplateChange = (templateId: string) => {
         setPaymentSlipTemplate(templateId);
@@ -559,15 +564,6 @@ export default function SettingsPage() {
         setLocalPasswordSettings(prev => ({ ...prev, securityQuestions: prev.securityQuestions.filter((_, i) => i !== index) }));
     };
     
-    const displayTheme = useMemo(() => {
-        const isCustomTheme = !['light', 'dark', 'system'].includes(appTheme);
-        if (isCustomTheme) {
-            return resolvedTheme;
-        }
-        return theme;
-    }, [appTheme, theme, resolvedTheme]);
-    
-
     const renderContent = () => {
         switch (activeTab) {
             case 'appearance':
@@ -581,7 +577,7 @@ export default function SettingsPage() {
                              <div className="space-y-2">
                                 <Label>Color Mode</Label>
                                 <RadioGroup
-                                    value={theme}
+                                    value={displayTheme}
                                     onValueChange={(v) => handleColorModeChange(v as 'light' | 'dark' | 'system')}
                                     className="flex gap-2"
                                 >
@@ -1039,8 +1035,8 @@ export default function SettingsPage() {
                 <CardDescription className="text-sm md:text-base text-muted-foreground">Manage your account and application settings.</CardDescription>
             </CardHeader>
             <CardContent>
-                <div className="grid md:grid-cols-[220px_1fr] lg:grid-cols-[280px_1fr] gap-6 items-start">
-                    <nav className="hidden md:flex flex-col gap-1 md:sticky md:top-4">
+                <div className="grid md:grid-cols-[220px_1fr] lg:grid-cols-[280px_1fr] gap-x-6">
+                    <nav className="hidden md:flex flex-col gap-1 md:sticky top-20 self-start">
                         {navItems.map(item => (
                             <Button
                                 key={item.id}
@@ -1056,8 +1052,8 @@ export default function SettingsPage() {
                             </Button>
                         ))}
                     </nav>
-                    <div>
-                    {renderContent()}
+                    <div className="min-w-0">
+                        {renderContent()}
                     </div>
                 </div>
             </CardContent>
@@ -1065,4 +1061,3 @@ export default function SettingsPage() {
     );
 }
 
-    
