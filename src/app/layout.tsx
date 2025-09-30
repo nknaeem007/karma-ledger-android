@@ -16,15 +16,8 @@ import { cn } from '@/lib/utils';
 
 function ThemeController({ children }: { children: React.ReactNode }) {
   const { appTheme } = useSettingsContext();
-  const { setTheme, theme } = useTheme();
-
-  useEffect(() => {
-    if (appTheme && theme !== appTheme) {
-        setTheme(appTheme);
-    }
-  }, [appTheme, setTheme, theme]);
   
-  return <>{children}</>;
+  return <div className={cn(appTheme !== 'default' && `theme-${appTheme}`)}>{children}</div>;
 }
 
 
@@ -48,7 +41,8 @@ export default function RootLayout({
           <SettingsProvider>
             <NextThemesProvider
               attribute="class"
-              themes={['light', 'dark', 'system', 'default', 'ocean', 'forest', 'sunset', 'mint', 'desert', 'ruby', 'glass', 'theme-3d', 'transparent']}
+              themes={['light', 'dark', 'system']}
+              defaultTheme="system"
             >
               <ThemeController>
                 <TransactionProvider>

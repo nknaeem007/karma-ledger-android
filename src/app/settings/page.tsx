@@ -366,6 +366,8 @@ export default function SettingsPage() {
         setPasswordSettings,
         appIcon,
         setAppIcon,
+        appTheme,
+        setAppTheme,
     } = useSettingsContext();
 
     const { theme, setTheme } = useTheme();
@@ -375,7 +377,6 @@ export default function SettingsPage() {
     const [confirmNewPassword, setConfirmNewPassword] = useState('');
 
     const [activeTab, setActiveTab] = useState<NavItem>('appearance');
-    const isMobile = useIsMobile();
 
     const [localPasswordSettings, setLocalPasswordSettings] = useState<PasswordSettings>(passwordSettings);
     
@@ -386,11 +387,15 @@ export default function SettingsPage() {
         setLocalPasswordSettings(passwordSettings);
     }, [passwordSettings]);
     
+    const handleModeChange = (newMode: string) => {
+        setTheme(newMode);
+    };
+
     const handleThemeChange = (newTheme: string) => {
-        setTheme(newTheme);
+        setAppTheme(newTheme);
         const themeName = themes.find(t => t.id === newTheme)?.name || newTheme;
         toast({ title: 'Theme Updated', description: `Switched to the ${themeName} theme.` });
-    };
+    }
 
     const handleTemplateChange = (templateId: string) => {
         setPaymentSlipTemplate(templateId);
@@ -572,7 +577,7 @@ export default function SettingsPage() {
                                 <Label>Color Mode</Label>
                                 <RadioGroup
                                     value={theme}
-                                    onValueChange={handleThemeChange}
+                                    onValueChange={handleModeChange}
                                     className="flex gap-2"
                                 >
                                    <Label className="flex items-center gap-2 border rounded-md p-2 cursor-pointer has-[:checked]:bg-accent has-[:checked]:text-accent-foreground has-[:checked]:border-primary">
@@ -589,7 +594,7 @@ export default function SettingsPage() {
                             <div className="space-y-4">
                                 <Label>Theme</Label>
                                 <RadioGroup
-                                    value={theme}
+                                    value={appTheme}
                                     onValueChange={handleThemeChange}
                                     className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 gap-2 md:gap-4 pt-2"
                                 >
@@ -1002,7 +1007,7 @@ export default function SettingsPage() {
     
     return (
         <TooltipProvider>
-            <div className="flex h-full">
+            <div className="flex h-[calc(100vh-theme(spacing.24))]">
                 <nav className="sticky top-0 h-full flex flex-col items-center gap-1 p-1">
                     {navItems.map((item) => (
                         <Tooltip key={item.id}>
@@ -1025,9 +1030,11 @@ export default function SettingsPage() {
                         </Tooltip>
                     ))}
                 </nav>
-                <div className="flex-1 overflow-y-auto pl-4">
-                    {renderContent(activeTab)}
-                </div>
+                <ScrollArea className="flex-1 overflow-y-auto pl-4">
+                    <div className="pb-4">
+                        {renderContent(activeTab)}
+                    </div>
+                </ScrollArea>
             </div>
         </TooltipProvider>
     );
