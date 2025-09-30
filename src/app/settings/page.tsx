@@ -236,11 +236,7 @@ const CategoryFormFields: React.FC<{ form: ReturnType<typeof useForm<CategoryFor
                     <FormControl>
                         <Switch
                             checked={field.value}
-                            onCheckedChange={(checked) => {
-                                React.startTransition(() => {
-                                    field.onChange(checked);
-                                });
-                            }}
+                            onCheckedChange={field.onChange}
                         />
                     </FormControl>
                 </FormItem>
@@ -260,11 +256,7 @@ const CategoryFormFields: React.FC<{ form: ReturnType<typeof useForm<CategoryFor
                     <FormControl>
                          <Switch
                             checked={field.value}
-                            onCheckedChange={(checked) => {
-                                React.startTransition(() => {
-                                    field.onChange(checked);
-                                });
-                            }}
+                            onCheckedChange={field.onChange}
                         />
                     </FormControl>
                 </FormItem>
@@ -719,7 +711,7 @@ export default function SettingsPage() {
                         <CardContent className="space-y-6">
                             <div>
                                 <h3 className="font-medium mb-2 text-sm text-muted-foreground">A4 Templates</h3>
-                                <RadioGroup value={paymentSlipTemplate} onValueChange={handleTemplateChange} className="grid grid-cols-3 sm:grid-cols-4 md:grid-cols-5 gap-2">
+                                <RadioGroup value={paymentSlipTemplate} onValueChange={handleTemplateChange} className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 gap-4">
                                     {a4Templates.map(template => (
                                         <Label key={template.id} className="cursor-pointer">
                                             <RadioGroupItem value={template.id} className="sr-only" />
@@ -733,7 +725,7 @@ export default function SettingsPage() {
                             </div>
                             <div>
                                 <h3 className="font-medium mb-2 text-sm text-muted-foreground">Thermal Printer (80mm)</h3>
-                                <RadioGroup value={paymentSlipTemplate} onValueChange={handleTemplateChange} className="grid grid-cols-3 sm:grid-cols-4 md:grid-cols-5 gap-2">
+                                <RadioGroup value={paymentSlipTemplate} onValueChange={handleTemplateChange} className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 gap-4">
                                     {thermalTemplates.map(template => (
                                          <Label key={template.id} className="cursor-pointer">
                                             <RadioGroupItem value={template.id} className="sr-only" />
@@ -884,18 +876,20 @@ export default function SettingsPage() {
                                         <Input id="confirm-new-password" type="password" value={confirmNewPassword} onChange={e => setConfirmNewPassword(e.target.value)} />
                                     </div>
                                 </CardContent>
-                                <CardFooter className="flex flex-col sm:flex-row gap-2">
-                                    <Button onClick={handlePasswordSave}><Save className="mr-2 h-4 w-4"/>{adminPassword ? 'Change Password' : 'Set Password'}</Button>
-                                    {adminPassword && (
-                                        <PasswordPromptDialog
-                                            title="Remove Password?"
-                                            description="This will disable password protection for all actions. Are you sure?"
-                                            onConfirm={handlePasswordRemove}
-                                            action="removeAdminPassword"
-                                        >
-                                            <Button variant="destructive">Remove Password</Button>
-                                        </PasswordPromptDialog>
-                                    )}
+                                <CardFooter>
+                                     <div className="flex flex-col sm:flex-row gap-2">
+                                        <Button onClick={handlePasswordSave}><Save className="mr-2 h-4 w-4"/>{adminPassword ? 'Change Password' : 'Set Password'}</Button>
+                                        {adminPassword && (
+                                            <PasswordPromptDialog
+                                                title="Remove Password?"
+                                                description="This will disable password protection for all actions. Are you sure?"
+                                                onConfirm={handlePasswordRemove}
+                                                action="removeAdminPassword"
+                                            >
+                                                <Button variant="destructive">Remove Password</Button>
+                                            </PasswordPromptDialog>
+                                        )}
+                                    </div>
                                 </CardFooter>
                             </Card>
 
@@ -1014,43 +1008,13 @@ export default function SettingsPage() {
         }
     };
 
-    if (isMobile) {
-        return (
-             <div className="flex flex-col gap-4 h-full">
-                <div className="flex justify-between items-center px-4 pt-4">
-                    <h1 className="text-xl font-bold font-headline">Settings</h1>
-                </div>
-                 <div className="flex flex-col gap-4 flex-1 overflow-hidden">
-                    <nav className="flex flex-wrap gap-1 px-4">
-                        {navItems.map(item => (
-                            <Button
-                                key={item.id}
-                                variant={activeTab === item.id ? 'secondary' : 'ghost'}
-                                size="sm"
-                                onClick={() => setActiveTab(item.id)}
-                                className={cn(
-                                    "justify-start gap-2",
-                                    activeTab === item.id && "bg-primary/10 text-primary"
-                                )}
-                            >
-                                <item.icon className="h-4 w-4" />
-                                {item.label}
-                            </Button>
-                        ))}
-                    </nav>
-                    <div className="min-w-0 flex-1 overflow-y-auto px-4 pb-4">
-                       {renderContent()}
-                    </div>
-                </div>
-            </div>
-        )
-    }
-
     return (
-        <div className="grid md:grid-cols-[200px_1fr] gap-6 h-full">
-            <div>
-                <h1 className="text-2xl font-bold font-headline mb-4">Settings</h1>
-                <nav className="grid gap-1 sticky top-4">
+        <div className="flex h-full">
+            <div className="hidden md:flex flex-col w-64 border-r">
+                <div className="p-4">
+                    <h1 className="text-2xl font-bold font-headline">Settings</h1>
+                </div>
+                <nav className="flex flex-col gap-1 p-2">
                     {navItems.map(item => (
                         <Button
                             key={item.id}
@@ -1067,8 +1031,22 @@ export default function SettingsPage() {
                     ))}
                 </nav>
             </div>
-            <div className="min-w-0">
-                {renderContent()}
+            <div className="flex-1 overflow-y-auto">
+                <div className="p-4 md:p-6">
+                    <div className="md:hidden mb-4">
+                         <Select value={activeTab} onValueChange={(v) => setActiveTab(v as NavItem)}>
+                            <SelectTrigger>
+                                <SelectValue placeholder="Select a setting" />
+                            </SelectTrigger>
+                            <SelectContent>
+                                {navItems.map(item => (
+                                    <SelectItem key={item.id} value={item.id}>{item.label}</SelectItem>
+                                ))}
+                            </SelectContent>
+                        </Select>
+                    </div>
+                    {renderContent()}
+                </div>
             </div>
         </div>
     );
