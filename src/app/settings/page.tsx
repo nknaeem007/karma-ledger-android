@@ -76,6 +76,7 @@ const categorySchema = z.object({
     icon: z.string().min(1, 'Icon is required.'),
     color: z.string().optional(),
     isSpecial: z.boolean().optional(),
+    hasCounter: z.boolean().optional(),
 });
 type CategoryFormValues = z.infer<typeof categorySchema>;
 
@@ -154,7 +155,7 @@ const IconPicker: React.FC<{ value: string; onChange: (value: string) => void }>
 };
 
 
-const CategoryFormFields: React.FC<{ form: ReturnType<typeof useForm<CategoryFormValues>> }> = ({ form }) => (
+const CategoryFormFields: React.FC<{ form: ReturnType<typeof useForm<CategoryFormValues>>; type: 'credit' | 'debit' }> = ({ form, type }) => (
     <div className="space-y-4">
         <FormField
             control={form.control}
@@ -241,6 +242,28 @@ const CategoryFormFields: React.FC<{ form: ReturnType<typeof useForm<CategoryFor
                 </FormItem>
             )}
         />
+        {type === 'debit' && (
+            <FormField
+                control={form.control}
+                name="hasCounter"
+                render={({ field }) => (
+                    <FormItem className="flex flex-row items-center justify-between rounded-lg border p-3 shadow-sm">
+                        <div className="space-y-0.5">
+                            <FormLabel>Enable Counter</FormLabel>
+                            <DialogDescription>
+                                Count instances of this category per employee.
+                            </DialogDescription>
+                        </div>
+                        <FormControl>
+                            <Switch
+                                checked={field.value}
+                                onCheckedChange={field.onChange}
+                            />
+                        </FormControl>
+                    </FormItem>
+                )}
+            />
+        )}
     </div>
 );
 
@@ -255,6 +278,7 @@ function CategoryDialog({ type, category, onSave, children }: CategoryDialogProp
             icon: 'Package',
             color: categoryColors[0],
             isSpecial: false,
+            hasCounter: false,
         },
     });
 
@@ -265,6 +289,7 @@ function CategoryDialog({ type, category, onSave, children }: CategoryDialogProp
                 icon: category?.icon || 'Package',
                 color: category?.color || categoryColors[0],
                 isSpecial: category?.isSpecial || false,
+                hasCounter: category?.hasCounter || false,
             });
         }
     }, [isOpen, category, form]);
@@ -288,7 +313,7 @@ function CategoryDialog({ type, category, onSave, children }: CategoryDialogProp
                  <Form {...form}>
                     <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-4">
                         <div className="py-4">
-                            <CategoryFormFields form={form} />
+                            <CategoryFormFields form={form} type={type} />
                         </div>
                         <DialogFooter>
                             <Button type="submit" className="w-full">Save Category</Button>
@@ -453,6 +478,7 @@ export default function SettingsPage() {
             icon: newValues.icon as keyof typeof icons, 
             color: newValues.color,
             isSpecial: newValues.isSpecial,
+            hasCounter: newValues.hasCounter,
         };
         
         if (id) { 
@@ -783,8 +809,9 @@ export default function SettingsPage() {
                                                 </div>
                                                  <div className="flex-1">
                                                     <p className="font-medium">{cat.name}</p>
-                                                    <div className="flex gap-2">
+                                                     <div className="flex gap-2">
                                                         {cat.isSpecial && <Badge variant="outline" className="text-xs">Special</Badge>}
+                                                        {cat.hasCounter && <Badge variant="outline" className="text-xs">Counter</Badge>}
                                                     </div>
                                                 </div>
                                                 <CategoryDialog type="debit" category={cat} onSave={handleSaveCategory('debit')}>

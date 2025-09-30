@@ -64,6 +64,7 @@ export type Transaction = {
     categoryName?: string;
     categoryIcon?: keyof typeof icons;
     categoryColor?: string;
+    categoryInstanceCount?: number;
     signatureData?: string;
     remark?: string;
     attachmentDataUrl?: string;
@@ -94,6 +95,7 @@ export type TransactionCategory = {
     icon: keyof typeof icons;
     color?: string;
     isSpecial?: boolean;
+    hasCounter?: boolean;
 }
 export type NewCategoryData = Omit<TransactionCategory, 'id'>;
 

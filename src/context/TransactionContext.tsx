@@ -132,7 +132,22 @@ export const TransactionProvider = ({ children }: { children: ReactNode }) => {
     }, [_setTransactions, generateUniqueId, commitIdCounter]);
 
     const transactionsWithDetails = useMemo(() => {
-        return (_transactions || []).map(t => {
+        const allCategories = [...creditCategories, ...debitCategories];
+        const transactionsWithCounters = (_transactions || []).map(t => {
+            const category = allCategories.find(c => c.id === t.categoryId);
+            
+            if (category?.hasCounter) {
+                const employeeCategoryTransactions = (_transactions || [])
+                    .filter(txn => txn.employeeId === t.employeeId && txn.categoryId === t.categoryId && !txn.isDiscarded)
+                    .sort((a, b) => new Date(a.date).getTime() - new Date(b.date).getTime());
+                
+                const count = employeeCategoryTransactions.findIndex(txn => txn.id === t.id) + 1;
+                return {...t, categoryInstanceCount: count};
+            }
+            return t;
+        });
+
+        return (transactionsWithCounters || []).map(t => {
             const category = t.type === 'Credit' 
                 ? creditCategories.find(c => c.id === t.categoryId) 
                 : debitCategories.find(c => c.id === t.categoryId);
