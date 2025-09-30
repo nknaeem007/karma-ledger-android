@@ -1008,26 +1008,29 @@ export default function SettingsPage() {
     };
     
     return (
-        <div>
-            <h1 className="text-2xl font-bold font-headline mb-4">Settings</h1>
-            <div className="grid grid-cols-1 md:grid-cols-[200px_1fr] gap-6 items-start">
-                <nav className="flex flex-col gap-1 sticky top-4">
-                    {navItems.map((item) => (
-                        <Button
-                            key={item.id}
-                            variant={activeTab === item.id ? 'secondary' : 'ghost'}
-                            className="justify-start"
-                            onClick={() => setActiveTab(item.id)}
-                        >
-                            <item.icon className="mr-2 h-4 w-4" />
-                            {item.label}
-                        </Button>
-                    ))}
-                </nav>
-                <div className="space-y-6">
-                    {renderContent()}
-                </div>
+        <div className="grid md:grid-cols-[220px_1fr] gap-6 items-start">
+            <nav className="sticky top-4 flex flex-col gap-1">
+                 <h2 className="font-semibold text-lg px-2 mb-2">Settings</h2>
+                {navItems.map((item) => (
+                    <Button
+                        key={item.id}
+                        variant="ghost"
+                        className={cn(
+                            "justify-start gap-2",
+                            activeTab === item.id && "bg-secondary font-semibold"
+                        )}
+                        onClick={() => setActiveTab(item.id)}
+                    >
+                        <item.icon className="h-4 w-4" />
+                        {item.label}
+                    </Button>
+                ))}
+            </nav>
+            <div className="h-[calc(100vh-5rem)] overflow-y-auto pr-4 -mr-4">
+                {renderContent()}
             </div>
         </div>
     );
 }
+
+    
