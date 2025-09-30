@@ -348,8 +348,8 @@ const EmployeeDetailPage = () => {
         <div className="space-y-4 md:space-y-6">
             <Card>
                 <CardHeader>
-                     <div className="grid grid-cols-[auto_1fr_auto] sm:grid-cols-[auto_1fr_auto] items-center gap-4">
-                        <div className="relative group">
+                     <div className="flex items-center gap-4">
+                        <div className="relative group shrink-0">
                             <Avatar className="h-16 w-16 border">
                                 <AvatarImage src={employee.avatarDataUrl || employee.avatar} alt={employee.name} data-ai-hint="person portrait"/>
                                 <AvatarFallback>{employee.initials}</AvatarFallback>
@@ -376,26 +376,19 @@ const EmployeeDetailPage = () => {
                         <div className="flex-1 min-w-0">
                             <CardTitle className="text-xl font-semibold truncate">{employee.name}</CardTitle>
                             <CardDescription className="text-sm text-muted-foreground truncate">{employee.company} - {employee.group}</CardDescription>
-                             <div className="flex items-center gap-2 mt-1 sm:hidden">
-                                <IndianRupee className="h-4 w-4 text-muted-foreground" />
-                                <span className={`text-lg font-bold ${employee.balance >= 0 ? 'text-green-500' : 'text-red-500'}`}>
-                                    {Math.abs(employee.balance).toLocaleString('en-IN', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
-                                </span>
-                            </div>
-                        </div>
-
-                         <div className="flex flex-col items-end gap-2">
-                             <div className="hidden sm:flex items-center gap-2">
+                             <div className="flex items-center gap-2 mt-1">
                                 <IndianRupee className="h-5 w-5 text-muted-foreground" />
                                 <span className={`text-2xl font-bold ${employee.balance >= 0 ? 'text-green-500' : 'text-red-500'}`}>
                                     {Math.abs(employee.balance).toLocaleString('en-IN', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
                                 </span>
                             </div>
+                        </div>
+
+                         <div className="ml-auto">
                             <DropdownMenu>
                                 <DropdownMenuTrigger asChild>
-                                    <Button variant="outline" size="default">
-                                        Actions
-                                        <MoreVertical className="h-4 w-4 ml-2" />
+                                    <Button variant="outline" size="icon" className="h-9 w-9">
+                                        <MoreVertical className="h-4 w-4" />
                                     </Button>
                                 </DropdownMenuTrigger>
                                 <DropdownMenuContent align="end">
@@ -480,3 +473,5 @@ const EmployeeDetailPage = () => {
     )
 };
 export default React.memo(EmployeeDetailPage);
+
+    
