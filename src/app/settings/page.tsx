@@ -2,8 +2,7 @@
 
 "use client";
 
-import * as React from 'react';
-import { useState, useEffect, useContext, useMemo } from 'react';
+import React, { useState, useEffect, useCallback } from 'react';
 import { useForm } from 'react-hook-form';
 import { Card, CardHeader, CardTitle, CardDescription, CardContent, CardFooter } from "@/components/ui/card";
 import { Label } from "@/components/ui/label";
@@ -33,6 +32,7 @@ import { ClientOnly } from '@/components/client/ClientOnly';
 import { useSettingsContext } from '@/context/SettingsContext';
 import { useAppComponent } from '@/context/AppContext';
 import { Badge } from '@/components/ui/badge';
+import { useMemo } from 'react';
 
 export const dynamic = 'force-dynamic';
 
@@ -237,11 +237,7 @@ const CategoryFormFields: React.FC<{ form: ReturnType<typeof useForm<CategoryFor
                     <FormControl>
                         <Switch
                             checked={field.value}
-                            onCheckedChange={(checked) => {
-                              React.startTransition(() => {
-                                field.onChange(checked);
-                              });
-                            }}
+                            onCheckedChange={field.onChange}
                         />
                     </FormControl>
                 </FormItem>
@@ -259,13 +255,9 @@ const CategoryFormFields: React.FC<{ form: ReturnType<typeof useForm<CategoryFor
                         </DialogDescription>
                     </div>
                     <FormControl>
-                        <Switch
+                         <Switch
                             checked={field.value}
-                            onCheckedChange={(checked) => {
-                              React.startTransition(() => {
-                                field.onChange(checked);
-                              });
-                            }}
+                            onCheckedChange={field.onChange}
                         />
                     </FormControl>
                 </FormItem>
@@ -671,7 +663,7 @@ export default function SettingsPage() {
                                 <div className="flex-1 space-y-2">
                                     <h3 className="text-sm font-medium">Company Logo</h3>
                                     <p className="text-xs text-muted-foreground">Upload a JPG or PNG file. Recommended size: 200x200 pixels.</p>
-                                    <Button asChild variant="outline" size="sm">
+                                     <Button asChild variant="outline" size="sm">
                                         <Label>
                                             <Upload className="mr-2 h-4 w-4" />
                                             Upload Logo
@@ -965,28 +957,32 @@ export default function SettingsPage() {
                                     <CardTitle className="text-base">Local Backup & Restore</CardTitle>
                                     <CardDescription>Save all your data to a file or restore from one.</CardDescription>
                                 </CardHeader>
-                                <CardContent className="flex flex-col sm:flex-row gap-4">
-                                     <Button onClick={handleLocalBackup} className="w-full sm:w-auto">
-                                        <Download className="mr-2 h-4 w-4"/>
-                                        Backup Data
-                                    </Button>
-                                    <Button asChild variant="outline" className="w-full sm:w-auto">
-                                        <Label>
-                                            <Upload className="mr-2 h-4 w-4" />
-                                            Restore from Backup
-                                            <input type="file" accept=".zip" className="sr-only" onChange={handleRestore}/>
-                                        </Label>
-                                    </Button>
-                                </CardContent>
+                                <CardFooter>
+                                     <div className="flex flex-col sm:flex-row gap-4">
+                                        <Button onClick={handleLocalBackup} className="w-full sm:w-auto">
+                                            <Download className="mr-2 h-4 w-4"/>
+                                            Backup Data
+                                        </Button>
+                                        <Button asChild variant="outline" className="w-full sm:w-auto">
+                                            <Label>
+                                                <Upload className="mr-2 h-4 w-4" />
+                                                Restore from Backup
+                                                <input type="file" accept=".zip" className="sr-only" onChange={handleRestore}/>
+                                            </Label>
+                                        </Button>
+                                    </div>
+                                </CardFooter>
                             </Card>
                              <Card className="border-destructive">
                                 <CardHeader>
                                     <CardTitle className="text-base text-destructive flex items-center gap-2">
                                         <AlertTriangle/> Danger Zone
                                     </CardTitle>
-                                    <CardDescription>These actions are irreversible. Please proceed with caution.</CardDescription>
                                 </CardHeader>
                                 <CardContent>
+                                    <CardDescription>This action is irreversible. Please proceed with caution.</CardDescription>
+                                </CardContent>
+                                <CardFooter>
                                      <PasswordPromptDialog
                                         title="Are you absolutely sure?"
                                         description="This will delete all employees, transactions, and settings. It will create a backup first. This action cannot be undone."
@@ -998,7 +994,7 @@ export default function SettingsPage() {
                                             Reset All Data
                                         </Button>
                                     </PasswordPromptDialog>
-                                </CardContent>
+                                </CardFooter>
                             </Card>
                         </CardContent>
                     </Card>
@@ -1048,7 +1044,7 @@ export default function SettingsPage() {
             </CardHeader>
             <CardContent>
                 <div className="grid md:grid-cols-[220px_1fr] lg:grid-cols-[280px_1fr] gap-x-6">
-                    <nav className="flex flex-col gap-1">
+                    <nav className="flex flex-col gap-1 sticky top-4 self-start">
                         {navItems.map(item => (
                             <Button
                                 key={item.id}
