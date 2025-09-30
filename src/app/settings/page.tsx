@@ -31,7 +31,7 @@ import { ClientOnly } from '@/components/client/ClientOnly';
 import { useSettingsContext } from '@/context/SettingsContext';
 import { useAppComponent } from '@/context/AppContext';
 import { Badge } from '@/components/ui/badge';
-import { Tooltip, TooltipProvider, TooltipTrigger } from '@/components/ui/tooltip';
+import { Tooltip, TooltipProvider, TooltipTrigger, TooltipContent } from '@/components/ui/tooltip';
 import { Tabs, TabsList, TabsTrigger, TabsContent } from '@/components/ui/tabs';
 
 
@@ -1009,26 +1009,42 @@ export default function SettingsPage() {
     };
     
     return (
-        <div className="space-y-6">
-             <div>
-                <h1 className="text-3xl font-bold tracking-tight">Settings</h1>
-                <p className="text-muted-foreground">Manage your app and account settings.</p>
+        <TooltipProvider>
+            <div className="space-y-6">
+                <div>
+                    <h1 className="text-3xl font-bold tracking-tight">Settings</h1>
+                    <p className="text-muted-foreground">Manage your app and account settings.</p>
+                </div>
+                <div className="grid grid-cols-[auto,1fr] gap-6">
+                    <nav className="flex flex-col items-start gap-2">
+                        {navItems.map((item) => (
+                            <Tooltip key={item.id}>
+                                <TooltipTrigger asChild>
+                                    <Button
+                                        variant="ghost"
+                                        size="icon"
+                                        className={cn(
+                                            "rounded-lg justify-center w-12 h-12",
+                                            activeTab === item.id && "bg-primary text-primary-foreground shadow-lg"
+                                        )}
+                                        onClick={() => setActiveTab(item.id)}
+                                    >
+                                        <item.icon className="h-5 w-5" />
+                                    </Button>
+                                </TooltipTrigger>
+                                <TooltipContent side="right">
+                                    <p>{item.label}</p>
+                                </TooltipContent>
+                            </Tooltip>
+                        ))}
+                    </nav>
+                    <div className="min-w-0">
+                        {renderContent(activeTab)}
+                    </div>
+                </div>
             </div>
-            <Tabs defaultValue="appearance" className="w-full">
-                <TabsList className="grid w-full grid-cols-3 md:grid-cols-6 h-auto">
-                    {navItems.map((item) => (
-                        <TabsTrigger key={item.id} value={item.id} className="flex-col md:flex-row gap-1 h-auto py-2">
-                            <item.icon className="h-4 w-4" />
-                            <span>{item.label}</span>
-                        </TabsTrigger>
-                    ))}
-                </TabsList>
-                {navItems.map((item) => (
-                    <TabsContent key={item.id} value={item.id} className="mt-6">
-                        {renderContent(item.id)}
-                    </TabsContent>
-                ))}
-            </Tabs>
-        </div>
+        </TooltipProvider>
     );
 }
+
+    
