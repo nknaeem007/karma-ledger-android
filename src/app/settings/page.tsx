@@ -1009,10 +1009,10 @@ export default function SettingsPage() {
     };
 
     return (
-        <div className="flex flex-col h-full">
-            <header className="p-4 border-b">
-                <h1 className="text-2xl font-bold font-headline">Settings</h1>
-                 <div className="md:hidden mt-4">
+        <div className="flex flex-col md:flex-row h-full">
+            <header className="p-4 border-b md:border-b-0 md:border-r">
+                <h1 className="text-2xl font-bold font-headline hidden md:block">Settings</h1>
+                 <div className="md:hidden">
                      <Select value={activeTab} onValueChange={(v) => setActiveTab(v as NavItem)}>
                         <SelectTrigger>
                             <SelectValue placeholder="Select a setting" />
@@ -1024,9 +1024,7 @@ export default function SettingsPage() {
                         </SelectContent>
                     </Select>
                 </div>
-            </header>
-            <div className="flex flex-1">
-                <nav className="hidden md:flex flex-col items-center gap-4 p-4 border-r">
+                <nav className="hidden md:flex flex-col items-center gap-4 py-4">
                     {navItems.map(item => (
                         <Button
                             key={item.id}
@@ -1034,7 +1032,7 @@ export default function SettingsPage() {
                             size="icon"
                             className={cn(
                                 "rounded-lg w-12 h-12",
-                                activeTab === item.id && "shadow-lg shadow-primary/50"
+                                activeTab === item.id && "shadow-lg"
                             )}
                             onClick={() => setActiveTab(item.id)}
                         >
@@ -1042,10 +1040,11 @@ export default function SettingsPage() {
                         </Button>
                     ))}
                 </nav>
-                <div className="flex-1 overflow-y-auto p-4 md:p-6">
-                    {renderContent()}
-                </div>
+            </header>
+            <div className="flex-1 overflow-y-auto p-4 md:p-6">
+                {renderContent()}
             </div>
         </div>
     );
 }
+
