@@ -225,37 +225,39 @@ export function AppLayout({ children }: { children: React.ReactNode }) {
                   priority
               />
           )}
-          <header className="sticky top-0 z-30 flex h-14 items-center justify-between gap-4 border-b bg-background/95 px-4 backdrop-blur-sm sm:h-auto sm:border-0 sm:bg-transparent sm:px-6">
-              <div className="flex items-center gap-2">
-                  <SidebarTrigger />
-                  <h1 className="text-base font-semibold md:hidden">Karma Ledger</h1>
-              </div>
-              <div className="flex items-center gap-1 sm:gap-2 border rounded-full px-2 py-1 bg-muted/50 text-sm">
-                  <Link href="/employees" className="flex items-center gap-1.5 hover:text-primary px-2">
-                      <Users className="h-4 w-4 text-muted-foreground" />
-                      <span className="font-bold">{(employees || []).length}</span>
-                  </Link>
-                  <Separator orientation="vertical" className="h-5" />
-                  <div className="flex items-center gap-1.5 px-2">
-                      <TrendingDown className="h-4 w-4 text-red-500" />
-                      <span className="font-bold text-red-500">₹{totalDebit.toLocaleString('en-IN', { maximumFractionDigits: 0 })}</span>
-                  </div>
-                  <Separator orientation="vertical" className="h-5" />
-                  <Link href="/gallery" passHref>
-                      <Button variant="ghost" size="icon" className="h-7 w-7">
-                          <GalleryVertical className="h-4 w-4" />
-                      </Button>
-                  </Link>
-                  <Link href="/reminders" passHref>
-                      <Button variant={pathname === '/reminders' ? "secondary" : "ghost"} size="icon" className="h-7 w-7">
-                          <Bell className="h-4 w-4" />
-                      </Button>
-                  </Link>
-              </div>
-          </header>
-          <main className="flex-1 p-4 sm:px-6 sm:py-4 md:py-6 pb-24 overflow-y-auto">
-              {children}
-          </main>
+          <div className="flex flex-col h-full">
+            <header className="sticky top-0 z-30 flex h-14 items-center justify-between gap-4 border-b bg-background/95 px-4 backdrop-blur-sm sm:h-auto sm:border-0 sm:bg-transparent sm:px-6">
+                <div className="flex items-center gap-2">
+                    <SidebarTrigger />
+                    <h1 className="text-base font-semibold md:hidden">Karma Ledger</h1>
+                </div>
+                <div className="flex items-center gap-1 sm:gap-2 border rounded-full px-2 py-1 bg-muted/50 text-sm">
+                    <Link href="/employees" className="flex items-center gap-1.5 hover:text-primary px-2">
+                        <Users className="h-4 w-4 text-muted-foreground" />
+                        <span className="font-bold">{(employees || []).length}</span>
+                    </Link>
+                    <Separator orientation="vertical" className="h-5" />
+                    <div className="flex items-center gap-1.5 px-2">
+                        <TrendingDown className="h-4 w-4 text-red-500" />
+                        <span className="font-bold text-red-500">₹{totalDebit.toLocaleString('en-IN', { maximumFractionDigits: 0 })}</span>
+                    </div>
+                    <Separator orientation="vertical" className="h-5" />
+                    <Link href="/gallery" passHref>
+                        <Button variant="ghost" size="icon" className="h-7 w-7">
+                            <GalleryVertical className="h-4 w-4" />
+                        </Button>
+                    </Link>
+                    <Link href="/reminders" passHref>
+                        <Button variant={pathname === '/reminders' ? "secondary" : "ghost"} size="icon" className="h-7 w-7">
+                            <Bell className="h-4 w-4" />
+                        </Button>
+                    </Link>
+                </div>
+            </header>
+            <main className="flex-1 p-4 sm:px-6 sm:py-4 md:py-6 pb-24 overflow-y-auto">
+                {children}
+            </main>
+          </div>
           
           {/* Bottom Navigation */}
           {showBottomNav && (
