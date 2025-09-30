@@ -1008,41 +1008,39 @@ export default function SettingsPage() {
     
     return (
         <div className="space-y-6">
-            <div className="flex flex-col items-start justify-between gap-4 border-b pb-4 sm:flex-row">
+            <div className="flex flex-col items-start justify-between gap-4">
                 <div>
                     <h1 className="text-3xl font-bold tracking-tight">Settings</h1>
                     <p className="text-muted-foreground">Manage your app and account settings.</p>
                 </div>
-            </div>
-
-            <div className="grid grid-cols-1 md:grid-cols-[200px_1fr] gap-x-8 gap-y-4">
-                <aside className="-mx-4 lg:mx-0">
-                     <nav className="flex space-x-2 lg:flex-col lg:space-x-0 lg:space-y-1">
+                <div className="w-full overflow-x-auto">
+                    <RadioGroup 
+                        value={activeTab} 
+                        onValueChange={(v) => setActiveTab(v as NavItem)}
+                        className="flex w-full gap-2 p-1 border rounded-lg bg-muted"
+                    >
                         {navItems.map((item) => (
-                            <button
+                            <Label 
                                 key={item.id}
-                                onClick={() => setActiveTab(item.id)}
+                                htmlFor={item.id}
                                 className={cn(
-                                    "inline-flex items-center justify-start rounded-md px-3 py-2 text-sm font-medium transition-all relative",
-                                    activeTab === item.id
-                                        ? "font-bold text-primary"
-                                        : "text-muted-foreground hover:text-foreground"
+                                    "flex-1 text-center px-3 py-1.5 text-sm font-medium transition-colors rounded-md cursor-pointer",
+                                    "text-muted-foreground hover:text-foreground",
+                                    activeTab === item.id && "bg-background text-foreground shadow-sm"
                                 )}
                             >
-                               {activeTab === item.id && (
-                                   <span className="absolute left-0 top-1/2 -translate-y-1/2 h-6 w-1 bg-primary rounded-r-full"></span>
-                               )}
-                               <item.icon className="mr-3 h-5 w-5" />
-                               <span>{item.label}</span>
-                            </button>
+                                <RadioGroupItem value={item.id} id={item.id} className="sr-only" />
+                                <span className="hidden sm:inline">{item.label}</span>
+                                <item.icon className="inline sm:hidden h-5 w-5" />
+                            </Label>
                         ))}
-                    </nav>
-                </aside>
-                
-                <main className="h-full">
-                    {renderContent()}
-                </main>
+                    </RadioGroup>
+                </div>
             </div>
+
+            <main className="h-full">
+                {renderContent()}
+            </main>
         </div>
     );
 }
