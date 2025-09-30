@@ -43,7 +43,7 @@ const themes = [
   { name: 'Mint', id: 'mint', primary: 'hsl(160 70% 40%)', background: 'hsl(150 40% 98%)', card: 'hsl(150 40% 100%)' },
   { name: 'Desert', id: 'desert', primary: 'hsl(25 85% 55%)', background: 'hsl(35 70% 97%)', card: 'hsl(35 70% 100%)' },
   { name: 'Ruby', id: 'ruby', primary: 'hsl(0 75% 55%)', background: 'hsl(0 0% 98%)', card: 'hsl(0 0% 100%)' },
-  { name: 'Glass', id: 'glass', primary: 'hsl(260 85% 65%)', background: 'hsl(220 20% 10%)', card: 'hsl(220 15% 50% / 0.1)' },
+  { name: 'Glass', id: 'glass', primary: 'hsl(221 83% 53%)', background: 'hsl(210 40% 98%)', card: 'hsl(210 40% 98% / 0.8)' },
   { name: 'Transparent', id: 'transparent', primary: 'hsl(260 85% 60%)', background: 'transparent', card: 'hsl(0 0% 100% / 0.6)' },
   { name: '3D', id: 'theme-3d', primary: 'hsl(225 70% 55%)', background: 'hsl(220 20% 94%)', card: 'hsl(220 20% 94%)' },
 ];
@@ -560,8 +560,8 @@ export default function SettingsPage() {
     };
     
     const displayTheme = useMemo(() => {
-        const customThemes = themes.map(t => t.id).filter(t => t !== 'default');
-        if (customThemes.includes(appTheme)) {
+        const isCustomTheme = !['light', 'dark', 'system'].includes(appTheme);
+        if (isCustomTheme) {
             return resolvedTheme;
         }
         return theme;
@@ -579,24 +579,22 @@ export default function SettingsPage() {
                         </CardHeader>
                         <CardContent className="space-y-6">
                              <div className="space-y-2">
-                                <div className="flex items-center justify-between">
-                                    <Label>Color Mode</Label>
-                                    <RadioGroup
-                                        value={displayTheme}
-                                        onValueChange={(v) => handleColorModeChange(v as 'light' | 'dark' | 'system')}
-                                        className="flex gap-2"
-                                    >
-                                       <Label className="flex items-center gap-2 border rounded-md p-2 cursor-pointer has-[:checked]:bg-accent has-[:checked]:text-accent-foreground has-[:checked]:border-primary">
-                                            <RadioGroupItem value="light" /> Light
-                                        </Label>
-                                         <Label className="flex items-center gap-2 border rounded-md p-2 cursor-pointer has-[:checked]:bg-accent has-[:checked]:text-accent-foreground has-[:checked]:border-primary">
-                                            <RadioGroupItem value="dark" /> Dark
-                                        </Label>
-                                         <Label className="flex items-center gap-2 border rounded-md p-2 cursor-pointer has-[:checked]:bg-accent has-[:checked]:text-accent-foreground has-[:checked]:border-primary">
-                                            <RadioGroupItem value="system" /> System
-                                        </Label>
-                                    </RadioGroup>
-                                </div>
+                                <Label>Color Mode</Label>
+                                <RadioGroup
+                                    value={theme}
+                                    onValueChange={(v) => handleColorModeChange(v as 'light' | 'dark' | 'system')}
+                                    className="flex gap-2"
+                                >
+                                   <Label className="flex items-center gap-2 border rounded-md p-2 cursor-pointer has-[:checked]:bg-accent has-[:checked]:text-accent-foreground has-[:checked]:border-primary">
+                                        <RadioGroupItem value="light" /> Light
+                                    </Label>
+                                     <Label className="flex items-center gap-2 border rounded-md p-2 cursor-pointer has-[:checked]:bg-accent has-[:checked]:text-accent-foreground has-[:checked]:border-primary">
+                                        <RadioGroupItem value="dark" /> Dark
+                                    </Label>
+                                     <Label className="flex items-center gap-2 border rounded-md p-2 cursor-pointer has-[:checked]:bg-accent has-[:checked]:text-accent-foreground has-[:checked]:border-primary">
+                                        <RadioGroupItem value="system" /> System
+                                    </Label>
+                                </RadioGroup>
                             </div>
                             <div className="space-y-4">
                                 <Label>Theme</Label>
@@ -1066,5 +1064,3 @@ export default function SettingsPage() {
         </Card>
     );
 }
-
-    
