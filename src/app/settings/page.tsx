@@ -54,7 +54,7 @@ const categoryColors = [
 
 const a4Templates = [
     { id: 'template1', name: 'Modern', preview: 'https://i.ibb.co/k5pT9r5/template-modern.png' },
-    { id: 'template2', name: 'Classic', preview: 'https://i.ibb.co/SQ7bBjb/template-classic.png' },
+    { id: 'template2', name: 'Classic', preview: 'https://i.ibb.co/VvZc2dC/template-classic-new.png' },
     { id: 'template3', name: 'Minimal', preview: 'https://i.ibb.co/kQtY8pS/template-minimal.png' },
     { id: 'template4', name: 'Corporate', preview: 'https://i.ibb.co/tCg9z5g/template-corporate.png'},
     { id: 'template6', name: 'Streamline', preview: 'https://i.ibb.co/gDFsPFF/template-streamline.png'},
@@ -696,3 +696,5 @@ export default function SettingsPage() {
         </Card>
     );
 }
+
+    
