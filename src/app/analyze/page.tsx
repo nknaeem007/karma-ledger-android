@@ -139,7 +139,7 @@ const AnalyzePageComponent = () => {
         const x = cx + radius * Math.cos(-midAngle * RADIAN);
         const y = cy + radius * Math.sin(-midAngle * RADIAN);
         return (
-            <text x={x} y={y} fill="currentColor" textAnchor={x > cx ? 'start' : 'end'} dominantBaseline="central" className="text-xs fill-foreground">
+            <text x={x} y={y} fill="currentColor" textAnchor={x > cx ? 'start' : 'end'} dominantBaseline="central" className="text-[10px] sm:text-xs fill-foreground">
                 {name.split(' ')[0]} ({(percent * 100).toFixed(0)}%)
             </text>
         );
@@ -193,8 +193,8 @@ const AnalyzePageComponent = () => {
                         <CardTitle>Monthly Credit vs Debit</CardTitle>
                         <CardDescription>Comparison over the last 6 months.</CardDescription>
                     </CardHeader>
-                    <CardContent className="pl-0 pr-4 md:pr-6">
-                    <ChartContainer config={chartConfig} className="w-full h-[200px] sm:h-[250px] md:h-[300px]">
+                    <CardContent className="pl-0 pr-2 sm:pr-4 md:pr-6">
+                    <ChartContainer config={chartConfig} className="w-full h-[250px] md:h-[300px]">
                             <BarChart data={monthlyData}>
                                 <CartesianGrid vertical={false} />
                                 <XAxis dataKey="name" tickLine={false} axisLine={false} tick={{fontSize: 12}} />
@@ -218,7 +218,7 @@ const AnalyzePageComponent = () => {
                             <CardDescription>Highest outstanding debit balance.</CardDescription>
                         </CardHeader>
                         <CardContent>
-                            <ChartContainer config={{}} className="w-full h-[200px] sm:h-[250px] md:h-[300px]">
+                            <ChartContainer config={{}} className="w-full h-[250px] md:h-[300px]">
                                 <PieChart>
                                     <Tooltip content={<ChartTooltipContent nameKey="name" />} />
                                     <Pie
@@ -247,8 +247,8 @@ const AnalyzePageComponent = () => {
                             <CardTitle>Top 6 Employee Transaction Volume</CardTitle>
                             <CardDescription>Employees with the most transactions.</CardDescription>
                         </CardHeader>
-                        <CardContent className="pl-0 pr-4 md:pr-6">
-                            <ChartContainer config={{}} className="w-full h-[200px] sm:h-[250px] md:h-[300px]">
+                        <CardContent className="pl-0 pr-2 sm:pr-4 md:pr-6">
+                            <ChartContainer config={{}} className="w-full h-[250px] md:h-[300px]">
                                 <BarChart data={employeeTransactionVolume} layout="vertical" margin={{ left: 10, right: 10 }}>
                                     <CartesianGrid horizontal={false} />
                                     <XAxis type="number" hide />
@@ -267,7 +267,7 @@ const AnalyzePageComponent = () => {
                             <CardDescription>Highest bonus amounts received.</CardDescription>
                         </CardHeader>
                         <CardContent>
-                            <ChartContainer config={{}} className="w-full h-[200px] sm:h-[250px] md:h-[300px]">
+                            <ChartContainer config={{}} className="w-full h-[250px] md:h-[300px]">
                                 <PieChart>
                                     <Tooltip content={<ChartTooltipContent nameKey="name" />} />
                                     <Pie
@@ -297,7 +297,7 @@ const AnalyzePageComponent = () => {
                             <CardDescription>Distribution of transactions in special categories.</CardDescription>
                         </CardHeader>
                         <CardContent>
-                            <ChartContainer config={{}} className="w-full h-[200px] sm:h-[250px] md:h-[300px]">
+                            <ChartContainer config={{}} className="w-full h-[250px] md:h-[300px]">
                                 <PieChart>
                                     <Tooltip content={<ChartTooltipContent nameKey="name" />} />
                                     <Pie
