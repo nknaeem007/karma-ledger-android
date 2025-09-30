@@ -7,7 +7,7 @@ import { useForm } from 'react-hook-form';
 import { Card, CardHeader, CardTitle, CardDescription, CardContent, CardFooter } from "@/components/ui/card";
 import { Label } from "@/components/ui/label";
 import { RadioGroup, RadioGroupItem } from "@/components/ui/radio-group";
-import { Check, Upload, Download, Clock, Save, Building, Mail, Phone, MapPin, PlusCircle, Trash2, Edit, Tag, icons, Search, AlertTriangle, Smartphone, Palette, LayoutTemplate, Shield, Database, Tags, Eye, KeyRound, HelpCircle, FileUp, LogOut, Loader2, LogIn } from 'lucide-react';
+import { Check, Upload, Download, Clock, Save, Building, Mail, Phone, MapPin, PlusCircle, Trash2, Edit, Tag, icons, Search, AlertTriangle, Smartphone, Palette, LayoutTemplate, Shield, Database, Tags, Eye, KeyRound, HelpCircle, FileUp, LogOut, Loader2, LogIn, Badge } from 'lucide-react';
 import { cn } from "@/lib/utils";
 import { Button } from '@/components/ui/button';
 import { useToast } from '@/hooks/use-toast';
@@ -31,7 +31,6 @@ import { Checkbox } from '@/components/ui/checkbox';
 import { ClientOnly } from '@/components/client/ClientOnly';
 import { useSettingsContext } from '@/context/SettingsContext';
 import { useAppComponent } from '@/context/AppContext';
-import { Badge } from '@/components/ui/badge';
 
 export const dynamic = 'force-dynamic';
 
@@ -397,7 +396,10 @@ export default function SettingsPage() {
     }
     
     const displayTheme = useMemo(() => {
-        if (appTheme !== 'default') return resolvedTheme;
+        const isCustomTheme = !['light', 'dark', 'system'].includes(appTheme);
+        if (isCustomTheme) {
+            return resolvedTheme;
+        }
         return theme;
     }, [appTheme, theme, resolvedTheme]);
 
@@ -1002,21 +1004,21 @@ export default function SettingsPage() {
                 <div className="flex justify-between items-center">
                     <h1 className="text-xl font-bold font-headline">Settings</h1>
                 </div>
-                 <div className="grid grid-cols-[auto,1fr] gap-4 items-start">
-                    <nav className="flex flex-col gap-1 sticky top-4">
+                 <div className="grid grid-cols-1 gap-4">
+                    <nav className="flex flex-wrap gap-1">
                         {navItems.map(item => (
                             <Button
                                 key={item.id}
                                 variant={activeTab === item.id ? 'secondary' : 'ghost'}
-                                size="icon"
+                                size="sm"
                                 onClick={() => setActiveTab(item.id)}
                                 className={cn(
-                                    "justify-center h-12 w-12",
+                                    "justify-start gap-2",
                                     activeTab === item.id && "bg-primary/10 text-primary"
                                 )}
-                                aria-label={item.label}
                             >
-                                <item.icon className="h-5 w-5" />
+                                <item.icon className="h-4 w-4" />
+                                {item.label}
                             </Button>
                         ))}
                     </nav>
@@ -1036,7 +1038,7 @@ export default function SettingsPage() {
             </CardHeader>
             <CardContent>
                 <div className="grid md:grid-cols-[220px_1fr] lg:grid-cols-[280px_1fr] gap-x-6">
-                    <nav className="hidden md:flex flex-col gap-1 md:sticky top-20 self-start">
+                    <nav className="hidden md:flex flex-col gap-1">
                         {navItems.map(item => (
                             <Button
                                 key={item.id}
@@ -1060,4 +1062,3 @@ export default function SettingsPage() {
         </Card>
     );
 }
-
