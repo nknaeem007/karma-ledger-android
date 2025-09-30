@@ -1015,28 +1015,31 @@ export default function SettingsPage() {
                 </div>
             </div>
 
-            <nav className="flex flex-wrap gap-x-2 gap-y-1">
-                {navItems.map((item) => (
-                    <button
-                        key={item.id}
-                        onClick={() => setActiveTab(item.id)}
-                        className={cn(
-                            "inline-flex items-center whitespace-nowrap rounded-md px-3 py-1.5 text-sm font-medium transition-all focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring disabled:pointer-events-none disabled:opacity-50",
-                            activeTab === item.id
-                                ? "border-b-2 border-primary font-semibold text-primary"
-                                : "text-muted-foreground hover:text-foreground"
-                        )}
-                    >
-                       {item.label}
-                    </button>
-                ))}
-            </nav>
-            
-            <div className="h-full">
-                {renderContent()}
+            <div className="grid grid-cols-1 md:grid-cols-[200px_1fr] gap-6 items-start">
+                <aside className="h-full md:sticky top-4">
+                    <nav className="flex flex-col gap-1">
+                        {navItems.map((item) => (
+                            <button
+                                key={item.id}
+                                onClick={() => setActiveTab(item.id)}
+                                className={cn(
+                                    "flex items-center gap-3 rounded-md px-3 py-2 text-left text-sm font-medium transition-all",
+                                    activeTab === item.id
+                                        ? "bg-slate-800 text-white shadow-md"
+                                        : "text-slate-400 hover:bg-slate-700 hover:text-white"
+                                )}
+                            >
+                               <item.icon className="h-4 w-4" />
+                               <span>{item.label}</span>
+                            </button>
+                        ))}
+                    </nav>
+                </aside>
+                
+                <main className="h-full">
+                    {renderContent()}
+                </main>
             </div>
         </div>
     );
 }
-
-    
