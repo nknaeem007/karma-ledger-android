@@ -120,6 +120,7 @@ const EmployeeTransactionList = React.memo(({
                                 <div className="flex items-center gap-2 text-xs text-muted-foreground mt-1">
                                     <span>{format(new Date(transaction.date), 'dd MMM yy, h:mm a')}</span>
                                     {isSplit && <GitMerge className="h-3 w-3" />}
+                                    {isSplit && <span>Split</span>}
                                     {transaction.isDiscarded && <Ban className="h-3 w-3 text-destructive" />}
                                     {transaction.signatureData && <Signature className="h-3 w-3" />}
                                     {transaction.attachmentDataUrl && <Paperclip className="h-3 w-3" />}
@@ -348,62 +349,61 @@ const EmployeeDetailPage = () => {
         <div className="space-y-4">
             <Card>
                 <CardHeader>
-                    <div className="flex flex-col sm:flex-row sm:items-center sm:gap-4">
-                        <div className="relative group shrink-0 mb-2 sm:mb-0">
-                            <Avatar className="h-12 w-12 border">
-                                <AvatarImage src={employee.avatarDataUrl || employee.avatar} alt={employee.name} data-ai-hint="person portrait"/>
-                                <AvatarFallback>{employee.initials}</AvatarFallback>
-                            </Avatar>
-                            {employee.avatarDataUrl && (
-                            <Dialog>
-                                <DialogTrigger asChild>
-                                    <div className="absolute inset-0 bg-black/50 flex items-center justify-center rounded-full opacity-0 group-hover:opacity-100 transition-opacity cursor-pointer">
-                                        <Eye className="h-5 w-5 text-white" />
-                                    </div>
-                                </DialogTrigger>
-                                <DialogContent className="max-w-md">
-                                    <DialogHeader><DialogTitle>Profile Photo</DialogTitle></DialogHeader>
-                                    <div className="p-4 bg-muted rounded-lg">
-                                        <Image src={employee.avatarDataUrl} alt="Employee Avatar" width={400} height={400} className="w-full h-auto rounded-lg" />
-                                    </div>
-                                </DialogContent>
-                            </Dialog>
-                            )}
-                        </div>
-                        
-                        <div className="flex-1 min-w-0">
-                            <div className="flex items-center justify-between">
-                                <div>
-                                    <CardTitle className="text-lg font-semibold truncate">{employee.name}</CardTitle>
-                                    <CardDescription className="text-xs text-muted-foreground truncate">{employee.company} - {employee.group}</CardDescription>
-                                </div>
-                                <DropdownMenu>
-                                    <DropdownMenuTrigger asChild>
-                                        <Button variant="ghost" size="icon" className="h-8 w-8 shrink-0">
-                                            <MoreVertical className="h-4 w-4" />
-                                        </Button>
-                                    </DropdownMenuTrigger>
-                                    <DropdownMenuContent align="end">
-                                        <DropdownMenuItem onSelect={() => setIsEditingEmployee(true)}><Edit className="mr-2 h-4 w-4" /><span>Edit Profile</span></DropdownMenuItem>
-                                        <DropdownMenuItem onSelect={handleToggleIgnore}>
-                                        {employee.isIgnored ? <RotateCw className="mr-2 h-4 w-4" /> : <EyeOff className="mr-2 h-4 w-4" />}
-                                        <span>{employee.isIgnored ? 'Restore Profile' : 'Unignore Profile'}</span>
-                                        </DropdownMenuItem>
-                                        <DropdownMenuSeparator />
-                                        <PasswordPromptDialog
-                                            title="Delete Employee?"
-                                            description={`This will permanently delete ${employee.name} and all their transaction history. This action cannot be undone.`}
-                                            onConfirm={handleEmployeeDelete}
-                                            action="deleteEmployee"
-                                        >
-                                            <DropdownMenuItem className="text-destructive" onSelect={(e) => e.preventDefault()}><Trash2 className="mr-2 h-4 w-4" /><span>Delete Permanently</span></DropdownMenuItem>
-                                        </PasswordPromptDialog>
-                                    </DropdownMenuContent>
-                                </DropdownMenu>
+                    <div className="flex flex-col sm:flex-row sm:items-start sm:gap-4">
+                        <div className="flex items-center gap-4 flex-1">
+                            <div className="relative group shrink-0">
+                                <Avatar className="h-12 w-12 border">
+                                    <AvatarImage src={employee.avatarDataUrl || employee.avatar} alt={employee.name} data-ai-hint="person portrait"/>
+                                    <AvatarFallback>{employee.initials}</AvatarFallback>
+                                </Avatar>
+                                {employee.avatarDataUrl && (
+                                <Dialog>
+                                    <DialogTrigger asChild>
+                                        <div className="absolute inset-0 bg-black/50 flex items-center justify-center rounded-full opacity-0 group-hover:opacity-100 transition-opacity cursor-pointer">
+                                            <Eye className="h-5 w-5 text-white" />
+                                        </div>
+                                    </DialogTrigger>
+                                    <DialogContent className="max-w-md">
+                                        <DialogHeader><DialogTitle>Profile Photo</DialogTitle></DialogHeader>
+                                        <div className="p-4 bg-muted rounded-lg">
+                                            <Image src={employee.avatarDataUrl} alt="Employee Avatar" width={400} height={400} className="w-full h-auto rounded-lg" />
+                                        </div>
+                                    </DialogContent>
+                                </Dialog>
+                                )}
                             </div>
+                            
+                            <div className="flex-1 min-w-0">
+                                <CardTitle className="text-lg font-semibold truncate">{employee.name}</CardTitle>
+                                <CardDescription className="text-xs text-muted-foreground truncate">{employee.company} - {employee.group}</CardDescription>
+                            </div>
+
+                            <DropdownMenu>
+                                <DropdownMenuTrigger asChild>
+                                    <Button variant="ghost" size="icon" className="h-8 w-8 shrink-0">
+                                        <MoreVertical className="h-4 w-4" />
+                                    </Button>
+                                </DropdownMenuTrigger>
+                                <DropdownMenuContent align="end">
+                                    <DropdownMenuItem onSelect={() => setIsEditingEmployee(true)}><Edit className="mr-2 h-4 w-4" /><span>Edit Profile</span></DropdownMenuItem>
+                                    <DropdownMenuItem onSelect={handleToggleIgnore}>
+                                    {employee.isIgnored ? <RotateCw className="mr-2 h-4 w-4" /> : <EyeOff className="mr-2 h-4 w-4" />}
+                                    <span>{employee.isIgnored ? 'Restore Profile' : 'Unignore Profile'}</span>
+                                    </DropdownMenuItem>
+                                    <DropdownMenuSeparator />
+                                    <PasswordPromptDialog
+                                        title="Delete Employee?"
+                                        description={`This will permanently delete ${employee.name} and all their transaction history. This action cannot be undone.`}
+                                        onConfirm={handleEmployeeDelete}
+                                        action="deleteEmployee"
+                                    >
+                                        <DropdownMenuItem className="text-destructive" onSelect={(e) => e.preventDefault()}><Trash2 className="mr-2 h-4 w-4" /><span>Delete Permanently</span></DropdownMenuItem>
+                                    </PasswordPromptDialog>
+                                </DropdownMenuContent>
+                            </DropdownMenu>
                         </div>
 
-                        <div className="sm:ml-auto flex items-center gap-2 sm:gap-4 mt-2 sm:mt-0">
+                        <div className="sm:ml-auto flex items-center justify-between gap-2 sm:gap-4 mt-4 sm:mt-0 border-t sm:border-none pt-4 sm:pt-0">
                             <div className="flex items-center gap-2">
                                 <IndianRupee className="h-5 w-5 text-muted-foreground" />
                                 <span className={`text-xl font-bold ${employee.balance >= 0 ? 'text-green-500' : 'text-red-500'}`}>
@@ -472,3 +472,5 @@ const EmployeeDetailPage = () => {
     )
 };
 export default React.memo(EmployeeDetailPage);
+
+    
