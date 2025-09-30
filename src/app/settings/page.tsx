@@ -1007,8 +1007,8 @@ export default function SettingsPage() {
     };
 
     return (
-        <div className="flex h-full">
-             <header className="p-4 border-r">
+        <div className="grid md:grid-cols-[200px_1fr] gap-6 h-full">
+             <div>
                 <h1 className="text-2xl font-bold font-headline hidden md:block">Settings</h1>
                  <div className="md:hidden">
                      <Select value={activeTab} onValueChange={(v) => setActiveTab(v as NavItem)}>
@@ -1022,30 +1022,25 @@ export default function SettingsPage() {
                         </SelectContent>
                     </Select>
                 </div>
-                <nav className="hidden md:flex flex-col gap-4 py-4">
+                <nav className="hidden md:flex flex-col gap-1 py-4">
                     {navItems.map(item => (
                         <Button
                             key={item.id}
-                            variant="ghost"
-                            size="icon"
-                            className={cn(
-                                "rounded-lg w-12 h-12 relative",
-                                activeTab === item.id && "bg-primary/20 text-primary"
-                            )}
+                            variant={activeTab === item.id ? 'secondary' : 'ghost'}
+                            className="justify-start gap-2"
                             onClick={() => setActiveTab(item.id)}
                         >
-                            {activeTab === item.id && (
-                                <div className="absolute inset-0 bg-primary/20 rounded-lg shadow-[0_0_15px_theme(colors.primary)] -z-10"></div>
-                            )}
-                            <item.icon className="h-6 w-6" />
+                            <item.icon className="h-4 w-4" />
+                            {item.label}
                         </Button>
                     ))}
                 </nav>
-            </header>
-            <div className="flex-1 overflow-y-auto p-4 md:p-6">
+            </div>
+            <div className="overflow-y-auto">
                 {renderContent()}
             </div>
         </div>
     );
 }
+
 
