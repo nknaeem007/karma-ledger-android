@@ -388,7 +388,7 @@ const EmployeeDetailPage = () => {
                                     <DropdownMenuItem onSelect={() => setIsEditingEmployee(true)}><Edit className="mr-2 h-4 w-4" /><span>Edit Profile</span></DropdownMenuItem>
                                     <DropdownMenuItem onSelect={handleToggleIgnore}>
                                     {employee.isIgnored ? <RotateCw className="mr-2 h-4 w-4" /> : <EyeOff className="mr-2 h-4 w-4" />}
-                                    <span>{employee.isIgnored ? 'Restore Profile' : 'Unignore Profile'}</span>
+                                    <span>{employee.isIgnored ? 'Restore Profile' : 'Ignore Profile'}</span>
                                     </DropdownMenuItem>
                                     <DropdownMenuSeparator />
                                     <PasswordPromptDialog
@@ -473,4 +473,5 @@ const EmployeeDetailPage = () => {
 };
 export default React.memo(EmployeeDetailPage);
 
+    
     
