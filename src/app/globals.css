@@ -328,18 +328,28 @@
 }
 
 @layer components {
-  .theme-3d .bg-card {
-    box-shadow: var(--shadow-md);
-  }
-  .theme-3d .shadow-sm {
-    box-shadow: var(--shadow-sm);
-  }
-  .theme-3d .neumorphic-pressed {
-    box-shadow: var(--shadow-inner);
-  }
-  .theme-3d .border {
-     border-color: transparent;
-  }
+    .theme-3d .bg-card, .theme-3d .bg-popover, .theme-3d .bg-muted {
+        box-shadow: var(--shadow-md);
+    }
+    .theme-3d .shadow-sm {
+        box-shadow: var(--shadow-sm);
+    }
+    .theme-3d .border {
+        border-color: transparent;
+    }
+    .theme-3d .neumorphic-pressed, .theme-3d .bg-input, .theme-3d .neumorphic-switch {
+        box-shadow: var(--shadow-inner);
+    }
+    .theme-3d .neumorphic-button {
+        box-shadow: var(--shadow-sm);
+        transition: box-shadow 0.1s ease;
+    }
+    .theme-3d .neumorphic-button:active {
+        box-shadow: var(--shadow-inner);
+    }
+    .theme-3d .bg-primary {
+        box-shadow: 3px 3px 6px rgba(0,0,0,0.2), -3px -3px 6px rgba(255,255,255,0.7);
+    }
 }
 
 @layer components {
