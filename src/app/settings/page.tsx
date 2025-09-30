@@ -1011,10 +1011,10 @@ export default function SettingsPage() {
     
     return (
         <TooltipProvider>
-            <div className="grid grid-cols-1 md:grid-cols-[auto,1fr] gap-x-6">
-                <div className="flex flex-col gap-y-6">
-                    <h1 className="text-3xl font-bold tracking-tight">Settings</h1>
-                    <nav className="flex flex-col items-start gap-2 sticky top-4">
+            <div className="flex h-[calc(100vh-theme(spacing.16))]">
+                <div className="sticky top-0 h-full">
+                    <h1 className="text-3xl font-bold tracking-tight mb-6">Settings</h1>
+                    <nav className="flex flex-col items-start gap-2">
                         {navItems.map((item) => (
                             <Tooltip key={item.id}>
                                 <TooltipTrigger asChild>
@@ -1040,12 +1040,10 @@ export default function SettingsPage() {
                         ))}
                     </nav>
                 </div>
-
-                <div className="min-w-0">
+                <div className="flex-1 overflow-y-auto pl-6">
                     {renderContent(activeTab)}
                 </div>
             </div>
         </TooltipProvider>
     );
 }
-
