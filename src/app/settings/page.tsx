@@ -580,7 +580,7 @@ export default function SettingsPage() {
                                 <Label>Color Mode</Label>
                                 <RadioGroup
                                     value={theme}
-                                    onValueChange={handleModeChange}
+                                    onValueChange={setTheme}
                                     className="flex gap-2"
                                 >
                                    <Label className="flex items-center gap-2 border rounded-md p-2 cursor-pointer has-[:checked]:bg-accent has-[:checked]:text-accent-foreground has-[:checked]:border-primary">
@@ -1010,7 +1010,7 @@ export default function SettingsPage() {
     
     return (
         <TooltipProvider>
-            <div className="grid grid-cols-[auto,1fr] gap-6 h-full">
+            <div className="grid grid-cols-[auto,1fr] gap-4 h-full">
                 <nav className="flex flex-col items-center gap-2 p-1 bg-muted/50 rounded-lg sticky top-4 h-fit">
                     {navItems.map((item) => (
                         <Tooltip key={item.id}>
@@ -1019,7 +1019,7 @@ export default function SettingsPage() {
                                     variant="ghost"
                                     size="icon"
                                     className={cn(
-                                        "rounded-lg justify-center w-10 h-10 relative transition-all duration-300",
+                                        "rounded-lg justify-center w-9 h-9 relative transition-all duration-300",
                                         activeTab === item.id && "bg-primary text-primary-foreground animate-glow"
                                     )}
                                     onClick={() => setActiveTab(item.id)}
@@ -1042,6 +1042,8 @@ export default function SettingsPage() {
         </TooltipProvider>
     );
 }
+
+    
 
     
 
