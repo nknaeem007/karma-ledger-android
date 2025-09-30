@@ -1015,21 +1015,24 @@ export default function SettingsPage() {
                 </div>
             </div>
 
-            <div className="grid grid-cols-1 md:grid-cols-[200px_1fr] gap-6 items-start">
-                <aside className="h-full md:sticky top-4">
-                    <nav className="flex flex-col gap-1">
+            <div className="grid grid-cols-1 md:grid-cols-[200px_1fr] gap-x-8 gap-y-4">
+                <aside className="-mx-4 lg:mx-0">
+                     <nav className="flex space-x-2 lg:flex-col lg:space-x-0 lg:space-y-1">
                         {navItems.map((item) => (
                             <button
                                 key={item.id}
                                 onClick={() => setActiveTab(item.id)}
                                 className={cn(
-                                    "flex items-center gap-3 rounded-md px-3 py-2 text-left text-sm font-medium transition-all",
+                                    "inline-flex items-center justify-start rounded-md px-3 py-2 text-sm font-medium transition-all relative",
                                     activeTab === item.id
-                                        ? "bg-slate-800 text-white shadow-md"
-                                        : "text-slate-400 hover:bg-slate-700 hover:text-white"
+                                        ? "font-bold text-primary"
+                                        : "text-muted-foreground hover:text-foreground"
                                 )}
                             >
-                               <item.icon className="h-4 w-4" />
+                               {activeTab === item.id && (
+                                   <span className="absolute left-0 top-1/2 -translate-y-1/2 h-6 w-1 bg-primary rounded-r-full"></span>
+                               )}
+                               <item.icon className="mr-3 h-5 w-5" />
                                <span>{item.label}</span>
                             </button>
                         ))}
