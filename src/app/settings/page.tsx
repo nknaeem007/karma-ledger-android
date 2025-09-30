@@ -552,10 +552,9 @@ export default function SettingsPage() {
     };
 
     const renderContent = () => {
-        // This is the correct way to determine which radio button should be checked.
-        // It accounts for when 'system' is the theme, and what the system theme resolves to.
-        const displayTheme = theme === 'system' ? 'system' : resolvedTheme;
-
+        const isCustomTheme = themes.some(t => t.id === theme && t.id !== 'default');
+        const displayTheme = isCustomTheme ? resolvedTheme : theme;
+        
         return (
             <Card>
                 <CardHeader>
@@ -563,6 +562,25 @@ export default function SettingsPage() {
                     <CardDescription>Customize the look and feel of the application.</CardDescription>
                 </CardHeader>
                 <CardContent className="space-y-6">
+                    <div className="space-y-2">
+                        <Label>Color Mode</Label>
+                        <RadioGroup
+                            value={displayTheme}
+                            onValueChange={(value) => setTheme(value)}
+                            className="flex gap-2 pt-2"
+                        >
+                           <Label className="flex items-center gap-2 border rounded-md p-2 cursor-pointer has-[:checked]:bg-accent has-[:checked]:text-accent-foreground has-[:checked]:border-primary">
+                                <RadioGroupItem value="light" /> Light
+                            </Label>
+                             <Label className="flex items-center gap-2 border rounded-md p-2 cursor-pointer has-[:checked]:bg-accent has-[:checked]:text-accent-foreground has-[:checked]:border-primary">
+                                <RadioGroupItem value="dark" /> Dark
+                            </Label>
+                             <Label className="flex items-center gap-2 border rounded-md p-2 cursor-pointer has-[:checked]:bg-accent has-[:checked]:text-accent-foreground has-[:checked]:border-primary">
+                                <RadioGroupItem value="system" /> System
+                            </Label>
+                        </RadioGroup>
+                    </div>
+
                     <div className="space-y-2">
                         <Label>Theme</Label>
                         <RadioGroup
