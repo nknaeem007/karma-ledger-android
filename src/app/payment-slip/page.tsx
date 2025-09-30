@@ -449,7 +449,7 @@ const PaymentSlipPageComponent = () => {
                             <Input id="hoursWorked" type="number" step="0.01" {...register('hoursWorked')} placeholder="e.g. 208" />
                         </div>
                     </div>
-                     <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                          <div className="space-y-1.5">
                             <Label htmlFor="bonusAmount">Bonus Amount</Label>
                             <div className="relative flex items-center">
