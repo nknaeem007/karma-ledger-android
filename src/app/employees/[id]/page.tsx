@@ -105,15 +105,21 @@ const EmployeeTransactionList = React.memo(({
                     : transaction.categoryName;
 
                  return(
-                     <div key={transaction.id} className={cn("border rounded-lg group p-2", transaction.isDiscarded && "bg-destructive/10 border-destructive/20", isBulkDebitClear && "bg-blue-500/10 border-blue-500/20")}>
-                        <div className="flex items-center">
+                     <div key={transaction.id} className={cn("border rounded-lg group p-3", transaction.isDiscarded && "bg-destructive/10 border-destructive/20", isBulkDebitClear && "bg-blue-500/10 border-blue-500/20")}>
+                        <div className="flex items-center gap-3">
                             <div className="flex items-center justify-center w-8 h-8 rounded-full" style={{ backgroundColor: transaction.categoryColor ? `${transaction.categoryColor}20` : (transaction.type === 'Credit' ? 'hsl(var(--chart-2) / 0.2)' : 'hsl(var(--chart-5) / 0.2)') }}>
                                 <CategoryIcon className="h-4 w-4" style={{ color: transaction.categoryColor || (transaction.type === 'Credit' ? 'hsl(var(--chart-2))' : 'hsl(var(--chart-5))') }} />
                             </div>
-                            <div className="ml-3 flex-grow overflow-hidden">
-                                <p className={cn("font-medium text-sm leading-tight truncate", transaction.isDiscarded && "line-through text-muted-foreground")}>{transaction.note}</p>
+                            <div className="flex-1 min-w-0">
+                               <div className="flex items-center gap-2">
+                                  <p className={cn("font-medium text-sm truncate", transaction.isDiscarded && "line-through text-muted-foreground")}>{transaction.note || categoryWithCounter}</p>
+                                  {transaction.note && categoryWithCounter && (
+                                     <Badge variant="outline" className="py-0.5 px-1.5 text-[10px] whitespace-nowrap bg-yellow-200 text-yellow-800 border-yellow-300">{categoryWithCounter}</Badge>
+                                  )}
+                               </div>
+                               <p className="text-xs text-muted-foreground">{format(new Date(transaction.date), 'dd MMM yy, h:mm a')}</p>
                             </div>
-                            <div className={cn("text-right font-mono text-sm pr-2", transaction.isDiscarded && "line-through text-muted-foreground")}>
+                            <div className={cn("text-right font-mono text-sm", transaction.isDiscarded && "line-through text-muted-foreground")}>
                                <span className={transaction.type === 'Credit' ? 'text-green-500' : 'text-red-500'}>
                                     {transaction.type === 'Credit' ? '+' : '-'}₹{transaction.amount.toLocaleString('en-IN')}
                                </span>
@@ -236,19 +242,6 @@ const EmployeeTransactionList = React.memo(({
                                     </PasswordPromptDialog>
                                 </DropdownMenuContent>
                             </DropdownMenu>
-                        </div>
-                        <div className="flex flex-wrap items-center gap-x-3 gap-y-1 mt-1 text-xs text-muted-foreground">
-                            <span className="text-xs">{format(new Date(transaction.date), 'dd/MM/yy, h:mm a')}</span>
-                            <span className="text-muted-foreground/50">|</span>
-                            {categoryWithCounter && <Badge variant="outline" className="py-0.5 px-1.5 text-[10px] whitespace-nowrap bg-yellow-200 text-yellow-800 border-yellow-300">{categoryWithCounter}</Badge>}
-                            
-                            <div className="flex items-center gap-3 ml-auto">
-                                {transaction.signatureData && <div className="flex items-center gap-1"><Signature className="h-3 w-3" /></div>}
-                                {transaction.attachmentDataUrl && <div className="flex items-center gap-1"><Paperclip className="h-3 w-3" /></div>}
-                                {transaction.remark && <div className="flex items-center gap-1"><FileText className="h-3 w-3" /></div>}
-                                {isSplit && <div className="flex items-center gap-1"><GitMerge className="h-3 w-3" /><span>Split</span></div>}
-                                {transaction.isDiscarded && <div className="flex items-center gap-1 text-destructive"><Ban className="h-3 w-3" /><span>Discarded</span></div>}
-                            </div>
                         </div>
                     </div>
                 )
