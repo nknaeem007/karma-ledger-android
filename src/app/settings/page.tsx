@@ -389,6 +389,10 @@ export default function SettingsPage() {
     
     const handleModeChange = (newMode: string) => {
         setTheme(newMode);
+        // When changing mode, switch to the 'default' theme for that mode
+        if (appTheme !== 'default') {
+            setAppTheme('default');
+        }
     };
 
     const handleThemeChange = (newTheme: string) => {
@@ -1007,8 +1011,8 @@ export default function SettingsPage() {
     
     return (
         <TooltipProvider>
-            <div className="flex h-full">
-                <nav className="sticky top-0 h-full flex flex-col items-center gap-1 p-1">
+            <div className="grid grid-cols-[auto,1fr] gap-4 h-[calc(100vh-10rem)]">
+                <nav className="flex flex-col items-center gap-1 p-1 bg-muted/50 rounded-lg">
                     {navItems.map((item) => (
                         <Tooltip key={item.id}>
                             <TooltipTrigger asChild>
@@ -1016,7 +1020,7 @@ export default function SettingsPage() {
                                     variant="ghost"
                                     size="icon"
                                     className={cn(
-                                        "rounded-lg justify-center w-9 h-9 relative transition-all duration-300",
+                                        "rounded-lg justify-center w-10 h-10 relative transition-all duration-300",
                                         activeTab === item.id && "bg-primary text-primary-foreground animate-glow"
                                     )}
                                     onClick={() => setActiveTab(item.id)}
@@ -1030,12 +1034,12 @@ export default function SettingsPage() {
                         </Tooltip>
                     ))}
                 </nav>
-                <ScrollArea className="flex-1 overflow-y-auto pl-4">
-                    <div className="pb-4 pr-4">
-                        {renderContent(activeTab)}
-                    </div>
-                </ScrollArea>
+                <div className="overflow-y-auto pr-4">
+                    {renderContent(activeTab)}
+                </div>
             </div>
         </TooltipProvider>
     );
 }
+
+    
