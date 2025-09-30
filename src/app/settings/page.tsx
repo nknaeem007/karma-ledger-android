@@ -1012,7 +1012,7 @@ export default function SettingsPage() {
                                     size="icon"
                                     className={cn(
                                         "rounded-lg justify-center w-10 h-10 transition-colors",
-                                        activeTab === item.id && "bg-primary text-primary-foreground"
+                                        activeTab === item.id && "bg-primary text-primary-foreground animate-glow"
                                     )}
                                     onClick={() => setActiveTab(item.id)}
                                 >
@@ -1036,5 +1036,3 @@ export default function SettingsPage() {
         </div>
     );
 }
-
-    
