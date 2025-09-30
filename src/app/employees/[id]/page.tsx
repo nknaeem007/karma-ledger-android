@@ -119,6 +119,7 @@ const EmployeeTransactionList = React.memo(({
                                </div>
                                 <div className="flex items-center gap-2 text-xs text-muted-foreground mt-1">
                                     <span>{format(new Date(transaction.date), 'dd MMM yy, h:mm a')}</span>
+                                    {isSplit && <GitMerge className="h-3 w-3" />}
                                     {transaction.isDiscarded && <Ban className="h-3 w-3 text-destructive" />}
                                     {transaction.signatureData && <Signature className="h-3 w-3" />}
                                     {transaction.attachmentDataUrl && <Paperclip className="h-3 w-3" />}
@@ -480,3 +481,4 @@ export default React.memo(EmployeeDetailPage);
 
 
     
+
