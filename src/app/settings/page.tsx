@@ -370,8 +370,6 @@ export default function SettingsPage() {
         setAutoBackupSettings,
         appIcon,
         setAppIcon,
-        neonEffectEnabled,
-        setNeonEffectEnabled,
     } = useSettingsContext();
 
     const { theme, setTheme, resolvedTheme } = useTheme();
@@ -561,13 +559,13 @@ export default function SettingsPage() {
         setLocalPasswordSettings(prev => ({ ...prev, securityQuestions: prev.securityQuestions.filter((_, i) => i !== index) }));
     };
     
-    let displayTheme: 'light' | 'dark' | 'system' = 'system';
-    const customThemes = themes.map(t => t.id).filter(t => t !== 'default');
-    if (customThemes.includes(appTheme)) {
-        displayTheme = resolvedTheme as 'light' | 'dark';
-    } else {
-        displayTheme = theme as 'light' | 'dark' | 'system';
-    }
+    const displayTheme = useMemo(() => {
+        const customThemes = themes.map(t => t.id).filter(t => t !== 'default');
+        if (customThemes.includes(appTheme)) {
+            return resolvedTheme;
+        }
+        return theme;
+    }, [appTheme, theme, resolvedTheme]);
     
 
     const renderContent = () => {
@@ -622,20 +620,6 @@ export default function SettingsPage() {
                                 </RadioGroup>
                             </div>
                             
-                            <div className="space-y-4">
-                                <Label>Effects</Label>
-                                <div className="flex flex-row items-center justify-between rounded-lg border p-3 shadow-sm">
-                                    <div className="space-y-0.5">
-                                        <h3 className="font-medium">Neon Glow Effect</h3>
-                                        <p className="text-sm text-muted-foreground">Apply a glowing effect to primary elements.</p>
-                                    </div>
-                                    <Switch
-                                        checked={neonEffectEnabled}
-                                        onCheckedChange={setNeonEffectEnabled}
-                                    />
-                                </div>
-                            </div>
-
                              <div className="space-y-2">
                                 <Label>App Icon</Label>
                                 <div className="flex items-center gap-4">

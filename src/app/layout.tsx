@@ -15,28 +15,20 @@ import { AppProvider } from '@/context/AppContext';
 import { cn } from '@/lib/utils';
 
 function ThemeController({ children }: { children: React.ReactNode }) {
-  const { appTheme, neonEffectEnabled } = useSettingsContext();
+  const { appTheme } = useSettingsContext();
   const { setTheme, theme } = useTheme();
 
   useEffect(() => {
-    // If the user's saved setting is 'default', next-themes controls light/dark/system
-    // If it's a specific theme, we command next-themes to use that class.
     if (appTheme && appTheme !== 'default' && theme !== appTheme) {
         setTheme(appTheme);
     } else if (!appTheme || appTheme === 'default') {
-        // If the setting is default, let next-themes do its thing,
-        // but if the current theme is a custom one, switch it back to system/light/dark
         const isCustomTheme = !['light', 'dark', 'system'].includes(theme || '');
         if (isCustomTheme) {
-            setTheme('system'); // or whatever default you prefer
+            setTheme('system'); 
         }
     }
   }, [appTheme, setTheme, theme]);
   
-  useEffect(() => {
-    document.body.classList.toggle('neon-enabled', neonEffectEnabled);
-  }, [neonEffectEnabled]);
-
   return <>{children}</>;
 }
 

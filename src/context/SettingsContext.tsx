@@ -26,8 +26,6 @@ interface SettingsContextType {
     setAutoBackupSettings: (settings: AutoBackupSettings) => void;
     appIcon: string | null;
     setAppIcon: (icon: string | null) => void;
-    neonEffectEnabled: boolean;
-    setNeonEffectEnabled: (enabled: boolean) => void;
 }
 
 
@@ -51,8 +49,6 @@ export const SettingsContext = createContext<SettingsContextType>({
     setPasswordSettings: () => {},
     appIcon: null,
     setAppIcon: () => {},
-    neonEffectEnabled: false,
-    setNeonEffectEnabled: () => {},
 });
 
 export const useSettingsContext = () => useContext(SettingsContext);
@@ -60,7 +56,7 @@ export const useSettingsContext = () => useContext(SettingsContext);
 export const SettingsProvider = ({ children }: { children: ReactNode }) => {
     const { _allSettings, _setAllSettings, _appIcon, _setAppIcon, generateUniqueId, commitIdCounter } = useAppComponent();
 
-    const { categories, adminPassword, passwordSettings, appTheme, paymentSlipTemplate, companyDetails, autoBackupSettings, neonEffectEnabled } = _allSettings;
+    const { categories, adminPassword, passwordSettings, appTheme, paymentSlipTemplate, companyDetails, autoBackupSettings } = _allSettings;
     const { credit, debit } = categories || {credit: [], debit: []};
 
     const setAdminPassword = useCallback((pw: string | null) => {
@@ -85,10 +81,6 @@ export const SettingsProvider = ({ children }: { children: ReactNode }) => {
 
     const setAutoBackupSettings = useCallback((as: AutoBackupSettings) => {
         _setAllSettings(prev => ({...prev, autoBackupSettings: as}));
-    }, [_setAllSettings]);
-
-    const setNeonEffectEnabled = useCallback((enabled: boolean) => {
-        _setAllSettings(prev => ({...prev, neonEffectEnabled: enabled }));
     }, [_setAllSettings]);
 
 
@@ -136,8 +128,6 @@ export const SettingsProvider = ({ children }: { children: ReactNode }) => {
         autoBackupSettings: autoBackupSettings || defaultAutoBackupSettings, setAutoBackupSettings,
         appIcon: _appIcon,
         setAppIcon: _setAppIcon,
-        neonEffectEnabled: neonEffectEnabled || false,
-        setNeonEffectEnabled
     };
 
     return (

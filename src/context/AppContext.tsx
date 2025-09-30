@@ -26,7 +26,6 @@ export type Settings = {
     paymentSlipTemplate: string;
     companyDetails: CompanyDetails;
     autoBackupSettings: AutoBackupSettings;
-    neonEffectEnabled: boolean;
 }
 
 interface AppContextType {
@@ -82,7 +81,6 @@ export const AppProvider = ({ children }: { children: ReactNode }) => {
         paymentSlipTemplate: 'template1',
         companyDetails: defaultCompanyDetails,
         autoBackupSettings: defaultAutoBackupSettings,
-        neonEffectEnabled: false,
     });
     
     const idCounterRef = useRef(idCounter);
@@ -156,7 +154,6 @@ export const AppProvider = ({ children }: { children: ReactNode }) => {
             paymentSlipTemplate: 'template1',
             companyDetails: defaultCompanyDetails,
             autoBackupSettings: defaultAutoBackupSettings,
-            neonEffectEnabled: false,
         });
         setAppIcon(null);
         setAttachments({});
