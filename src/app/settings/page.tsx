@@ -8,7 +8,7 @@ import { Card, CardHeader, CardTitle, CardDescription, CardContent, CardFooter }
 import { Label } from "@/components/ui/label";
 import { RadioGroup, RadioGroupItem } from "@/components/ui/radio-group";
 import { Check, Upload, Download, Clock, Save, Building, Mail, Phone, MapPin, PlusCircle, Trash2, Edit, Tag, icons, Search, AlertTriangle, Smartphone, Palette, LayoutTemplate, Shield, Database, Tags, Eye, KeyRound, HelpCircle, FileUp, LogOut, Loader2, LogIn } from 'lucide-react';
-import { cn } from '@/lib/utils';
+import { cn } from "@/lib/utils";
 import { Button } from '@/components/ui/button';
 import { useToast } from '@/hooks/use-toast';
 import { Input } from '@/components/ui/input';
@@ -369,7 +369,7 @@ export default function SettingsPage() {
         setAppIcon,
     } = useSettingsContext();
 
-    const { theme, setTheme, systemTheme, resolvedTheme } = useTheme();
+    const { theme, setTheme, resolvedTheme } = useTheme();
     const [currentPassword, setCurrentPassword] = useState('');
     const [newPassword, setNewPassword] = useState('');
     const [confirmNewPassword, setConfirmNewPassword] = useState('');
@@ -385,8 +385,17 @@ export default function SettingsPage() {
     
     const handleThemeChange = (newTheme: string) => {
         setAppTheme(newTheme);
+        // Also apply it to next-themes if it's a direct theme, not 'default'
+        if (newTheme !== 'default') {
+            setTheme(newTheme);
+        }
         toast({ title: 'Theme Updated', description: `Switched to the ${themes.find(t => t.id === newTheme)?.name} theme.` });
     };
+
+    const handleColorModeChange = (value: 'light' | 'dark' | 'system') => {
+        setAppTheme('default');
+        setTheme(value);
+    }
 
     const handleTemplateChange = (templateId: string) => {
         setPaymentSlipTemplate(templateId);
@@ -550,18 +559,11 @@ export default function SettingsPage() {
     const removeSecurityQuestion = (index: number) => {
         setLocalPasswordSettings(prev => ({ ...prev, securityQuestions: prev.securityQuestions.filter((_, i) => i !== index) }));
     };
+    
+    // Determine the value for the color mode radio group
+    const colorModeValue = appTheme === 'default' ? theme : resolvedTheme;
 
     const renderContent = () => {
-        const isCustomTheme = themes.some(t => t.id === appTheme && t.id !== 'default');
-        
-        let displayTheme;
-        if (theme === 'system') {
-            displayTheme = 'system';
-        } else if (isCustomTheme) {
-            displayTheme = resolvedTheme;
-        } else {
-            displayTheme = theme;
-        }
 
         return (
             <Card>
@@ -573,8 +575,8 @@ export default function SettingsPage() {
                     <div className="space-y-2">
                         <Label>Color Mode</Label>
                         <RadioGroup
-                            value={displayTheme}
-                            onValueChange={(value) => setTheme(value)}
+                            value={colorModeValue}
+                            onValueChange={(v) => handleColorModeChange(v as 'light' | 'dark' | 'system')}
                             className="flex gap-2 pt-2"
                         >
                            <Label className="flex items-center gap-2 border rounded-md p-2 cursor-pointer has-[:checked]:bg-accent has-[:checked]:text-accent-foreground has-[:checked]:border-primary">
@@ -704,5 +706,3 @@ export default function SettingsPage() {
         </Card>
     );
 }
-
-    
