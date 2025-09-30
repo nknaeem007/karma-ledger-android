@@ -7,7 +7,7 @@ import { useParams, useRouter } from 'next/navigation';
 import { Transaction, Employee } from '@/lib/types';
 import { Card, CardHeader, CardTitle, CardDescription, CardContent } from "@/components/ui/card";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
-import { IndianRupee, ArrowUpRight, ArrowDownLeft, icons, Edit, Trash2, GitMerge, Lock, Signature, MoreVertical, EyeOff, RotateCw, Eye, Paperclip, Download, FileText, Ban, Info } from 'lucide-react';
+import { IndianRupee, ArrowUpRight, ArrowDownLeft, icons, Edit, Trash2, GitMerge, Lock, Signature, MoreVertical, EyeOff, RotateCw, Eye, Paperclip, Download, FileText, Ban, Info, Plus, Minus } from 'lucide-react';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { format } from 'date-fns';
@@ -347,10 +347,10 @@ const EmployeeDetailPage = () => {
     return (
         <div className="space-y-4 md:space-y-6">
             <Card>
-                <CardHeader>
-                     <div className="flex items-center gap-4">
+                <CardHeader className="p-3 sm:p-4">
+                     <div className="flex items-start gap-3 sm:gap-4">
                         <div className="relative group shrink-0">
-                            <Avatar className="h-16 w-16 border">
+                            <Avatar className="h-14 w-14 sm:h-16 sm:w-16 border">
                                 <AvatarImage src={employee.avatarDataUrl || employee.avatar} alt={employee.name} data-ai-hint="person portrait"/>
                                 <AvatarFallback>{employee.initials}</AvatarFallback>
                             </Avatar>
@@ -358,7 +358,7 @@ const EmployeeDetailPage = () => {
                             <Dialog>
                                 <DialogTrigger asChild>
                                     <div className="absolute inset-0 bg-black/50 flex items-center justify-center rounded-full opacity-0 group-hover:opacity-100 transition-opacity cursor-pointer">
-                                        <Eye className="h-6 w-6 text-white" />
+                                        <Eye className="h-5 w-5 sm:h-6 sm:w-6 text-white" />
                                     </div>
                                 </DialogTrigger>
                                 <DialogContent className="max-w-md">
@@ -374,54 +374,61 @@ const EmployeeDetailPage = () => {
                         </div>
                         
                         <div className="flex-1 min-w-0">
-                            <CardTitle className="text-xl font-semibold truncate">{employee.name}</CardTitle>
-                            <CardDescription className="text-sm text-muted-foreground truncate">{employee.company} - {employee.group}</CardDescription>
-                             <div className="flex items-center gap-2 mt-1">
-                                <IndianRupee className="h-5 w-5 text-muted-foreground" />
-                                <span className={`text-2xl font-bold ${employee.balance >= 0 ? 'text-green-500' : 'text-red-500'}`}>
-                                    {Math.abs(employee.balance).toLocaleString('en-IN', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
-                                </span>
+                            <div className="flex items-center justify-between">
+                                <div>
+                                    <CardTitle className="text-lg sm:text-xl font-semibold truncate">{employee.name}</CardTitle>
+                                    <CardDescription className="text-xs sm:text-sm text-muted-foreground truncate">{employee.company} - {employee.group}</CardDescription>
+                                </div>
+                                <DropdownMenu>
+                                    <DropdownMenuTrigger asChild>
+                                        <Button variant="ghost" size="icon" className="h-8 w-8 sm:h-9 sm:w-9 shrink-0">
+                                            <MoreVertical className="h-4 w-4" />
+                                        </Button>
+                                    </DropdownMenuTrigger>
+                                    <DropdownMenuContent align="end">
+                                        <DropdownMenuItem onSelect={() => setIsEditingEmployee(true)}>
+                                            <Edit className="mr-2 h-4 w-4" />
+                                            <span>Edit Profile</span>
+                                        </DropdownMenuItem>
+                                        <DropdownMenuItem onSelect={handleToggleIgnore}>
+                                        {employee.isIgnored ? <RotateCw className="mr-2 h-4 w-4" /> : <EyeOff className="mr-2 h-4 w-4" />}
+                                        <span>{employee.isIgnored ? 'Restore Profile' : 'Unignore Profile'}</span>
+                                        </DropdownMenuItem>
+                                        <DropdownMenuSeparator />
+                                        <PasswordPromptDialog
+                                            title="Delete Employee?"
+                                            description={`This will permanently delete ${employee.name} and all their transaction history. This action cannot be undone.`}
+                                            onConfirm={handleEmployeeDelete}
+                                            action="deleteEmployee"
+                                        >
+                                            <DropdownMenuItem className="text-destructive" onSelect={(e) => e.preventDefault()}>
+                                                <Trash2 className="mr-2 h-4 w-4" />
+                                                <span>Delete Permanently</span>
+                                            </DropdownMenuItem>
+                                        </PasswordPromptDialog>
+                                    </DropdownMenuContent>
+                                </DropdownMenu>
                             </div>
+                             <div className="flex flex-col sm:flex-row sm:items-center gap-2 sm:gap-4 mt-2">
+                                <div className="flex items-center gap-2">
+                                    <IndianRupee className="h-5 w-5 text-muted-foreground" />
+                                    <span className={`text-xl sm:text-2xl font-bold ${employee.balance >= 0 ? 'text-green-500' : 'text-red-500'}`}>
+                                        {Math.abs(employee.balance).toLocaleString('en-IN', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
+                                    </span>
+                                </div>
+                                <div className="flex items-center gap-2">
+                                     <Button size="sm" variant="outline" className="h-8 text-green-600 border-green-600/50 hover:bg-green-50 hover:text-green-700" onClick={() => openAddDialog('Credit')}>
+                                        <Plus className="h-4 w-4 sm:mr-1" />
+                                        <span className="hidden sm:inline">Credit</span>
+                                     </Button>
+                                     <Button size="sm" variant="outline" className="h-8 text-red-600 border-red-600/50 hover:bg-red-50 hover:text-red-700" onClick={() => openAddDialog('Debit')}>
+                                        <Minus className="h-4 w-4 sm:mr-1" />
+                                        <span className="hidden sm:inline">Debit</span>
+                                     </Button>
+                                </div>
+                             </div>
                         </div>
 
-                         <div className="ml-auto">
-                            <DropdownMenu>
-                                <DropdownMenuTrigger asChild>
-                                    <Button variant="outline" size="icon" className="h-9 w-9">
-                                        <MoreVertical className="h-4 w-4" />
-                                    </Button>
-                                </DropdownMenuTrigger>
-                                <DropdownMenuContent align="end">
-                                     <DropdownMenuItem onSelect={() => openAddDialog('Credit')}>
-                                        <span className="text-green-500">Add Credit</span>
-                                     </DropdownMenuItem>
-                                     <DropdownMenuItem onSelect={() => openAddDialog('Debit')}>
-                                        <span className="text-red-500">Add Debit</span>
-                                     </DropdownMenuItem>
-                                    <DropdownMenuSeparator />
-                                    <DropdownMenuItem onSelect={() => setIsEditingEmployee(true)}>
-                                        <Edit className="mr-2 h-4 w-4" />
-                                        <span>Edit Profile</span>
-                                    </DropdownMenuItem>
-                                    <DropdownMenuItem onSelect={handleToggleIgnore}>
-                                    {employee.isIgnored ? <RotateCw className="mr-2 h-4 w-4" /> : <EyeOff className="mr-2 h-4 w-4" />}
-                                    <span>{employee.isIgnored ? 'Restore Profile' : 'Unignore Profile'}</span>
-                                    </DropdownMenuItem>
-                                    <DropdownMenuSeparator />
-                                    <PasswordPromptDialog
-                                        title="Delete Employee?"
-                                        description={`This will permanently delete ${employee.name} and all their transaction history. This action cannot be undone.`}
-                                        onConfirm={handleEmployeeDelete}
-                                        action="deleteEmployee"
-                                    >
-                                        <DropdownMenuItem className="text-destructive" onSelect={(e) => e.preventDefault()}>
-                                            <Trash2 className="mr-2 h-4 w-4" />
-                                            <span>Delete Permanently</span>
-                                        </DropdownMenuItem>
-                                    </PasswordPromptDialog>
-                                </DropdownMenuContent>
-                            </DropdownMenu>
-                        </div>
                     </div>
                 </CardHeader>
             </Card>
@@ -482,3 +489,6 @@ export default React.memo(EmployeeDetailPage);
 
     
 
+
+
+    
