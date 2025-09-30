@@ -1013,25 +1013,26 @@ export default function SettingsPage() {
                 <p className="text-muted-foreground">Manage your app and account settings.</p>
             </div>
 
-            <div className="flex flex-col space-y-8 lg:flex-row lg:space-x-12 lg:space-y-0">
-                <aside className="-mx-4 lg:w-1/5">
-                    <nav className="flex space-x-2 lg:flex-col lg:space-x-0 lg:space-y-1">
-                        {navItems.map((item) => (
-                            <Button
-                                key={item.id}
-                                variant={activeTab === item.id ? 'secondary' : 'ghost'}
-                                className="w-full justify-start"
-                                onClick={() => setActiveTab(item.id)}
-                            >
-                                <item.icon className="mr-2 h-4 w-4" />
-                                {item.label}
-                            </Button>
-                        ))}
-                    </nav>
-                </aside>
-                <div className="flex-1 lg:max-w-4xl">
-                    {renderContent()}
+            <div className="w-full overflow-x-auto">
+                <div className="inline-flex h-10 items-center justify-start rounded-md bg-muted p-1 text-muted-foreground mb-4">
+                    {navItems.map((item) => (
+                        <button
+                            key={item.id}
+                            onClick={() => setActiveTab(item.id)}
+                            className={cn(
+                                "inline-flex items-center justify-center whitespace-nowrap rounded-sm px-3 py-1.5 text-sm font-medium ring-offset-background transition-all focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 disabled:pointer-events-none disabled:opacity-50",
+                                activeTab === item.id ? "bg-background text-foreground shadow-sm" : "hover:bg-background/50"
+                            )}
+                        >
+                             <item.icon className="mr-2 h-4 w-4" />
+                            {item.label}
+                        </button>
+                    ))}
                 </div>
+            </div>
+            
+            <div>
+                {renderContent()}
             </div>
         </div>
     );
