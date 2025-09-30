@@ -1,5 +1,4 @@
 
-
 "use client";
 
 import React, { useState, useEffect, useCallback, useMemo } from 'react';
@@ -1002,11 +1001,11 @@ export default function SettingsPage() {
     };
     
     return (
-        <TooltipProvider>
-            <div className="grid grid-cols-[auto_1fr] gap-4">
-                <nav className="flex flex-col items-center gap-1 p-1 bg-muted/50 rounded-lg sticky top-4 h-fit">
-                    {navItems.map((item) => (
-                        <Tooltip key={item.id}>
+        <div className="grid grid-cols-[auto_1fr] gap-4 h-full">
+            <nav className="flex flex-col items-center gap-1 p-1 bg-muted/50 rounded-lg sticky top-4 h-fit">
+                {navItems.map((item) => (
+                    <TooltipProvider key={item.id}>
+                        <Tooltip>
                             <TooltipTrigger asChild>
                                 <Button
                                     variant="ghost"
@@ -1024,16 +1023,16 @@ export default function SettingsPage() {
                                 <p>{item.label}</p>
                             </TooltipContent>
                         </Tooltip>
-                    ))}
-                </nav>
-                <div className="overflow-y-auto">
-                    {renderContent(activeTab)}
-                </div>
+                    </TooltipProvider>
+                ))}
+            </nav>
+            <div className="flex flex-col h-full">
+                <ScrollArea className="h-full">
+                    <div className="pr-4">
+                        {renderContent(activeTab)}
+                    </div>
+                </ScrollArea>
             </div>
-        </TooltipProvider>
+        </div>
     );
 }
-
-    
-
-    
