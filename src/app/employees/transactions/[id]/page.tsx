@@ -1,9 +1,9 @@
 
 "use client";
 
-import React, { useState, useMemo, useCallback } from 'react';
+import React, { useState, useMemo, useCallback, useEffect } from 'react';
 import { useParams, useRouter } from 'next/navigation';
-import { useForm, useFieldArray, Controller } from 'react-hook-form';
+import { useForm, Controller } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { z } from 'zod';
 import { useTransactionContext } from '@/context/TransactionContext';
@@ -13,21 +13,17 @@ import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { useToast } from '@/hooks/use-toast';
-import { IndianRupee, Trash2, PlusCircle, ArrowLeft, GitMerge, Loader2 } from 'lucide-react';
+import { IndianRupee, ArrowLeft, GitMerge, Loader2 } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import dynamic from 'next/dynamic';
-import type { Employee } from '@/lib/types';
 import { format } from 'date-fns';
+import { Avatar, AvatarImage, AvatarFallback } from '@/components/ui/avatar';
 
-const DynamicEmployeeSelector = dynamic(() => import('@/components/client/EmployeeSelector'), { ssr: false });
-
-const splitSchema = z.object({
-  employeeId: z.string().min(1, 'Employee is required'),
-  amount: z.coerce.number().positive('Amount must be positive'),
-});
+const DynamicMultiSelect = dynamic(() => import('@/components/ui/multi-select'), { ssr: false });
 
 const formSchema = z.object({
-  splits: z.array(splitSchema),
+  employeeIds: z.array(z.string()).min(1, 'Please select at least one employee.'),
+  amounts: z.record(z.coerce.number().min(0, 'Amount cannot be negative.')),
 });
 
 type FormValues = z.infer<typeof formSchema>;
@@ -39,7 +35,7 @@ export default function SplitTransactionPage() {
     const { transactions, updateAndSplitTransaction } = useTransactionContext();
     const { employees } = useEmployeeContext();
     const [isLoading, setIsLoading] = useState(false);
-
+    
     const originalTransaction = useMemo(() => {
         return transactions.find(t => t.id === transactionId);
     }, [transactions, transactionId]);
@@ -47,26 +43,27 @@ export default function SplitTransactionPage() {
     const form = useForm<FormValues>({
         resolver: zodResolver(formSchema),
         defaultValues: {
-            splits: [{ employeeId: '', amount: 0 }],
+            employeeIds: [],
+            amounts: {},
         },
     });
 
-    const { control, watch, handleSubmit } = form;
+    const { control, watch, handleSubmit, setValue } = form;
 
-    const { fields, append, remove } = useFieldArray({
-        control,
-        name: 'splits',
-    });
+    const watchedEmployeeIds = watch('employeeIds');
+    const watchedAmounts = watch('amounts');
 
-    const watchedSplits = watch('splits');
+    const selectedEmployees = useMemo(() => 
+        employees.filter(e => watchedEmployeeIds.includes(e.id))
+    , [employees, watchedEmployeeIds]);
 
     const { totalSplit, remaining } = useMemo(() => {
-        const total = watchedSplits.reduce((sum, split) => sum + (split.amount || 0), 0);
+        const total = Object.values(watchedAmounts).reduce((sum, amount) => sum + (amount || 0), 0);
         return {
             totalSplit: total,
             remaining: (originalTransaction?.amount || 0) - total,
         };
-    }, [watchedSplits, originalTransaction]);
+    }, [watchedAmounts, originalTransaction]);
 
     const employeeOptions = useMemo(() => 
         employees.map(e => ({ value: e.id, label: e.name }))
@@ -83,6 +80,20 @@ export default function SplitTransactionPage() {
             });
             return;
         }
+        
+        const splits = data.employeeIds.map(id => ({
+            employeeId: id,
+            amount: data.amounts[id] || 0
+        })).filter(s => s.amount > 0);
+
+        if (splits.length === 0) {
+             toast({
+                variant: 'destructive',
+                title: 'No splits entered',
+                description: `Please enter an amount for at least one employee.`,
+            });
+            return;
+        }
 
         setIsLoading(true);
 
@@ -92,12 +103,12 @@ export default function SplitTransactionPage() {
             updateAndSplitTransaction(
                 originalTransaction.id,
                 masterData,
-                data.splits
+                splits
             );
 
             toast({
                 title: 'Transaction Split Successfully',
-                description: `The original transaction was split into ${data.splits.length} new transactions.`,
+                description: `The original transaction was split into ${splits.length} new transactions.`,
             });
             router.push(`/employees/${originalTransaction.employeeId}`);
         } catch (error) {
@@ -127,6 +138,8 @@ export default function SplitTransactionPage() {
             </Card>
         );
     }
+    
+    const multiSelectId = React.useId();
 
     return (
         <form onSubmit={handleSubmit(onSubmit)}>
@@ -157,70 +170,72 @@ export default function SplitTransactionPage() {
                                     {originalTransaction.type === 'Credit' ? '+' : '-'}₹{originalTransaction.amount.toLocaleString('en-IN')}
                                 </p>
                             </div>
-                            {originalTransaction.note && (
+                            {originalTransaction.remark && (
                                 <div className="text-xs bg-background/50 p-2 rounded-md">
                                     <p className="font-semibold text-muted-foreground">ORIGINAL NOTE:</p>
-                                    <p>{originalTransaction.remark || originalTransaction.note}</p>
+                                    <p>{originalTransaction.remark}</p>
                                 </div>
                             )}
                         </CardContent>
                     </Card>
 
-                    <div>
-                        <h3 className="text-lg font-semibold mb-2">Splits</h3>
-                        <div className="space-y-2">
-                            {fields.map((field, index) => (
-                                <div key={field.id} className="flex flex-col sm:flex-row sm:items-end gap-2 p-2 border rounded-lg">
-                                    <div className="flex-1 space-y-1">
-                                        <Label>Employee</Label>
-                                        <Controller
-                                            control={control}
-                                            name={`splits.${index}.employeeId`}
-                                            render={({ field: controllerField }) => (
-                                                 <DynamicEmployeeSelector
-                                                    instanceId={`split-${index}`}
-                                                    options={employeeOptions}
-                                                    value={controllerField.value}
-                                                    onChange={controllerField.onChange}
+                    <div className="space-y-4">
+                        <div>
+                             <Label>Employees to split with</Label>
+                             <Controller
+                                name="employeeIds"
+                                control={control}
+                                render={({ field }) => (
+                                    <DynamicMultiSelect
+                                        options={employeeOptions}
+                                        onValueChange={field.onChange}
+                                        defaultValue={field.value}
+                                        placeholder="Select employees to split transaction..."
+                                        variant="inverted"
+                                        animation={2}
+                                        maxCount={3}
+                                    />
+                                )}
+                            />
+                        </div>
+
+                        {selectedEmployees.length > 0 && (
+                            <div className="space-y-2">
+                                <h3 className="text-lg font-semibold">Enter Amounts</h3>
+                                {selectedEmployees.map((employee) => (
+                                    <div key={employee.id} className="flex items-center gap-2 p-2 border rounded-lg">
+                                        <Avatar className="h-9 w-9 border">
+                                            <AvatarImage src={employee.avatarDataUrl || employee.avatar} alt={employee.name} data-ai-hint="person portrait" />
+                                            <AvatarFallback>{employee.initials}</AvatarFallback>
+                                        </Avatar>
+                                        <div className="flex-1">
+                                            <p className="font-medium text-sm">{employee.name}</p>
+                                        </div>
+                                        <div className="sm:w-40">
+                                            <div className="relative">
+                                                <IndianRupee className="absolute left-2.5 top-2.5 h-4 w-4 text-muted-foreground" />
+                                                <Controller
+                                                    control={control}
+                                                    name={`amounts.${employee.id}`}
+                                                    defaultValue={0}
+                                                    render={({ field }) => (
+                                                        <Input
+                                                            type="number"
+                                                            step="0.01"
+                                                            placeholder="0.00"
+                                                            className="pl-8"
+                                                            {...field}
+                                                        />
+                                                    )}
                                                 />
-                                            )}
-                                        />
-                                    </div>
-                                    <div className="sm:w-40 space-y-1">
-                                        <Label>Amount</Label>
-                                        <div className="relative">
-                                            <IndianRupee className="absolute left-2.5 top-2.5 h-4 w-4 text-muted-foreground" />
-                                            <Controller
-                                                control={control}
-                                                name={`splits.${index}.amount`}
-                                                render={({ field: controllerField }) => (
-                                                    <Input
-                                                        type="number"
-                                                        step="0.01"
-                                                        placeholder="0.00"
-                                                        className="pl-8"
-                                                        {...controllerField}
-                                                    />
-                                                )}
-                                            />
+                                            </div>
                                         </div>
                                     </div>
-                                    <Button type="button" variant="ghost" size="icon" className="text-destructive shrink-0 h-9 w-9 self-end" onClick={() => remove(index)}>
-                                        <Trash2 className="h-4 w-4" />
-                                    </Button>
-                                </div>
-                            ))}
-                        </div>
-                         <Button
-                            type="button"
-                            variant="outline"
-                            size="sm"
-                            onClick={() => append({ employeeId: '', amount: 0 })}
-                            className="mt-2"
-                        >
-                            <PlusCircle className="mr-2 h-4 w-4" /> Add Split
-                        </Button>
+                                ))}
+                            </div>
+                        )}
                     </div>
+
 
                     <Card className="bg-muted/50">
                         <CardContent className="p-4 space-y-2">
@@ -237,7 +252,7 @@ export default function SplitTransactionPage() {
 
                 </CardContent>
                 <CardFooter className="gap-2">
-                    <Button type="submit" disabled={remaining !== 0 || isLoading}>
+                    <Button type="submit" disabled={remaining !== 0 || isLoading || watchedEmployeeIds.length === 0}>
                         {isLoading ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : <GitMerge className="mr-2 h-4 w-4" />}
                         Save Split
                     </Button>
