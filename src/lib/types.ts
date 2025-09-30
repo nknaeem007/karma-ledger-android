@@ -14,7 +14,8 @@ export type ProtectedAction =
     | 'clearDebit'
     | 'changeSlipStatus'
     | 'deleteSlip'
-    | 'resetData';
+    | 'resetData'
+    | 'removeAdminPassword';
 
 export type SecurityQuestion = {
     question: string;

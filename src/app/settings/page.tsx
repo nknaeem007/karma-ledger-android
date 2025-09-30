@@ -236,7 +236,11 @@ const CategoryFormFields: React.FC<{ form: ReturnType<typeof useForm<CategoryFor
                     <FormControl>
                         <Switch
                             checked={field.value}
-                            onCheckedChange={field.onChange}
+                            onCheckedChange={(checked) => {
+                                React.startTransition(() => {
+                                    field.onChange(checked);
+                                });
+                            }}
                         />
                     </FormControl>
                 </FormItem>
@@ -256,7 +260,11 @@ const CategoryFormFields: React.FC<{ form: ReturnType<typeof useForm<CategoryFor
                     <FormControl>
                          <Switch
                             checked={field.value}
-                            onCheckedChange={field.onChange}
+                            onCheckedChange={(checked) => {
+                                React.startTransition(() => {
+                                    field.onChange(checked);
+                                });
+                            }}
                         />
                     </FormControl>
                 </FormItem>
@@ -341,6 +349,7 @@ const protectedActionOptions: { id: ProtectedAction, label: string }[] = [
     { id: 'clearDebit', label: 'Clear Debit Balance' },
     { id: 'changeSlipStatus', label: 'Change Slip Status' },
     { id: 'resetData', label: 'Reset All Data' },
+    { id: 'removeAdminPassword', label: 'Remove Admin Password'},
 ];
 
 export default function SettingsPage() {
@@ -696,6 +705,9 @@ export default function SettingsPage() {
                                 <Textarea id="address" name="address" value={companyDetails.address} onChange={handleCompanyDetailsChange} placeholder="123 Business Rd, Suite 100, City, State 12345" />
                             </div>
                         </CardContent>
+                        <CardFooter>
+                             <Button><Save className="mr-2 h-4 w-4"/>Save Company Details</Button>
+                        </CardFooter>
                     </Card>
                 );
             case 'templates':
@@ -880,7 +892,7 @@ export default function SettingsPage() {
                                             title="Remove Password?"
                                             description="This will disable password protection for all actions. Are you sure?"
                                             onConfirm={handlePasswordRemove}
-                                            action={null}
+                                            action="removeAdminPassword"
                                         >
                                             <Button variant="destructive">Remove Password</Button>
                                         </PasswordPromptDialog>
@@ -1036,34 +1048,29 @@ export default function SettingsPage() {
     }
 
     return (
-        <Card>
-            <CardHeader>
-                <CardTitle className="text-2xl md:text-3xl font-bold font-headline">Settings</CardTitle>
-                <CardDescription className="text-sm md:text-base text-muted-foreground">Manage your account and application settings.</CardDescription>
-            </CardHeader>
-            <CardContent>
-                <div className="grid md:grid-cols-[220px_1fr] lg:grid-cols-[280px_1fr] gap-x-6">
-                    <nav className="flex flex-col gap-1 sticky top-4 self-start">
-                        {navItems.map(item => (
-                            <Button
-                                key={item.id}
-                                variant={activeTab === item.id ? 'secondary' : 'ghost'}
-                                onClick={() => setActiveTab(item.id)}
-                                className={cn(
-                                    "justify-start gap-3 px-3 text-base h-10",
-                                    activeTab === item.id && "bg-primary/10 text-primary"
-                                )}
-                            >
-                                <item.icon className="h-4 w-4" />
-                                {item.label}
-                            </Button>
-                        ))}
-                    </nav>
-                    <div className="min-w-0">
-                        {renderContent()}
-                    </div>
-                </div>
-            </CardContent>
-        </Card>
+        <div className="grid md:grid-cols-[200px_1fr] gap-6">
+            <div>
+                <h1 className="text-2xl font-bold font-headline mb-4">Settings</h1>
+                <nav className="flex flex-col gap-1 sticky top-4 self-start">
+                    {navItems.map(item => (
+                        <Button
+                            key={item.id}
+                            variant={activeTab === item.id ? 'secondary' : 'ghost'}
+                            onClick={() => setActiveTab(item.id)}
+                            className={cn(
+                                "justify-start gap-3 px-3 h-9",
+                                activeTab === item.id && "bg-primary/10 text-primary"
+                            )}
+                        >
+                            <item.icon className="h-4 w-4" />
+                            {item.label}
+                        </Button>
+                    ))}
+                </nav>
+            </div>
+            <div className="min-w-0">
+                {renderContent()}
+            </div>
+        </div>
     );
 }
