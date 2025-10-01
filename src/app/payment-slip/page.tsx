@@ -6,8 +6,6 @@ import { useForm, useFieldArray, Controller } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { z } from 'zod';
 import html2canvas from 'html2canvas';
-import { jsPDF } from "jspdf";
-import dynamic from 'next/dynamic';
 
 import {
   Card,
@@ -15,15 +13,13 @@ import {
   CardHeader,
   CardTitle,
   CardDescription,
-  CardFooter
 } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Separator } from '@/components/ui/separator';
-import type { Employee, DeductionItem, Transaction } from '@/lib/types';
-import { PlusCircle, Trash2, IndianRupee, FileImage, Loader2, GalleryVertical, FileText, ChevronDown, icons, Award, Building2, User, Calendar, Briefcase } from 'lucide-react';
-import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow, TableFooter as UiTableFooter } from '@/components/ui/table';
+import type { Employee, DeductionItem } from '@/lib/types';
+import { PlusCircle, Trash2, IndianRupee, FileImage, Loader2, GalleryVertical, ChevronDown, icons, Award } from 'lucide-react';
 import { PaymentSlipTemplate, type PaymentSlipData } from '@/components/PaymentSlipTemplate';
 import { useToast } from '@/hooks/use-toast';
 import Link from 'next/link';
@@ -52,6 +48,7 @@ import { useSettingsContext } from '@/context/SettingsContext';
 import { cn } from '@/lib/utils';
 import { useIsMobile } from '@/hooks/use-mobile';
 import { ScrollArea } from '@/components/ui/scroll-area';
+import dynamic from 'next/dynamic';
 
 const DynamicEmployeeSelector = dynamic(() => import('@/components/client/EmployeeSelector'), { ssr: false });
 
@@ -72,29 +69,16 @@ const paymentSlipSchema = z.object({
 
 type PaymentSlipFormValues = z.infer<typeof paymentSlipSchema>;
 
-type CalculatedTotals = {
-    earnings: number;
-    bonus: number;
-    deductions: number;
-    net: number;
-};
-
-
 const PaymentSlipPageComponent = () => {
     const { employees, clearMultipleEmployeeDebits, toggleMultipleEmployeeDebitLock } = useEmployeeContext();
     const { addTransaction, addTransactions } = useTransactionContext();
     const { paymentSlips, saveSlip, paymentSlipTemplate } = usePaymentSlipContext();
     const { companyDetails, debitCategories } = useSettingsContext();
-    const isMobile = useIsMobile();
     const { toast } = useToast();
+    const isMobile = useIsMobile();
+    
     const [selectedEmployee, setSelectedEmployee] = React.useState<Employee | null>(null);
-    const [calculatedTotals, setCalculatedTotals] = React.useState<CalculatedTotals>({
-        earnings: 0,
-        bonus: 0,
-        deductions: 0,
-        net: 0,
-    });
-    const [slipDataForCapture, setSlipDataForCapture] = React.useState<PaymentSlipData | null>(null);
+    const [slipDataForPreview, setSlipDataForPreview] = React.useState<PaymentSlipData | null>(null);
     const [isGenerating, setIsGenerating] = React.useState(false);
 
     const [overwriteAlertOpen, setOverwriteAlertOpen] = React.useState(false);
@@ -111,13 +95,13 @@ const PaymentSlipPageComponent = () => {
     const form = useForm<PaymentSlipFormValues>({
         resolver: zodResolver(paymentSlipSchema),
         defaultValues: {
-        employeeId: '',
-        payPeriod: `${new Date().getFullYear()}-${String(new Date().getMonth() + 1).padStart(2, '0')}`,
-        hoursWorked: 0,
-        hourlyRate: 0,
-        bonusAmount: 0,
-        bonusCaption: '',
-        deductions: [],
+            employeeId: '',
+            payPeriod: `${new Date().getFullYear()}-${String(new Date().getMonth() + 1).padStart(2, '0')}`,
+            hoursWorked: 0,
+            hourlyRate: 0,
+            bonusAmount: 0,
+            bonusCaption: '',
+            deductions: [],
         },
     });
 
@@ -129,29 +113,28 @@ const PaymentSlipPageComponent = () => {
         name: 'deductions',
     });
 
-    const watchedEmployeeId = watch('employeeId');
+    const watchedFormValues = watch();
 
     React.useEffect(() => {
-        const employee = employees.find(e => e.id === watchedEmployeeId);
+        const employee = employees.find(e => e.id === watchedFormValues.employeeId);
         setSelectedEmployee(employee || null);
         if (employee) {
-        const outstandingBalance = employee.balance < 0 ? Math.abs(employee.balance) : 0;
-        const existingDeductions = getValues('deductions');
-        const otherDeductions = existingDeductions.filter(d => d.name !== 'Outstanding Dues');
+            const outstandingBalance = employee.balance < 0 ? Math.abs(employee.balance) : 0;
+            const existingDeductions = getValues('deductions');
+            const otherDeductions = existingDeductions.filter(d => d.name !== 'Outstanding Dues');
 
-        if (outstandingBalance > 0) {
-            replace([...otherDeductions, { name: 'Outstanding Dues', amount: outstandingBalance }]);
+            if (outstandingBalance > 0) {
+                replace([...otherDeductions, { name: 'Outstanding Dues', amount: outstandingBalance }]);
+            } else {
+                replace(otherDeductions);
+            }
         } else {
-            replace(otherDeductions);
+            replace([]);
         }
-        } else {
-        replace([]);
-        }
-    }, [watchedEmployeeId, employees, replace, getValues]);
+    }, [watchedFormValues.employeeId, employees, replace, getValues]);
 
 
-    React.useEffect(() => {
-        const subscription = watch((values, { name, type }) => {
+    const calculatedTotals = React.useMemo(() => {
         const currentVals = getValues();
         const hours = parseFloat(String(currentVals.hoursWorked || 0));
         const rate = parseFloat(String(currentVals.hourlyRate || 0));
@@ -161,11 +144,34 @@ const PaymentSlipPageComponent = () => {
         const deductionsTotal = (currentVals.deductions || []).reduce((sum, d) => sum + parseFloat(String(d.amount || 0)), 0);
         const net = earnings + bonus - deductionsTotal;
 
-        setCalculatedTotals({ earnings, bonus, deductions: deductionsTotal, net });
-        });
+        return { earnings, bonus, deductions: deductionsTotal, net };
+    }, [watchedFormValues, getValues]);
+    
+    React.useEffect(() => {
+        const data = getValues();
+        const employee = employees.find(e => e.id === data.employeeId);
+        if (!employee) {
+             setSlipDataForPreview(null);
+             return;
+        };
 
-        return () => subscription.unsubscribe();
-    }, [form, watch, getValues]);
+        const earnings = data.hoursWorked * data.hourlyRate;
+        const bonusAmount = data.bonusAmount || 0;
+        const filteredDeductions = data.deductions.filter(d => d.amount > 0);
+        const deductionsTotal = filteredDeductions.reduce((sum, d) => sum + d.amount, 0);
+        const net = earnings + bonusAmount - deductionsTotal;
+        const previewData: PaymentSlipData = {
+            company: companyDetails,
+            employee: employee,
+            payPeriod: data.payPeriod,
+            earnings: { description: 'Hours Worked', hours: data.hoursWorked, rate: data.hourlyRate, total: earnings },
+            bonus: bonusAmount > 0 ? { amount: bonusAmount, caption: data.bonusCaption || 'Bonus' } : undefined,
+            deductions: filteredDeductions,
+            totals: { earnings, bonus: bonusAmount, deductions: deductionsTotal, net },
+            generationDate: new Date().toISOString(),
+        };
+        setSlipDataForPreview(previewData);
+    }, [watchedFormValues, employees, companyDetails, getValues]);
 
 
     const handleRateChange = (source: 'hourly' | '8-hour' | '12-hour', value: number) => {
@@ -183,36 +189,24 @@ const PaymentSlipPageComponent = () => {
 
     const watchedHourlyRate = watch('hourlyRate');
 
-    const formatDate = (dateString: string) => {
+    const formatDateForPayPeriod = (dateString: string) => {
         const [year, month] = dateString.split('-');
         const date = new Date(parseInt(year), parseInt(month) - 1);
         return format(date, 'MMMM yyyy');
     }
 
-    const prepareAndCheckDuplicate = (data: PaymentSlipFormValues) => {
+    const prepareAndProcessSlip = (data: PaymentSlipFormValues, isOverwrite: boolean = false) => {
         const employee = employees.find(e => e.id === data.employeeId);
         if (!employee) {
             toast({ variant: 'destructive', title: 'Error', description: 'Selected employee not found.' });
-            return null;
+            return;
         }
-        const earnings = data.hoursWorked * data.hourlyRate;
-        const bonusAmount = data.bonusAmount || 0;
-        const filteredDeductions = data.deductions.filter(d => d.amount > 0);
-        const deductionsTotal = filteredDeductions.reduce((sum, d) => sum + d.amount, 0);
-        const net = earnings + bonusAmount - deductionsTotal;
-        const finalData: PaymentSlipData = {
-            company: companyDetails,
-            employee: employee,
-            payPeriod: data.payPeriod,
-            earnings: { description: 'Hours Worked', hours: data.hoursWorked, rate: data.hourlyRate, total: earnings },
-            bonus: bonusAmount > 0 ? { amount: bonusAmount, caption: data.bonusCaption || 'Bonus' } : undefined,
-            deductions: filteredDeductions,
-            totals: { earnings, bonus: bonusAmount, deductions: deductionsTotal, net },
-            generationDate: new Date().toISOString(),
-        };
 
+        const finalData = slipDataForPreview;
+        if(!finalData) return;
+
+        // Process transactions for special deductions and negative balances
         const newTransactions: Transaction[] = [];
-        
         finalData.deductions.forEach(deduction => {
             const specialCategory = specialDebitCategories.find(sc => sc.name === deduction.name);
             if (specialCategory && deduction.amount > 0) {
@@ -222,7 +216,7 @@ const PaymentSlipPageComponent = () => {
                     type: 'Debit',
                     amount: deduction.amount,
                     date: new Date().toISOString(),
-                    note: `Deduction from ${formatDate(finalData.payPeriod)} payslip`,
+                    note: `Deduction from ${formatDateForPayPeriod(finalData.payPeriod)} payslip`,
                     categoryId: specialCategory.id,
                     categoryName: specialCategory.name,
                     categoryIcon: specialCategory.icon,
@@ -239,23 +233,22 @@ const PaymentSlipPageComponent = () => {
             });
         }
 
-
         if (finalData.totals.net < 0) {
             if (employee.balance < 0) {
                 const clearedTransactions = clearMultipleEmployeeDebits([employee.id]);
                 if (clearedTransactions.length > 0) {
-                addTransactions(clearedTransactions);
-                toast({
-                    title: 'Existing Debit Cleared',
-                    description: `Cleared old balance for ${employee.name} before adding new slip debit.`
-                });
+                    addTransactions(clearedTransactions);
+                    toast({
+                        title: 'Existing Debit Cleared',
+                        description: `Cleared old balance for ${employee.name} before adding new slip debit.`
+                    });
                 }
                 if (!employee.isDebitLocked) {
-                toggleMultipleEmployeeDebitLock([employee.id]);
-                toast({
-                    title: 'Debit Locked',
-                    description: `Debit clearing has been locked for ${employee.name}. Manage from the Employees page.`
-                });
+                    toggleMultipleEmployeeDebitLock([employee.id]);
+                    toast({
+                        title: 'Debit Locked',
+                        description: `Debit clearing has been locked for ${employee.name}. Manage from the Employees page.`
+                    });
                 }
             }
             
@@ -266,7 +259,7 @@ const PaymentSlipPageComponent = () => {
                     amount: Math.abs(finalData.totals.net),
                     date: new Date(),
                     time: format(new Date(), 'HH:mm'),
-                    note: `Due from ${formatDate(finalData.payPeriod)} payslip`,
+                    note: `Due from ${formatDateForPayPeriod(finalData.pay_period)} payslip`,
                     categoryId: 'other',
                 });
                 toast({
@@ -276,25 +269,24 @@ const PaymentSlipPageComponent = () => {
             }, 100);
         }
 
-
-        const duplicate = paymentSlips.find(slip => slip.data.employee.id === finalData.employee.id && slip.data.payPeriod === finalData.payPeriod);
+        // Generate and save the JPG
+        generateJpg(finalData, isOverwrite);
+    }
+    
+    const handleFormSubmit = (data: PaymentSlipFormValues) => {
+        const duplicate = paymentSlips.find(slip => slip.data.employee.id === data.employeeId && slip.data.payPeriod === data.payPeriod);
         if (duplicate) {
-            setPendingSlipData(finalData);
+            setPendingSlipData(data);
             setExistingSlipId(duplicate.id);
             setOverwriteAlertOpen(true);
         } else {
-            setSlipDataForCapture(finalData);
+            prepareAndProcessSlip(data, false);
         }
-        return finalData;
     }
-
-    const handleGenerateJpg = (data: PaymentSlipFormValues) => {
-        prepareAndCheckDuplicate(data);
-    };
     
-    const handleOverwrite = () => {
+    const handleOverwriteConfirm = () => {
         if (pendingSlipData) {
-            setSlipDataForCapture(pendingSlipData);
+            prepareAndProcessSlip(pendingSlipData, true);
         }
         setOverwriteAlertOpen(false);
         setPendingSlipData(null);
@@ -302,74 +294,56 @@ const PaymentSlipPageComponent = () => {
 
     const handleSaveAsNew = () => {
         if (pendingSlipData) {
-            setExistingSlipId(null);
-            setSlipDataForCapture(pendingSlipData);
+            setExistingSlipId(null); // Clear existing ID to force new creation
+            prepareAndProcessSlip(pendingSlipData, false);
         }
         setOverwriteAlertOpen(false);
         setPendingSlipData(null);
     };
 
-    const saveSlipToGallery = React.useCallback((imageData: string, data: PaymentSlipData) => {
-        const newSlip: StoredSlip = {
-            id: existingSlipId || `slip_${new Date().getTime()}`,
-            imageData,
-            data,
-            timestamp: new Date().toISOString(),
-            status: data.totals.net < 0 ? 'Minus' : 'Pending',
-        };
-        
-        saveSlip(newSlip, existingSlipId || undefined);
-        
-        toast({
-            title: "Saved to Gallery",
-            description: `The payment slip for ${data.employee.name} has been saved.`,
-        });
+    const generateJpg = React.useCallback(async (data: PaymentSlipData, isOverwrite: boolean) => {
+        if (!slipRef.current) return;
+        setIsGenerating(true);
+        try {
+            const canvas = await html2canvas(slipRef.current, {
+                scale: 2, allowTaint: true, useCORS: true, backgroundColor: 'white',
+            });
+            const imageDataUrl = canvas.toDataURL('image/jpeg', 0.9);
+            
+            const link = document.createElement('a');
+            const generationDate = data.generationDate ? new Date(data.generationDate) : new Date();
+            const formattedDate = format(generationDate, 'dd,MMM,yy');
+            const employeeName = data.employee.name.replace(/ /g, '-');
+            link.download = `payment-slip-${employeeName}-${formattedDate}.jpg`;
+            link.href = imageDataUrl;
+            link.click();
+            
+            const newSlip: StoredSlip = {
+                id: (isOverwrite && existingSlipId) ? existingSlipId : `slip_${new Date().getTime()}`,
+                imageData: imageDataUrl,
+                data,
+                timestamp: new Date().toISOString(),
+                status: data.totals.net < 0 ? 'Minus' : 'Pending',
+            };
+            
+            saveSlip(newSlip, isOverwrite ? existingSlipId! : undefined);
+            
+            toast({
+                title: "Saved to Gallery",
+                description: `The payment slip for ${data.employee.name} has been saved.`,
+            });
+        } catch (error) {
+            console.error("Error generating JPG:", error);
+            toast({
+                variant: 'destructive',
+                title: 'Generation Failed',
+                description: 'Could not generate the payment slip image.',
+            });
+        } finally {
+            setIsGenerating(false);
+            setExistingSlipId(null);
+        }
     }, [existingSlipId, saveSlip, toast]);
-
-    React.useEffect(() => {
-        const generateImage = async () => {
-            if (slipDataForCapture && slipRef.current) {
-                setIsGenerating(true);
-                try {
-                    const canvas = await html2canvas(slipRef.current, {
-                        scale: 2,
-                        allowTaint: true,
-                        useCORS: true,
-                        backgroundColor: 'white',
-                    });
-                    const imageDataUrl = canvas.toDataURL('image/jpeg', 0.9);
-                    
-                    const link = document.createElement('a');
-                    const generationDate = slipDataForCapture.generationDate ? new Date(slipDataForCapture.generationDate) : new Date();
-                    const formattedDate = format(generationDate, 'dd,MMM,yy');
-                    const employeeName = slipDataForCapture.employee.name.replace(/ /g, '-');
-                    link.download = `payment-slip-${employeeName}-${formattedDate}.jpg`;
-                    link.href = imageDataUrl;
-                    link.click();
-                    
-                    saveSlipToGallery(imageDataUrl, slipDataForCapture);
-
-                } catch (error) {
-                    console.error("Error generating JPG:", error);
-                    toast({
-                        variant: 'destructive',
-                        title: 'Generation Failed',
-                        description: 'Could not generate the payment slip image.',
-                    });
-                } finally {
-                    setIsGenerating(false);
-                    setSlipDataForCapture(null);
-                    setExistingSlipId(null);
-                }
-            }
-        }
-        
-        if (slipDataForCapture) {
-            const timer = setTimeout(generateImage, 100);
-            return () => clearTimeout(timer);
-        }
-    }, [slipDataForCapture, toast, saveSlipToGallery]);
-
 
     return (
         <div className="space-y-4">
@@ -386,233 +360,224 @@ const PaymentSlipPageComponent = () => {
                 </Link>
             </div>
             
-            <div className="space-y-4 pb-24">
-                <Card>
-                    <CardHeader>
-                        <CardTitle className="text-base">Employee & Period</CardTitle>
-                    </CardHeader>
-                    <CardContent className="grid grid-cols-1 md:grid-cols-2 gap-4">
-                        <div className="space-y-1.5">
-                            <Label htmlFor={employeeSelectorId}>Employee</Label>
-                            <Controller
-                                control={control}
-                                name="employeeId"
-                                render={({ field }) => (
-                                    <DynamicEmployeeSelector
-                                        instanceId={employeeSelectorId}
-                                        employees={employees}
-                                        value={field.value || ''}
-                                        onChange={(value) => {
-                                            field.onChange(value);
-                                            if(!value) replace([]);
-                                        }}
-                                    />
-                                )}
-                            />
-                            {errors.employeeId && <p className="text-sm font-medium text-destructive">{errors.employeeId.message}</p>}
-                        </div>
-                        <div className="space-y-1.5">
-                            <Label htmlFor="payPeriod">Pay Period</Label>
-                            <Input id="payPeriod" type="month" {...register('payPeriod')} />
-                        </div>
-                    </CardContent>
-                </Card>
-
-                <Card>
-                    <CardHeader>
-                        <CardTitle className="text-base">Earnings</CardTitle>
-                    </CardHeader>
-                    <CardContent className="space-y-3">
-                        <div className="grid grid-cols-3 gap-2">
-                             <div className="space-y-1.5">
-                                <Label htmlFor="hourlyRate" className="text-xs">Hourly</Label>
-                                <div className="relative">
-                                    <IndianRupee className="absolute left-1.5 top-2.5 h-3 w-3 text-muted-foreground" />
-                                    <Input id="hourlyRate" type="number" step="0.01" value={watchedHourlyRate > 0 ? watchedHourlyRate : ''} onChange={(e) => handleRateChange('hourly', parseFloat(e.target.value))} placeholder="0.00" className="pl-6 h-9 text-xs"/>
-                                </div>
-                            </div>
+            <div className="grid grid-cols-1 lg:grid-cols-2 gap-8 items-start">
+                {/* Form Column */}
+                <div className="space-y-4">
+                    <Card>
+                        <CardHeader>
+                            <CardTitle className="text-base">Employee & Period</CardTitle>
+                        </CardHeader>
+                        <CardContent className="grid grid-cols-1 md:grid-cols-2 gap-4">
                             <div className="space-y-1.5">
-                                <Label htmlFor="8-hour-rate" className="text-xs">8-Hour</Label>
-                                <div className="relative">
-                                    <IndianRupee className="absolute left-1.5 top-2.5 h-3 w-3 text-muted-foreground" />
-                                    <Input id="8-hour-rate" type="number" step="0.01" value={watchedHourlyRate > 0 ? (watchedHourlyRate * 8) : ''} onChange={(e) => handleRateChange('8-hour', parseFloat(e.target.value))} placeholder="0.00" className="pl-6 h-9 text-xs"/>
-                                </div>
-                            </div>
-                            <div className="space-y-1.5">
-                                <Label htmlFor="12-hour-rate" className="text-xs">12-Hour</Label>
-                                <div className="relative">
-                                    <IndianRupee className="absolute left-1.5 top-2.5 h-3 w-3 text-muted-foreground" />
-                                    <Input id="12-hour-rate" type="number" step="0.01" value={watchedHourlyRate > 0 ? (watchedHourlyRate * 12) : ''} onChange={(e) => handleRateChange('12-hour', parseFloat(e.target.value))} placeholder="0.00" className="pl-6 h-9 text-xs"/>
-                                </div>
-                            </div>
-                        </div>
-                        <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 items-end">
-                            <div className="space-y-1.5">
-                                <Label htmlFor="hoursWorked" className="text-xs">Total Hours</Label>
-                                <Input id="hoursWorked" type="number" step="0.01" {...register('hoursWorked')} placeholder="e.g. 208" className="h-9 text-xs"/>
-                            </div>
-                             <div className="space-y-1.5">
-                                <Label htmlFor="bonusAmount" className="text-xs">Bonus</Label>
-                                <div className="relative">
-                                    <Award className="absolute left-1.5 top-2.5 h-3 w-3 text-muted-foreground" />
-                                    <Input id="bonusAmount" type="number" step="0.01" {...register('bonusAmount')} placeholder="0.00" className="pl-6 h-9 text-xs"/>
-                                </div>
-                            </div>
-                            <div className="space-y-1.5">
-                                <Label htmlFor="bonusCaption" className="text-xs">Bonus Caption</Label>
-                                <Input id="bonusCaption" {...register('bonusCaption')} placeholder="e.g. Performance" className="h-9 text-xs" />
-                            </div>
-                        </div>
-                    </CardContent>
-                </Card>
-
-                <Card>
-                    <CardHeader>
-                        <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-2">
-                             <CardTitle className="text-base">Deductions</CardTitle>
-                             <div className="flex gap-2 self-end sm:self-center">
-                                <DropdownMenu>
-                                    <DropdownMenuTrigger asChild>
-                                        <Button type="button" variant="outline" size="sm">
-                                            <ChevronDown className="mr-2 h-4 w-4" /> Add Special
-                                        </Button>
-                                    </DropdownMenuTrigger>
-                                    <DropdownMenuContent>
-                                        {specialDebitCategories.map(cat => {
-                                            const Icon = icons[cat.icon];
-                                            return (
-                                                <DropdownMenuItem key={cat.id} onSelect={() => append({ name: cat.name, amount: 0 })}>
-                                                    {Icon && <Icon className="mr-2 h-4 w-4" />}
-                                                    <span>{cat.name}</span>
-                                                </DropdownMenuItem>
-                                            );
-                                        })}
-                                    </DropdownMenuContent>
-                                </DropdownMenu>
-                                <Button
-                                type="button"
-                                variant="outline"
-                                size="sm"
-                                onClick={() => append({ name: '', amount: 0 })}
-                                >
-                                <PlusCircle className="mr-2 h-4 w-4" />
-                                Add Custom
-                                </Button>
-                            </div>
-                        </div>
-                    </CardHeader>
-                    <CardContent>
-                        {fields.length > 0 ? (
-                           <div className="space-y-2">
-                                {fields.map((field, index) => (
-                                    <div key={field.id} className="grid grid-cols-[1fr,auto,auto] sm:grid-cols-[1fr,150px,auto] items-center gap-2 p-2 border rounded-lg">
-                                        <Input
-                                            {...register(`deductions.${index}.name`)}
-                                            placeholder="Deduction Name"
-                                            className="h-9 text-xs"
+                                <Label htmlFor={employeeSelectorId}>Employee</Label>
+                                <Controller
+                                    control={control}
+                                    name="employeeId"
+                                    render={({ field }) => (
+                                        <DynamicEmployeeSelector
+                                            instanceId={employeeSelectorId}
+                                            options={employees.map(e => ({ value: e.id, label: e.name }))}
+                                            value={field.value || ''}
+                                            onChange={(value) => {
+                                                field.onChange(value);
+                                                if(!value) replace([]);
+                                            }}
                                         />
-                                        <div className="relative">
-                                            <IndianRupee className="absolute left-2.5 top-2.5 h-4 w-4 text-muted-foreground" />
-                                            <Controller
-                                                control={control}
-                                                name={`deductions.${index}.amount`}
-                                                render={({ field: controllerField }) => (
-                                                <Input
-                                                    type="number"
-                                                    step="0.01"
-                                                    {...controllerField}
-                                                    value={controllerField.value || ''}
-                                                    placeholder="0.00"
-                                                    className="pl-8 text-right font-mono h-9 text-xs"
-                                                    onChange={(e) => controllerField.onChange(parseFloat(e.target.value) || 0)}
-                                                />
-                                                )}
-                                            />
-                                        </div>
-                                        <Button 
-                                            type="button" 
-                                            variant="ghost" 
-                                            size="icon" 
-                                            className="h-9 w-9 text-destructive" 
-                                            onClick={() => remove(index)}
-                                        >
-                                            <Trash2 className="h-4 w-4" />
-                                        </Button>
+                                    )}
+                                />
+                                {errors.employeeId && <p className="text-sm font-medium text-destructive">{errors.employeeId.message}</p>}
+                            </div>
+                            <div className="space-y-1.5">
+                                <Label htmlFor="payPeriod">Pay Period</Label>
+                                <Input id="payPeriod" type="month" {...register('payPeriod')} />
+                            </div>
+                        </CardContent>
+                    </Card>
+
+                    <Card>
+                        <CardHeader>
+                            <CardTitle className="text-base">Earnings</CardTitle>
+                        </CardHeader>
+                        <CardContent className="space-y-3">
+                            <div className="grid grid-cols-3 gap-2">
+                                 <div className="space-y-1.5">
+                                    <Label htmlFor="hourlyRate" className="text-xs">Hourly</Label>
+                                    <div className="relative">
+                                        <IndianRupee className="absolute left-1.5 top-2.5 h-3 w-3 text-muted-foreground" />
+                                        <Input id="hourlyRate" type="number" step="0.01" value={watchedHourlyRate > 0 ? watchedHourlyRate : ''} onChange={(e) => handleRateChange('hourly', parseFloat(e.target.value))} placeholder="0.00" className="pl-6 h-9 text-xs"/>
                                     </div>
-                                ))}
-                           </div>
-                        ) : (
-                            <div className="text-center py-4 text-muted-foreground bg-muted/50 rounded-lg text-sm">No deductions to show.</div>
-                        )}
-                    </CardContent>
-                </Card>
-                
-                {/* Totals View for both mobile and desktop */}
-                <div className="pt-2 sm:flex sm:justify-end">
-                     <div className="w-full sm:max-w-sm space-y-2">
-                        <div className="flex justify-between items-center text-sm">
-                            <span className="font-medium">Total Earnings:</span>
-                            <span className="font-mono">₹{(calculatedTotals.earnings + calculatedTotals.bonus).toLocaleString('en-IN', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}</span>
-                        </div>
-                        <div className="flex justify-between items-center text-sm">
-                            <span className="font-medium">Total Deductions:</span>
-                            <span className="font-mono text-red-500">- ₹{calculatedTotals.deductions.toLocaleString('en-IN', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}</span>
-                        </div>
-                        <Separator/>
-                        <div className="flex justify-between items-center bg-primary/10 p-3 rounded-lg">
-                            <h3 className="text-lg font-bold text-primary">Net Pay</h3>
-                            <p className="text-xl font-bold text-primary font-mono">₹{calculatedTotals.net.toLocaleString('en-in', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}</p>
-                        </div>
-                    </div>
+                                </div>
+                                <div className="space-y-1.5">
+                                    <Label htmlFor="8-hour-rate" className="text-xs">8-Hour</Label>
+                                    <div className="relative">
+                                        <IndianRupee className="absolute left-1.5 top-2.5 h-3 w-3 text-muted-foreground" />
+                                        <Input id="8-hour-rate" type="number" step="0.01" value={watchedHourlyRate > 0 ? (watchedHourlyRate * 8) : ''} onChange={(e) => handleRateChange('8-hour', parseFloat(e.target.value))} placeholder="0.00" className="pl-6 h-9 text-xs"/>
+                                    </div>
+                                </div>
+                                <div className="space-y-1.5">
+                                    <Label htmlFor="12-hour-rate" className="text-xs">12-Hour</Label>
+                                    <div className="relative">
+                                        <IndianRupee className="absolute left-1.5 top-2.5 h-3 w-3 text-muted-foreground" />
+                                        <Input id="12-hour-rate" type="number" step="0.01" value={watchedHourlyRate > 0 ? (watchedHourlyRate * 12) : ''} onChange={(e) => handleRateChange('12-hour', parseFloat(e.target.value))} placeholder="0.00" className="pl-6 h-9 text-xs"/>
+                                    </div>
+                                </div>
+                            </div>
+                            <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 items-end">
+                                <div className="space-y-1.5">
+                                    <Label htmlFor="hoursWorked" className="text-xs">Total Hours</Label>
+                                    <Input id="hoursWorked" type="number" step="0.01" {...register('hoursWorked')} placeholder="e.g. 208" className="h-9 text-xs"/>
+                                </div>
+                                 <div className="space-y-1.5">
+                                    <Label htmlFor="bonusAmount" className="text-xs">Bonus</Label>
+                                    <div className="relative">
+                                        <Award className="absolute left-1.5 top-2.5 h-3 w-3 text-muted-foreground" />
+                                        <Input id="bonusAmount" type="number" step="0.01" {...register('bonusAmount')} placeholder="0.00" className="pl-6 h-9 text-xs"/>
+                                    </div>
+                                </div>
+                                <div className="space-y-1.5">
+                                    <Label htmlFor="bonusCaption" className="text-xs">Bonus Caption</Label>
+                                    <Input id="bonusCaption" {...register('bonusCaption')} placeholder="e.g. Performance" className="h-9 text-xs" />
+                                </div>
+                            </div>
+                        </CardContent>
+                    </Card>
+
+                    <Card>
+                        <CardHeader>
+                            <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-2">
+                                 <CardTitle className="text-base">Deductions</CardTitle>
+                                 <div className="flex gap-2 self-end sm:self-center">
+                                    <DropdownMenu>
+                                        <DropdownMenuTrigger asChild>
+                                            <Button type="button" variant="outline" size="sm">
+                                                <ChevronDown className="mr-2 h-4 w-4" /> Add Special
+                                            </Button>
+                                        </DropdownMenuTrigger>
+                                        <DropdownMenuContent>
+                                            {specialDebitCategories.map(cat => {
+                                                const Icon = icons[cat.icon];
+                                                return (
+                                                    <DropdownMenuItem key={cat.id} onSelect={() => append({ name: cat.name, amount: 0 })}>
+                                                        {Icon && <Icon className="mr-2 h-4 w-4" />}
+                                                        <span>{cat.name}</span>
+                                                    </DropdownMenuItem>
+                                                );
+                                            })}
+                                        </DropdownMenuContent>
+                                    </DropdownMenu>
+                                    <Button type="button" variant="outline" size="sm" onClick={() => append({ name: '', amount: 0 })}>
+                                        <PlusCircle className="mr-2 h-4 w-4" /> Add Custom
+                                    </Button>
+                                </div>
+                            </div>
+                        </CardHeader>
+                        <CardContent>
+                            {fields.length > 0 ? (
+                               <div className="space-y-2">
+                                    {fields.map((field, index) => (
+                                        <div key={field.id} className="grid grid-cols-[1fr,auto,auto] sm:grid-cols-[1fr,150px,auto] items-center gap-2 p-2 border rounded-lg">
+                                            <Input {...register(`deductions.${index}.name`)} placeholder="Deduction Name" className="h-9 text-xs" />
+                                            <div className="relative">
+                                                <IndianRupee className="absolute left-2.5 top-2.5 h-4 w-4 text-muted-foreground" />
+                                                <Controller
+                                                    control={control}
+                                                    name={`deductions.${index}.amount`}
+                                                    render={({ field: controllerField }) => (
+                                                        <Input type="number" step="0.01" {...controllerField} value={controllerField.value || ''} placeholder="0.00" className="pl-8 text-right font-mono h-9 text-xs" onChange={(e) => controllerField.onChange(parseFloat(e.target.value) || 0)} />
+                                                    )}
+                                                />
+                                            </div>
+                                            <Button type="button" variant="ghost" size="icon" className="h-9 w-9 text-destructive" onClick={() => remove(index)}>
+                                                <Trash2 className="h-4 w-4" />
+                                            </Button>
+                                        </div>
+                                    ))}
+                               </div>
+                            ) : (
+                                <div className="text-center py-4 text-muted-foreground bg-muted/50 rounded-lg text-sm">No deductions to show.</div>
+                            )}
+                        </CardContent>
+                    </Card>
                 </div>
-                <div className="pt-2 sm:flex sm:justify-end">
-                     <Button onClick={handleSubmit(handleGenerateJpg)} disabled={isGenerating} className="w-full sm:max-w-sm">
-                        {isGenerating ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : <FileImage className="mr-2 h-4 w-4" />}
-                        {isGenerating ? 'Generating...' : 'Generate & Save JPG'}
-                    </Button>
+                
+                {/* Preview and actions column */}
+                <div className="lg:sticky lg:top-4 space-y-4">
+                     <Card className="overflow-hidden">
+                        <CardHeader>
+                            <CardTitle className="text-base">Live Preview</CardTitle>
+                        </CardHeader>
+                        <CardContent className="p-2">
+                            <div className="aspect-[210/297] bg-white rounded-md shadow-md overflow-hidden">
+                                 <div ref={slipRef} className="h-full w-full transform scale-[0.25] sm:scale-[0.35] origin-top-left">
+                                     {slipDataForPreview ? (
+                                        <PaymentSlipTemplate data={slipDataForPreview} templateId={paymentSlipTemplate} />
+                                     ) : (
+                                        <div className="flex items-center justify-center h-full bg-gray-100 text-gray-400">
+                                            <p>Select an employee to see preview</p>
+                                        </div>
+                                     )}
+                                </div>
+                            </div>
+                        </CardContent>
+                    </Card>
+
+                    {!isMobile && (
+                        <Card>
+                            <CardContent className="p-4 space-y-2">
+                                <div className="flex justify-between items-center text-sm">
+                                    <span className="font-medium">Total Earnings:</span>
+                                    <span className="font-mono">₹{(calculatedTotals.earnings + calculatedTotals.bonus).toLocaleString('en-IN', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}</span>
+                                </div>
+                                <div className="flex justify-between items-center text-sm">
+                                    <span className="font-medium">Total Deductions:</span>
+                                    <span className="font-mono text-red-500">- ₹{calculatedTotals.deductions.toLocaleString('en-IN', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}</span>
+                                </div>
+                                <Separator/>
+                                <div className="flex justify-between items-center bg-primary/10 p-3 rounded-lg">
+                                    <h3 className="text-lg font-bold text-primary">Net Pay</h3>
+                                    <p className="text-xl font-bold text-primary font-mono">₹{calculatedTotals.net.toLocaleString('en-in', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}</p>
+                                </div>
+                                 <Button onClick={handleSubmit(handleFormSubmit)} disabled={isGenerating} className="w-full">
+                                    {isGenerating ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : <FileImage className="mr-2 h-4 w-4" />}
+                                    {isGenerating ? 'Generating...' : 'Generate & Save JPG'}
+                                </Button>
+                            </CardContent>
+                        </Card>
+                    )}
                 </div>
             </div>
 
             {isMobile && (
-              <div className="fixed bottom-0 left-0 right-0 bg-background/90 backdrop-blur-sm border-t p-2 space-y-2">
+              <div className="fixed bottom-16 left-0 right-0 bg-background/90 backdrop-blur-sm border-t p-2 space-y-2 z-30">
                   <div className="flex justify-between items-center bg-primary/10 p-2 rounded-lg">
                       <h3 className="text-base font-bold text-primary">Net Pay</h3>
                       <p className="text-lg font-bold text-primary font-mono">₹{calculatedTotals.net.toLocaleString('en-in', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}</p>
                   </div>
-                   <Button onClick={handleSubmit(handleGenerateJpg)} disabled={isGenerating} className="w-full">
+                   <Button onClick={handleSubmit(handleFormSubmit)} disabled={isGenerating} className="w-full">
                       {isGenerating ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : <FileImage className="mr-2 h-4 w-4" />}
                       {isGenerating ? 'Generating...' : 'Generate & Save JPG'}
                   </Button>
               </div>
             )}
 
-
-            {slipDataForCapture && (
-                <div className="absolute left-[-9999px] top-[-9999px] w-[210mm] h-[297mm]">
-                    <div ref={slipRef} className="h-full w-full">
-                        <PaymentSlipTemplate data={slipDataForCapture} templateId={paymentSlipTemplate} />
-                    </div>
-                </div>
-            )}
-
             <AlertDialog open={overwriteAlertOpen} onOpenChange={setOverwriteAlertOpen}>
-                    <AlertDialogContent>
-                        <AlertDialogHeader>
-                        <AlertDialogTitle>Duplicate Payment Slip</AlertDialogTitle>
-                        <AlertDialogDescription>
-                            A payment slip for {pendingSlipData?.employee.name} for the period {pendingSlipData ? formatDate(pendingSlipData.payPeriod) : ''} already exists. Do you want to overwrite it or save this as a new one?
-                        </AlertDialogDescription>
-                        </AlertDialogHeader>
-                        <AlertDialogFooter>
-                            <div className="flex-col-reverse sm:flex-row sm:justify-end sm:space-x-2">
-                                <AlertDialogCancel onClick={() => setPendingSlipData(null)}>Cancel</AlertDialogCancel>
-                                <Button variant="outline" onClick={handleSaveAsNew}>Save as New</Button>
-                                <AlertDialogAction onClick={handleOverwrite}>Overwrite</AlertDialogAction>
-                            </div>
-                        </AlertDialogFooter>
-                    </AlertDialogContent>
+                <AlertDialogContent>
+                    <AlertDialogHeader>
+                    <AlertDialogTitle>Duplicate Payment Slip</AlertDialogTitle>
+                    <AlertDialogDescription>
+                        A payment slip for {pendingSlipData ? employees.find(e => e.id === pendingSlipData.employeeId)?.name : ''} for the period {pendingSlipData ? formatDateForPayPeriod(pendingSlipData.payPeriod) : ''} already exists. Do you want to overwrite it or save this as a new one?
+                    </AlertDialogDescription>
+                    </AlertDialogHeader>
+                    <AlertDialogFooter className="flex-col-reverse sm:flex-row sm:justify-end gap-2">
+                        <AlertDialogCancel onClick={() => setPendingSlipData(null)}>Cancel</AlertDialogCancel>
+                        <Button variant="outline" onClick={handleSaveAsNew}>Save as New</Button>
+                        <AlertDialogAction onClick={handleOverwriteConfirm}>Overwrite</AlertDialogAction>
+                    </AlertDialogFooter>
+                </AlertDialogContent>
             </AlertDialog>
         </div>
     );
 }
 export default React.memo(PaymentSlipPageComponent);
+
+    
