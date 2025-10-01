@@ -87,7 +87,6 @@ const PaymentSlipPageComponent = () => {
     const { companyDetails, debitCategories } = useSettingsContext();
 
     const { toast } = useToast();
-    const isMobile = useIsMobile();
     const [selectedEmployee, setSelectedEmployee] = React.useState<Employee | null>(null);
     const [calculatedTotals, setCalculatedTotals] = React.useState<CalculatedTotals>({
         earnings: 0,
@@ -104,6 +103,7 @@ const PaymentSlipPageComponent = () => {
 
     const slipRef = React.useRef<HTMLDivElement>(null);
     const employeeSelectorId = React.useId();
+    const isMobile = useIsMobile();
 
     const specialDebitCategories = React.useMemo(() =>
         debitCategories.filter(c => c.isSpecial)
@@ -575,7 +575,7 @@ const PaymentSlipPageComponent = () => {
             </form>
 
             {/* Mobile Sticky Footer */}
-            <div className="sm:hidden fixed bottom-0 left-0 right-0 bg-background/90 backdrop-blur-sm border-t p-2 space-y-2">
+            {isMobile && <div className="fixed bottom-0 left-0 right-0 bg-background/90 backdrop-blur-sm border-t p-2 space-y-2">
                 <div className="flex justify-between items-center bg-primary/10 p-2 rounded-lg">
                     <h3 className="text-base font-bold text-primary">Net Pay</h3>
                     <p className="text-lg font-bold text-primary font-mono">₹{calculatedTotals.net.toLocaleString('en-in', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}</p>
@@ -584,7 +584,7 @@ const PaymentSlipPageComponent = () => {
                     {isGenerating ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : <FileImage className="mr-2 h-4 w-4" />}
                     {isGenerating ? 'Generating...' : 'Generate & Save JPG'}
                 </Button>
-            </div>
+            </div>}
 
             {slipDataForCapture && (
                 <div className="absolute left-[-9999px] top-[-9999px] w-[210mm] h-[297mm]">
