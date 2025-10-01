@@ -13,12 +13,13 @@ import {
   CardHeader,
   CardTitle,
   CardDescription,
+  CardFooter,
 } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Separator } from '@/components/ui/separator';
-import type { Employee, DeductionItem } from '@/lib/types';
+import type { Employee, DeductionItem, Transaction } from '@/lib/types';
 import { PlusCircle, Trash2, IndianRupee, FileImage, Loader2, GalleryVertical, ChevronDown, icons, Award } from 'lucide-react';
 import { PaymentSlipTemplate, type PaymentSlipData } from '@/components/PaymentSlipTemplate';
 import { useToast } from '@/hooks/use-toast';
@@ -69,18 +70,14 @@ type PaymentSlipFormValues = z.infer<typeof paymentSlipSchema>;
 const PaymentSlipPageComponent = () => {
     const { employees, clearMultipleEmployeeDebits, toggleMultipleEmployeeDebitLock } = useEmployeeContext();
     const { addTransaction, addTransactions } = useTransactionContext();
-    const { paymentSlips, saveSlip, paymentSlipTemplate } = usePaymentSlipContext();
+    const { paymentSlips, saveSlip } = usePaymentSlipContext();
     const { companyDetails, debitCategories } = useSettingsContext();
     const { toast } = useToast();
     
-    const [slipDataForPreview, setSlipDataForPreview] = React.useState<PaymentSlipData | null>(null);
-    const [isGenerating, setIsGenerating] = React.useState(false);
-
     const [overwriteAlertOpen, setOverwriteAlertOpen] = React.useState(false);
     const [pendingSlipData, setPendingSlipData] = React.useState<PaymentSlipFormValues | null>(null);
     const [existingSlipId, setExistingSlipId] = React.useState<string | null>(null);
 
-    const slipRef = React.useRef<HTMLDivElement>(null);
     const employeeSelectorId = React.useId();
 
     const specialDebitCategories = React.useMemo(() =>
@@ -126,7 +123,7 @@ const PaymentSlipPageComponent = () => {
         } else {
             replace([]);
         }
-    }, [watchedEmployeeId, employees, replace, getValues]);
+    }, [watchedEmployeeId, employees]);
 
 
     const calculatedTotals = React.useMemo(() => {
@@ -142,34 +139,6 @@ const PaymentSlipPageComponent = () => {
         return { earnings, bonus, deductions: deductionsTotal, net };
     }, [watchedFormValues, getValues]);
     
-    // This useEffect now only prepares data for generation, not for a live preview.
-    React.useEffect(() => {
-        const data = getValues();
-        const employee = employees.find(e => e.id === data.employeeId);
-        if (!employee) {
-             setSlipDataForPreview(null);
-             return;
-        };
-
-        const earnings = data.hoursWorked * data.hourlyRate;
-        const bonusAmount = data.bonusAmount || 0;
-        const filteredDeductions = data.deductions.filter(d => d.amount > 0);
-        const deductionsTotal = filteredDeductions.reduce((sum, d) => sum + d.amount, 0);
-        const net = earnings + bonusAmount - deductionsTotal;
-        const previewData: PaymentSlipData = {
-            company: companyDetails,
-            employee: employee,
-            payPeriod: data.payPeriod,
-            earnings: { description: 'Hours Worked', hours: data.hoursWorked, rate: data.hourlyRate, total: earnings },
-            bonus: bonusAmount > 0 ? { amount: bonusAmount, caption: data.bonusCaption || 'Bonus' } : undefined,
-            deductions: filteredDeductions,
-            totals: { earnings, bonus: bonusAmount, deductions: deductionsTotal, net },
-            generationDate: new Date().toISOString(),
-        };
-        setSlipDataForPreview(previewData);
-    }, [watchedFormValues, employees, companyDetails, getValues]);
-
-
     const handleRateChange = (source: 'hourly' | '8-hour' | '12-hour', value: number) => {
         if (isNaN(value) || value < 0) value = 0;
         let newHourlyRate = 0;
@@ -198,8 +167,21 @@ const PaymentSlipPageComponent = () => {
             return;
         }
 
-        const finalData = slipDataForPreview;
-        if(!finalData) return;
+        const earnings = data.hoursWorked * data.hourlyRate;
+        const bonusAmount = data.bonusAmount || 0;
+        const filteredDeductions = data.deductions.filter(d => d.amount > 0);
+        const deductionsTotal = filteredDeductions.reduce((sum, d) => sum + d.amount, 0);
+        const net = earnings + bonusAmount - deductionsTotal;
+        const finalData: PaymentSlipData = {
+            company: companyDetails,
+            employee: employee,
+            payPeriod: data.payPeriod,
+            earnings: { description: 'Hours Worked', hours: data.hoursWorked, rate: data.hourlyRate, total: earnings },
+            bonus: bonusAmount > 0 ? { amount: bonusAmount, caption: data.bonusCaption || 'Bonus' } : undefined,
+            deductions: filteredDeductions,
+            totals: { earnings, bonus: bonusAmount, deductions: deductionsTotal, net },
+            generationDate: new Date().toISOString(),
+        };
 
         // Process transactions for special deductions and negative balances
         const newTransactions: Transaction[] = [];
@@ -298,10 +280,22 @@ const PaymentSlipPageComponent = () => {
     };
 
     const generateJpg = React.useCallback(async (data: PaymentSlipData, isOverwrite: boolean) => {
-        if (!slipRef.current) return;
-        setIsGenerating(true);
+        const slipElement = document.createElement('div');
+        slipElement.className = "absolute left-[-9999px] top-[-9999px] w-[210mm]";
+        document.body.appendChild(slipElement);
+
+        const { createRoot } = await import('react-dom/client');
+        const root = createRoot(slipElement);
+        
+        const { paymentSlipTemplate } = usePaymentSlipContext.getState();
+        
+        root.render(<PaymentSlipTemplate data={data} templateId={paymentSlipTemplate} />);
+
+        // Short delay to allow rendering
+        await new Promise(resolve => setTimeout(resolve, 100));
+
         try {
-            const canvas = await html2canvas(slipRef.current, {
+            const canvas = await html2canvas(slipElement, {
                 scale: 2, allowTaint: true, useCORS: true, backgroundColor: 'white',
             });
             const imageDataUrl = canvas.toDataURL('image/jpeg', 0.9);
@@ -338,7 +332,8 @@ const PaymentSlipPageComponent = () => {
                 description: 'Could not generate the payment slip image.',
             });
         } finally {
-            setIsGenerating(false);
+            root.unmount();
+            document.body.removeChild(slipElement);
             setExistingSlipId(null);
         }
     }, [existingSlipId, saveSlip, toast, reset]);
@@ -511,19 +506,12 @@ const PaymentSlipPageComponent = () => {
                                 <h3 className="text-lg font-bold text-primary">Net Pay</h3>
                                 <p className="text-xl font-bold text-primary font-mono">₹{calculatedTotals.net.toLocaleString('en-in', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}</p>
                             </div>
-                            <Button onClick={handleSubmit(handleFormSubmit)} disabled={isGenerating} className="w-full">
-                                {isGenerating ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : <FileImage className="mr-2 h-4 w-4" />}
-                                {isGenerating ? 'Generating...' : 'Generate & Save JPG'}
+                            <Button onClick={handleSubmit(handleFormSubmit)} className="w-full">
+                                <FileImage className="mr-2 h-4 w-4" />
+                                Generate & Save JPG
                             </Button>
                         </CardContent>
                     </Card>
-                </div>
-            </div>
-
-            {/* This div is hidden and used only for generating the JPG */}
-            <div className="absolute left-[-9999px] top-[-9999px] w-[210mm]">
-                <div ref={slipRef}>
-                    {slipDataForPreview && <PaymentSlipTemplate data={slipDataForPreview} templateId={paymentSlipTemplate} />}
                 </div>
             </div>
 
@@ -546,3 +534,5 @@ const PaymentSlipPageComponent = () => {
     );
 }
 export default React.memo(PaymentSlipPageComponent);
+
+    
