@@ -103,6 +103,8 @@ const EmployeeTransactionList = React.memo(({
                  const isBulkAdvance = transaction.note === 'Bulk Advance';
                  const isBulkDebitClear = transaction.note === 'Bulk Debit Cleared' || transaction.note === 'Debit Cleared';
                  const isSplit = transaction.note === 'Split Transaction';
+                 const isDueFromPayslip = transaction.note?.startsWith('Due from');
+
                  const categoryWithCounter = transaction.categoryInstanceCount 
                     ? `${transaction.categoryName} #${transaction.categoryInstanceCount}` 
                     : transaction.categoryName;
@@ -110,7 +112,12 @@ const EmployeeTransactionList = React.memo(({
                  const transactionTitle = transaction.note || categoryWithCounter;
 
                  return(
-                     <div key={transaction.id} className={cn("border rounded-md group", transaction.isDiscarded && "bg-destructive/10 border-destructive/20", isBulkDebitClear && "bg-blue-500/10 border-blue-500/20")}>
+                     <div key={transaction.id} className={cn(
+                         "border rounded-md group", 
+                         transaction.isDiscarded && "bg-destructive/10 border-destructive/20", 
+                         isBulkDebitClear && "bg-blue-500/10 border-blue-500/20",
+                         isDueFromPayslip && "bg-red-500/10 border-red-500/20"
+                         )}>
                         <div className="flex items-center gap-2 p-2">
                            <div className="flex-1 grid grid-cols-[auto_1fr] gap-x-2">
                                 <div className="flex items-center justify-center w-5 h-5 rounded-md shrink-0 mt-0.5" style={{ backgroundColor: transaction.categoryColor ? `${transaction.categoryColor}20` : (transaction.type === 'Credit' ? 'hsl(var(--chart-2) / 0.2)' : 'hsl(var(--chart-5) / 0.2)') }}>
@@ -127,7 +134,7 @@ const EmployeeTransactionList = React.memo(({
                                             </TooltipContent>
                                         </Tooltip>
                                       {transaction.note && categoryWithCounter && (
-                                         <Badge variant="outline" className="py-0 px-1 text-[8px] leading-tight whitespace-nowrap">{categoryWithCounter}</Badge>
+                                         <Badge variant="outline" className="py-0 px-1 text-[8px] leading-tight whitespace-nowrap bg-yellow-100 text-yellow-800 border-yellow-200">{categoryWithCounter}</Badge>
                                       )}
                                    </div>
                                     <div className="flex items-center gap-1.5 text-[10px] text-muted-foreground">
