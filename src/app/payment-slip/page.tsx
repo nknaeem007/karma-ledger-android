@@ -75,7 +75,6 @@ const PaymentSlipPageComponent = () => {
     const { paymentSlips, saveSlip, paymentSlipTemplate } = usePaymentSlipContext();
     const { companyDetails, debitCategories } = useSettingsContext();
     const { toast } = useToast();
-    const isMobile = useIsMobile();
     
     const [selectedEmployee, setSelectedEmployee] = React.useState<Employee | null>(null);
     const [slipDataForPreview, setSlipDataForPreview] = React.useState<PaymentSlipData | null>(null);
@@ -87,6 +86,7 @@ const PaymentSlipPageComponent = () => {
 
     const slipRef = React.useRef<HTMLDivElement>(null);
     const employeeSelectorId = React.useId();
+    const isMobile = useIsMobile();
 
     const specialDebitCategories = React.useMemo(() =>
         debitCategories.filter(c => c.isSpecial)
@@ -346,7 +346,7 @@ const PaymentSlipPageComponent = () => {
     }, [existingSlipId, saveSlip, toast]);
 
     return (
-        <div className="space-y-4">
+        <div className="pb-24 lg:pb-0">
             <div className="flex flex-col sm:flex-row justify-between items-start gap-2 mb-4">
                 <div>
                     <h1 className="text-2xl font-bold font-headline">Generate Payment Slip</h1>
@@ -579,5 +579,3 @@ const PaymentSlipPageComponent = () => {
     );
 }
 export default React.memo(PaymentSlipPageComponent);
-
-    
