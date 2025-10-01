@@ -86,7 +86,6 @@ const PaymentSlipPageComponent = () => {
 
     const slipRef = React.useRef<HTMLDivElement>(null);
     const employeeSelectorId = React.useId();
-    const isMobile = useIsMobile();
 
     const specialDebitCategories = React.useMemo(() =>
         debitCategories.filter(c => c.isSpecial)
@@ -259,7 +258,7 @@ const PaymentSlipPageComponent = () => {
                     amount: Math.abs(finalData.totals.net),
                     date: new Date(),
                     time: format(new Date(), 'HH:mm'),
-                    note: `Due from ${formatDateForPayPeriod(finalData.pay_period)} payslip`,
+                    note: `Due from ${formatDateForPayPeriod(finalData.payPeriod)} payslip`,
                     categoryId: 'other',
                 });
                 toast({
@@ -346,7 +345,7 @@ const PaymentSlipPageComponent = () => {
     }, [existingSlipId, saveSlip, toast]);
 
     return (
-        <div className="pb-24 lg:pb-0">
+        <div>
             <div className="flex flex-col sm:flex-row justify-between items-start gap-2 mb-4">
                 <div>
                     <h1 className="text-2xl font-bold font-headline">Generate Payment Slip</h1>
@@ -501,7 +500,7 @@ const PaymentSlipPageComponent = () => {
                 </div>
                 
                 {/* Preview and actions column */}
-                <div className="lg:sticky lg:top-4 space-y-4">
+                <div className="space-y-4 lg:sticky lg:top-4">
                      <Card className="overflow-hidden">
                         <CardHeader>
                             <CardTitle className="text-base">Live Preview</CardTitle>
@@ -521,44 +520,29 @@ const PaymentSlipPageComponent = () => {
                         </CardContent>
                     </Card>
 
-                    {!isMobile && (
-                        <Card>
-                            <CardContent className="p-4 space-y-2">
-                                <div className="flex justify-between items-center text-sm">
-                                    <span className="font-medium">Total Earnings:</span>
-                                    <span className="font-mono">₹{(calculatedTotals.earnings + calculatedTotals.bonus).toLocaleString('en-IN', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}</span>
-                                </div>
-                                <div className="flex justify-between items-center text-sm">
-                                    <span className="font-medium">Total Deductions:</span>
-                                    <span className="font-mono text-red-500">- ₹{calculatedTotals.deductions.toLocaleString('en-IN', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}</span>
-                                </div>
-                                <Separator/>
-                                <div className="flex justify-between items-center bg-primary/10 p-3 rounded-lg">
-                                    <h3 className="text-lg font-bold text-primary">Net Pay</h3>
-                                    <p className="text-xl font-bold text-primary font-mono">₹{calculatedTotals.net.toLocaleString('en-in', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}</p>
-                                </div>
-                                 <Button onClick={handleSubmit(handleFormSubmit)} disabled={isGenerating} className="w-full">
-                                    {isGenerating ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : <FileImage className="mr-2 h-4 w-4" />}
-                                    {isGenerating ? 'Generating...' : 'Generate & Save JPG'}
-                                </Button>
-                            </CardContent>
-                        </Card>
-                    )}
+                    <Card>
+                        <CardContent className="p-4 space-y-2">
+                            <div className="flex justify-between items-center text-sm">
+                                <span className="font-medium">Total Earnings:</span>
+                                <span className="font-mono">₹{(calculatedTotals.earnings + calculatedTotals.bonus).toLocaleString('en-IN', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}</span>
+                            </div>
+                            <div className="flex justify-between items-center text-sm">
+                                <span className="font-medium">Total Deductions:</span>
+                                <span className="font-mono text-red-500">- ₹{calculatedTotals.deductions.toLocaleString('en-IN', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}</span>
+                            </div>
+                            <Separator/>
+                            <div className="flex justify-between items-center bg-primary/10 p-3 rounded-lg">
+                                <h3 className="text-lg font-bold text-primary">Net Pay</h3>
+                                <p className="text-xl font-bold text-primary font-mono">₹{calculatedTotals.net.toLocaleString('en-in', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}</p>
+                            </div>
+                            <Button onClick={handleSubmit(handleFormSubmit)} disabled={isGenerating} className="w-full">
+                                {isGenerating ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : <FileImage className="mr-2 h-4 w-4" />}
+                                {isGenerating ? 'Generating...' : 'Generate & Save JPG'}
+                            </Button>
+                        </CardContent>
+                    </Card>
                 </div>
             </div>
-
-            {isMobile && (
-              <div className="fixed bottom-16 left-0 right-0 bg-background/90 backdrop-blur-sm border-t p-2 space-y-2 z-30">
-                  <div className="flex justify-between items-center bg-primary/10 p-2 rounded-lg">
-                      <h3 className="text-base font-bold text-primary">Net Pay</h3>
-                      <p className="text-lg font-bold text-primary font-mono">₹{calculatedTotals.net.toLocaleString('en-in', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}</p>
-                  </div>
-                   <Button onClick={handleSubmit(handleFormSubmit)} disabled={isGenerating} className="w-full">
-                      {isGenerating ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : <FileImage className="mr-2 h-4 w-4" />}
-                      {isGenerating ? 'Generating...' : 'Generate & Save JPG'}
-                  </Button>
-              </div>
-            )}
 
             <AlertDialog open={overwriteAlertOpen} onOpenChange={setOverwriteAlertOpen}>
                 <AlertDialogContent>
