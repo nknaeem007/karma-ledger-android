@@ -45,9 +45,6 @@ import { useEmployeeContext } from '@/context/EmployeeContext';
 import { useTransactionContext } from '@/context/TransactionContext';
 import { usePaymentSlipContext } from '@/context/PaymentSlipContext';
 import { useSettingsContext } from '@/context/SettingsContext';
-import { cn } from '@/lib/utils';
-import { useIsMobile } from '@/hooks/use-mobile';
-import { ScrollArea } from '@/components/ui/scroll-area';
 import dynamic from 'next/dynamic';
 
 const DynamicEmployeeSelector = dynamic(() => import('@/components/client/EmployeeSelector'), { ssr: false });
@@ -76,12 +73,11 @@ const PaymentSlipPageComponent = () => {
     const { companyDetails, debitCategories } = useSettingsContext();
     const { toast } = useToast();
     
-    const [selectedEmployee, setSelectedEmployee] = React.useState<Employee | null>(null);
     const [slipDataForPreview, setSlipDataForPreview] = React.useState<PaymentSlipData | null>(null);
     const [isGenerating, setIsGenerating] = React.useState(false);
 
     const [overwriteAlertOpen, setOverwriteAlertOpen] = React.useState(false);
-    const [pendingSlipData, setPendingSlipData] = React.useState<PaymentSlipData | null>(null);
+    const [pendingSlipData, setPendingSlipData] = React.useState<PaymentSlipFormValues | null>(null);
     const [existingSlipId, setExistingSlipId] = React.useState<string | null>(null);
 
     const slipRef = React.useRef<HTMLDivElement>(null);
@@ -104,7 +100,7 @@ const PaymentSlipPageComponent = () => {
         },
     });
 
-    const { register, control, handleSubmit, watch, formState: { errors }, setValue, getValues } = form;
+    const { register, control, handleSubmit, watch, formState: { errors }, setValue, getValues, reset } = form;
 
 
     const { fields, append, remove, replace } = useFieldArray({
@@ -113,10 +109,10 @@ const PaymentSlipPageComponent = () => {
     });
 
     const watchedFormValues = watch();
+    const watchedEmployeeId = watch('employeeId');
 
     React.useEffect(() => {
-        const employee = employees.find(e => e.id === watchedFormValues.employeeId);
-        setSelectedEmployee(employee || null);
+        const employee = employees.find(e => e.id === watchedEmployeeId);
         if (employee) {
             const outstandingBalance = employee.balance < 0 ? Math.abs(employee.balance) : 0;
             const existingDeductions = getValues('deductions');
@@ -130,7 +126,7 @@ const PaymentSlipPageComponent = () => {
         } else {
             replace([]);
         }
-    }, [watchedFormValues.employeeId, employees, replace, getValues]);
+    }, [watchedEmployeeId, employees, replace, getValues]);
 
 
     const calculatedTotals = React.useMemo(() => {
@@ -146,6 +142,7 @@ const PaymentSlipPageComponent = () => {
         return { earnings, bonus, deductions: deductionsTotal, net };
     }, [watchedFormValues, getValues]);
     
+    // This useEffect now only prepares data for generation, not for a live preview.
     React.useEffect(() => {
         const data = getValues();
         const employee = employees.find(e => e.id === data.employeeId);
@@ -331,6 +328,8 @@ const PaymentSlipPageComponent = () => {
                 title: "Saved to Gallery",
                 description: `The payment slip for ${data.employee.name} has been saved.`,
             });
+            
+            reset();
         } catch (error) {
             console.error("Error generating JPG:", error);
             toast({
@@ -342,7 +341,7 @@ const PaymentSlipPageComponent = () => {
             setIsGenerating(false);
             setExistingSlipId(null);
         }
-    }, [existingSlipId, saveSlip, toast]);
+    }, [existingSlipId, saveSlip, toast, reset]);
 
     return (
         <div>
@@ -359,8 +358,7 @@ const PaymentSlipPageComponent = () => {
                 </Link>
             </div>
             
-            <div className="grid grid-cols-1 lg:grid-cols-2 gap-8 items-start">
-                {/* Form Column */}
+            <div className="max-w-2xl mx-auto">
                 <div className="space-y-4">
                     <Card>
                         <CardHeader>
@@ -421,12 +419,12 @@ const PaymentSlipPageComponent = () => {
                                     </div>
                                 </div>
                             </div>
-                            <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 items-end">
+                             <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 items-end">
                                 <div className="space-y-1.5">
                                     <Label htmlFor="hoursWorked" className="text-xs">Total Hours</Label>
                                     <Input id="hoursWorked" type="number" step="0.01" {...register('hoursWorked')} placeholder="e.g. 208" className="h-9 text-xs"/>
                                 </div>
-                                 <div className="space-y-1.5">
+                                <div className="space-y-1.5">
                                     <Label htmlFor="bonusAmount" className="text-xs">Bonus</Label>
                                     <div className="relative">
                                         <Award className="absolute left-1.5 top-2.5 h-3 w-3 text-muted-foreground" />
@@ -497,28 +495,6 @@ const PaymentSlipPageComponent = () => {
                             )}
                         </CardContent>
                     </Card>
-                </div>
-                
-                {/* Preview and actions column */}
-                <div className="space-y-4 lg:sticky lg:top-4">
-                     <Card className="overflow-hidden">
-                        <CardHeader>
-                            <CardTitle className="text-base">Live Preview</CardTitle>
-                        </CardHeader>
-                        <CardContent className="p-2">
-                            <div className="aspect-[210/297] bg-white rounded-md shadow-md overflow-hidden">
-                                 <div ref={slipRef} className="h-full w-full transform scale-[0.25] sm:scale-[0.35] origin-top-left">
-                                     {slipDataForPreview ? (
-                                        <PaymentSlipTemplate data={slipDataForPreview} templateId={paymentSlipTemplate} />
-                                     ) : (
-                                        <div className="flex items-center justify-center h-full bg-gray-100 text-gray-400">
-                                            <p>Select an employee to see preview</p>
-                                        </div>
-                                     )}
-                                </div>
-                            </div>
-                        </CardContent>
-                    </Card>
 
                     <Card>
                         <CardContent className="p-4 space-y-2">
@@ -541,6 +517,13 @@ const PaymentSlipPageComponent = () => {
                             </Button>
                         </CardContent>
                     </Card>
+                </div>
+            </div>
+
+            {/* This div is hidden and used only for generating the JPG */}
+            <div className="absolute left-[-9999px] top-[-9999px] w-[210mm]">
+                <div ref={slipRef}>
+                    {slipDataForPreview && <PaymentSlipTemplate data={slipDataForPreview} templateId={paymentSlipTemplate} />}
                 </div>
             </div>
 
