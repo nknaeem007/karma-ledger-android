@@ -372,7 +372,7 @@ const PaymentSlipPageComponent = () => {
 
 
     return (
-        <div>
+        <div className="space-y-4">
             <div className="flex flex-col sm:flex-row justify-between items-start gap-2 mb-4">
                 <div>
                     <h1 className="text-2xl font-bold font-headline">Generate Payment Slip</h1>
@@ -386,7 +386,7 @@ const PaymentSlipPageComponent = () => {
                 </Link>
             </div>
             
-            <form onSubmit={handleSubmit(handleGenerateJpg)} className="space-y-4 pb-24">
+            <div className="space-y-4 pb-24">
                 <Card>
                     <CardHeader>
                         <CardTitle className="text-base">Employee & Period</CardTitle>
@@ -547,9 +547,9 @@ const PaymentSlipPageComponent = () => {
                     </CardContent>
                 </Card>
                 
-                {/* Desktop Totals View */}
-                <div className="hidden sm:flex justify-end pt-2">
-                     <div className="w-full max-w-sm space-y-2">
+                {/* Totals View for both mobile and desktop */}
+                <div className="pt-2 sm:flex sm:justify-end">
+                     <div className="w-full sm:max-w-sm space-y-2">
                         <div className="flex justify-between items-center text-sm">
                             <span className="font-medium">Total Earnings:</span>
                             <span className="font-mono">₹{(calculatedTotals.earnings + calculatedTotals.bonus).toLocaleString('en-IN', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}</span>
@@ -565,25 +565,27 @@ const PaymentSlipPageComponent = () => {
                         </div>
                     </div>
                 </div>
-                <div className="sm:flex justify-end hidden">
-                     <Button type="submit" disabled={isGenerating} className="w-full max-w-sm">
+                <div className="pt-2 sm:flex sm:justify-end">
+                     <Button onClick={handleSubmit(handleGenerateJpg)} disabled={isGenerating} className="w-full sm:max-w-sm">
                         {isGenerating ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : <FileImage className="mr-2 h-4 w-4" />}
                         {isGenerating ? 'Generating...' : 'Generate & Save JPG'}
                     </Button>
                 </div>
-            </form>
+            </div>
 
-            {/* Mobile Sticky Footer */}
-            {isMobile && <div className="fixed bottom-0 left-0 right-0 bg-background/90 backdrop-blur-sm border-t p-2 space-y-2">
-                <div className="flex justify-between items-center bg-primary/10 p-2 rounded-lg">
-                    <h3 className="text-base font-bold text-primary">Net Pay</h3>
-                    <p className="text-lg font-bold text-primary font-mono">₹{calculatedTotals.net.toLocaleString('en-in', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}</p>
-                </div>
-                 <Button type="submit" onClick={handleSubmit(handleGenerateJpg)} disabled={isGenerating} className="w-full">
-                    {isGenerating ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : <FileImage className="mr-2 h-4 w-4" />}
-                    {isGenerating ? 'Generating...' : 'Generate & Save JPG'}
-                </Button>
-            </div>}
+            {isMobile && (
+              <div className="fixed bottom-0 left-0 right-0 bg-background/90 backdrop-blur-sm border-t p-2 space-y-2">
+                  <div className="flex justify-between items-center bg-primary/10 p-2 rounded-lg">
+                      <h3 className="text-base font-bold text-primary">Net Pay</h3>
+                      <p className="text-lg font-bold text-primary font-mono">₹{calculatedTotals.net.toLocaleString('en-in', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}</p>
+                  </div>
+                   <Button onClick={handleSubmit(handleGenerateJpg)} disabled={isGenerating} className="w-full">
+                      {isGenerating ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : <FileImage className="mr-2 h-4 w-4" />}
+                      {isGenerating ? 'Generating...' : 'Generate & Save JPG'}
+                  </Button>
+              </div>
+            )}
+
 
             {slipDataForCapture && (
                 <div className="absolute left-[-9999px] top-[-9999px] w-[210mm] h-[297mm]">
