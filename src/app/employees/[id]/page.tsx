@@ -25,6 +25,7 @@ import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, 
 import { useEmployeeContext } from '@/context/EmployeeContext';
 import { useTransactionContext } from '@/context/TransactionContext';
 import { useIsMobile } from '@/hooks/use-mobile';
+import { Tooltip, TooltipProvider, TooltipTrigger, TooltipContent } from '@/components/ui/tooltip';
 
 const AddTransactionDialog = dynamic(() => import('@/components/client/AddTransactionDialog'), { ssr: false });
 const EditTransactionDialog = dynamic(() => import('@/components/EditTransactionDialog'), { ssr: false });
@@ -95,7 +96,8 @@ const EmployeeTransactionList = React.memo(({
     }
     
     return (
-        <div className="space-y-1.5">
+        <div className="space-y-1">
+             <TooltipProvider>
             {transactions.map((transaction) => {
                  const CategoryIcon = transaction.categoryIcon ? icons[transaction.categoryIcon] : (transaction.type === 'Credit' ? ArrowUpRight : ArrowDownLeft);
                  const isBulkAdvance = transaction.note === 'Bulk Advance';
@@ -104,38 +106,47 @@ const EmployeeTransactionList = React.memo(({
                  const categoryWithCounter = transaction.categoryInstanceCount 
                     ? `${transaction.categoryName} #${transaction.categoryInstanceCount}` 
                     : transaction.categoryName;
+                
+                 const transactionTitle = transaction.note || categoryWithCounter;
 
                  return(
-                     <div key={transaction.id} className={cn("border rounded-lg group", transaction.isDiscarded && "bg-destructive/10 border-destructive/20", isBulkDebitClear && "bg-blue-500/10 border-blue-500/20")}>
-                        <div className="flex items-center gap-2 p-2">
-                            <div className="flex items-center justify-center w-7 h-7 rounded-md" style={{ backgroundColor: transaction.categoryColor ? `${transaction.categoryColor}20` : (transaction.type === 'Credit' ? 'hsl(var(--chart-2) / 0.2)' : 'hsl(var(--chart-5) / 0.2)') }}>
-                                <CategoryIcon className="h-4 w-4" style={{ color: transaction.categoryColor || (transaction.type === 'Credit' ? 'hsl(var(--chart-2))' : 'hsl(var(--chart-5))') }} />
+                     <div key={transaction.id} className={cn("border rounded-md group", transaction.isDiscarded && "bg-destructive/10 border-destructive/20", isBulkDebitClear && "bg-blue-500/10 border-blue-500/20")}>
+                        <div className="flex items-center gap-1.5 p-1.5">
+                            <div className="flex items-center justify-center w-6 h-6 rounded-md shrink-0" style={{ backgroundColor: transaction.categoryColor ? `${transaction.categoryColor}20` : (transaction.type === 'Credit' ? 'hsl(var(--chart-2) / 0.2)' : 'hsl(var(--chart-5) / 0.2)') }}>
+                                <CategoryIcon className="h-3.5 w-3.5" style={{ color: transaction.categoryColor || (transaction.type === 'Credit' ? 'hsl(var(--chart-2))' : 'hsl(var(--chart-5))') }} />
                             </div>
                             <div className="flex-1 min-w-0">
-                               <div className="flex items-center gap-2">
-                                  <p className={cn("font-medium text-xs truncate", transaction.isDiscarded && "line-through text-muted-foreground")}>{transaction.note || categoryWithCounter}</p>
+                               <div className="flex items-center gap-1.5">
+                                   <Tooltip>
+                                        <TooltipTrigger asChild>
+                                            <p className={cn("font-medium text-xs truncate", transaction.isDiscarded && "line-through text-muted-foreground")}>{transactionTitle}</p>
+                                        </TooltipTrigger>
+                                        <TooltipContent>
+                                            <p>{transactionTitle}</p>
+                                        </TooltipContent>
+                                    </Tooltip>
                                   {transaction.note && categoryWithCounter && (
-                                     <Badge variant="outline" className="py-0.5 px-1.5 text-[9px] whitespace-nowrap bg-yellow-200 text-yellow-800 border-yellow-300">{categoryWithCounter}</Badge>
+                                     <Badge variant="outline" className="py-0 px-1 text-[8px] leading-tight whitespace-nowrap">{categoryWithCounter}</Badge>
                                   )}
                                </div>
-                                <div className="flex items-center gap-2 text-[10px] text-muted-foreground mt-0.5">
-                                    <span>{format(new Date(transaction.date), 'dd MMM, h:mm a')}</span>
-                                    {isSplit && <GitMerge className="h-2.5 w-2.5" />}
-                                    {transaction.isDiscarded && <Ban className="h-2.5 w-2.5 text-destructive" />}
-                                    {transaction.signatureData && <Signature className="h-2.5 w-2.5" />}
-                                    {transaction.attachmentDataUrl && <Paperclip className="h-2.5 w-2.5" />}
-                                    {transaction.remark && <FileText className="h-2.5 w-2.5" />}
+                                <div className="flex items-center gap-1.5 text-[10px] text-muted-foreground">
+                                    <span>{format(new Date(transaction.date), 'dd/MM, h:mma')}</span>
+                                    {isSplit && <GitMerge className="h-2 w-2" />}
+                                    {transaction.isDiscarded && <Ban className="h-2 w-2 text-destructive" />}
+                                    {transaction.signatureData && <Signature className="h-2 w-2" />}
+                                    {transaction.attachmentDataUrl && <Paperclip className="h-2 w-2" />}
+                                    {transaction.remark && <FileText className="h-2 w-2" />}
                                 </div>
                             </div>
-                            <div className={cn("text-right font-mono text-xs", transaction.isDiscarded && "line-through text-muted-foreground")}>
+                            <div className={cn("text-right font-mono text-xs pr-1", transaction.isDiscarded && "line-through text-muted-foreground")}>
                                <span className={transaction.type === 'Credit' ? 'text-green-500' : 'text-red-500'}>
                                     {transaction.type === 'Credit' ? '+' : '-'}₹{transaction.amount.toLocaleString('en-IN')}
                                </span>
                             </div>
                             <DropdownMenu>
                                 <DropdownMenuTrigger asChild>
-                                    <Button variant="ghost" size="icon" className="h-7 w-7 -mr-1.5">
-                                        <MoreVertical className="h-4 w-4"/>
+                                    <Button variant="ghost" size="icon" className="h-6 w-6 shrink-0">
+                                        <MoreVertical className="h-3.5 w-3.5"/>
                                     </Button>
                                 </DropdownMenuTrigger>
                                 <DropdownMenuContent>
@@ -254,6 +265,7 @@ const EmployeeTransactionList = React.memo(({
                     </div>
                 )
             })}
+             </TooltipProvider>
         </div>
     );
 });
@@ -474,3 +486,5 @@ const EmployeeDetailPage = () => {
     )
 };
 export default React.memo(EmployeeDetailPage);
+
+    
