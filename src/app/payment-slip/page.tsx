@@ -70,7 +70,7 @@ type PaymentSlipFormValues = z.infer<typeof paymentSlipSchema>;
 const PaymentSlipPageComponent = () => {
     const { employees, clearMultipleEmployeeDebits, toggleMultipleEmployeeDebitLock } = useEmployeeContext();
     const { addTransaction, addTransactions } = useTransactionContext();
-    const { paymentSlips, saveSlip } = usePaymentSlipContext();
+    const { paymentSlips, saveSlip, paymentSlipTemplate } = usePaymentSlipContext();
     const { companyDetails, debitCategories } = useSettingsContext();
     const { toast } = useToast();
     
@@ -121,9 +121,9 @@ const PaymentSlipPageComponent = () => {
                 replace(otherDeductions);
             }
         } else {
-            replace([]);
+             replace([]);
         }
-    }, [watchedEmployeeId, employees]);
+    }, [watchedEmployeeId, employees, replace, getValues]);
 
 
     const calculatedTotals = React.useMemo(() => {
@@ -159,6 +159,64 @@ const PaymentSlipPageComponent = () => {
         const date = new Date(parseInt(year), parseInt(month) - 1);
         return format(date, 'MMMM yyyy');
     }
+    
+    const generateJpg = React.useCallback(async (data: PaymentSlipData, isOverwrite: boolean) => {
+        const slipElement = document.createElement('div');
+        slipElement.className = "absolute left-[-9999px] top-[-9999px] w-[210mm]";
+        document.body.appendChild(slipElement);
+
+        const { createRoot } = await import('react-dom/client');
+        const root = createRoot(slipElement);
+        
+        root.render(<PaymentSlipTemplate data={data} templateId={paymentSlipTemplate} />);
+
+        // Short delay to allow rendering
+        await new Promise(resolve => setTimeout(resolve, 100));
+
+        try {
+            const canvas = await html2canvas(slipElement, {
+                scale: 2, allowTaint: true, useCORS: true, backgroundColor: 'white',
+            });
+            const imageDataUrl = canvas.toDataURL('image/jpeg', 0.9);
+            
+            const link = document.createElement('a');
+            const generationDate = data.generationDate ? new Date(data.generationDate) : new Date();
+            const formattedDate = format(generationDate, 'dd,MMM,yy');
+            const employeeName = data.employee.name.replace(/ /g, '-');
+            link.download = `payment-slip-${employeeName}-${formattedDate}.jpg`;
+            link.href = imageDataUrl;
+            link.click();
+            
+            const newSlip: StoredSlip = {
+                id: (isOverwrite && existingSlipId) ? existingSlipId : `slip_${new Date().getTime()}`,
+                imageData: imageDataUrl,
+                data,
+                timestamp: new Date().toISOString(),
+                status: data.totals.net < 0 ? 'Minus' : 'Pending',
+            };
+            
+            saveSlip(newSlip, isOverwrite ? existingSlipId! : undefined);
+            
+            toast({
+                title: "Saved to Gallery",
+                description: `The payment slip for ${data.employee.name} has been saved.`,
+            });
+            
+            reset();
+        } catch (error) {
+            console.error("Error generating JPG:", error);
+            toast({
+                variant: 'destructive',
+                title: 'Generation Failed',
+                description: 'Could not generate the payment slip image.',
+            });
+        } finally {
+            root.unmount();
+            document.body.removeChild(slipElement);
+            setExistingSlipId(null);
+        }
+    }, [existingSlipId, saveSlip, toast, reset, paymentSlipTemplate]);
+
 
     const prepareAndProcessSlip = (data: PaymentSlipFormValues, isOverwrite: boolean = false) => {
         const employee = employees.find(e => e.id === data.employeeId);
@@ -279,65 +337,6 @@ const PaymentSlipPageComponent = () => {
         setPendingSlipData(null);
     };
 
-    const generateJpg = React.useCallback(async (data: PaymentSlipData, isOverwrite: boolean) => {
-        const slipElement = document.createElement('div');
-        slipElement.className = "absolute left-[-9999px] top-[-9999px] w-[210mm]";
-        document.body.appendChild(slipElement);
-
-        const { createRoot } = await import('react-dom/client');
-        const root = createRoot(slipElement);
-        
-        const { paymentSlipTemplate } = usePaymentSlipContext.getState();
-        
-        root.render(<PaymentSlipTemplate data={data} templateId={paymentSlipTemplate} />);
-
-        // Short delay to allow rendering
-        await new Promise(resolve => setTimeout(resolve, 100));
-
-        try {
-            const canvas = await html2canvas(slipElement, {
-                scale: 2, allowTaint: true, useCORS: true, backgroundColor: 'white',
-            });
-            const imageDataUrl = canvas.toDataURL('image/jpeg', 0.9);
-            
-            const link = document.createElement('a');
-            const generationDate = data.generationDate ? new Date(data.generationDate) : new Date();
-            const formattedDate = format(generationDate, 'dd,MMM,yy');
-            const employeeName = data.employee.name.replace(/ /g, '-');
-            link.download = `payment-slip-${employeeName}-${formattedDate}.jpg`;
-            link.href = imageDataUrl;
-            link.click();
-            
-            const newSlip: StoredSlip = {
-                id: (isOverwrite && existingSlipId) ? existingSlipId : `slip_${new Date().getTime()}`,
-                imageData: imageDataUrl,
-                data,
-                timestamp: new Date().toISOString(),
-                status: data.totals.net < 0 ? 'Minus' : 'Pending',
-            };
-            
-            saveSlip(newSlip, isOverwrite ? existingSlipId! : undefined);
-            
-            toast({
-                title: "Saved to Gallery",
-                description: `The payment slip for ${data.employee.name} has been saved.`,
-            });
-            
-            reset();
-        } catch (error) {
-            console.error("Error generating JPG:", error);
-            toast({
-                variant: 'destructive',
-                title: 'Generation Failed',
-                description: 'Could not generate the payment slip image.',
-            });
-        } finally {
-            root.unmount();
-            document.body.removeChild(slipElement);
-            setExistingSlipId(null);
-        }
-    }, [existingSlipId, saveSlip, toast, reset]);
-
     return (
         <div>
             <div className="flex flex-col sm:flex-row justify-between items-start gap-2 mb-4">
@@ -353,7 +352,7 @@ const PaymentSlipPageComponent = () => {
                 </Link>
             </div>
             
-            <div className="max-w-2xl mx-auto">
+             <div className="max-w-2xl mx-auto">
                 <div className="space-y-4">
                     <Card>
                         <CardHeader>
@@ -534,5 +533,3 @@ const PaymentSlipPageComponent = () => {
     );
 }
 export default React.memo(PaymentSlipPageComponent);
-
-    
