@@ -50,7 +50,7 @@ import { useTransactionContext } from '@/context/TransactionContext';
 import { usePaymentSlipContext } from '@/context/PaymentSlipContext';
 import { useSettingsContext } from '@/context/SettingsContext';
 import { cn } from '@/lib/utils';
-import { useIsMobile } from '@/hooks/use-mobile';
+import { useIsMobile } from '@/hooks/use-is-mobile';
 import { ScrollArea } from '@/components/ui/scroll-area';
 
 const DynamicEmployeeSelector = dynamic(() => import('@/components/client/EmployeeSelector'), { ssr: false });
@@ -615,5 +615,3 @@ const PaymentSlipPageComponent = () => {
     );
 }
 export default React.memo(PaymentSlipPageComponent);
-
-    
