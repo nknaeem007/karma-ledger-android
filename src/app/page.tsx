@@ -1,7 +1,6 @@
 
 "use client";
 
-import { unstable_noStore as noStore } from 'next/cache';
 import Link from 'next/link';
 import * as React from 'react';
 import { addDays, format, subDays, endOfDay } from "date-fns";
@@ -28,7 +27,6 @@ import { useTransactionContext } from '@/context/TransactionContext';
 
 
 const DashboardPage = () => {
-  noStore();
   const { transactions } = useTransactionContext();
   const { employees } = useEmployeeContext();
   const [date, setDate] = React.useState<DateRange | undefined>(undefined);
