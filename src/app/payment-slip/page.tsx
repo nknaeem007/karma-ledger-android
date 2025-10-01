@@ -85,7 +85,7 @@ const PaymentSlipPageComponent = () => {
     const { addTransaction, addTransactions } = useTransactionContext();
     const { paymentSlips, saveSlip, paymentSlipTemplate } = usePaymentSlipContext();
     const { companyDetails, debitCategories } = useSettingsContext();
-
+    const isMobile = useIsMobile();
     const { toast } = useToast();
     const [selectedEmployee, setSelectedEmployee] = React.useState<Employee | null>(null);
     const [calculatedTotals, setCalculatedTotals] = React.useState<CalculatedTotals>({
@@ -103,7 +103,6 @@ const PaymentSlipPageComponent = () => {
 
     const slipRef = React.useRef<HTMLDivElement>(null);
     const employeeSelectorId = React.useId();
-    const isMobile = useIsMobile();
 
     const specialDebitCategories = React.useMemo(() =>
         debitCategories.filter(c => c.isSpecial)
@@ -373,7 +372,7 @@ const PaymentSlipPageComponent = () => {
 
 
     return (
-        <div className="pb-24">
+        <div>
             <div className="flex flex-col sm:flex-row justify-between items-start gap-2 mb-4">
                 <div>
                     <h1 className="text-2xl font-bold font-headline">Generate Payment Slip</h1>
@@ -387,7 +386,7 @@ const PaymentSlipPageComponent = () => {
                 </Link>
             </div>
             
-            <form onSubmit={handleSubmit(handleGenerateJpg)} className="space-y-4">
+            <form onSubmit={handleSubmit(handleGenerateJpg)} className="space-y-4 pb-24">
                 <Card>
                     <CardHeader>
                         <CardTitle className="text-base">Employee & Period</CardTitle>
