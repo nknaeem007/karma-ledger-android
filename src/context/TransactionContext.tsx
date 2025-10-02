@@ -14,6 +14,7 @@ interface TransactionContextType {
     deleteTransaction: (transactionId: string) => void;
     toggleTransactionDiscard: (transactionId: string, remark?: string) => void;
     updateAndSplitTransaction: (originalTransactionId: string, masterData: Omit<NewTransactionData, 'employeeId' | 'amount' | 'employeeIds' | 'time'>, splits: TransactionSplit[]) => void;
+    clearEmployeeDebit: (employeeId: string) => Transaction | null;
     _setTransactions: React.Dispatch<React.SetStateAction<Transaction[]>>;
 }
 
@@ -25,6 +26,7 @@ export const TransactionContext = createContext<TransactionContextType>({
     deleteTransaction: () => {},
     toggleTransactionDiscard: () => {},
     updateAndSplitTransaction: () => {},
+    clearEmployeeDebit: () => null,
     _setTransactions: () => {},
 });
 
@@ -87,6 +89,29 @@ export const TransactionProvider = ({ children }: { children: ReactNode }) => {
         _setTransactions(prev => [...(prev || []), ...transactionsWithIds]);
         commitIdCounter();
     }, [_setTransactions, generateUniqueId, commitIdCounter]);
+
+    const clearEmployeeDebit = useCallback((employeeId: string): Transaction | null => {
+        const employeeTransactions = (_transactions || []).filter(t => t.employeeId === employeeId && !t.isDiscarded);
+        const balance = employeeTransactions.reduce((acc, t) => acc + (t.type === 'Credit' ? t.amount : -t.amount), 0);
+
+        if (balance >= 0) return null;
+
+        const settlementCategory = creditCategories.find(c => c.name.toLowerCase().includes('settlement'));
+        const newCreditTransaction: Transaction = {
+            id: generateUniqueId('t'),
+            employeeId: employeeId,
+            type: 'Credit',
+            amount: Math.abs(balance),
+            date: new Date().toISOString(),
+            note: 'Debit Cleared',
+            categoryId: settlementCategory?.id,
+            categoryName: settlementCategory?.name || 'Settlement',
+            categoryIcon: settlementCategory?.icon || 'ShieldCheck',
+            categoryColor: settlementCategory?.color || '#3b82f6',
+        };
+        commitIdCounter();
+        return newCreditTransaction;
+    }, [_transactions, creditCategories, generateUniqueId, commitIdCounter]);
     
     const updateTransaction = useCallback(async (transactionData: UpdateTransactionData) => {
         const { attachmentFile, ...restData } = transactionData;
@@ -197,6 +222,7 @@ export const TransactionProvider = ({ children }: { children: ReactNode }) => {
         deleteTransaction, 
         toggleTransactionDiscard,
         updateAndSplitTransaction,
+        clearEmployeeDebit,
         _setTransactions
     };
 

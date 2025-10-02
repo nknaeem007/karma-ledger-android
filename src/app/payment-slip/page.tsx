@@ -68,8 +68,8 @@ const paymentSlipSchema = z.object({
 type PaymentSlipFormValues = z.infer<typeof paymentSlipSchema>;
 
 const PaymentSlipPageComponent = () => {
-    const { employees, clearMultipleEmployeeDebits, toggleMultipleEmployeeDebitLock } = useEmployeeContext();
-    const { addTransaction, addTransactions } = useTransactionContext();
+    const { employees, toggleMultipleEmployeeDebitLock } = useEmployeeContext();
+    const { addTransaction, addTransactions, clearEmployeeDebit } = useTransactionContext();
     const { paymentSlips, saveSlip } = usePaymentSlipContext();
     const { companyDetails, debitCategories } = useSettingsContext();
     const { toast } = useToast();
@@ -134,7 +134,6 @@ const PaymentSlipPageComponent = () => {
             const employeeName = data.employee.name.replace(/ /g, '-');
             link.download = `payment-slip-${employeeName}-${formattedDate}.jpg`;
             link.href = imageDataUrl;
-            // link.click();
             
             const newSlip: StoredSlip = {
                 id: (isOverwrite && existingSlipId) ? existingSlipId : `slip_${new Date().getTime()}`,
@@ -245,16 +244,31 @@ const PaymentSlipPageComponent = () => {
         // 1. Generate and save the JPG
         await generateJpg(finalData, isOverwrite);
 
-        // 2. Process special deduction transactions
         const transactionsToAdd: Partial<Transaction>[] = [];
+        const employeeCurrentBalance = employee.balance;
+
+        // 2. Clear existing debit if present
+        if(employeeCurrentBalance < 0){
+            const clearedTransaction = clearEmployeeDebit(employee.id);
+            if(clearedTransaction){
+                transactionsToAdd.push(clearedTransaction);
+                 toast({
+                    title: 'Existing Debit Cleared',
+                    description: `Cleared old balance for ${employee.name} before adding new slip debit.`
+                });
+            }
+        }
+
+        // 3. Process special deduction transactions
         finalData.deductions.forEach(deduction => {
             const specialCategory = specialDebitCategories.find(sc => sc.name === deduction.name);
-            if (specialCategory && deduction.amount > 0) {
+            if (specialCategory && deduction.amount > 0 && deduction.name !== 'Outstanding Dues') {
                 transactionsToAdd.push({
-                    employeeId: finalData.employee.id,
+                    employeeIds: [finalData.employee.id],
                     type: 'Debit',
                     amount: deduction.amount,
-                    date: new Date().toISOString(),
+                    date: new Date(),
+                    time: format(new Date(), 'HH:mm'),
                     note: `Deduction from ${formatDateForPayPeriod(finalData.payPeriod)} payslip`,
                     categoryId: specialCategory.id
                 });
@@ -263,30 +277,18 @@ const PaymentSlipPageComponent = () => {
         
         if (transactionsToAdd.length > 0) {
             addTransactions(transactionsToAdd as Transaction[]);
-            toast({
-                title: 'Special Deductions Recorded',
-                description: `${transactionsToAdd.length} transaction(s) for special categories have been added.`
-            });
+            if(transactionsToAdd.some(t => t.categoryId)) {
+                 toast({
+                    title: 'Special Deductions Recorded',
+                    description: `${transactionsToAdd.filter(t => t.categoryId).length} transaction(s) for special categories have been added.`
+                });
+            }
         }
-
-        // 3. Handle negative balance logic
+        
+        // 4. Handle negative balance from this slip
         if (finalData.totals.net < 0) {
             const newDebitAmount = Math.abs(finalData.totals.net);
-
-            // 3.1. Clear any existing debit if the employee has one.
-            const employeeWithLatestBalance = employees.find(e => e.id === employee.id);
-            if (employeeWithLatestBalance && employeeWithLatestBalance.balance < 0) {
-                const clearedTransactions = clearMultipleEmployeeDebits([employee.id]);
-                if (clearedTransactions.length > 0) {
-                    addTransactions(clearedTransactions);
-                    toast({
-                        title: 'Existing Debit Cleared',
-                        description: `Cleared old balance for ${employee.name} before adding new slip debit.`
-                    });
-                }
-            }
             
-            // 3.2. Add the new negative balance from this slip.
             await addTransaction({
                 employeeIds: [finalData.employee.id],
                 type: 'Debit',
@@ -296,12 +298,13 @@ const PaymentSlipPageComponent = () => {
                 note: `Due from ${formatDateForPayPeriod(finalData.payPeriod)} payslip`,
                 categoryId: 'other',
             });
+
             toast({
                 title: 'Negative Balance Recorded',
                 description: `A debit of ₹${newDebitAmount.toLocaleString()} has been added for ${employee.name}.`,
             });
             
-             // 3.3. Lock debit clearing for the employee
+            // 5. Lock debit clearing for the employee
             if (!employee.isDebitLocked) {
                 toggleMultipleEmployeeDebitLock([employee.id]);
                 toast({
