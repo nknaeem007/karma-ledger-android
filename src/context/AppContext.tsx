@@ -125,11 +125,14 @@ export const AppProvider = ({ children }: { children: ReactNode }) => {
             if (!dataFile) throw new Error("Backup file not found in zip.");
             const dataText = await dataFile.async("string");
             const data = JSON.parse(dataText);
+            
+            const restoredSettings = { ...initialCategories, ...data.settings };
+            
             setRawEmployees(data.employees || []);
             setTransactions(data.transactions || []);
             setReminders(data.reminders || []);
             setPaymentSlips(data.paymentSlips || []);
-            setAllSettings(data.settings || { categories: initialCategories });
+            setAllSettings(restoredSettings);
             setAppIcon(data.appIcon || null);
             setAttachments(data.attachments || {});
             setIdCounter(data.idCounter || 0);

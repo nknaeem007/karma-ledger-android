@@ -2,9 +2,9 @@
 "use client";
 
 import React, { createContext, useState, ReactNode, useEffect, useCallback, useMemo, useContext } from 'react';
-import type { Transaction, NewTransactionData, UpdateTransactionData, TransactionSplit } from '@/lib/types';
-import { useSettingsContext } from './SettingsContext';
+import type { Transaction, NewTransactionData, UpdateTransactionData, TransactionSplit, TransactionCategory } from '@/lib/types';
 import { useAppComponent } from './AppContext';
+import { useSettingsContext } from './SettingsContext';
 
 interface TransactionContextType {
     transactions: Transaction[];
@@ -80,7 +80,7 @@ export const TransactionProvider = ({ children }: { children: ReactNode }) => {
         }
         _setTransactions(prev => ([...(prev || []), ...newTransactions]));
         commitIdCounter();
-    }, [_transactions, creditCategories, debitCategories, _setTransactions, _setAttachments, generateUniqueId, commitIdCounter]);
+    }, [creditCategories, debitCategories, _setTransactions, _setAttachments, generateUniqueId, commitIdCounter]);
     
     const addTransactions = useCallback((newTransactions: Transaction[]) => {
         const transactionsWithIds = newTransactions.map(t => t.id ? t : {...t, id: generateUniqueId('t')});
@@ -160,9 +160,8 @@ export const TransactionProvider = ({ children }: { children: ReactNode }) => {
         });
     }, [_setTransactions, _setAttachments, _attachments, generateUniqueId, commitIdCounter]);
 
-
     const transactionsWithDetails = useMemo(() => {
-        const allCategories = [...creditCategories, ...debitCategories];
+        const allCategories: TransactionCategory[] = [...(creditCategories || []), ...(debitCategories || [])];
         const transactionsWithCounters = (_transactions || []).map(t => {
             const category = allCategories.find(c => c.id === t.categoryId);
             
@@ -178,9 +177,7 @@ export const TransactionProvider = ({ children }: { children: ReactNode }) => {
         });
 
         return (transactionsWithCounters || []).map(t => {
-            const category = t.type === 'Credit' 
-                ? creditCategories.find(c => c.id === t.categoryId) 
-                : debitCategories.find(c => c.id === t.categoryId);
+            const category = allCategories.find(c => c.id === t.categoryId);
             
             return {
                 ...t,
