@@ -230,9 +230,10 @@ const PaymentSlipPageComponent = () => {
         const filteredDeductions = data.deductions.filter(d => d.amount > 0);
         const deductionsTotal = filteredDeductions.reduce((sum, d) => sum + d.amount, 0);
         const net = earnings + bonusAmount - deductionsTotal;
+        
         const finalData: PaymentSlipData = {
             company: companyDetails,
-            employee: employee,
+            employee: { ...employee, balance: employee.balance },
             payPeriod: data.payPeriod,
             earnings: { description: 'Hours Worked', hours: data.hoursWorked, rate: data.hourlyRate, total: earnings },
             bonus: bonusAmount > 0 ? { amount: bonusAmount, caption: data.bonusCaption || 'Bonus' } : undefined,
@@ -244,19 +245,38 @@ const PaymentSlipPageComponent = () => {
         // 1. Generate and save the JPG
         await generateJpg(finalData, isOverwrite);
 
+        // 2. Clear existing debit if present and create special deduction transactions
         const transactionsToAdd: Transaction[] = [];
         const employeeCurrentBalance = employee.balance; // This balance is from before this slip
 
-        // 2. Clear existing debit if present
         if(employeeCurrentBalance < 0){
             const clearedTransaction = clearEmployeeDebit(employee.id);
             if(clearedTransaction){
                 transactionsToAdd.push(clearedTransaction);
-                 toast({
-                    title: 'Existing Debit Cleared',
-                    description: `Cleared old balance for ${employee.name} before adding new slip debit.`
-                });
             }
+        }
+        
+        const specialDeductions = filteredDeductions
+            .map(ded => {
+                const category = specialDebitCategories.find(c => c.name === ded.name);
+                return category ? { ...ded, category } : null;
+            })
+            .filter(d => d !== null);
+
+        if (specialDeductions.length > 0) {
+            specialDeductions.forEach(sd => {
+                 if (sd) {
+                    addTransaction({
+                        employeeIds: [finalData.employee.id],
+                        type: 'Debit',
+                        amount: sd.amount,
+                        date: new Date(),
+                        time: format(new Date(), 'HH:mm'),
+                        note: sd.name,
+                        categoryId: sd.category.id,
+                    });
+                }
+            })
         }
         
         // 3. Add all new transactions at once
@@ -266,31 +286,23 @@ const PaymentSlipPageComponent = () => {
         
         // 4. Handle negative balance from this slip
         if (finalData.totals.net < 0) {
-            const newDebitAmount = Math.abs(finalData.totals.net);
-            
-            await addTransaction({
-                employeeIds: [finalData.employee.id],
-                type: 'Debit',
-                amount: newDebitAmount,
-                date: new Date(),
-                time: format(new Date(), 'HH:mm'),
-                note: `Due from ${formatDateForPayPeriod(finalData.payPeriod)} payslip`,
-                categoryId: 'other',
-            });
-
-            toast({
-                title: 'Negative Balance Recorded',
-                description: `A debit of ₹${newDebitAmount.toLocaleString()} has been added for ${employee.name}.`,
-            });
-            
-            // 5. Lock debit clearing for the employee
-            if (!employee.isDebitLocked) {
-                toggleMultipleEmployeeDebitLock([employee.id]);
-                toast({
-                    title: 'Debit Locked',
-                    description: `Debit clearing has been locked for ${employee.name}. Manage from the Employees page.`
+            setTimeout(() => {
+                const newDebitAmount = Math.abs(finalData.totals.net);
+                addTransaction({
+                    employeeIds: [finalData.employee.id],
+                    type: 'Debit',
+                    amount: newDebitAmount,
+                    date: new Date(),
+                    time: format(new Date(), 'HH:mm'),
+                    note: `Due from ${formatDateForPayPeriod(finalData.payPeriod)} payslip`,
+                    categoryId: 'other',
                 });
-            }
+                
+                // 5. Lock debit clearing for the employee
+                if (!employee.isDebitLocked) {
+                    toggleMultipleEmployeeDebitLock([employee.id]);
+                }
+            }, 100);
         }
         
         reset();
