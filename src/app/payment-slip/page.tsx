@@ -37,7 +37,7 @@ const DEDUCTION_TYPE = {
 };
 
 const PaymentSlipPageComponent = () => {
-    const { employees, toggleMultipleEmployeeDebitLock } = useEmployeeContext();
+    const { employees } = useEmployeeContext();
     const { addTransactions } = useTransactionContext();
     const { saveSlip } = usePaymentSlipContext();
     const { companyDetails, creditCategories, debitCategories } = useSettingsContext();
@@ -239,7 +239,7 @@ const PaymentSlipPageComponent = () => {
                     <Card>
                         <CardHeader><CardTitle>Earnings</CardTitle></CardHeader>
                         <CardContent className="space-y-4">
-                            <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
+                            <div className="grid grid-cols-3 gap-4">
                                 <div className="space-y-1.5">
                                     <Label htmlFor="hourlyRate">Hourly Rate</Label>
                                     <div className="relative">
@@ -262,26 +262,16 @@ const PaymentSlipPageComponent = () => {
                                     </div>
                                 </div>
                             </div>
-                            <div className="grid grid-cols-2 gap-4">
-                                 <div className="space-y-1.5">
-                                    <Label htmlFor="hoursWorked">Total Hours</Label>
-                                    <Input id="hoursWorked" type="number" step="0.01" placeholder="e.g. 208" value={totalHours || ''} onChange={e => setTotalHours(parseFloat(e.target.value) || 0)} />
-                                </div>
-                                <div className="space-y-1.5">
-                                    <Label>Total Earnings</Label>
-                                    <div className="relative">
-                                         <IndianRupee className="absolute left-2 top-2.5 h-4 w-4 text-muted-foreground" />
-                                        <Input readOnly value={totalEarnings.toFixed(2)} className="pl-7 bg-muted font-bold" />
-                                    </div>
-                                </div>
+                            <div className="space-y-1.5">
+                                <Label htmlFor="hoursWorked">Total Hours Worked</Label>
+                                <Input id="hoursWorked" type="number" step="0.01" placeholder="0" value={totalHours || ''} onChange={e => setTotalHours(parseFloat(e.target.value) || 0)} />
                             </div>
-                            <Separator />
-                            <div className="grid grid-cols-2 gap-4 items-end">
+                            <div className="grid grid-cols-2 gap-4">
                                 <div className="space-y-1.5">
                                     <Label htmlFor="bonusAmount">Bonus</Label>
                                     <div className="relative">
                                         <Award className="absolute left-2 top-2.5 h-4 w-4 text-muted-foreground" />
-                                        <Input id="bonusAmount" type="number" step="0.01" placeholder="0.00" className="pl-7" value={bonusAmount || ''} onChange={e => setBonusAmount(parseFloat(e.target.value) || 0)} />
+                                        <Input id="bonusAmount" type="number" step="0.01" placeholder="0" className="pl-7" value={bonusAmount || ''} onChange={e => setBonusAmount(parseFloat(e.target.value) || 0)} />
                                     </div>
                                 </div>
                                 <div className="space-y-1.5">
