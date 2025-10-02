@@ -20,6 +20,8 @@ export type CompanyDetails = {
 export type DeductionItem = {
     name: string;
     amount: number;
+    type: 'Existing Debit' | 'Special Deduction' | 'Custom Deduction';
+    categoryId?: string;
 };
 
 export type PaymentSlipData = {

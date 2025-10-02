@@ -1,4 +1,5 @@
 
+
 "use client";
 
 import * as React from 'react';
@@ -27,6 +28,7 @@ import dynamic from 'next/dynamic';
 import { PaymentSlipTemplate } from '@/components/PaymentSlipTemplate';
 import html2canvas from 'html2canvas';
 import { format } from 'date-fns';
+import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from '@/components/ui/dropdown-menu';
 
 const DynamicEmployeeSelector = dynamic(() => import('@/components/client/EmployeeSelector'), { ssr: false });
 
@@ -62,8 +64,8 @@ const PaymentSlipPageComponent = () => {
         employees.find(e => e.id === selectedEmployeeId)
     , [employees, selectedEmployeeId]);
 
-    const specialDeductionCategory = React.useMemo(() => 
-        debitCategories.find(c => c.isSpecial)
+    const specialDeductionCategories = React.useMemo(() => 
+        debitCategories.filter(c => c.isSpecial)
     , [debitCategories]);
 
     const handleEmployeeChange = (employeeId: string | null) => {
@@ -97,9 +99,10 @@ const PaymentSlipPageComponent = () => {
         setDeductions(newDeductions);
     };
 
-    const addDeductionField = () => {
-        setDeductions([...deductions, { name: '', amount: 0, type: DEDUCTION_TYPE.CUSTOM }]);
+    const addDeductionField = (type: 'Special Deduction' | 'Custom Deduction', categoryId?: string, name?: string) => {
+        setDeductions([...deductions, { name: name || '', amount: 0, type, categoryId }]);
     };
+
 
     const removeDeductionField = (index: number) => {
         setDeductions(deductions.filter((_, i) => i !== index));
@@ -151,8 +154,7 @@ const PaymentSlipPageComponent = () => {
                 const settlementCategory = creditCategories.find(c => c.name.toLowerCase().includes('settlement'));
                 transactionsToCreate.push({
                     type: 'Credit', amount: Math.abs(selectedEmployee.balance), note: 'Debit Cleared via Payslip',
-                    categoryId: settlementCategory?.id, categoryName: settlementCategory?.name || 'Settlement',
-                    categoryIcon: settlementCategory?.icon || 'ShieldCheck', categoryColor: settlementCategory?.color || '#3b82f6',
+                    categoryId: settlementCategory?.id,
                 });
             }
 
@@ -160,16 +162,14 @@ const PaymentSlipPageComponent = () => {
                 const dueCategory = debitCategories.find(c => c.name.toLowerCase().includes('due'));
                 transactionsToCreate.push({
                     type: 'Debit', amount: Math.abs(netPay), note: `Due from ${payPeriod} payslip`,
-                    categoryId: dueCategory?.id, categoryName: dueCategory?.name || 'Due Amount',
-                    categoryIcon: dueCategory?.icon || 'Ban', categoryColor: dueCategory?.color || '#ef4444',
+                    categoryId: dueCategory?.id,
                 });
             }
 
             if (transactionsToCreate.length > 0) {
                 const newTransactions = transactionsToCreate.map(t => ({
                     ...t,
-                    id: '', // Will be assigned by context
-                    employeeId: selectedEmployee.id,
+                    employeeIds: [selectedEmployee.id],
                     date: new Date().toISOString(),
                 }));
                 addTransactions(newTransactions as any);
@@ -286,20 +286,36 @@ const PaymentSlipPageComponent = () => {
                         <CardHeader>
                             <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-2">
                                 <CardTitle>Deductions</CardTitle>
-                                <Button size="sm" variant="outline" onClick={addDeductionField}><PlusCircle className="mr-2 h-4 w-4" /> Add Special Deduction</Button>
+                                <div className="flex gap-2">
+                                     <DropdownMenu>
+                                        <DropdownMenuTrigger asChild>
+                                             <Button size="sm" variant="outline"><PlusCircle className="mr-2 h-4 w-4" /> Add Special Deduction</Button>
+                                        </DropdownMenuTrigger>
+                                        <DropdownMenuContent>
+                                            {specialDeductionCategories.map(cat => (
+                                                <DropdownMenuItem key={cat.id} onSelect={() => addDeductionField('Special Deduction', cat.id, cat.name)}>
+                                                    {cat.name}
+                                                </DropdownMenuItem>
+                                            ))}
+                                            {specialDeductionCategories.length === 0 && <DropdownMenuItem disabled>No special categories</DropdownMenuItem>}
+                                        </DropdownMenuContent>
+                                    </DropdownMenu>
+                                    <Button size="sm" variant="outline" onClick={() => addDeductionField('Custom Deduction')}><PlusCircle className="mr-2 h-4 w-4" /> Add Custom</Button>
+                                </div>
                             </div>
                         </CardHeader>
                         <CardContent className="space-y-2">
                            {deductions.map((deduction, index) => {
                                const isDebit = deduction.type === DEDUCTION_TYPE.DEBIT;
+                               const isSpecial = deduction.type === DEDUCTION_TYPE.SPECIAL;
                                return (
                                 <div key={index} className="flex items-center gap-2">
                                     <Input 
                                         value={deduction.name}
                                         onChange={e => handleDeductionChange(index, 'name', e.target.value)}
-                                        readOnly={isDebit}
-                                        className={cn(isDebit && "bg-muted font-medium")}
-                                        placeholder={`Special Deduction ${index + 1}`}
+                                        readOnly={isDebit || isSpecial}
+                                        className={cn((isDebit || isSpecial) && "bg-muted font-medium")}
+                                        placeholder={`Custom Deduction ${index + 1}`}
                                     />
                                     <div className="relative">
                                         <IndianRupee className="absolute left-2.5 top-2.5 h-4 w-4 text-muted-foreground" />
@@ -357,5 +373,3 @@ const PaymentSlipPageComponent = () => {
 }
 
 export default React.memo(PaymentSlipPageComponent);
-
-    
