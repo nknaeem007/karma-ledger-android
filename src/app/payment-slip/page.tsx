@@ -14,7 +14,7 @@ import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Separator } from '@/components/ui/separator';
-import { PlusCircle, Trash2, IndianRupee, FileImage, GalleryVertical, Award, ShieldCheck, Tag, Loader2, Download } from 'lucide-react';
+import { PlusCircle, Trash2, IndianRupee, FileImage, GalleryVertical, Award, ShieldCheck, Tag, Loader2, Download, GitMerge, Ban } from 'lucide-react';
 import Link from 'next/link';
 import { useEmployeeContext } from '@/context/EmployeeContext';
 import { useTransactionContext } from '@/context/TransactionContext';
@@ -37,9 +37,10 @@ const DEDUCTION_TYPE = {
 };
 
 const PaymentSlipPageComponent = () => {
-    const { employees } = useEmployeeContext();
+    const { employees, toggleMultipleEmployeeDebitLock } = useEmployeeContext();
+    const { addTransactions } = useTransactionContext();
     const { saveSlip } = usePaymentSlipContext();
-    const { companyDetails } = useSettingsContext();
+    const { companyDetails, creditCategories, debitCategories } = useSettingsContext();
     const { toast } = useToast();
     
     const [selectedEmployeeId, setSelectedEmployeeId] = React.useState<string | null>(null);
@@ -51,7 +52,6 @@ const PaymentSlipPageComponent = () => {
     const [deductions, setDeductions] = React.useState<DeductionItem[]>([]);
     
     const [isGenerating, setIsGenerating] = React.useState(false);
-
     const slipTemplateRef = React.useRef<HTMLDivElement>(null);
     
     const employeeOptions = React.useMemo(() => 
@@ -62,103 +62,123 @@ const PaymentSlipPageComponent = () => {
         employees.find(e => e.id === selectedEmployeeId)
     , [employees, selectedEmployeeId]);
 
-    // Auto-fetch debit when employee changes
-    React.useEffect(() => {
-        if (selectedEmployee) {
-            const existingDebit = selectedEmployee.balance < 0 ? Math.abs(selectedEmployee.balance) : 0;
-            const newDeductions = deductions.filter(d => d.type !== DEDUCTION_TYPE.DEBIT);
-            if (existingDebit > 0) {
-                newDeductions.unshift({ name: DEDUCTION_TYPE.DEBIT, amount: existingDebit, type: DEDUCTION_TYPE.DEBIT });
-            }
-            setDeductions(newDeductions);
-        } else {
-            setDeductions([]);
-        }
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-    }, [selectedEmployee]);
+    const specialDeductionCategory = React.useMemo(() => 
+        debitCategories.find(c => c.isSpecial)
+    , [debitCategories]);
 
     const handleEmployeeChange = (employeeId: string | null) => {
         setSelectedEmployeeId(employeeId);
+        if (employeeId) {
+            const employee = employees.find(e => e.id === employeeId);
+            if (employee) {
+                 const existingDebit = employee.balance < 0 ? Math.abs(employee.balance) : 0;
+                 setDeductions(prev => {
+                     const otherDeductions = prev.filter(d => d.type !== DEDUCTION_TYPE.DEBIT);
+                     return existingDebit > 0 ? [{ name: 'Existing Debit', amount: existingDebit, type: DEDUCTION_TYPE.DEBIT }, ...otherDeductions] : otherDeductions;
+                 });
+            }
+        } else {
+            setDeductions([]);
+        }
     };
     
     const handleEarningChange = (field: 'hourly' | '8-hour' | '12-hour', value: number) => {
         let newHourlyRate = 0;
-        if (field === 'hourly') {
-            newHourlyRate = value;
-        } else if (field === '8-hour') {
-            newHourlyRate = value / 8;
-        } else if (field === '12-hour') {
-            newHourlyRate = value / 12;
-        }
+        if (field === 'hourly') newHourlyRate = value;
+        else if (field === '8-hour') newHourlyRate = value / 8;
+        else if (field === '12-hour') newHourlyRate = value / 12;
         setHourlyRate(newHourlyRate);
     };
 
-    const rate8Hour = hourlyRate * 8;
-    const rate12Hour = hourlyRate * 12;
+    const handleDeductionChange = (index: number, field: 'name' | 'amount', value: string | number) => {
+        const newDeductions = [...deductions];
+        if (field === 'name') newDeductions[index].name = String(value);
+        if (field === 'amount') newDeductions[index].amount = Number(value) || 0;
+        setDeductions(newDeductions);
+    };
+
+    const addDeductionField = () => {
+        setDeductions([...deductions, { name: '', amount: 0, type: DEDUCTION_TYPE.CUSTOM }]);
+    };
+
+    const removeDeductionField = (index: number) => {
+        setDeductions(deductions.filter((_, i) => i !== index));
+    };
 
     const { totalEarnings, totalDeductions, netPay } = React.useMemo(() => {
         const earnings = totalHours * hourlyRate;
         const deductionsTotal = deductions.reduce((sum, d) => sum + d.amount, 0);
-        return {
-            totalEarnings: earnings,
-            totalDeductions: deductionsTotal,
-            netPay: earnings + bonusAmount - deductionsTotal,
-        };
+        return { totalEarnings: earnings, totalDeductions: deductionsTotal, netPay: earnings + bonusAmount - deductionsTotal };
     }, [totalHours, hourlyRate, deductions, bonusAmount]);
 
-    
-    const generateAndSaveSlip = async () => {
-        if (!selectedEmployee || !slipTemplateRef.current) {
-            toast({ variant: 'destructive', title: 'Please select an employee.'});
-            return;
-        }
+
+    const prepareAndProcessSlip = async () => {
+        if (!selectedEmployee || !slipTemplateRef.current) return;
         
         setIsGenerating(true);
 
         const slipData: PaymentSlipData = {
             company: companyDetails,
             employee: selectedEmployee,
-            payPeriod: payPeriod,
-            earnings: {
-                description: 'Total Work',
-                hours: totalHours,
-                rate: hourlyRate,
-                total: totalEarnings,
-            },
+            payPeriod,
+            earnings: { description: 'Total Work', hours: totalHours, rate: hourlyRate, total: totalEarnings },
             bonus: { amount: bonusAmount, caption: bonusCaption },
-            deductions: deductions,
-            totals: {
-                earnings: totalEarnings,
-                bonus: bonusAmount,
-                deductions: totalDeductions,
-                net: netPay,
-            },
+            deductions,
+            totals: { earnings: totalEarnings, bonus: bonusAmount, deductions: totalDeductions, net: netPay },
             generationDate: new Date().toISOString(),
         };
-        
+
         try {
+            // Step 1: Generate and save image
             const canvas = await html2canvas(slipTemplateRef.current, { scale: 2 });
             const imageData = canvas.toDataURL('image/jpeg', 0.9);
+            saveSlip({ id: '', imageData, data: slipData, timestamp: new Date().toISOString(), status: netPay < 0 ? 'Minus' : 'Pending' });
 
-            saveSlip({
-                id: '', // ID will be generated by the context
-                imageData,
-                data: slipData,
-                timestamp: new Date().toISOString(),
-                status: netPay < 0 ? 'Minus' : 'Pending',
-            });
-
-            // Trigger download
+            // Step 2: Trigger download
             const link = document.createElement('a');
             const formattedDate = format(new Date(), 'dd-MMM-yy');
             link.download = `payment-slip-${selectedEmployee.name.replace(/ /g, '-')}-${formattedDate}.jpg`;
             link.href = imageData;
             link.click();
             
-            toast({ title: 'Slip Generated', description: 'Payment slip has been saved to the gallery and downloaded.' });
+            toast({ title: 'Slip Generated', description: 'Payment slip saved and downloaded.' });
+            
+            // Step 3: Process transactions after slip generation
+            const transactionsToCreate = [];
+            const employeeHadDebit = selectedEmployee.balance < 0;
+
+            if (employeeHadDebit) {
+                const settlementCategory = creditCategories.find(c => c.name.toLowerCase().includes('settlement'));
+                transactionsToCreate.push({
+                    type: 'Credit', amount: Math.abs(selectedEmployee.balance), note: 'Debit Cleared via Payslip',
+                    categoryId: settlementCategory?.id, categoryName: settlementCategory?.name || 'Settlement',
+                    categoryIcon: settlementCategory?.icon || 'ShieldCheck', categoryColor: settlementCategory?.color || '#3b82f6',
+                });
+            }
+
+            if (netPay < 0) {
+                const dueCategory = debitCategories.find(c => c.name.toLowerCase().includes('due'));
+                transactionsToCreate.push({
+                    type: 'Debit', amount: Math.abs(netPay), note: `Due from ${payPeriod} payslip`,
+                    categoryId: dueCategory?.id, categoryName: dueCategory?.name || 'Due Amount',
+                    categoryIcon: dueCategory?.icon || 'Ban', categoryColor: dueCategory?.color || '#ef4444',
+                });
+            }
+
+            if (transactionsToCreate.length > 0) {
+                const newTransactions = transactionsToCreate.map(t => ({
+                    ...t,
+                    id: '', // Will be assigned by context
+                    employeeId: selectedEmployee.id,
+                    date: new Date().toISOString(),
+                }));
+                addTransactions(newTransactions as any);
+                toast({ title: 'Ledger Updated', description: 'Account balances have been adjusted.'});
+            }
+
         } catch (error) {
             console.error(error);
-            toast({ variant: 'destructive', title: 'Failed to generate slip.' });
+            toast({ variant: 'destructive', title: 'Failed to process slip.' });
         } finally {
             setIsGenerating(false);
         }
@@ -166,8 +186,7 @@ const PaymentSlipPageComponent = () => {
     
     const slipDataForPreview: PaymentSlipData | null = selectedEmployee ? {
         company: companyDetails,
-        employee: selectedEmployee,
-        payPeriod: payPeriod,
+        employee: selectedEmployee, payPeriod,
         earnings: { description: 'Total Work', hours: totalHours, rate: hourlyRate, total: totalEarnings },
         bonus: { amount: bonusAmount, caption: bonusCaption },
         deductions,
@@ -176,6 +195,8 @@ const PaymentSlipPageComponent = () => {
     } : null;
 
     const employeeSelectorId = React.useId();
+    const rate8Hour = hourlyRate * 8;
+    const rate12Hour = hourlyRate * 12;
 
     return (
         <div>
@@ -216,11 +237,9 @@ const PaymentSlipPageComponent = () => {
                     </Card>
 
                     <Card>
-                        <CardHeader>
-                            <CardTitle>Earnings</CardTitle>
-                        </CardHeader>
+                        <CardHeader><CardTitle>Earnings</CardTitle></CardHeader>
                         <CardContent className="space-y-4">
-                            <div className="grid grid-cols-1 md:grid-cols-3 gap-3">
+                            <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
                                 <div className="space-y-1.5">
                                     <Label htmlFor="hourlyRate">Hourly Rate</Label>
                                     <div className="relative">
@@ -243,10 +262,20 @@ const PaymentSlipPageComponent = () => {
                                     </div>
                                 </div>
                             </div>
-                            <div className="space-y-1.5">
-                                <Label htmlFor="hoursWorked">Total Hours Worked</Label>
-                                <Input id="hoursWorked" type="number" step="0.01" placeholder="e.g. 208" value={totalHours || ''} onChange={e => setTotalHours(parseFloat(e.target.value) || 0)} />
+                            <div className="grid grid-cols-2 gap-4">
+                                 <div className="space-y-1.5">
+                                    <Label htmlFor="hoursWorked">Total Hours</Label>
+                                    <Input id="hoursWorked" type="number" step="0.01" placeholder="e.g. 208" value={totalHours || ''} onChange={e => setTotalHours(parseFloat(e.target.value) || 0)} />
+                                </div>
+                                <div className="space-y-1.5">
+                                    <Label>Total Earnings</Label>
+                                    <div className="relative">
+                                         <IndianRupee className="absolute left-2 top-2.5 h-4 w-4 text-muted-foreground" />
+                                        <Input readOnly value={totalEarnings.toFixed(2)} className="pl-7 bg-muted font-bold" />
+                                    </div>
+                                </div>
                             </div>
+                            <Separator />
                             <div className="grid grid-cols-2 gap-4 items-end">
                                 <div className="space-y-1.5">
                                     <Label htmlFor="bonusAmount">Bonus</Label>
@@ -267,32 +296,46 @@ const PaymentSlipPageComponent = () => {
                         <CardHeader>
                             <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-2">
                                 <CardTitle>Deductions</CardTitle>
+                                <Button size="sm" variant="outline" onClick={addDeductionField}><PlusCircle className="mr-2 h-4 w-4" /> Add Special Deduction</Button>
                             </div>
                         </CardHeader>
                         <CardContent className="space-y-2">
-                           {deductions.length > 0 ? deductions.map((deduction, index) => (
+                           {deductions.map((deduction, index) => {
+                               const isDebit = deduction.type === DEDUCTION_TYPE.DEBIT;
+                               return (
                                 <div key={index} className="flex items-center gap-2">
-                                    <Input value={deduction.name} readOnly className="bg-muted" />
+                                    <Input 
+                                        value={deduction.name}
+                                        onChange={e => handleDeductionChange(index, 'name', e.target.value)}
+                                        readOnly={isDebit}
+                                        className={cn(isDebit && "bg-muted font-medium")}
+                                        placeholder={`Special Deduction ${index + 1}`}
+                                    />
                                     <div className="relative">
                                         <IndianRupee className="absolute left-2.5 top-2.5 h-4 w-4 text-muted-foreground" />
-                                        <Input type="number" value={deduction.amount} readOnly className="pl-7 bg-muted" />
+                                        <Input 
+                                            type="number" 
+                                            value={deduction.amount || ''}
+                                            onChange={e => handleDeductionChange(index, 'amount', e.target.value)}
+                                            readOnly={isDebit}
+                                            className={cn("pl-7", isDebit && "bg-muted font-medium")}
+                                            placeholder="0.00"
+                                        />
                                     </div>
+                                    <Button variant="ghost" size="icon" disabled={isDebit} onClick={() => removeDeductionField(index)}>
+                                        <Trash2 className="h-4 w-4 text-destructive"/>
+                                    </Button>
                                 </div>
-                            )) : (
-                                <div className="text-center py-4 text-muted-foreground bg-muted/50 rounded-lg text-sm">No deductions to show.</div>
-                            )}
+                           )})}
+                           {deductions.length === 0 && <div className="text-center py-4 text-muted-foreground bg-muted/50 rounded-lg text-sm">No deductions added.</div>}
                         </CardContent>
                     </Card>
 
                     <Card>
                         <CardContent className="p-4 space-y-2">
                             <div className="flex justify-between items-center text-sm">
-                                <span className="font-medium">Total Earnings:</span>
-                                <span className="font-mono">₹{ (totalEarnings).toLocaleString('en-IN', {minimumFractionDigits: 2}) }</span>
-                            </div>
-                             <div className="flex justify-between items-center text-sm">
-                                <span className="font-medium">Bonus:</span>
-                                <span className="font-mono">₹{ (bonusAmount).toLocaleString('en-IN', {minimumFractionDigits: 2}) }</span>
+                                <span className="font-medium">Gross Earnings (Hours + Bonus):</span>
+                                <span className="font-mono">₹{ (totalEarnings + bonusAmount).toLocaleString('en-IN', {minimumFractionDigits: 2}) }</span>
                             </div>
                             <div className="flex justify-between items-center text-sm">
                                 <span className="font-medium">Total Deductions:</span>
@@ -303,7 +346,7 @@ const PaymentSlipPageComponent = () => {
                                 <h3 className={cn("text-lg font-bold", (netPay) < 0 ? 'text-red-600' : 'text-primary')}>Net Pay</h3>
                                 <p className={cn("text-xl font-bold font-mono", (netPay) < 0 ? 'text-red-600' : 'text-primary')}>₹{ (netPay).toLocaleString('en-IN', {minimumFractionDigits: 2}) }</p>
                             </div>
-                            <Button className="w-full" disabled={!selectedEmployee || isGenerating} onClick={generateAndSaveSlip}>
+                            <Button className="w-full" disabled={!selectedEmployee || isGenerating} onClick={prepareAndProcessSlip}>
                                 {isGenerating ? <Loader2 className="mr-2 h-4 w-4 animate-spin"/> : <FileImage className="mr-2 h-4 w-4" />}
                                 Generate & Save JPG
                             </Button>
