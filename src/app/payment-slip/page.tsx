@@ -182,7 +182,7 @@ const PaymentSlipPageComponent = () => {
         } else {
           replace(otherDeductions);
         }
-      }, [watchedEmployeeId, employees]);
+      }, [watchedEmployeeId, employees, replace, getValues]);
 
 
     const calculatedTotals = React.useMemo(() => {
@@ -418,7 +418,7 @@ const PaymentSlipPageComponent = () => {
                                 <Label htmlFor="hoursWorked">Total Hours Worked</Label>
                                 <Input id="hoursWorked" type="number" step="0.01" {...register('hoursWorked')} placeholder="e.g. 208"/>
                             </div>
-                             <div className="grid grid-cols-2 gap-4 items-end">
+                            <div className="grid grid-cols-2 gap-4 items-end">
                                 <div className="space-y-1.5">
                                     <Label htmlFor="bonusAmount">Bonus</Label>
                                     <div className="relative">
@@ -467,9 +467,9 @@ const PaymentSlipPageComponent = () => {
                             {fields.length > 0 ? (
                                <div className="space-y-2">
                                     {fields.map((field, index) => (
-                                        <div key={field.id} className="grid grid-cols-[1fr,auto,auto] items-center gap-2">
+                                        <div key={field.id} className="grid grid-cols-[1fr_minmax(0,100px)_auto] items-center gap-2">
                                             <Input {...register(`deductions.${index}.name`)} placeholder="Deduction Name" />
-                                            <div className="relative w-32">
+                                            <div className="relative">
                                                 <IndianRupee className="absolute left-2 top-2.5 h-4 w-4 text-muted-foreground" />
                                                 <Controller
                                                     control={control}
@@ -534,3 +534,5 @@ const PaymentSlipPageComponent = () => {
     );
 }
 export default React.memo(PaymentSlipPageComponent);
+
+    
