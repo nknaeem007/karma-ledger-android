@@ -99,7 +99,7 @@ const PaymentSlipPageComponent = () => {
     const handleDeductionChange = (index: number, field: 'name' | 'amount', value: string | number) => {
         const newDeductions = [...deductions];
         if (field === 'name') newDeductions[index].name = String(value);
-        if (field === 'amount') newDeductions[index].amount = Number(value);
+        if (field === 'amount') newDeductions[index].amount = Number(value) || '';
         setDeductions(newDeductions);
     };
 
@@ -152,12 +152,12 @@ const PaymentSlipPageComponent = () => {
             
             // Step 3: Process transactions after slip generation
             const transactionsToCreate = [];
-            const employeeHadDebit = selectedEmployee.balance < 0;
-
-            if (employeeHadDebit) {
+            
+            const existingDebitDeduction = deductions.find(d => d.type === DEDUCTION_TYPE.DEBIT);
+            if (existingDebitDeduction && existingDebitDeduction.amount > 0) {
                 const settlementCategory = creditCategories.find(c => c.name.toLowerCase().includes('settlement'));
                 transactionsToCreate.push({
-                    type: 'Credit', amount: Math.abs(selectedEmployee.balance), note: 'Debit Cleared via Payslip',
+                    type: 'Credit', amount: existingDebitDeduction.amount, note: 'Debit Cleared via Payslip',
                     categoryId: settlementCategory?.id,
                 });
             }
@@ -248,34 +248,34 @@ const PaymentSlipPageComponent = () => {
                                     <Label htmlFor="hourlyRate">Hourly Rate</Label>
                                     <div className="relative">
                                         <IndianRupee className="absolute left-2 top-2.5 h-4 w-4 text-muted-foreground" />
-                                        <Input id="hourlyRate" type="number" step="0.01" className="pl-7" placeholder="0.00" value={hourlyRate} onChange={e => handleEarningChange('hourly', e.target.value === '' ? '' : parseFloat(e.target.value))} />
+                                        <Input id="hourlyRate" type="number" step="0.01" className="pl-7" value={hourlyRate} onChange={e => handleEarningChange('hourly', e.target.value === '' ? '' : parseFloat(e.target.value))} />
                                     </div>
                                 </div>
                                 <div className="space-y-1.5">
                                     <Label htmlFor="8-hour-rate">8-Hour Rate</Label>
                                     <div className="relative">
                                         <IndianRupee className="absolute left-2 top-2.5 h-4 w-4 text-muted-foreground" />
-                                        <Input id="8-hour-rate" type="number" className="pl-7" value={rate8Hour === '' ? '' : rate8Hour.toFixed(2)} onChange={e => handleEarningChange('8-hour', e.target.value === '' ? '' : parseFloat(e.target.value))} placeholder="0.00"/>
+                                        <Input id="8-hour-rate" type="number" className="pl-7" value={rate8Hour === '' ? '' : rate8Hour.toFixed(2)} onChange={e => handleEarningChange('8-hour', e.target.value === '' ? '' : parseFloat(e.target.value))} />
                                     </div>
                                 </div>
                                 <div className="space-y-1.5">
                                     <Label htmlFor="12-hour-rate">12-Hour Rate</Label>
                                     <div className="relative">
                                         <IndianRupee className="absolute left-2 top-2.5 h-4 w-4 text-muted-foreground" />
-                                        <Input id="12-hour-rate" type="number" className="pl-7" value={rate12Hour === '' ? '' : rate12Hour.toFixed(2)} onChange={e => handleEarningChange('12-hour', e.target.value === '' ? '' : parseFloat(e.target.value))} placeholder="0.00"/>
+                                        <Input id="12-hour-rate" type="number" className="pl-7" value={rate12Hour === '' ? '' : rate12Hour.toFixed(2)} onChange={e => handleEarningChange('12-hour', e.target.value === '' ? '' : parseFloat(e.target.value))} />
                                     </div>
                                 </div>
                             </div>
                             <div className="space-y-1.5">
                                 <Label htmlFor="hoursWorked">Total Hours Worked</Label>
-                                <Input id="hoursWorked" type="number" step="0.01" placeholder="0" value={totalHours} onChange={e => setTotalHours(e.target.value === '' ? '' : parseFloat(e.target.value))} />
+                                <Input id="hoursWorked" type="number" step="0.01" value={totalHours} onChange={e => setTotalHours(e.target.value === '' ? '' : parseFloat(e.target.value))} />
                             </div>
                             <div className="grid grid-cols-2 gap-4">
                                 <div className="space-y-1.5">
                                     <Label htmlFor="bonusAmount">Bonus</Label>
                                     <div className="relative">
                                         <Award className="absolute left-2 top-2.5 h-4 w-4 text-muted-foreground" />
-                                        <Input id="bonusAmount" type="number" step="0.01" placeholder="0.00" className="pl-7" value={bonusAmount} onChange={e => setBonusAmount(e.target.value === '' ? '' : parseFloat(e.target.value))} />
+                                        <Input id="bonusAmount" type="number" step="0.01" className="pl-7" value={bonusAmount} onChange={e => setBonusAmount(e.target.value === '' ? '' : parseFloat(e.target.value))} />
                                     </div>
                                 </div>
                                 <div className="space-y-1.5">
@@ -326,10 +326,9 @@ const PaymentSlipPageComponent = () => {
                                         <Input 
                                             type="number" 
                                             value={deduction.amount || ''}
-                                            onChange={e => handleDeductionChange(index, 'amount', parseFloat(e.target.value) || 0)}
+                                            onChange={e => handleDeductionChange(index, 'amount', parseFloat(e.target.value))}
                                             readOnly={isDebit}
                                             className={cn("pl-7", isDebit && "bg-muted font-medium")}
-                                            placeholder="0.00"
                                         />
                                     </div>
                                     <Button variant="ghost" size="icon" disabled={isDebit} onClick={() => removeDeductionField(index)}>
@@ -377,5 +376,3 @@ const PaymentSlipPageComponent = () => {
 }
 
 export default React.memo(PaymentSlipPageComponent);
-
-    
