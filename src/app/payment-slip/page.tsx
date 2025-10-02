@@ -70,8 +70,8 @@ type PaymentSlipFormValues = z.infer<typeof paymentSlipSchema>;
 const PaymentSlipPageComponent = () => {
     const { employees, clearMultipleEmployeeDebits, toggleMultipleEmployeeDebitLock } = useEmployeeContext();
     const { addTransaction, addTransactions } = useTransactionContext();
-    const { paymentSlips, saveSlip, paymentSlipTemplate } = usePaymentSlipContext();
-    const { companyDetails, debitCategories } = useSettingsContext();
+    const { paymentSlips, saveSlip } = usePaymentSlipContext();
+    const { companyDetails, debitCategories, paymentSlipTemplate } = useSettingsContext();
     const { toast } = useToast();
     
     const [overwriteAlertOpen, setOverwriteAlertOpen] = React.useState(false);
@@ -108,58 +108,6 @@ const PaymentSlipPageComponent = () => {
     const watchedFormValues = watch();
     const watchedEmployeeId = watch('employeeId');
 
-    React.useEffect(() => {
-        const employee = employees.find(e => e.id === watchedEmployeeId);
-        if (employee) {
-            const outstandingBalance = employee.balance < 0 ? Math.abs(employee.balance) : 0;
-            const existingDeductions = getValues('deductions');
-            const otherDeductions = existingDeductions.filter(d => d.name !== 'Outstanding Dues');
-
-            if (outstandingBalance > 0) {
-                replace([...otherDeductions, { name: 'Outstanding Dues', amount: outstandingBalance }]);
-            } else {
-                replace(otherDeductions);
-            }
-        } else {
-             replace([]);
-        }
-    }, [watchedEmployeeId, employees, replace, getValues]);
-
-
-    const calculatedTotals = React.useMemo(() => {
-        const currentVals = getValues();
-        const hours = parseFloat(String(currentVals.hoursWorked || 0));
-        const rate = parseFloat(String(currentVals.hourlyRate || 0));
-        const bonus = parseFloat(String(currentVals.bonusAmount || 0));
-        const earnings = hours * rate;
-        
-        const deductionsTotal = (currentVals.deductions || []).reduce((sum, d) => sum + parseFloat(String(d.amount || 0)), 0);
-        const net = earnings + bonus - deductionsTotal;
-
-        return { earnings, bonus, deductions: deductionsTotal, net };
-    }, [watchedFormValues, getValues]);
-    
-    const handleRateChange = (source: 'hourly' | '8-hour' | '12-hour', value: number) => {
-        if (isNaN(value) || value < 0) value = 0;
-        let newHourlyRate = 0;
-        if (source === 'hourly') {
-            newHourlyRate = value;
-        } else if (source === '8-hour') {
-            newHourlyRate = value / 8;
-        } else if (source === '12-hour') {
-            newHourlyRate = value / 12;
-        }
-        setValue('hourlyRate', newHourlyRate);
-    };
-
-    const watchedHourlyRate = watch('hourlyRate');
-
-    const formatDateForPayPeriod = (dateString: string) => {
-        const [year, month] = dateString.split('-');
-        const date = new Date(parseInt(year), parseInt(month) - 1);
-        return format(date, 'MMMM yyyy');
-    }
-    
     const generateJpg = React.useCallback(async (data: PaymentSlipData, isOverwrite: boolean) => {
         const slipElement = document.createElement('div');
         slipElement.className = "absolute left-[-9999px] top-[-9999px] w-[210mm]";
@@ -217,7 +165,58 @@ const PaymentSlipPageComponent = () => {
         }
     }, [existingSlipId, saveSlip, toast, reset, paymentSlipTemplate]);
 
+    React.useEffect(() => {
+        const employee = employees.find(e => e.id === watchedEmployeeId);
+        if (employee) {
+            const outstandingBalance = employee.balance < 0 ? Math.abs(employee.balance) : 0;
+            const existingDeductions = getValues('deductions');
+            const otherDeductions = existingDeductions.filter(d => d.name !== 'Outstanding Dues');
 
+            if (outstandingBalance > 0) {
+                replace([...otherDeductions, { name: 'Outstanding Dues', amount: outstandingBalance }]);
+            } else {
+                replace(otherDeductions);
+            }
+        } else {
+             replace([]);
+        }
+    }, [watchedEmployeeId, employees]);
+
+
+    const calculatedTotals = React.useMemo(() => {
+        const currentVals = getValues();
+        const hours = parseFloat(String(currentVals.hoursWorked || 0));
+        const rate = parseFloat(String(currentVals.hourlyRate || 0));
+        const bonus = parseFloat(String(currentVals.bonusAmount || 0));
+        const earnings = hours * rate;
+        
+        const deductionsTotal = (currentVals.deductions || []).reduce((sum, d) => sum + parseFloat(String(d.amount || 0)), 0);
+        const net = earnings + bonus - deductionsTotal;
+
+        return { earnings, bonus, deductions: deductionsTotal, net };
+    }, [watchedFormValues, getValues]);
+    
+    const handleRateChange = (source: 'hourly' | '8-hour' | '12-hour', value: number) => {
+        if (isNaN(value) || value < 0) value = 0;
+        let newHourlyRate = 0;
+        if (source === 'hourly') {
+            newHourlyRate = value;
+        } else if (source === '8-hour') {
+            newHourlyRate = value / 8;
+        } else if (source === '12-hour') {
+            newHourlyRate = value / 12;
+        }
+        setValue('hourlyRate', newHourlyRate);
+    };
+
+    const watchedHourlyRate = watch('hourlyRate');
+
+    const formatDateForPayPeriod = (dateString: string) => {
+        const [year, month] = dateString.split('-');
+        const date = new Date(parseInt(year), parseInt(month) - 1);
+        return format(date, 'MMMM yyyy');
+    }
+    
     const prepareAndProcessSlip = (data: PaymentSlipFormValues, isOverwrite: boolean = false) => {
         const employee = employees.find(e => e.id === data.employeeId);
         if (!employee) {
@@ -413,11 +412,11 @@ const PaymentSlipPageComponent = () => {
                                     </div>
                                 </div>
                             </div>
-                             <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 items-end">
-                                <div className="space-y-1.5">
-                                    <Label htmlFor="hoursWorked">Total Hours</Label>
-                                    <Input id="hoursWorked" type="number" step="0.01" {...register('hoursWorked')} placeholder="e.g. 208" className="h-9"/>
-                                </div>
+                            <div className="space-y-1.5">
+                                <Label htmlFor="hoursWorked">Total Hours</Label>
+                                <Input id="hoursWorked" type="number" step="0.01" {...register('hoursWorked')} placeholder="e.g. 208" className="h-9"/>
+                            </div>
+                            <div className="grid grid-cols-2 gap-3 items-end">
                                 <div className="space-y-1.5">
                                     <Label htmlFor="bonusAmount">Bonus</Label>
                                     <div className="relative">
@@ -533,5 +532,3 @@ const PaymentSlipPageComponent = () => {
     );
 }
 export default React.memo(PaymentSlipPageComponent);
-
-    
