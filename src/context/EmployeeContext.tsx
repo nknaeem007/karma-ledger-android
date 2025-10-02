@@ -109,7 +109,12 @@ export const EmployeeProvider = ({ children }: { children: ReactNode }) => {
     }, [_setRawEmployees]);
     
     const toggleMultipleEmployeeDebitLock = useCallback((employeeIds: string[]) => {
-        _setRawEmployees(prev => (prev || []).map(e => employeeIds.includes(e.id) ? { ...e, isDebitLocked: !e.isDebitLocked } : e));
+        _setRawEmployees(prevRaw => {
+            if (!prevRaw) return [];
+            const isAnySelectedLocked = prevRaw.some(e => employeeIds.includes(e.id) && e.isDebitLocked);
+            const newLockState = !isAnySelectedLocked;
+            return prevRaw.map(e => employeeIds.includes(e.id) ? { ...e, isDebitLocked: newLockState } : e);
+        });
     }, [_setRawEmployees]);
     
     const clearMultipleEmployeeDebits = useCallback((employeeIds: string[]): Transaction[] => {

@@ -40,7 +40,7 @@ import dynamic from 'next/dynamic';
 import { cn } from '@/lib/utils';
 import { PasswordPromptDialog } from '@/components/PasswordPromptDialog';
 import { ScrollArea } from '@/components/ui/scroll-area';
-import { useIsMobile } from '@/hooks/use-mobile';
+import { useIsMobile } from '@/hooks/use-is-mobile';
 import { Label } from '@/components/ui/label';
 import { useEmployeeContext } from '@/context/EmployeeContext';
 import { useTransactionContext } from '@/context/TransactionContext';
@@ -158,7 +158,9 @@ const EmployeesPage = () => {
 
   const selectedAreLocked = useMemo(() => {
     if (selectedEmployeeIds.length === 0) return false;
-    return selectedEmployeeIds.every(id => employees.find(e => e.id === id)?.isDebitLocked);
+    // Determine lock state based on if *any* selected are locked.
+    // This allows toggling a mixed selection to a uniform state.
+    return selectedEmployeeIds.some(id => employees.find(e => e.id === id)?.isDebitLocked);
   }, [selectedEmployeeIds, employees]);
   
   const renderEmployeeItem = (employee: Employee) => {
