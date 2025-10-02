@@ -244,8 +244,8 @@ const PaymentSlipPageComponent = () => {
         // 1. Generate and save the JPG
         await generateJpg(finalData, isOverwrite);
 
-        const transactionsToAdd: Partial<Transaction>[] = [];
-        const employeeCurrentBalance = employee.balance;
+        const transactionsToAdd: Transaction[] = [];
+        const employeeCurrentBalance = employee.balance; // This balance is from before this slip
 
         // 2. Clear existing debit if present
         if(employeeCurrentBalance < 0){
@@ -258,31 +258,10 @@ const PaymentSlipPageComponent = () => {
                 });
             }
         }
-
-        // 3. Process special deduction transactions
-        finalData.deductions.forEach(deduction => {
-            const specialCategory = specialDebitCategories.find(sc => sc.name === deduction.name);
-            if (specialCategory && deduction.amount > 0 && deduction.name !== 'Outstanding Dues') {
-                transactionsToAdd.push({
-                    employeeIds: [finalData.employee.id],
-                    type: 'Debit',
-                    amount: deduction.amount,
-                    date: new Date(),
-                    time: format(new Date(), 'HH:mm'),
-                    note: `Deduction from ${formatDateForPayPeriod(finalData.payPeriod)} payslip`,
-                    categoryId: specialCategory.id
-                });
-            }
-        });
         
+        // 3. Add all new transactions at once
         if (transactionsToAdd.length > 0) {
-            addTransactions(transactionsToAdd as Transaction[]);
-            if(transactionsToAdd.some(t => t.categoryId)) {
-                 toast({
-                    title: 'Special Deductions Recorded',
-                    description: `${transactionsToAdd.filter(t => t.categoryId).length} transaction(s) for special categories have been added.`
-                });
-            }
+            addTransactions(transactionsToAdd);
         }
         
         // 4. Handle negative balance from this slip
@@ -474,9 +453,9 @@ const PaymentSlipPageComponent = () => {
                             {fields.length > 0 ? (
                                <div className="space-y-2">
                                     {fields.map((field, index) => (
-                                        <div key={field.id} className="grid items-center gap-2" style={{gridTemplateColumns: "1fr 140px auto"}}>
+                                        <div key={field.id} className="grid items-center gap-2" style={{gridTemplateColumns: "1fr auto auto"}}>
                                             <Input {...register(`deductions.${index}.name`)} placeholder="Deduction Name"/>
-                                            <div className="relative">
+                                            <div className="relative w-32">
                                                 <IndianRupee className="absolute left-2 top-2.5 h-4 w-4 text-muted-foreground" />
                                                 <Controller
                                                     control={control}
