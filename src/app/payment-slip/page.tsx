@@ -71,8 +71,9 @@ const PaymentSlipPageComponent = () => {
     const { employees, clearMultipleEmployeeDebits, toggleMultipleEmployeeDebitLock } = useEmployeeContext();
     const { addTransaction, addTransactions } = useTransactionContext();
     const { paymentSlips, saveSlip } = usePaymentSlipContext();
-    const { companyDetails, debitCategories, paymentSlipTemplate } = useSettingsContext();
+    const { companyDetails, debitCategories } = useSettingsContext();
     const { toast } = useToast();
+    const { paymentSlipTemplate } = usePaymentSlipContext();
     
     const [overwriteAlertOpen, setOverwriteAlertOpen] = React.useState(false);
     const [pendingSlipData, setPendingSlipData] = React.useState<PaymentSlipFormValues | null>(null);
@@ -167,20 +168,21 @@ const PaymentSlipPageComponent = () => {
 
     React.useEffect(() => {
         const employee = employees.find(e => e.id === watchedEmployeeId);
-        if (employee) {
-            const outstandingBalance = employee.balance < 0 ? Math.abs(employee.balance) : 0;
-            const existingDeductions = getValues('deductions');
-            const otherDeductions = existingDeductions.filter(d => d.name !== 'Outstanding Dues');
-
-            if (outstandingBalance > 0) {
-                replace([...otherDeductions, { name: 'Outstanding Dues', amount: outstandingBalance }]);
-            } else {
-                replace(otherDeductions);
-            }
-        } else {
-             replace([]);
+        if (!employee) {
+          replace([]);
+          return;
         }
-    }, [watchedEmployeeId, employees]);
+    
+        const outstandingBalance = employee.balance < 0 ? Math.abs(employee.balance) : 0;
+        const existingDeductions = getValues('deductions');
+        const otherDeductions = existingDeductions.filter(d => d.name !== 'Outstanding Dues');
+    
+        if (outstandingBalance > 0) {
+          replace([...otherDeductions, { name: 'Outstanding Dues', amount: outstandingBalance }]);
+        } else {
+          replace(otherDeductions);
+        }
+      }, [watchedEmployeeId, employees]);
 
 
     const calculatedTotals = React.useMemo(() => {
@@ -355,7 +357,7 @@ const PaymentSlipPageComponent = () => {
                 <div className="space-y-4">
                     <Card>
                         <CardHeader>
-                            <CardTitle className="text-base">Employee & Period</CardTitle>
+                            <CardTitle>Employee & Period</CardTitle>
                         </CardHeader>
                         <CardContent className="grid grid-cols-1 md:grid-cols-2 gap-4">
                             <div className="space-y-1.5">
@@ -386,47 +388,47 @@ const PaymentSlipPageComponent = () => {
 
                     <Card>
                         <CardHeader>
-                            <CardTitle className="text-base">Earnings</CardTitle>
+                            <CardTitle>Earnings</CardTitle>
                         </CardHeader>
-                        <CardContent className="space-y-3">
-                            <div className="grid grid-cols-3 gap-2">
+                        <CardContent className="space-y-4">
+                            <div className="grid grid-cols-3 gap-3">
                                  <div className="space-y-1.5">
-                                    <Label htmlFor="hourlyRate">Hourly</Label>
+                                    <Label htmlFor="hourlyRate">Hourly Rate</Label>
                                     <div className="relative">
-                                        <IndianRupee className="absolute left-1.5 top-2.5 h-4 w-4 text-muted-foreground" />
-                                        <Input id="hourlyRate" type="number" step="0.01" value={watchedHourlyRate > 0 ? watchedHourlyRate : ''} onChange={(e) => handleRateChange('hourly', parseFloat(e.target.value))} placeholder="0.00" className="pl-6 h-9"/>
+                                        <IndianRupee className="absolute left-2 top-2.5 h-4 w-4 text-muted-foreground" />
+                                        <Input id="hourlyRate" type="number" step="0.01" value={watchedHourlyRate > 0 ? watchedHourlyRate : ''} onChange={(e) => handleRateChange('hourly', parseFloat(e.target.value))} placeholder="0.00" className="pl-7"/>
                                     </div>
                                 </div>
                                 <div className="space-y-1.5">
-                                    <Label htmlFor="8-hour-rate">8-Hour</Label>
+                                    <Label htmlFor="8-hour-rate">8-Hour Rate</Label>
                                     <div className="relative">
-                                        <IndianRupee className="absolute left-1.5 top-2.5 h-4 w-4 text-muted-foreground" />
-                                        <Input id="8-hour-rate" type="number" step="0.01" value={watchedHourlyRate > 0 ? (watchedHourlyRate * 8) : ''} onChange={(e) => handleRateChange('8-hour', parseFloat(e.target.value))} placeholder="0.00" className="pl-6 h-9"/>
+                                        <IndianRupee className="absolute left-2 top-2.5 h-4 w-4 text-muted-foreground" />
+                                        <Input id="8-hour-rate" type="number" step="0.01" value={watchedHourlyRate > 0 ? (watchedHourlyRate * 8) : ''} onChange={(e) => handleRateChange('8-hour', parseFloat(e.target.value))} placeholder="0.00" className="pl-7"/>
                                     </div>
                                 </div>
                                 <div className="space-y-1.5">
-                                    <Label htmlFor="12-hour-rate">12-Hour</Label>
+                                    <Label htmlFor="12-hour-rate">12-Hour Rate</Label>
                                     <div className="relative">
-                                        <IndianRupee className="absolute left-1.5 top-2.5 h-4 w-4 text-muted-foreground" />
-                                        <Input id="12-hour-rate" type="number" step="0.01" value={watchedHourlyRate > 0 ? (watchedHourlyRate * 12) : ''} onChange={(e) => handleRateChange('12-hour', parseFloat(e.target.value))} placeholder="0.00" className="pl-6 h-9"/>
+                                        <IndianRupee className="absolute left-2 top-2.5 h-4 w-4 text-muted-foreground" />
+                                        <Input id="12-hour-rate" type="number" step="0.01" value={watchedHourlyRate > 0 ? (watchedHourlyRate * 12) : ''} onChange={(e) => handleRateChange('12-hour', parseFloat(e.target.value))} placeholder="0.00" className="pl-7"/>
                                     </div>
                                 </div>
                             </div>
                             <div className="space-y-1.5">
-                                <Label htmlFor="hoursWorked">Total Hours</Label>
-                                <Input id="hoursWorked" type="number" step="0.01" {...register('hoursWorked')} placeholder="e.g. 208" className="h-9"/>
+                                <Label htmlFor="hoursWorked">Total Hours Worked</Label>
+                                <Input id="hoursWorked" type="number" step="0.01" {...register('hoursWorked')} placeholder="e.g. 208"/>
                             </div>
-                            <div className="grid grid-cols-2 gap-3 items-end">
+                             <div className="grid grid-cols-2 gap-4 items-end">
                                 <div className="space-y-1.5">
                                     <Label htmlFor="bonusAmount">Bonus</Label>
                                     <div className="relative">
-                                        <Award className="absolute left-1.5 top-2.5 h-4 w-4 text-muted-foreground" />
-                                        <Input id="bonusAmount" type="number" step="0.01" {...register('bonusAmount')} placeholder="0.00" className="pl-6 h-9"/>
+                                        <Award className="absolute left-2 top-2.5 h-4 w-4 text-muted-foreground" />
+                                        <Input id="bonusAmount" type="number" step="0.01" {...register('bonusAmount')} placeholder="0.00" className="pl-7"/>
                                     </div>
                                 </div>
                                 <div className="space-y-1.5">
                                     <Label htmlFor="bonusCaption">Bonus Caption</Label>
-                                    <Input id="bonusCaption" {...register('bonusCaption')} placeholder="e.g. Performance" className="h-9" />
+                                    <Input id="bonusCaption" {...register('bonusCaption')} placeholder="e.g. Performance" />
                                 </div>
                             </div>
                         </CardContent>
@@ -435,7 +437,7 @@ const PaymentSlipPageComponent = () => {
                     <Card>
                         <CardHeader>
                             <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-2">
-                                 <CardTitle className="text-base">Deductions</CardTitle>
+                                 <CardTitle>Deductions</CardTitle>
                                  <div className="flex gap-2 self-end sm:self-center">
                                     <DropdownMenu>
                                         <DropdownMenuTrigger asChild>
@@ -465,19 +467,19 @@ const PaymentSlipPageComponent = () => {
                             {fields.length > 0 ? (
                                <div className="space-y-2">
                                     {fields.map((field, index) => (
-                                        <div key={field.id} className="grid grid-cols-[1fr_auto_auto] sm:grid-cols-[1fr_auto_auto] items-center gap-2 p-2 border rounded-lg">
-                                            <Input {...register(`deductions.${index}.name`)} placeholder="Deduction Name" className="h-9" />
+                                        <div key={field.id} className="grid grid-cols-[1fr,auto,auto] items-center gap-2">
+                                            <Input {...register(`deductions.${index}.name`)} placeholder="Deduction Name" />
                                             <div className="relative w-32">
-                                                <IndianRupee className="absolute left-2.5 top-2.5 h-4 w-4 text-muted-foreground" />
+                                                <IndianRupee className="absolute left-2 top-2.5 h-4 w-4 text-muted-foreground" />
                                                 <Controller
                                                     control={control}
                                                     name={`deductions.${index}.amount`}
                                                     render={({ field: controllerField }) => (
-                                                        <Input type="number" step="0.01" {...controllerField} value={controllerField.value || ''} placeholder="0.00" className="pl-8 text-right font-mono h-9" onChange={(e) => controllerField.onChange(parseFloat(e.target.value) || 0)} />
+                                                        <Input type="number" step="0.01" {...controllerField} value={controllerField.value || ''} placeholder="0.00" className="pl-7 text-right font-mono" onChange={(e) => controllerField.onChange(parseFloat(e.target.value) || 0)} />
                                                     )}
                                                 />
                                             </div>
-                                            <Button type="button" variant="ghost" size="icon" className="h-9 w-9 text-destructive" onClick={() => remove(index)}>
+                                            <Button type="button" variant="ghost" size="icon" className="text-destructive" onClick={() => remove(index)}>
                                                 <Trash2 className="h-4 w-4" />
                                             </Button>
                                         </div>
