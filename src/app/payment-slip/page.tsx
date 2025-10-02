@@ -242,7 +242,10 @@ const PaymentSlipPageComponent = () => {
             generationDate: new Date().toISOString(),
         };
 
-        // Process transactions for special deductions and negative balances
+        // 1. Generate and save the JPG
+        generateJpg(finalData, isOverwrite);
+
+        // 2. Process special deduction transactions
         const transactionsToAdd: Partial<Transaction>[] = [];
         finalData.deductions.forEach(deduction => {
             const specialCategory = specialDebitCategories.find(sc => sc.name === deduction.name);
@@ -266,8 +269,11 @@ const PaymentSlipPageComponent = () => {
             });
         }
 
+        // 3. Handle negative balance logic
         if (finalData.totals.net < 0) {
-            // First, clear any existing debit if the employee has one.
+            const newDebitAmount = Math.abs(finalData.totals.net);
+
+            // 3.1. Clear any existing debit if the employee has one.
             if (employee.balance < 0) {
                 const clearedTransactions = clearMultipleEmployeeDebits([employee.id]);
                 if (clearedTransactions.length > 0) {
@@ -277,20 +283,13 @@ const PaymentSlipPageComponent = () => {
                         description: `Cleared old balance for ${employee.name} before adding new slip debit.`
                     });
                 }
-                if (!employee.isDebitLocked) {
-                    toggleMultipleEmployeeDebitLock([employee.id]);
-                    toast({
-                        title: 'Debit Locked',
-                        description: `Debit clearing has been locked for ${employee.name}. Manage from the Employees page.`
-                    });
-                }
             }
-
-            // Then, add the new negative balance from this slip.
+            
+            // 3.2. Add the new negative balance from this slip.
             addTransaction({
                 employeeIds: [finalData.employee.id],
                 type: 'Debit',
-                amount: Math.abs(finalData.totals.net),
+                amount: newDebitAmount,
                 date: new Date(),
                 time: format(new Date(), 'HH:mm'),
                 note: `Due from ${formatDateForPayPeriod(finalData.payPeriod)} payslip`,
@@ -298,12 +297,18 @@ const PaymentSlipPageComponent = () => {
             });
             toast({
                 title: 'Negative Balance Recorded',
-                description: `A debit of ₹${Math.abs(finalData.totals.net).toLocaleString()} has been added for ${finalData.employee.name}.`,
+                description: `A debit of ₹${newDebitAmount.toLocaleString()} has been added for ${employee.name}.`,
             });
+            
+             // 3.3. Lock debit clearing for the employee
+            if (!employee.isDebitLocked) {
+                toggleMultipleEmployeeDebitLock([employee.id]);
+                toast({
+                    title: 'Debit Locked',
+                    description: `Debit clearing has been locked for ${employee.name}. Manage from the Employees page.`
+                });
+            }
         }
-
-        // Generate and save the JPG
-        generateJpg(finalData, isOverwrite);
     }
     
     const handleFormSubmit = (data: PaymentSlipFormValues) => {
@@ -414,7 +419,7 @@ const PaymentSlipPageComponent = () => {
                                 <Label htmlFor="hoursWorked">Total Hours Worked</Label>
                                 <Input id="hoursWorked" type="number" step="0.01" {...register('hoursWorked')} placeholder="e.g. 208" className="h-9 text-base"/>
                             </div>
-                            <div className="grid grid-cols-2 gap-4 items-end">
+                             <div className="grid grid-cols-2 gap-4 items-end">
                                 <div className="space-y-1.5">
                                     <Label htmlFor="bonusAmount">Bonus</Label>
                                     <div className="relative">
@@ -463,7 +468,7 @@ const PaymentSlipPageComponent = () => {
                             {fields.length > 0 ? (
                                <div className="space-y-2">
                                     {fields.map((field, index) => (
-                                        <div key={field.id} className="grid grid-cols-[1fr_120px_auto] items-center gap-2">
+                                        <div key={field.id} className="grid grid-cols-[1fr_120px_auto] items-center gap-2" style={{gridTemplateColumns: "1fr 120px auto"}}>
                                             <Input {...register(`deductions.${index}.name`)} placeholder="Deduction Name" className="h-9 text-base"/>
                                             <div className="relative">
                                                 <IndianRupee className="absolute left-2 top-2.5 h-4 w-4 text-muted-foreground" />
@@ -530,3 +535,6 @@ const PaymentSlipPageComponent = () => {
     );
 }
 export default React.memo(PaymentSlipPageComponent);
+
+
+    
