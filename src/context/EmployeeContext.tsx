@@ -4,7 +4,6 @@
 import React, { createContext, useState, ReactNode, useEffect, useCallback, useMemo, useRef, useContext } from 'react';
 import type { Employee, NewEmployeeData, Transaction } from '@/lib/types';
 import { useAppComponent } from './AppContext';
-import { useTransactionContext } from './TransactionContext';
 import { useSettingsContext } from './SettingsContext';
 
 interface EmployeeContextType {
@@ -30,14 +29,13 @@ export const EmployeeContext = createContext<EmployeeContextType>({
 export const useEmployeeContext = () => useContext(EmployeeContext);
 
 export const EmployeeProvider = ({ children }: { children: ReactNode }) => {
-    const { _rawEmployees, _setRawEmployees, _attachments, _setAttachments, generateUniqueId, commitIdCounter } = useAppComponent();
-    const { transactions, _setTransactions } = useTransactionContext();
+    const { _rawEmployees, _setRawEmployees, _attachments, _setAttachments, generateUniqueId, commitIdCounter, _transactions, _setTransactions } = useAppComponent();
     const { creditCategories } = useSettingsContext();
 
 
     const employees = useMemo(() => {
         return (_rawEmployees || []).map(employee => {
-            const employeeTransactions = (transactions || []).filter(
+            const employeeTransactions = (_transactions || []).filter(
                 t => t.employeeId === employee.id && !t.isDiscarded && new Date(t.date) <= new Date()
             );
             const balance = employeeTransactions.reduce((acc, t) => {
@@ -50,7 +48,7 @@ export const EmployeeProvider = ({ children }: { children: ReactNode }) => {
                 initials: employee.name.trim().split(' ').map(n => n[0]).join('').toUpperCase(),
             };
         });
-    }, [_rawEmployees, transactions, _attachments]);
+    }, [_rawEmployees, _transactions, _attachments]);
 
     const addEmployee = useCallback(async (newEmployeeData: NewEmployeeData) => {
         const { avatarFile, ...restData } = newEmployeeData;
@@ -97,14 +95,14 @@ export const EmployeeProvider = ({ children }: { children: ReactNode }) => {
         _setAttachments(prev => {
             const newAttachments = {...prev};
             delete newAttachments[`avatar_${employeeId}`];
-            (transactions || []).forEach(t => {
+            (_transactions || []).forEach(t => {
                 if (t.employeeId === employeeId) {
                     delete newAttachments[`attachment_${t.id}`];
                 }
             })
             return newAttachments;
         });
-    }, [transactions, _setRawEmployees, _setTransactions, _setAttachments]);
+    }, [_transactions, _setRawEmployees, _setTransactions, _setAttachments]);
 
     const toggleIgnoreEmployee = useCallback((employeeId: string) => {
         _setRawEmployees(prev => (prev || []).map(e => e.id === employeeId ? { ...e, isIgnored: !e.isIgnored } : e));
