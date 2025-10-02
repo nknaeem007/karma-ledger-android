@@ -39,7 +39,7 @@ const DEDUCTION_TYPE = {
 };
 
 const PaymentSlipPageComponent = () => {
-    const { employees } = useEmployeeContext();
+    const { employees, toggleMultipleEmployeeDebitLock } = useEmployeeContext();
     const { addTransactions } = useTransactionContext();
     const { saveSlip } = usePaymentSlipContext();
     const { companyDetails, creditCategories, debitCategories } = useSettingsContext();
@@ -175,6 +175,9 @@ const PaymentSlipPageComponent = () => {
                 addTransactions(newTransactions as any);
                 toast({ title: 'Ledger Updated', description: 'Account balances have been adjusted.'});
             }
+             if (netPay < 0) {
+                toggleMultipleEmployeeDebitLock([selectedEmployee.id]);
+            }
 
         } catch (error) {
             console.error(error);
@@ -241,25 +244,16 @@ const PaymentSlipPageComponent = () => {
                         <CardContent className="space-y-4">
                             <div className="grid grid-cols-3 gap-4">
                                 <div className="space-y-1.5">
-                                    <Label htmlFor="hourlyRate">Hourly Rate</Label>
-                                    <div className="relative">
-                                        <IndianRupee className="absolute left-2 top-2.5 h-4 w-4 text-muted-foreground" />
-                                        <Input id="hourlyRate" type="number" step="0.01" placeholder="0.00" className="pl-7" value={hourlyRate || ''} onChange={e => handleEarningChange('hourly', parseFloat(e.target.value) || 0)} />
-                                    </div>
+                                    <Label htmlFor="hourlyRate" className="flex items-center gap-1"><IndianRupee className="h-3 w-3 text-muted-foreground" /> Hourly Rate</Label>
+                                    <Input id="hourlyRate" type="number" step="0.01" placeholder="0.00" value={hourlyRate || ''} onChange={e => handleEarningChange('hourly', parseFloat(e.target.value) || 0)} />
                                 </div>
                                 <div className="space-y-1.5">
-                                    <Label htmlFor="8-hour-rate">8-Hour Rate</Label>
-                                    <div className="relative">
-                                        <IndianRupee className="absolute left-2 top-2.5 h-4 w-4 text-muted-foreground" />
-                                        <Input id="8-hour-rate" type="number" value={rate8Hour ? rate8Hour.toFixed(2) : ''} onChange={e => handleEarningChange('8-hour', parseFloat(e.target.value) || 0)} className="pl-7" placeholder="0.00"/>
-                                    </div>
+                                    <Label htmlFor="8-hour-rate" className="flex items-center gap-1"><IndianRupee className="h-3 w-3 text-muted-foreground" /> 8-Hour Rate</Label>
+                                    <Input id="8-hour-rate" type="number" value={rate8Hour ? rate8Hour.toFixed(2) : ''} onChange={e => handleEarningChange('8-hour', parseFloat(e.target.value) || 0)} placeholder="0.00"/>
                                 </div>
                                 <div className="space-y-1.5">
-                                    <Label htmlFor="12-hour-rate">12-Hour Rate</Label>
-                                    <div className="relative">
-                                        <IndianRupee className="absolute left-2 top-2.5 h-4 w-4 text-muted-foreground" />
-                                        <Input id="12-hour-rate" type="number" value={rate12Hour ? rate12Hour.toFixed(2) : ''} onChange={e => handleEarningChange('12-hour', parseFloat(e.target.value) || 0)} className="pl-7" placeholder="0.00"/>
-                                    </div>
+                                    <Label htmlFor="12-hour-rate" className="flex items-center gap-1"><IndianRupee className="h-3 w-3 text-muted-foreground" /> 12-Hour Rate</Label>
+                                    <Input id="12-hour-rate" type="number" value={rate12Hour ? rate12Hour.toFixed(2) : ''} onChange={e => handleEarningChange('12-hour', parseFloat(e.target.value) || 0)} placeholder="0.00"/>
                                 </div>
                             </div>
                             <div className="space-y-1.5">
