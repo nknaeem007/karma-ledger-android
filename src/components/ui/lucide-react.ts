@@ -81,6 +81,5 @@ export {
     CircleOff,
     PanelLeft,
     Divide,
+    Text,
 } from 'lucide-react';
-
-    

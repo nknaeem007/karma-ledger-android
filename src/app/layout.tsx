@@ -26,6 +26,12 @@ export default function RootLayout({
 }: Readonly<{
   children: React.ReactNode;
 }>) {
+  useEffect(() => {
+    const savedFontSize = localStorage.getItem('fontSize');
+    if (savedFontSize) {
+        document.documentElement.style.fontSize = `${savedFontSize}px`;
+    }
+  }, []);
 
   return (
     <html lang="en" suppressHydrationWarning>

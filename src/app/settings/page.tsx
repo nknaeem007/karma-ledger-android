@@ -6,7 +6,7 @@ import { useForm } from 'react-hook-form';
 import { Card, CardHeader, CardTitle, CardDescription, CardContent, CardFooter } from "@/components/ui/card";
 import { Label } from "@/components/ui/label";
 import { RadioGroup, RadioGroupItem } from "@/components/ui/radio-group";
-import { Check, Upload, Download, Clock, Save, Building, Mail, Phone, MapPin, PlusCircle, Trash2, Edit, Tag, icons, Search, AlertTriangle, Smartphone, Palette, LayoutTemplate, Shield, Database, Tags, Eye, KeyRound, HelpCircle, FileUp, LogOut, Loader2, LogIn } from 'lucide-react';
+import { Check, Upload, Download, Clock, Save, Building, Mail, Phone, MapPin, PlusCircle, Trash2, Edit, Tag, icons, Search, AlertTriangle, Smartphone, Palette, LayoutTemplate, Shield, Database, Tags, Eye, KeyRound, HelpCircle, FileUp, LogOut, Loader2, LogIn, Text } from 'lucide-react';
 import { cn } from "@/lib/utils";
 import { Button } from '@/components/ui/button';
 import { useToast } from '@/hooks/use-toast';
@@ -34,6 +34,7 @@ import { Badge } from '@/components/ui/badge';
 import { Tooltip, TooltipProvider, TooltipTrigger, TooltipContent } from '@/components/ui/tooltip';
 import { Tabs, TabsList, TabsTrigger, TabsContent } from '@/components/ui/tabs';
 import { usePaymentSlipContext } from '@/context/PaymentSlipContext';
+import { Slider } from '@/components/ui/slider';
 
 
 export const dynamic = 'force-dynamic';
@@ -381,10 +382,26 @@ export default function SettingsPage() {
     
      const [companyDetails, setLocalCompanyDetails] = useState<CompanyDetails>(useSettingsContext().companyDetails);
     const { setCompanyDetails: setGlobalCompanyDetails } = useSettingsContext();
+    
+    const [fontSize, setFontSize] = useState(16);
 
     useEffect(() => {
         setLocalPasswordSettings(passwordSettings);
     }, [passwordSettings]);
+
+    useEffect(() => {
+        const savedFontSize = localStorage.getItem('fontSize');
+        if (savedFontSize) {
+            setFontSize(parseInt(savedFontSize, 10));
+        }
+    }, []);
+
+    const handleFontSizeChange = (value: number[]) => {
+        const newSize = value[0];
+        setFontSize(newSize);
+        document.documentElement.style.fontSize = `${newSize}px`;
+        localStorage.setItem('fontSize', String(newSize));
+    };
     
     const handleModeChange = (newMode: string) => {
         setTheme(newMode);
@@ -608,6 +625,21 @@ export default function SettingsPage() {
                                         </Label>
                                     ))}
                                 </RadioGroup>
+                            </div>
+                             <div className="space-y-4">
+                                <Label>Font Size</Label>
+                                <div className="flex items-center gap-4">
+                                    <Text className="h-5 w-5" />
+                                    <Slider
+                                        value={[fontSize]}
+                                        onValueChange={handleFontSizeChange}
+                                        min={12}
+                                        max={20}
+                                        step={1}
+                                        className="flex-1"
+                                    />
+                                    <span className="text-sm font-medium w-8 text-center">{fontSize}px</span>
+                                </div>
                             </div>
                             
                              <div className="space-y-2">
