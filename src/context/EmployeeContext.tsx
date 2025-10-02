@@ -111,6 +111,8 @@ export const EmployeeProvider = ({ children }: { children: ReactNode }) => {
     const toggleMultipleEmployeeDebitLock = useCallback((employeeIds: string[]) => {
         _setRawEmployees(prevRaw => {
             if (!prevRaw) return [];
+            // Determine the new lock state based on if ANY of the selected employees are currently locked.
+            // If any are locked, the action is to UNLOCK ALL. If none are locked, the action is to LOCK ALL.
             const isAnySelectedLocked = prevRaw.some(e => employeeIds.includes(e.id) && e.isDebitLocked);
             const newLockState = !isAnySelectedLocked;
             return prevRaw.map(e => employeeIds.includes(e.id) ? { ...e, isDebitLocked: newLockState } : e);
@@ -118,7 +120,9 @@ export const EmployeeProvider = ({ children }: { children: ReactNode }) => {
     }, [_setRawEmployees]);
     
     const clearMultipleEmployeeDebits = useCallback((employeeIds: string[]): Transaction[] => {
-        const employeesToClear = employees.filter(e => employeeIds.includes(e.id) && e.balance < 0 && !e.isDebitLocked);
+        const employeesToClear = employees.filter(e => 
+            employeeIds.includes(e.id) && e.balance < 0 && !e.isDebitLocked
+        );
         if (employeesToClear.length === 0) return [];
         
         const settlementCategory = creditCategories.find(c => c.name.toLowerCase().includes('settlement'));
