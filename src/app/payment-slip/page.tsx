@@ -74,6 +74,7 @@ const PaymentSlipPageComponent = () => {
         } else {
             setDeductions([]);
         }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
     }, [selectedEmployee]);
 
     const handleEmployeeChange = (employeeId: string | null) => {
@@ -323,5 +324,4 @@ const PaymentSlipPageComponent = () => {
 }
 
 export default React.memo(PaymentSlipPageComponent);
-
 
