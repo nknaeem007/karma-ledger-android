@@ -70,9 +70,10 @@ type PaymentSlipFormValues = z.infer<typeof paymentSlipSchema>;
 const PaymentSlipPageComponent = () => {
     const { employees, clearMultipleEmployeeDebits, toggleMultipleEmployeeDebitLock } = useEmployeeContext();
     const { addTransaction, addTransactions } = useTransactionContext();
-    const { paymentSlips, saveSlip, paymentSlipTemplate } = usePaymentSlipContext();
+    const { paymentSlips, saveSlip } = usePaymentSlipContext();
     const { companyDetails, debitCategories } = useSettingsContext();
     const { toast } = useToast();
+    const { paymentSlipTemplate } = usePaymentSlipContext();
     
     const [overwriteAlertOpen, setOverwriteAlertOpen] = React.useState(false);
     const [pendingSlipData, setPendingSlipData] = React.useState<PaymentSlipFormValues | null>(null);
@@ -466,7 +467,7 @@ const PaymentSlipPageComponent = () => {
                             {fields.length > 0 ? (
                                <div className="space-y-2">
                                     {fields.map((field, index) => (
-                                        <div key={field.id} className="grid grid-cols-[1fr,auto,auto] sm:grid-cols-[1fr,150px,auto] items-center gap-2 p-2 border rounded-lg">
+                                        <div key={field.id} className="grid grid-cols-[1fr,auto] sm:grid-cols-[1fr_150px_auto] items-center gap-2 p-2 border rounded-lg">
                                             <Input {...register(`deductions.${index}.name`)} placeholder="Deduction Name" className="h-9 text-xs" />
                                             <div className="relative">
                                                 <IndianRupee className="absolute left-2.5 top-2.5 h-4 w-4 text-muted-foreground" />
