@@ -243,34 +243,31 @@ const PaymentSlipPageComponent = () => {
         };
 
         // Process transactions for special deductions and negative balances
-        const newTransactions: Transaction[] = [];
+        const transactionsToAdd: Partial<Transaction>[] = [];
         finalData.deductions.forEach(deduction => {
             const specialCategory = specialDebitCategories.find(sc => sc.name === deduction.name);
             if (specialCategory && deduction.amount > 0) {
-                newTransactions.push({
-                    id: `t_${new Date().getTime()}_${Math.random()}`,
+                transactionsToAdd.push({
                     employeeId: finalData.employee.id,
                     type: 'Debit',
                     amount: deduction.amount,
                     date: new Date().toISOString(),
                     note: `Deduction from ${formatDateForPayPeriod(finalData.payPeriod)} payslip`,
-                    categoryId: specialCategory.id,
-                    categoryName: specialCategory.name,
-                    categoryIcon: specialCategory.icon,
-                    categoryColor: specialCategory.color
+                    categoryId: specialCategory.id
                 });
             }
         });
         
-        if (newTransactions.length > 0) {
-            addTransactions(newTransactions);
+        if (transactionsToAdd.length > 0) {
+            addTransactions(transactionsToAdd as Transaction[]);
             toast({
                 title: 'Special Deductions Recorded',
-                description: `${newTransactions.length} transaction(s) for special categories have been added.`
+                description: `${transactionsToAdd.length} transaction(s) for special categories have been added.`
             });
         }
 
         if (finalData.totals.net < 0) {
+            // First, clear any existing debit if the employee has one.
             if (employee.balance < 0) {
                 const clearedTransactions = clearMultipleEmployeeDebits([employee.id]);
                 if (clearedTransactions.length > 0) {
@@ -288,22 +285,21 @@ const PaymentSlipPageComponent = () => {
                     });
                 }
             }
-            
-            setTimeout(() => {
-                addTransaction({
-                    employeeIds: [finalData.employee.id],
-                    type: 'Debit',
-                    amount: Math.abs(finalData.totals.net),
-                    date: new Date(),
-                    time: format(new Date(), 'HH:mm'),
-                    note: `Due from ${formatDateForPayPeriod(finalData.payPeriod)} payslip`,
-                    categoryId: 'other',
-                });
-                toast({
-                    title: 'Negative Balance Recorded',
-                    description: `A debit of ₹${Math.abs(finalData.totals.net).toLocaleString()} has been added for ${finalData.employee.name}.`,
-                });
-            }, 100);
+
+            // Then, add the new negative balance from this slip.
+            addTransaction({
+                employeeIds: [finalData.employee.id],
+                type: 'Debit',
+                amount: Math.abs(finalData.totals.net),
+                date: new Date(),
+                time: format(new Date(), 'HH:mm'),
+                note: `Due from ${formatDateForPayPeriod(finalData.payPeriod)} payslip`,
+                categoryId: 'other',
+            });
+            toast({
+                title: 'Negative Balance Recorded',
+                description: `A debit of ₹${Math.abs(finalData.totals.net).toLocaleString()} has been added for ${finalData.employee.name}.`,
+            });
         }
 
         // Generate and save the JPG
@@ -396,39 +392,39 @@ const PaymentSlipPageComponent = () => {
                                     <Label htmlFor="hourlyRate">Hourly Rate</Label>
                                     <div className="relative">
                                         <IndianRupee className="absolute left-2 top-2.5 h-4 w-4 text-muted-foreground" />
-                                        <Input id="hourlyRate" type="number" step="0.01" value={watchedHourlyRate > 0 ? watchedHourlyRate : ''} onChange={(e) => handleRateChange('hourly', parseFloat(e.target.value))} placeholder="0.00" className="pl-7"/>
+                                        <Input id="hourlyRate" type="number" step="0.01" value={watchedHourlyRate > 0 ? watchedHourlyRate : ''} onChange={(e) => handleRateChange('hourly', parseFloat(e.target.value))} placeholder="0.00" className="pl-7 h-9 text-base"/>
                                     </div>
                                 </div>
                                 <div className="space-y-1.5">
                                     <Label htmlFor="8-hour-rate">8-Hour Rate</Label>
                                     <div className="relative">
                                         <IndianRupee className="absolute left-2 top-2.5 h-4 w-4 text-muted-foreground" />
-                                        <Input id="8-hour-rate" type="number" step="0.01" value={watchedHourlyRate > 0 ? (watchedHourlyRate * 8) : ''} onChange={(e) => handleRateChange('8-hour', parseFloat(e.target.value))} placeholder="0.00" className="pl-7"/>
+                                        <Input id="8-hour-rate" type="number" step="0.01" value={watchedHourlyRate > 0 ? (watchedHourlyRate * 8) : ''} onChange={(e) => handleRateChange('8-hour', parseFloat(e.target.value))} placeholder="0.00" className="pl-7 h-9 text-base"/>
                                     </div>
                                 </div>
                                 <div className="space-y-1.5">
                                     <Label htmlFor="12-hour-rate">12-Hour Rate</Label>
                                     <div className="relative">
                                         <IndianRupee className="absolute left-2 top-2.5 h-4 w-4 text-muted-foreground" />
-                                        <Input id="12-hour-rate" type="number" step="0.01" value={watchedHourlyRate > 0 ? (watchedHourlyRate * 12) : ''} onChange={(e) => handleRateChange('12-hour', parseFloat(e.target.value))} placeholder="0.00" className="pl-7"/>
+                                        <Input id="12-hour-rate" type="number" step="0.01" value={watchedHourlyRate > 0 ? (watchedHourlyRate * 12) : ''} onChange={(e) => handleRateChange('12-hour', parseFloat(e.target.value))} placeholder="0.00" className="pl-7 h-9 text-base"/>
                                     </div>
                                 </div>
                             </div>
                             <div className="space-y-1.5">
                                 <Label htmlFor="hoursWorked">Total Hours Worked</Label>
-                                <Input id="hoursWorked" type="number" step="0.01" {...register('hoursWorked')} placeholder="e.g. 208"/>
+                                <Input id="hoursWorked" type="number" step="0.01" {...register('hoursWorked')} placeholder="e.g. 208" className="h-9 text-base"/>
                             </div>
                             <div className="grid grid-cols-2 gap-4 items-end">
                                 <div className="space-y-1.5">
                                     <Label htmlFor="bonusAmount">Bonus</Label>
                                     <div className="relative">
                                         <Award className="absolute left-2 top-2.5 h-4 w-4 text-muted-foreground" />
-                                        <Input id="bonusAmount" type="number" step="0.01" {...register('bonusAmount')} placeholder="0.00" className="pl-7"/>
+                                        <Input id="bonusAmount" type="number" step="0.01" {...register('bonusAmount')} placeholder="0.00" className="pl-7 h-9 text-base"/>
                                     </div>
                                 </div>
                                 <div className="space-y-1.5">
                                     <Label htmlFor="bonusCaption">Bonus Caption</Label>
-                                    <Input id="bonusCaption" {...register('bonusCaption')} placeholder="e.g. Performance" />
+                                    <Input id="bonusCaption" {...register('bonusCaption')} placeholder="e.g. Performance" className="h-9 text-base"/>
                                 </div>
                             </div>
                         </CardContent>
@@ -467,15 +463,15 @@ const PaymentSlipPageComponent = () => {
                             {fields.length > 0 ? (
                                <div className="space-y-2">
                                     {fields.map((field, index) => (
-                                        <div key={field.id} className="grid grid-cols-[1fr_minmax(0,100px)_auto] items-center gap-2">
-                                            <Input {...register(`deductions.${index}.name`)} placeholder="Deduction Name" />
+                                        <div key={field.id} className="grid grid-cols-[1fr_120px_auto] items-center gap-2">
+                                            <Input {...register(`deductions.${index}.name`)} placeholder="Deduction Name" className="h-9 text-base"/>
                                             <div className="relative">
                                                 <IndianRupee className="absolute left-2 top-2.5 h-4 w-4 text-muted-foreground" />
                                                 <Controller
                                                     control={control}
                                                     name={`deductions.${index}.amount`}
                                                     render={({ field: controllerField }) => (
-                                                        <Input type="number" step="0.01" {...controllerField} value={controllerField.value || ''} placeholder="0.00" className="pl-7 text-right font-mono" onChange={(e) => controllerField.onChange(parseFloat(e.target.value) || 0)} />
+                                                        <Input type="number" step="0.01" {...controllerField} value={controllerField.value || ''} placeholder="0.00" className="pl-7 text-right font-mono h-9 text-base" onChange={(e) => controllerField.onChange(parseFloat(e.target.value) || 0)} />
                                                     )}
                                                 />
                                             </div>
@@ -534,5 +530,3 @@ const PaymentSlipPageComponent = () => {
     );
 }
 export default React.memo(PaymentSlipPageComponent);
-
-    
