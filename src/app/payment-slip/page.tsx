@@ -232,14 +232,14 @@ const PaymentSlipPageComponent = () => {
                                     <Label htmlFor="8-hour-rate">8-Hour Rate</Label>
                                     <div className="relative">
                                         <IndianRupee className="absolute left-2 top-2.5 h-4 w-4 text-muted-foreground" />
-                                        <Input id="8-hour-rate" type="number" value={rate8Hour.toFixed(2)} onChange={e => handleEarningChange('8-hour', parseFloat(e.target.value) || 0)} className="pl-7" />
+                                        <Input id="8-hour-rate" type="number" value={rate8Hour ? rate8Hour.toFixed(2) : ''} onChange={e => handleEarningChange('8-hour', parseFloat(e.target.value) || 0)} className="pl-7" placeholder="0.00"/>
                                     </div>
                                 </div>
                                 <div className="space-y-1.5">
                                     <Label htmlFor="12-hour-rate">12-Hour Rate</Label>
                                     <div className="relative">
                                         <IndianRupee className="absolute left-2 top-2.5 h-4 w-4 text-muted-foreground" />
-                                        <Input id="12-hour-rate" type="number" value={rate12Hour.toFixed(2)} onChange={e => handleEarningChange('12-hour', parseFloat(e.target.value) || 0)} className="pl-7" />
+                                        <Input id="12-hour-rate" type="number" value={rate12Hour ? rate12Hour.toFixed(2) : ''} onChange={e => handleEarningChange('12-hour', parseFloat(e.target.value) || 0)} className="pl-7" placeholder="0.00"/>
                                     </div>
                                 </div>
                             </div>
@@ -324,4 +324,5 @@ const PaymentSlipPageComponent = () => {
 }
 
 export default React.memo(PaymentSlipPageComponent);
+
 
