@@ -219,7 +219,7 @@ const PaymentSlipPageComponent = () => {
                             <CardTitle>Earnings</CardTitle>
                         </CardHeader>
                         <CardContent className="space-y-4">
-                            <div className="grid grid-cols-2 md:grid-cols-3 gap-3">
+                            <div className="grid grid-cols-1 md:grid-cols-3 gap-3">
                                 <div className="space-y-1.5">
                                     <Label htmlFor="hourlyRate">Hourly Rate</Label>
                                     <div className="relative">
@@ -323,4 +323,5 @@ const PaymentSlipPageComponent = () => {
 }
 
 export default React.memo(PaymentSlipPageComponent);
+
 
