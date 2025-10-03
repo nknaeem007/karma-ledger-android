@@ -37,9 +37,6 @@ export const TransactionProvider = ({ children }: { children: ReactNode }) => {
     const addTransaction = useCallback(async (payload: CreateTransactionPayload) => {
         const { attachmentFile, employeeIds, ...restData } = payload;
         
-        const newTransactions: Transaction[] = [];
-        const newAttachments: Record<string, {name: string, dataUrl: string}> = {};
-
         let attachmentData: { name: string; dataUrl: string } | undefined;
         if (attachmentFile) {
              const reader = new FileReader();
@@ -56,36 +53,41 @@ export const TransactionProvider = ({ children }: { children: ReactNode }) => {
             ? creditCategories.find(c => c.id === restData.categoryId)
             : debitCategories.find(c => c.id === restData.categoryId);
 
-        for (const empId of employeeIds) {
-            const transactionId = generateUniqueId('t');
+        _setTransactions(prev => {
+            const newTransactions: Transaction[] = [];
+            const newAttachments: Record<string, {name: string, dataUrl: string}> = {};
+
+            for (const empId of employeeIds) {
+                const transactionId = generateUniqueId('t');
+                
+                if (attachmentData) {
+                     newAttachments[`attachment_${transactionId}`] = attachmentData;
+                }
+
+                const newTransaction: Transaction = {
+                    id: transactionId,
+                    employeeId: empId,
+                    type: restData.type,
+                    amount: restData.amount,
+                    date: restData.date,
+                    note: restData.note || category?.name || '',
+                    categoryId: category?.id,
+                    categoryName: category?.name,
+                    categoryIcon: category?.icon,
+                    categoryColor: category?.color,
+                    signatureData: restData.signatureData,
+                    remark: restData.remark,
+                    attachmentName: attachmentFile?.name,
+                };
+                newTransactions.push(newTransaction);
+            }
             
-            if (attachmentData) {
-                 newAttachments[`attachment_${transactionId}`] = attachmentData;
+            if (Object.keys(newAttachments).length > 0) {
+                _setAttachments(prevAttachments => ({...prevAttachments, ...newAttachments}));
             }
 
-            const newTransaction: Transaction = {
-                id: transactionId,
-                employeeId: empId,
-                type: restData.type,
-                amount: restData.amount,
-                date: restData.date,
-                note: restData.note || category?.name || '',
-                categoryId: category?.id,
-                categoryName: category?.name,
-                categoryIcon: category?.icon,
-                categoryColor: category?.color,
-                signatureData: restData.signatureData,
-                remark: restData.remark,
-                attachmentName: attachmentFile?.name,
-            };
-            newTransactions.push(newTransaction);
-        }
-        
-        _setTransactions(prev => ([...(prev || []), ...newTransactions]));
-
-        if (Object.keys(newAttachments).length > 0) {
-            _setAttachments(prev => ({...prev, ...newAttachments}));
-        }
+            return [...(prev || []), ...newTransactions];
+        });
 
     }, [creditCategories, debitCategories, _setTransactions, _setAttachments, generateUniqueId]);
     

@@ -6,6 +6,7 @@ import type { Employee, NewEmployeeData, Transaction, CreateTransactionPayload }
 import { useAppComponent } from './AppContext';
 import { useSettingsContext } from './SettingsContext';
 import { endOfDay } from 'date-fns';
+import { useTransactionContext } from './TransactionContext';
 
 interface EmployeeContextType {
     employees: Employee[];
@@ -32,6 +33,7 @@ export const useEmployeeContext = () => useContext(EmployeeContext);
 export const EmployeeProvider = ({ children }: { children: ReactNode }) => {
     const { _rawEmployees, _setRawEmployees, _attachments, _setAttachments, generateUniqueId, _transactions, _setTransactions } = useAppComponent();
     const { creditCategories } = useSettingsContext();
+    const { addTransaction } = useTransactionContext();
 
 
     const employees = useMemo(() => {
@@ -125,38 +127,22 @@ export const EmployeeProvider = ({ children }: { children: ReactNode }) => {
         if (employeesToClear.length === 0) return 0;
         
         const settlementCategory = creditCategories.find(c => c.name.toLowerCase().includes('settlement'));
-
-        const transactionsToCreate: CreateTransactionPayload[] = employeesToClear.map(employee => ({
-            employeeIds: [employee.id],
-            type: 'Credit',
-            amount: Math.abs(employee.balance),
-            date: new Date().toISOString(),
-            note: 'Debit Cleared',
-            categoryId: settlementCategory?.id,
-        }));
         
-        // Use a standard for...of loop with await to ensure sequential addition.
-        // This is safer than Promise.all if the addTransaction function has side effects
-        // that could interfere with each other (though in this case it might be fine, it's a good practice).
-        for (const payload of transactionsToCreate) {
-             const newTransaction = {
-                id: generateUniqueId('t'),
-                ...payload
+        for (const employee of employeesToClear) {
+            const payload: CreateTransactionPayload = {
+                employeeIds: [employee.id],
+                type: 'Credit',
+                amount: Math.abs(employee.balance),
+                date: new Date().toISOString(),
+                note: 'Debit Cleared',
+                categoryId: settlementCategory?.id,
             };
-            _setTransactions(prev => [...(prev || []), {
-                id: newTransaction.id,
-                employeeId: payload.employeeIds[0],
-                type: payload.type,
-                amount: payload.amount,
-                date: payload.date,
-                note: payload.note || '',
-                categoryId: payload.categoryId,
-            }]);
+            await addTransaction(payload);
         }
 
         return employeesToClear.length;
 
-    }, [employees, creditCategories, _setTransactions, generateUniqueId]);
+    }, [employees, creditCategories, addTransaction]);
 
 
     const contextValue: EmployeeContextType = {
