@@ -5,7 +5,7 @@ import React, { createContext, useState, ReactNode, useCallback, useMemo, useRef
 import { useDataPersistence } from '@/hooks/useDataPersistence';
 import { initialCategories } from '@/lib/initial-data';
 import JSZip from 'jszip';
-import type { Employee, Transaction, Reminder, StoredSlip, AutoBackupSettings, CompanyDetails, PasswordSettings, TransactionCategory, JournalEntry } from '@/lib/types';
+import type { Employee, Transaction, Reminder, StoredSlip, AutoBackupSettings, CompanyDetails, PasswordSettings, TransactionCategory } from '@/lib/types';
 import { Loader2 } from 'lucide-react';
 
 
@@ -71,7 +71,6 @@ export const AppProvider = ({ children }: { children: ReactNode }) => {
     const { data: paymentSlips, setData: setPaymentSlips, isLoaded: slipsLoaded } = useDataPersistence<StoredSlip[]>('paymentSlips', []);
     const { data: attachments, setData: setAttachments, isLoaded: attachmentsLoaded } = useDataPersistence<Record<string, {name: string, dataUrl: string}>>('attachments', {});
     const { data: appIcon, setData: setAppIcon, isLoaded: iconLoaded } = useDataPersistence<string | null>('appIcon', null);
-    const { data: idCounter, setData: setIdCounter, isLoaded: idCounterLoaded } = useDataPersistence<number>('idCounter', 0);
     const { data: allSettings, setData: setAllSettings, isLoaded: settingsLoaded } = useDataPersistence<Settings>('settings', {
         categories: initialCategories,
         adminPassword: null,
@@ -87,10 +86,10 @@ export const AppProvider = ({ children }: { children: ReactNode }) => {
         return `${prefix}_${newId.toString(36)}`;
     }, []);
 
-    const isLoaded = employeesLoaded && transactionsLoaded && remindersLoaded && slipsLoaded && attachmentsLoaded && iconLoaded && idCounterLoaded && settingsLoaded;
+    const isLoaded = employeesLoaded && transactionsLoaded && remindersLoaded && slipsLoaded && attachmentsLoaded && iconLoaded && settingsLoaded;
     
      const backupData = useCallback(async () => {
-        const dataToBackup = { employees: rawEmployees, transactions, reminders, paymentSlips, settings: allSettings, appIcon, attachments, idCounter };
+        const dataToBackup = { employees: rawEmployees, transactions, reminders, paymentSlips, settings: allSettings, appIcon, attachments };
         const zip = new JSZip();
         zip.file("karma_ledger_backup.json", JSON.stringify(dataToBackup, null, 2));
         const zipBlob = await zip.generateAsync({ type: "blob" });
@@ -102,7 +101,7 @@ export const AppProvider = ({ children }: { children: ReactNode }) => {
         link.click();
         document.body.removeChild(link);
         URL.revokeObjectURL(url);
-    }, [rawEmployees, transactions, reminders, paymentSlips, allSettings, appIcon, attachments, idCounter]);
+    }, [rawEmployees, transactions, reminders, paymentSlips, allSettings, appIcon, attachments]);
 
     const restoreData = useCallback(async (file: File): Promise<boolean> => {
         const JSZip = (await import('jszip')).default;
@@ -133,13 +132,12 @@ export const AppProvider = ({ children }: { children: ReactNode }) => {
             setAllSettings(restoredSettings);
             setAppIcon(data.appIcon || null);
             setAttachments(data.attachments || {});
-            setIdCounter(data.idCounter || 0);
             return true;
         } catch (error) {
             console.error('Restore error:', error);
             return false;
         }
-    }, [setRawEmployees, setTransactions, setReminders, setPaymentSlips, setAllSettings, setAppIcon, setAttachments, setIdCounter]);
+    }, [setRawEmployees, setTransactions, setReminders, setPaymentSlips, setAllSettings, setAppIcon, setAttachments]);
     
     const resetAllData = useCallback(async () => {
         await backupData();
@@ -158,8 +156,7 @@ export const AppProvider = ({ children }: { children: ReactNode }) => {
         });
         setAppIcon(null);
         setAttachments({});
-        setIdCounter(0);
-    }, [backupData, setRawEmployees, setTransactions, setReminders, setPaymentSlips, setAllSettings, setAppIcon, setAttachments, setIdCounter]);
+    }, [backupData, setRawEmployees, setTransactions, setReminders, setPaymentSlips, setAllSettings, setAppIcon, setAttachments]);
 
     const contextValue: AppContextType = {
         isLoaded,

@@ -62,31 +62,38 @@ export const SettingsProvider = ({ children }: { children: ReactNode }) => {
     const { credit, debit } = categories || {credit: [], debit: []};
 
     const setAdminPassword = useCallback((pw: string | null) => {
+        if (!isLoaded) return;
         _setAllSettings(prev => ({...prev, adminPassword: pw}));
-    }, [_setAllSettings]);
+    }, [isLoaded, _setAllSettings]);
 
     const setPasswordSettings = useCallback((ps: PasswordSettings) => {
+        if (!isLoaded) return;
         _setAllSettings(prev => ({...prev, passwordSettings: ps}));
-    }, [_setAllSettings]);
+    }, [isLoaded, _setAllSettings]);
 
     const setAppTheme = useCallback((theme: string) => {
+        if (!isLoaded) return;
         _setAllSettings(prev => ({...prev, appTheme: theme}));
-    }, [_setAllSettings]);
+    }, [isLoaded, _setAllSettings]);
 
     const setPaymentSlipTemplate = useCallback((tmpl: string) => {
+        if (!isLoaded) return;
         _setAllSettings(prev => ({...prev, paymentSlipTemplate: tmpl}));
-    }, [_setAllSettings]);
+    }, [isLoaded, _setAllSettings]);
 
     const setCompanyDetails = useCallback((cd: CompanyDetails) => {
+        if (!isLoaded) return;
         _setAllSettings(prev => ({...prev, companyDetails: cd}));
-    }, [_setAllSettings]);
+    }, [isLoaded, _setAllSettings]);
 
     const setAutoBackupSettings = useCallback((as: AutoBackupSettings) => {
+        if (!isLoaded) return;
         _setAllSettings(prev => ({...prev, autoBackupSettings: as}));
-    }, [_setAllSettings]);
+    }, [isLoaded, _setAllSettings]);
 
 
     const addCategory = useCallback((type: 'credit' | 'debit', category: NewCategoryData) => {
+        if (!isLoaded) return;
         const newCategory: TransactionCategory = { ...category, id: generateUniqueId('c') };
         _setAllSettings(prev => ({
             ...prev,
@@ -95,9 +102,10 @@ export const SettingsProvider = ({ children }: { children: ReactNode }) => {
                 [type]: [...(prev.categories?.[type] || []), newCategory]
             }
         }));
-    }, [_setAllSettings, generateUniqueId]);
+    }, [isLoaded, _setAllSettings, generateUniqueId]);
 
     const updateCategory = useCallback((type: 'credit' | 'debit', category: TransactionCategory) => {
+        if (!isLoaded) return;
         _setAllSettings(prev => ({
             ...prev,
             categories: {
@@ -105,9 +113,10 @@ export const SettingsProvider = ({ children }: { children: ReactNode }) => {
                 [type]: (prev.categories?.[type] || []).map(c => c.id === category.id ? category : c)
             }
         }));
-    }, [_setAllSettings]);
+    }, [isLoaded, _setAllSettings]);
 
     const deleteCategory = useCallback((type: 'credit' | 'debit', categoryId: string) => {
+        if (!isLoaded) return;
         _setAllSettings(prev => ({
             ...prev,
             categories: {
@@ -115,7 +124,7 @@ export const SettingsProvider = ({ children }: { children: ReactNode }) => {
                 [type]: (prev.categories?.[type] || []).filter(c => c.id !== categoryId)
             }
         }));
-    }, [_setAllSettings]);
+    }, [isLoaded, _setAllSettings]);
 
     const contextValue: SettingsContextType = {
         creditCategories: credit || [], 

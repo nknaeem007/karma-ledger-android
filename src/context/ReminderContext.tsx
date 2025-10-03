@@ -24,9 +24,10 @@ export const ReminderContext = createContext<ReminderContextType>({
 export const useReminderContext = () => useContext(ReminderContext);
 
 export const ReminderProvider = ({ children }: { children: ReactNode }) => {
-    const { _reminders, _setReminders, _attachments, _setAttachments, generateUniqueId } = useAppComponent();
+    const { isLoaded, _reminders, _setReminders, _attachments, _setAttachments, generateUniqueId } = useAppComponent();
 
     const addReminder = useCallback(async (reminderData: NewReminderData) => {
+        if (!isLoaded) return;
         const { attachmentFile, ...rest } = reminderData;
         const reminderId = generateUniqueId('r');
 
@@ -41,9 +42,10 @@ export const ReminderProvider = ({ children }: { children: ReactNode }) => {
 
         const newReminder: Reminder = { ...rest, id: reminderId, isCompleted: false, attachmentName: attachmentFile?.name };
         _setReminders(prev => ([...(prev || []), newReminder]));
-    }, [_setReminders, _setAttachments, generateUniqueId]);
+    }, [isLoaded, _setReminders, _setAttachments, generateUniqueId]);
 
     const updateReminder = useCallback(async (reminderData: UpdateReminderData) => {
+        if (!isLoaded) return;
         const { attachmentFile, ...rest } = reminderData;
         if (attachmentFile) {
             const reader = new FileReader();
@@ -54,27 +56,30 @@ export const ReminderProvider = ({ children }: { children: ReactNode }) => {
             reader.readAsDataURL(attachmentFile);
         }
         _setReminders(prev => (prev || []).map(r => r.id === rest.id ? {...r, ...rest, attachmentName: attachmentFile?.name ?? r.attachmentName} : r));
-    }, [_setReminders, _setAttachments]);
+    }, [isLoaded, _setReminders, _setAttachments]);
 
     const deleteReminder = useCallback((reminderId: string) => {
+        if (!isLoaded) return;
         _setReminders(prev => (prev || []).filter(r => r.id !== reminderId));
         _setAttachments(prev => {
             const newAttachments = {...prev};
             delete newAttachments[`attachment_${reminderId}`];
             return newAttachments;
         });
-    }, [_setReminders, _setAttachments]);
+    }, [isLoaded, _setReminders, _setAttachments]);
 
     const toggleReminderCompletion = useCallback((reminderId: string) => {
+        if (!isLoaded) return;
         _setReminders(prev => (prev || []).map(r => r.id === reminderId ? {...r, isCompleted: !r.isCompleted} : r));
-    }, [_setReminders]);
+    }, [isLoaded, _setReminders]);
 
     const remindersWithDetails = useMemo(() => {
+        if (!isLoaded) return [];
         return (_reminders || []).map(r => ({
             ...r,
             attachmentDataUrl: _attachments?.[`attachment_${r.id}`]?.dataUrl
         }));
-    }, [_reminders, _attachments]);
+    }, [isLoaded, _reminders, _attachments]);
 
     const contextValue: ReminderContextType = {
         reminders: remindersWithDetails,
