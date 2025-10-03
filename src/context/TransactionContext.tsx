@@ -137,7 +137,6 @@ export const TransactionProvider = ({ children }: { children: ReactNode }) => {
             
             const finalTransactions = txns.map(t => {
                 if (t.id === originalTransactionId) {
-                    // This is the corrected part: ensuring we return a valid object with the ID
                     return { ...t, isDiscarded: true, discardRemark: 'Split into multiple transactions' };
                 }
                 return t;
@@ -151,39 +150,32 @@ export const TransactionProvider = ({ children }: { children: ReactNode }) => {
     const transactionsWithDetails = useMemo(() => {
         const allCategories: TransactionCategory[] = [...(creditCategories || []), ...(debitCategories || [])];
         
-        return (_transactions || []).map(t => {
-            if (!t || !t.id) {
-                // This safeguard handles corrupted data that might still exist,
-                // but the root causes of creation are fixed.
-                return null;
-            }
-
-            const category = t.categoryId ? allCategories.find(c => c.id === t.categoryId) : undefined;
+        return (_transactions || [])
+            .filter(t => t && typeof t.id === 'string' && t.id.startsWith('t_'))
+            .map(t => {
+                const category = t.categoryId ? allCategories.find(c => c.id === t.categoryId) : undefined;
             
-            let categoryInstanceCount: number | undefined = undefined;
-            if (category?.hasCounter) {
-                const employeeCategoryTransactions = (_transactions || [])
-                    .filter(txn => txn.employeeId === t.employeeId && txn.categoryId === t.categoryId && !txn.isDiscarded)
-                    .sort((a, b) => new Date(a.date).getTime() - new Date(b.date).getTime());
-                
-                const count = employeeCategoryTransactions.findIndex(txn => txn.id === t.id) + 1;
-                if (count > 0) {
-                    categoryInstanceCount = count;
+                let categoryInstanceCount: number | undefined = undefined;
+                if (category?.hasCounter) {
+                    const employeeCategoryTransactions = (_transactions || [])
+                        .filter(txn => txn.employeeId === t.employeeId && txn.categoryId === t.categoryId && !txn.isDiscarded)
+                        .sort((a, b) => new Date(a.date).getTime() - new Date(b.date).getTime());
+                    
+                    const count = employeeCategoryTransactions.findIndex(txn => txn.id === t.id) + 1;
+                    if (count > 0) {
+                        categoryInstanceCount = count;
+                    }
                 }
-            }
-            
-            // This is the crucial fix: Ensure a valid object is always returned
-            // even if the category is not found.
-            return {
-                ...t,
-                id: t.id, // Explicitly preserve the original ID.
-                attachmentDataUrl: _attachments?.[`attachment_${t.id}`]?.dataUrl,
-                categoryName: category?.name || t.note || 'Uncategorized',
-                categoryIcon: category?.icon || 'Tag',
-                categoryColor: category?.color,
-                categoryInstanceCount: categoryInstanceCount,
-            };
-        }).filter((t): t is Transaction => t !== null && t.id !== undefined);
+                
+                return {
+                    ...t,
+                    attachmentDataUrl: _attachments?.[`attachment_${t.id}`]?.dataUrl,
+                    categoryName: category?.name || t.note || 'Uncategorized',
+                    categoryIcon: category?.icon || 'Tag',
+                    categoryColor: category?.color,
+                    categoryInstanceCount: categoryInstanceCount,
+                };
+        });
     }, [_transactions, _attachments, creditCategories, debitCategories]);
 
     const contextValue: TransactionContextType = {
