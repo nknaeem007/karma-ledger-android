@@ -1,4 +1,5 @@
 
+
 import type { icons } from 'lucide-react';
 import type { PaymentSlipData as IPaymentSlipData, CompanyDetails as ICompanyDetails, DeductionItem as IDeductionItem } from '@/components/PaymentSlipTemplate';
 
@@ -25,6 +26,7 @@ export type SecurityQuestion = {
 export type PasswordSettings = {
     protectedActions: ProtectedAction[];
     securityQuestions: SecurityQuestion[];
+    autoLockDebit: boolean;
 };
 
 

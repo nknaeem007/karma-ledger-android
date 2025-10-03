@@ -1,4 +1,5 @@
 
+
 "use client";
 
 import * as React from 'react';
@@ -45,7 +46,7 @@ const PaymentSlipPageComponent = () => {
     const { employees, toggleMultipleEmployeeDebitLock } = useEmployeeContext();
     const { addTransaction } = useTransactionContext();
     const { paymentSlips, saveSlip } = usePaymentSlipContext();
-    const { companyDetails, creditCategories, debitCategories } = useSettingsContext();
+    const { companyDetails, creditCategories, debitCategories, passwordSettings } = useSettingsContext();
     const { generateUniqueId } = useAppComponent();
     const { toast } = useToast();
     
@@ -190,7 +191,9 @@ const PaymentSlipPageComponent = () => {
                     categoryId: dueCategory?.id,
                 });
                 
-                toggleMultipleEmployeeDebitLock([selectedEmployee.id]);
+                if (passwordSettings.autoLockDebit) {
+                    toggleMultipleEmployeeDebitLock([selectedEmployee.id]);
+                }
 
             } else {
                 const existingDebitDeduction = deductions.find(d => d.type === DEDUCTION_TYPE.DEBIT);

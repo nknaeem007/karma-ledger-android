@@ -1,4 +1,5 @@
 
+
 "use client";
 
 import React, { useState, useEffect, useCallback, useMemo } from 'react';
@@ -916,6 +917,18 @@ export default function SettingsPage() {
                                     <CardDescription>Choose which actions require a password. This is only active when an admin password is set.</CardDescription>
                                 </CardHeader>
                                 <CardContent className="space-y-4">
+                                    <div className="flex flex-row items-center justify-between rounded-lg border p-3 shadow-sm">
+                                        <div className="space-y-0.5">
+                                            <Label>Auto-Lock Debit on Negative Payslip</Label>
+                                            <p className="text-[0.8rem] text-muted-foreground">
+                                                Automatically lock an employee's debit when their payslip has a negative balance.
+                                            </p>
+                                        </div>
+                                        <Switch
+                                            checked={localPasswordSettings.autoLockDebit}
+                                            onCheckedChange={(checked) => setLocalPasswordSettings(prev => ({ ...prev, autoLockDebit: checked }))}
+                                        />
+                                    </div>
                                     <div className="space-y-2">
                                         <h4 className="font-medium">Protected Actions</h4>
                                         <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">

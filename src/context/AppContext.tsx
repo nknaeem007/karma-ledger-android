@@ -12,6 +12,7 @@ import { Loader2 } from 'lucide-react';
 export const defaultPasswordSettings: PasswordSettings = {
     protectedActions: ['deleteEmployee', 'deleteTransaction', 'clearDebit', 'resetData', 'deleteSlip', 'changeSlipStatus', 'removeAdminPassword'],
     securityQuestions: [{ question: '', answer: '' }],
+    autoLockDebit: true,
 };
 
 export const defaultCompanyDetails: CompanyDetails = { name: '', email: '', mobile1: '', mobile2: '', address: '', logo: '' };
