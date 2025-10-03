@@ -24,6 +24,7 @@ import { useTransactionContext } from '@/context/TransactionContext';
 import { useIsMobile } from '@/hooks/use-mobile';
 import { Tooltip, TooltipProvider, TooltipTrigger, TooltipContent } from '@/components/ui/tooltip';
 import Link from 'next/link';
+import { Avatar, AvatarImage, AvatarFallback } from '@/components/ui/avatar';
 
 
 const AddTransactionDialog = dynamic(() => import('@/components/client/AddTransactionDialog'), { ssr: false });
@@ -382,6 +383,10 @@ const EmployeeDetailPage = () => {
             <Card>
                 <CardHeader className="p-3">
                     <div className="flex items-start gap-3">
+                         <Avatar className="h-12 w-12 border">
+                            <AvatarImage src={employee.avatarDataUrl || employee.avatar} alt={employee.name} data-ai-hint="person portrait" />
+                            <AvatarFallback>{employee.initials}</AvatarFallback>
+                        </Avatar>
                         <div className="flex-1 min-w-0">
                             <div className="flex items-start justify-between">
                                 <div>
