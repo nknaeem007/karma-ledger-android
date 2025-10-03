@@ -168,7 +168,7 @@ const PaymentSlipPageComponent = () => {
                     transactionsToCreate.push(debitClearTransaction);
                 }
 
-                await sleep(1);
+                await sleep(1); // Ensure timestamp difference for ordering
                 
                 const dueAmount = Math.abs(netPay);
                 const dueCategory = debitCategories.find(c => c.name.toLowerCase().includes('due'));
@@ -188,17 +188,13 @@ const PaymentSlipPageComponent = () => {
                 toggleMultipleEmployeeDebitLock([selectedEmployee.id]);
 
             } else {
+                // Always clear the full existing debit if any is deducted
                 const existingDebitDeduction = deductions.find(d => d.type === DEDUCTION_TYPE.DEBIT);
-                if (existingDebitDeduction && existingDebitDeduction.amount > 0) {
-                    const settlementCategory = creditCategories.find(c => c.name.toLowerCase().includes('settlement'));
-                    transactionsToCreate.push({
-                        id: generateUniqueId('t'),
-                        employeeId: selectedEmployee.id,
-                        type: 'Credit', amount: existingDebitDeduction.amount, note: 'Debit Cleared via Payslip',
-                        categoryId: settlementCategory?.id,
-                        categoryName: settlementCategory?.name || "Settlement",
-                        isJournalEntry: true,
-                    } as Transaction);
+                if (existingDebitDeduction && existingDebitDeduction.amount > 0 && selectedEmployee.balance < 0) {
+                     const debitClearTransaction = clearEmployeeDebit(selectedEmployee.id);
+                     if (debitClearTransaction) {
+                        transactionsToCreate.push(debitClearTransaction);
+                     }
                 }
             }
 
@@ -452,4 +448,5 @@ const formatDate = (dateString: string) => {
 export default React.memo(PaymentSlipPageComponent);
 
 
+    
     
