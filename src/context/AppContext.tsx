@@ -131,7 +131,14 @@ export const AppProvider = ({ children }: { children: ReactNode }) => {
                 autoBackupSettings: defaultAutoBackupSettings,
             };
 
-            const restoredSettings = { ...defaultSettings, ...data.settings };
+            const restoredSettings: Settings = {
+                ...defaultSettings,
+                ...data.settings,
+                passwordSettings: {
+                    ...defaultPasswordSettings,
+                    ...(data.settings?.passwordSettings || {}),
+                }
+            };
             
             setRawEmployees(data.employees || []);
             setTransactions(data.transactions || []);
@@ -209,5 +216,3 @@ export const AppProvider = ({ children }: { children: ReactNode }) => {
         </AppContext.Provider>
     );
 };
-
-    
