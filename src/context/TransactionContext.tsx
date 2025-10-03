@@ -8,6 +8,7 @@ import { useSettingsContext } from './SettingsContext';
 
 interface TransactionContextType {
     transactions: Transaction[];
+    isTransactionsLoaded: boolean;
     addTransaction: (transactionData: CreateTransactionPayload) => Promise<void>;
     updateTransaction: (transactionData: UpdateTransactionData) => Promise<void>;
     deleteTransaction: (transactionId: string) => void;
@@ -17,6 +18,7 @@ interface TransactionContextType {
 
 export const TransactionContext = createContext<TransactionContextType>({
     transactions: [],
+    isTransactionsLoaded: false,
     addTransaction: async () => {},
     updateTransaction: async () => {},
     deleteTransaction: () => {},
@@ -27,11 +29,17 @@ export const TransactionContext = createContext<TransactionContextType>({
 export const useTransactionContext = () => useContext(TransactionContext);
 
 export const TransactionProvider = ({ children }: { children: ReactNode }) => {
-    const { isLoaded, _transactions, _setTransactions, _attachments, _setAttachments, generateUniqueId } = useAppComponent();
+    const { 
+        _transactions, _setTransactions, _isTransactionsLoaded,
+        _attachments, _setAttachments, _isAttachmentsLoaded,
+        generateUniqueId 
+    } = useAppComponent();
     const { creditCategories, debitCategories } = useSettingsContext();
 
+    const isTransactionsLoaded = _isTransactionsLoaded && _isAttachmentsLoaded;
+
     const addTransaction = useCallback(async (payload: CreateTransactionPayload) => {
-        if (!isLoaded) return;
+        if (!isTransactionsLoaded) return;
         const { attachmentFile, employeeIds, ...restData } = payload;
         
         let attachmentData: { name: string; dataUrl: string } | undefined;
@@ -83,10 +91,10 @@ export const TransactionProvider = ({ children }: { children: ReactNode }) => {
             return [...(prev || []), ...newTransactions];
         });
 
-    }, [isLoaded, creditCategories, debitCategories, _setTransactions, _setAttachments, generateUniqueId]);
+    }, [isTransactionsLoaded, creditCategories, debitCategories, _setTransactions, _setAttachments, generateUniqueId]);
 
     const updateTransaction = useCallback(async (transactionData: UpdateTransactionData) => {
-        if (!isLoaded) return;
+        if (!isTransactionsLoaded) return;
         const { attachmentFile, ...restData } = transactionData;
         if (attachmentFile) {
             const reader = new FileReader();
@@ -98,25 +106,25 @@ export const TransactionProvider = ({ children }: { children: ReactNode }) => {
         }
 
         _setTransactions(prev => (prev || []).map(t => t.id === restData.id ? { ...t, ...restData, attachmentName: attachmentFile?.name ?? t.attachmentName } : t));
-    }, [isLoaded, _setTransactions, _setAttachments]);
+    }, [isTransactionsLoaded, _setTransactions, _setAttachments]);
     
     const deleteTransaction = useCallback((transactionId: string) => {
-        if (!isLoaded) return;
+        if (!isTransactionsLoaded) return;
         _setTransactions(prev => (prev || []).filter(t => t.id !== transactionId));
         _setAttachments(prev => {
             const newAttachments = {...prev};
             delete newAttachments[`attachment_${transactionId}`];
             return newAttachments;
         });
-    }, [isLoaded, _setTransactions, _setAttachments]);
+    }, [isTransactionsLoaded, _setTransactions, _setAttachments]);
     
     const toggleTransactionDiscard = useCallback((transactionId: string, remark?: string) => {
-        if (!isLoaded) return;
+        if (!isTransactionsLoaded) return;
         _setTransactions(prev => (prev || []).map(t => t.id === transactionId ? { ...t, isDiscarded: !t.isDiscarded, discardRemark: !t.isDiscarded ? remark : undefined } : t));
-    }, [isLoaded, _setTransactions]);
+    }, [isTransactionsLoaded, _setTransactions]);
 
     const updateAndSplitTransaction = useCallback((originalTransactionId: string, masterData: Omit<Transaction, 'id' | 'employeeId' | 'amount'>, splits: TransactionSplit[]) => {
-        if (!isLoaded) return;
+        if (!isTransactionsLoaded) return;
         _setTransactions(prevTransactions => {
             const txns = prevTransactions || [];
             
@@ -149,11 +157,11 @@ export const TransactionProvider = ({ children }: { children: ReactNode }) => {
 
             return finalTransactions;
         });
-    }, [isLoaded, _setTransactions, _setAttachments, generateUniqueId, _attachments]);
+    }, [isTransactionsLoaded, _setTransactions, _setAttachments, generateUniqueId, _attachments]);
 
 
     const transactionsWithDetails = useMemo(() => {
-        if (!isLoaded) {
+        if (!isTransactionsLoaded) {
             return [];
         }
 
@@ -185,10 +193,11 @@ export const TransactionProvider = ({ children }: { children: ReactNode }) => {
                     categoryInstanceCount: categoryInstanceCount,
                 };
         });
-    }, [isLoaded, _transactions, _attachments, creditCategories, debitCategories]);
+    }, [isTransactionsLoaded, _transactions, _attachments, creditCategories, debitCategories]);
 
     const contextValue: TransactionContextType = {
         transactions: transactionsWithDetails,
+        isTransactionsLoaded,
         addTransaction, 
         updateTransaction, 
         deleteTransaction, 

@@ -9,6 +9,7 @@ import { endOfDay } from 'date-fns';
 
 interface EmployeeContextType {
     employees: Employee[];
+    isEmployeesLoaded: boolean;
     addEmployee: (employeeData: NewEmployeeData) => Promise<void>;
     updateEmployee: (employeeId: string, employeeData: NewEmployeeData) => Promise<void>;
     deleteEmployee: (employeeId: string) => void;
@@ -19,6 +20,7 @@ interface EmployeeContextType {
 
 export const EmployeeContext = createContext<EmployeeContextType>({
     employees: [],
+    isEmployeesLoaded: false,
     addEmployee: async () => {},
     updateEmployee: async () => {},
     deleteEmployee: () => {},
@@ -30,10 +32,17 @@ export const EmployeeContext = createContext<EmployeeContextType>({
 export const useEmployeeContext = () => useContext(EmployeeContext);
 
 export const EmployeeProvider = ({ children }: { children: ReactNode }) => {
-    const { isLoaded, _rawEmployees, _setRawEmployees, _attachments, _setAttachments, generateUniqueId, _transactions, _setTransactions } = useAppComponent();
+    const { 
+        _rawEmployees, _setRawEmployees, _isEmployeesLoaded,
+        _attachments, _setAttachments, _isAttachmentsLoaded,
+        _transactions, _setTransactions, _isTransactionsLoaded,
+        generateUniqueId 
+    } = useAppComponent();
     
+    const isEmployeesLoaded = _isEmployeesLoaded && _isTransactionsLoaded && _isAttachmentsLoaded;
+
     const employees = useMemo(() => {
-        if (!isLoaded) return [];
+        if (!isEmployeesLoaded) return [];
         return (_rawEmployees || []).map(employee => {
             const employeeTransactions = (_transactions || []).filter(
                 t => t && t.id && t.employeeId === employee.id && !t.isDiscarded
@@ -48,10 +57,10 @@ export const EmployeeProvider = ({ children }: { children: ReactNode }) => {
                 initials: employee.name.trim().split(' ').map(n => n[0]).join('').toUpperCase(),
             };
         });
-    }, [isLoaded, _rawEmployees, _transactions, _attachments]);
+    }, [isEmployeesLoaded, _rawEmployees, _transactions, _attachments]);
 
     const addEmployee = useCallback(async (newEmployeeData: NewEmployeeData) => {
-        if (!isLoaded) return;
+        if (!_isEmployeesLoaded) return;
         const { avatarFile, ...restData } = newEmployeeData;
         const employeeId = generateUniqueId('e');
         
@@ -72,10 +81,10 @@ export const EmployeeProvider = ({ children }: { children: ReactNode }) => {
             reader.readAsDataURL(avatarFile);
         }
         _setRawEmployees(prev => ([...(prev || []), newEmployee]));
-    }, [isLoaded, _rawEmployees, _setRawEmployees, _setAttachments, generateUniqueId]);
+    }, [_isEmployeesLoaded, _rawEmployees, _setRawEmployees, _setAttachments, generateUniqueId]);
 
     const updateEmployee = useCallback(async (employeeId: string, employeeData: NewEmployeeData) => {
-        if (!isLoaded) return;
+        if (!_isEmployeesLoaded) return;
         const { avatarFile, ...restData } = employeeData;
         
         if (avatarFile) {
@@ -88,10 +97,10 @@ export const EmployeeProvider = ({ children }: { children: ReactNode }) => {
         }
         
         _setRawEmployees(prev => (prev || []).map(e => e.id === employeeId ? { ...e, ...restData } : e));
-    }, [isLoaded, _setRawEmployees, _setAttachments]);
+    }, [_isEmployeesLoaded, _setRawEmployees, _setAttachments]);
 
     const deleteEmployee = useCallback((employeeId: string) => {
-        if (!isLoaded) return;
+        if (!_isEmployeesLoaded) return;
         _setRawEmployees(prev => (prev || []).filter(e => e.id !== employeeId));
         _setTransactions(prev => (prev || []).filter(t => t.employeeId !== employeeId));
         _setAttachments(prev => {
@@ -104,25 +113,25 @@ export const EmployeeProvider = ({ children }: { children: ReactNode }) => {
             })
             return newAttachments;
         });
-    }, [isLoaded, _transactions, _rawEmployees, _setRawEmployees, _setTransactions, _setAttachments]);
+    }, [_isEmployeesLoaded, _transactions, _rawEmployees, _setRawEmployees, _setTransactions, _setAttachments]);
 
     const toggleIgnoreEmployee = useCallback((employeeId: string) => {
-        if (!isLoaded) return;
+        if (!_isEmployeesLoaded) return;
         _setRawEmployees(prev => (prev || []).map(e => e.id === employeeId ? { ...e, isIgnored: !e.isIgnored } : e));
-    }, [isLoaded, _setRawEmployees]);
+    }, [_isEmployeesLoaded, _setRawEmployees]);
     
     const toggleMultipleEmployeeDebitLock = useCallback((employeeIds: string[]) => {
-        if (!isLoaded) return;
+        if (!_isEmployeesLoaded) return;
         _setRawEmployees(prevRaw => {
             if (!prevRaw) return [];
             const isAnySelectedLocked = prevRaw.some(e => employeeIds.includes(e.id) && e.isDebitLocked);
             const newLockState = !isAnySelectedLocked;
             return prevRaw.map(e => employeeIds.includes(e.id) ? { ...e, isDebitLocked: newLockState } : e);
         });
-    }, [isLoaded, _setRawEmployees]);
+    }, [_isEmployeesLoaded, _setRawEmployees]);
     
     const clearMultipleEmployeeDebits = useCallback(async (employeeIds: string[], addTransaction: (payload: CreateTransactionPayload) => Promise<void>) => {
-        if (!isLoaded) return 0;
+        if (!isEmployeesLoaded) return 0;
         const employeesToClear = employees.filter(e => 
             employeeIds.includes(e.id) && e.balance < 0 && !e.isDebitLocked
         );
@@ -142,11 +151,12 @@ export const EmployeeProvider = ({ children }: { children: ReactNode }) => {
 
         return employeesToClear.length;
 
-    }, [isLoaded, employees]);
+    }, [isEmployeesLoaded, employees]);
 
 
     const contextValue: EmployeeContextType = {
         employees, 
+        isEmployeesLoaded,
         addEmployee, 
         updateEmployee, 
         deleteEmployee, 

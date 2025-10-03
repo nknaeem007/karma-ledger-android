@@ -40,18 +40,25 @@ interface AppContextType {
     // Exposed for direct use by other contexts
     _rawEmployees: Omit<Employee, 'balance' | 'initials' | 'avatarDataUrl'>[];
     _setRawEmployees: Dispatch<SetStateAction<Omit<Employee, 'balance' | 'initials' | 'avatarDataUrl'>[]>>;
+    _isEmployeesLoaded: boolean;
     _transactions: Transaction[];
     _setTransactions: Dispatch<SetStateAction<Transaction[]>>;
+    _isTransactionsLoaded: boolean;
     _reminders: Reminder[];
     _setReminders: Dispatch<SetStateAction<Reminder[]>>;
+    _isRemindersLoaded: boolean;
     _paymentSlips: StoredSlip[];
     _setPaymentSlips: Dispatch<SetStateAction<StoredSlip[]>>;
+    _isSlipsLoaded: boolean;
     _allSettings: Settings;
     _setAllSettings: Dispatch<SetStateAction<Settings>>;
+    _isSettingsLoaded: boolean;
     _attachments: Record<string, {name: string, dataUrl: string}>;
     _setAttachments: Dispatch<SetStateAction<Record<string, {name: string, dataUrl: string}>>>;
+    _isAttachmentsLoaded: boolean;
     _appIcon: string | null;
     _setAppIcon: (icon: string | null) => void;
+    _isIconLoaded: boolean;
 }
 
 export const AppContext = createContext<AppContextType | null>(null);
@@ -166,23 +173,26 @@ export const AppProvider = ({ children }: { children: ReactNode }) => {
         generateUniqueId,
         _rawEmployees: rawEmployees,
         _setRawEmployees: setRawEmployees,
+        _isEmployeesLoaded: employeesLoaded,
         _transactions: transactions,
         _setTransactions: setTransactions,
+        _isTransactionsLoaded: transactionsLoaded,
         _reminders: reminders,
         _setReminders: setReminders,
+        _isRemindersLoaded: remindersLoaded,
         _paymentSlips: paymentSlips,
         _setPaymentSlips: setPaymentSlips,
+        _isSlipsLoaded: slipsLoaded,
         _allSettings: allSettings,
         _setAllSettings: setAllSettings,
+        _isSettingsLoaded: settingsLoaded,
         _attachments: attachments,
         _setAttachments: setAttachments,
+        _isAttachmentsLoaded: attachmentsLoaded,
         _appIcon: appIcon,
         _setAppIcon: setAppIcon,
+        _isIconLoaded: iconLoaded,
     };
-
-    if (!isLoaded) {
-        return <div className="flex h-screen w-full items-center justify-center"><Loader2 className="animate-spin h-8 w-8"/></div>;
-    }
     
     return (
         <AppContext.Provider value={contextValue}>
@@ -190,4 +200,3 @@ export const AppProvider = ({ children }: { children: ReactNode }) => {
         </AppContext.Provider>
     );
 };
-

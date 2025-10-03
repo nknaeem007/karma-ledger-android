@@ -8,6 +8,7 @@ import { useSettingsContext } from './SettingsContext';
 
 interface PaymentSlipContextType {
     paymentSlips: StoredSlip[];
+    isSlipsLoaded: boolean;
     saveSlip: (slip: Omit<StoredSlip, 'id'>, overwriteId?: string) => void;
     updateSlips: (slips: StoredSlip[]) => void;
     paymentSlipTemplate: string;
@@ -15,6 +16,7 @@ interface PaymentSlipContextType {
 
 export const PaymentSlipContext = createContext<PaymentSlipContextType>({
     paymentSlips: [],
+    isSlipsLoaded: false,
     saveSlip: () => {},
     updateSlips: () => {},
     paymentSlipTemplate: 'template1',
@@ -23,11 +25,11 @@ export const PaymentSlipContext = createContext<PaymentSlipContextType>({
 export const usePaymentSlipContext = () => useContext(PaymentSlipContext);
 
 export const PaymentSlipProvider = ({ children }: { children: ReactNode }) => {
-    const { isLoaded, _paymentSlips, _setPaymentSlips, generateUniqueId } = useAppComponent();
+    const { _paymentSlips, _setPaymentSlips, _isSlipsLoaded, generateUniqueId } = useAppComponent();
     const { paymentSlipTemplate } = useSettingsContext();
 
     const saveSlip = useCallback((slip: Omit<StoredSlip, 'id'>, overwriteId?: string) => {
-        if (!isLoaded) return;
+        if (!_isSlipsLoaded) return;
         const newSlipId = overwriteId || generateUniqueId('slip');
         const newSlip = { ...slip, id: newSlipId };
         
@@ -39,15 +41,16 @@ export const PaymentSlipProvider = ({ children }: { children: ReactNode }) => {
             return [...prevSlips, newSlip];
         });
         
-    }, [isLoaded, _setPaymentSlips, generateUniqueId]);
+    }, [_isSlipsLoaded, _setPaymentSlips, generateUniqueId]);
 
     const updateSlips = useCallback((slips: StoredSlip[]) => {
-        if (!isLoaded) return;
+        if (!_isSlipsLoaded) return;
         _setPaymentSlips(slips)
-    }, [isLoaded, _setPaymentSlips]);
+    }, [_isSlipsLoaded, _setPaymentSlips]);
 
     const contextValue: PaymentSlipContextType = {
         paymentSlips: _paymentSlips || [],
+        isSlipsLoaded: _isSlipsLoaded,
         saveSlip,
         updateSlips,
         paymentSlipTemplate,
