@@ -342,17 +342,17 @@ const PaymentSlipPageComponent = () => {
                                     </div>
                                 </div>
                                 <div className="space-y-1.5">
-                                    <Label>8-Hour Rate</Label>
-                                    <div className="relative flex items-center h-9 w-full rounded-md border border-input bg-muted px-3 py-2 text-sm">
-                                        <IndianRupee className="h-4 w-4 text-muted-foreground" />
-                                        <span className="ml-1">{rate8Hour || '0.00'}</span>
+                                    <Label htmlFor="8hourRate">8-Hour Rate</Label>
+                                    <div className="relative">
+                                        <IndianRupee className="absolute left-2 top-2.5 h-4 w-4 text-muted-foreground" />
+                                        <Input id="8hourRate" type="number" step="0.01" className="pl-7" value={rate8Hour} onChange={e => handleEarningChange('8-hour', e.target.value === '' ? '' : parseFloat(e.target.value))} />
                                     </div>
                                 </div>
                                 <div className="space-y-1.5">
-                                    <Label>12-Hour Rate</Label>
-                                     <div className="relative flex items-center h-9 w-full rounded-md border border-input bg-muted px-3 py-2 text-sm">
-                                        <IndianRupee className="h-4 w-4 text-muted-foreground" />
-                                        <span className="ml-1">{rate12Hour || '0.00'}</span>
+                                    <Label htmlFor="12hourRate">12-Hour Rate</Label>
+                                    <div className="relative">
+                                        <IndianRupee className="absolute left-2 top-2.5 h-4 w-4 text-muted-foreground" />
+                                        <Input id="12hourRate" type="number" step="0.01" className="pl-7" value={rate12Hour} onChange={e => handleEarningChange('12-hour', e.target.value === '' ? '' : parseFloat(e.target.value))} />
                                     </div>
                                 </div>
                             </div>
