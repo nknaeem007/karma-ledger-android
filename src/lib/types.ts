@@ -135,3 +135,5 @@ export type Reminder = {
 
 export type NewReminderData = Omit<Reminder, 'id' | 'isCompleted' | 'attachmentDataUrl'> & { attachmentFile?: File };
 export type UpdateReminderData = Partial<Omit<Reminder, 'id' | 'isCompleted' | 'attachmentDataUrl'>> & { id: string, attachmentFile?: File };
+
+    
