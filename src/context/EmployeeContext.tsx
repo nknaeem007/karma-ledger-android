@@ -15,7 +15,6 @@ interface EmployeeContextType {
     deleteEmployee: (employeeId: string) => void;
     toggleIgnoreEmployee: (employeeId: string) => void;
     toggleMultipleEmployeeDebitLock: (employeeIds: string[]) => void;
-    clearEmployeeDebit: (employeeId: string) => Transaction | null;
     clearMultipleEmployeeDebits: (employeeIds: string[]) => Transaction[];
 }
 
@@ -26,7 +25,6 @@ export const EmployeeContext = createContext<EmployeeContextType>({
     deleteEmployee: () => {},
     toggleIgnoreEmployee: () => {},
     toggleMultipleEmployeeDebitLock: () => {},
-    clearEmployeeDebit: () => null,
     clearMultipleEmployeeDebits: () => [],
 });
 
@@ -120,26 +118,6 @@ export const EmployeeProvider = ({ children }: { children: ReactNode }) => {
         });
     }, [_setRawEmployees]);
     
-    const clearEmployeeDebit = useCallback((employeeId: string): Transaction | null => {
-        const employee = employees.find(e => e.id === employeeId);
-        if (!employee || employee.balance >= 0) return null;
-
-        const settlementCategory = creditCategories.find(c => c.name.toLowerCase().includes('settlement'));
-        const newCreditTransaction: Transaction = {
-            id: generateUniqueId('t'),
-            employeeId: employeeId,
-            type: 'Credit',
-            amount: Math.abs(employee.balance),
-            date: new Date().toISOString(),
-            note: 'Debit Cleared',
-            categoryId: settlementCategory?.id,
-            categoryName: settlementCategory?.name || 'Settlement',
-            categoryIcon: settlementCategory?.icon || 'ShieldCheck',
-            categoryColor: settlementCategory?.color || '#3b82f6',
-        };
-        return newCreditTransaction;
-    }, [employees, creditCategories, generateUniqueId]);
-    
     const clearMultipleEmployeeDebits = useCallback((employeeIds: string[]): Transaction[] => {
         const employeesToClear = employees.filter(e => 
             employeeIds.includes(e.id) && e.balance < 0 && !e.isDebitLocked
@@ -170,7 +148,6 @@ export const EmployeeProvider = ({ children }: { children: ReactNode }) => {
         deleteEmployee, 
         toggleIgnoreEmployee, 
         toggleMultipleEmployeeDebitLock,
-        clearEmployeeDebit,
         clearMultipleEmployeeDebits,
     };
 
