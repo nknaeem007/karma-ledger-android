@@ -1,5 +1,4 @@
 
-
 "use client";
 
 import React, { useContext, useState, useMemo, useCallback } from 'react';
@@ -44,6 +43,7 @@ import { useIsMobile } from '@/hooks/use-mobile';
 import { Label } from '@/components/ui/label';
 import { useEmployeeContext } from '@/context/EmployeeContext';
 import { useTransactionContext } from '@/context/TransactionContext';
+import { useSettingsContext } from '@/context/SettingsContext';
 
 const AddEmployeeDialog = dynamic(() => import('@/components/client/AddEmployeeDialog'), { ssr: false });
 
@@ -52,6 +52,7 @@ const EmployeesPage = () => {
   noStore();
   const { employees, deleteEmployee, toggleIgnoreEmployee, toggleMultipleEmployeeDebitLock, clearMultipleEmployeeDebits } = useEmployeeContext();
   const { addTransaction } = useTransactionContext();
+  const { creditCategories } = useSettingsContext();
   const { toast } = useToast();
   const [searchTerm, setSearchTerm] = useState('');
   const [selectedEmployeeIds, setSelectedEmployeeIds] = useState<string[]>([]);
@@ -134,7 +135,16 @@ const EmployeesPage = () => {
   }, [selectedEmployeeIds, employees]);
 
   const handleBulkClearDebit = useCallback(async () => {
-    const clearedCount = await clearMultipleEmployeeDebits(selectedEmployeeIds);
+    const settlementCategory = creditCategories.find(c => c.name.toLowerCase().includes('settlement'));
+    
+    const addTransactionWithCategory = async (payload: any) => {
+        await addTransaction({
+            ...payload,
+            categoryId: settlementCategory?.id,
+        });
+    };
+
+    const clearedCount = await clearMultipleEmployeeDebits(selectedEmployeeIds, addTransactionWithCategory);
     
     if (clearedCount > 0) {
       const clearedIds = employees
@@ -155,7 +165,8 @@ const EmployeesPage = () => {
             description: 'No employees with clearable debits were selected.',
         });
     }
-}, [clearMultipleEmployeeDebits, selectedEmployeeIds, toast, employees]);
+}, [clearMultipleEmployeeDebits, selectedEmployeeIds, addTransaction, creditCategories, toast, employees]);
+
 
   const handleToggleLock = () => {
     toggleMultipleEmployeeDebitLock(selectedEmployeeIds);
@@ -168,8 +179,6 @@ const EmployeesPage = () => {
 
   const selectedAreLocked = useMemo(() => {
     if (selectedEmployeeIds.length === 0) return false;
-    // Determine lock state based on if *any* selected are locked.
-    // This allows toggling a mixed selection to a uniform state.
     return selectedEmployeeIds.some(id => employees.find(e => e.id === id)?.isDebitLocked);
   }, [selectedEmployeeIds, employees]);
   

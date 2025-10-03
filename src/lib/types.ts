@@ -86,7 +86,7 @@ export type CreateTransactionPayload = {
 };
 
 
-export type UpdateTransactionData = Omit<Partial<Transaction>, 'id' | 'employeeId' | 'date'> & { id: string; employeeId: string; date: string; attachmentFile?: File };
+export type UpdateTransactionData = Omit<Partial<Transaction>, 'date'> & { id: string; date: string; attachmentFile?: File };
 
 
 export type TransactionCategory = {
@@ -135,5 +135,3 @@ export type Reminder = {
 
 export type NewReminderData = Omit<Reminder, 'id' | 'isCompleted' | 'attachmentDataUrl'> & { attachmentFile?: File };
 export type UpdateReminderData = Partial<Omit<Reminder, 'id' | 'isCompleted' | 'attachmentDataUrl'>> & { id: string, attachmentFile?: File };
-
-    

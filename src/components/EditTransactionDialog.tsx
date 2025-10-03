@@ -113,9 +113,6 @@ export default function EditTransactionDialog({ transaction, open, onOpenChange 
         ...values,
         date: combinedDateTime.toISOString(),
         categoryId: selectedCategory?.id,
-        categoryName: selectedCategory?.name,
-        categoryIcon: selectedCategory?.icon,
-        categoryColor: selectedCategory?.color,
     };
     
     await updateTransaction(updatedTransaction);

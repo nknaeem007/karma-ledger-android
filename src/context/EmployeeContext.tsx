@@ -6,7 +6,6 @@ import type { Employee, NewEmployeeData, Transaction, CreateTransactionPayload }
 import { useAppComponent } from './AppContext';
 import { useSettingsContext } from './SettingsContext';
 import { endOfDay } from 'date-fns';
-import { useTransactionContext } from './TransactionContext';
 
 interface EmployeeContextType {
     employees: Employee[];
@@ -15,7 +14,7 @@ interface EmployeeContextType {
     deleteEmployee: (employeeId: string) => void;
     toggleIgnoreEmployee: (employeeId: string) => void;
     toggleMultipleEmployeeDebitLock: (employeeIds: string[]) => void;
-    clearMultipleEmployeeDebits: (employeeIds: string[]) => Promise<number>;
+    clearMultipleEmployeeDebits: (employeeIds: string[], addTransaction: (payload: CreateTransactionPayload) => Promise<void>) => Promise<number>;
 }
 
 export const EmployeeContext = createContext<EmployeeContextType>({
@@ -32,10 +31,7 @@ export const useEmployeeContext = () => useContext(EmployeeContext);
 
 export const EmployeeProvider = ({ children }: { children: ReactNode }) => {
     const { isLoaded: isAppLoaded, _rawEmployees, _setRawEmployees, _attachments, _setAttachments, generateUniqueId, _transactions, _setTransactions } = useAppComponent();
-    const { creditCategories } = useSettingsContext();
-    const { addTransaction } = useTransactionContext();
-
-
+    
     const employees = useMemo(() => {
         if (!isAppLoaded) return [];
         return (_rawEmployees || []).map(employee => {
@@ -120,14 +116,12 @@ export const EmployeeProvider = ({ children }: { children: ReactNode }) => {
         });
     }, [_setRawEmployees]);
     
-    const clearMultipleEmployeeDebits = useCallback(async (employeeIds: string[]): Promise<number> => {
+    const clearMultipleEmployeeDebits = useCallback(async (employeeIds: string[], addTransaction: (payload: CreateTransactionPayload) => Promise<void>) => {
         const employeesToClear = employees.filter(e => 
             employeeIds.includes(e.id) && e.balance < 0 && !e.isDebitLocked
         );
 
         if (employeesToClear.length === 0) return 0;
-        
-        const settlementCategory = creditCategories.find(c => c.name.toLowerCase().includes('settlement'));
         
         for (const employee of employeesToClear) {
             const payload: CreateTransactionPayload = {
@@ -136,14 +130,13 @@ export const EmployeeProvider = ({ children }: { children: ReactNode }) => {
                 amount: Math.abs(employee.balance),
                 date: new Date().toISOString(),
                 note: 'Debit Cleared',
-                categoryId: settlementCategory?.id,
             };
             await addTransaction(payload);
         }
 
         return employeesToClear.length;
 
-    }, [employees, creditCategories, addTransaction]);
+    }, [employees]);
 
 
     const contextValue: EmployeeContextType = {

@@ -83,15 +83,9 @@ export const AppProvider = ({ children }: { children: ReactNode }) => {
     });
     
     const generateUniqueId = useCallback((prefix: string) => {
-        let newId: number;
-        let finalId: string = '';
-        setIdCounter(prevCounter => {
-            newId = prevCounter + 1;
-            finalId = `${prefix}_${newId}`;
-            return newId;
-        });
-        return finalId;
-    }, [setIdCounter]);
+        const newId = Date.now() + Math.random();
+        return `${prefix}_${newId.toString(36)}`;
+    }, []);
 
     const isLoaded = employeesLoaded && transactionsLoaded && remindersLoaded && slipsLoaded && attachmentsLoaded && iconLoaded && idCounterLoaded && settingsLoaded;
     

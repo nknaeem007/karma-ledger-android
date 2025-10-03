@@ -135,8 +135,10 @@ export const TransactionProvider = ({ children }: { children: ReactNode }) => {
                 _setAttachments(prev => ({ ...prev, ...newAttachments }));
             }
             
+            // Atomically update the state: discard original and add new splits.
             const finalTransactions = txns.map(t => {
                 if (t.id === originalTransactionId) {
+                    // Correctly update the original transaction
                     return { ...t, isDiscarded: true, discardRemark: 'Split into multiple transactions' };
                 }
                 return t;
@@ -151,7 +153,7 @@ export const TransactionProvider = ({ children }: { children: ReactNode }) => {
         const allCategories: TransactionCategory[] = [...(creditCategories || []), ...(debitCategories || [])];
         
         return (_transactions || [])
-            .filter(t => t && typeof t.id === 'string' && t.id.startsWith('t_'))
+            .filter(t => t && t.id) // Defensively filter out any corrupt data
             .map(t => {
                 const category = t.categoryId ? allCategories.find(c => c.id === t.categoryId) : undefined;
             

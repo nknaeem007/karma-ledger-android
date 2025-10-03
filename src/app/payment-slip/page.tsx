@@ -146,7 +146,7 @@ const PaymentSlipPageComponent = () => {
         };
 
         try {
-            await sleep(50); // Ensure state is updated for preview
+            await sleep(50); 
             const canvas = await html2canvas(slipTemplateRef.current, { scale: 2 });
             const imageData = canvas.toDataURL('image/jpeg', 0.9);
             
@@ -176,7 +176,7 @@ const PaymentSlipPageComponent = () => {
                     });
                 }
                 
-                await sleep(10); // small delay to ensure state updates
+                await sleep(10); 
 
                 const dueAmount = Math.abs(netPay);
                 const dueCategory = debitCategories.find(c => c.name.toLowerCase().includes('due'));
@@ -217,7 +217,7 @@ const PaymentSlipPageComponent = () => {
                         note: `Payslip Deduction: ${deduction.name}`,
                         categoryId: deduction.categoryId,
                     });
-                    await sleep(10); // small delay
+                    await sleep(10); 
                 }
             }
 
@@ -465,5 +465,3 @@ const formatDate = (dateString: string) => {
 }
 
 export default React.memo(PaymentSlipPageComponent);
-
-    
