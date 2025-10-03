@@ -29,6 +29,8 @@ import { PaymentSlipTemplate } from '@/components/PaymentSlipTemplate';
 import html2canvas from 'html2canvas';
 import { format } from 'date-fns';
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from '@/components/ui/dropdown-menu';
+import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle } from '@/components/ui/alert-dialog';
+
 
 const DynamicEmployeeSelector = dynamic(() => import('@/components/client/EmployeeSelector'), { ssr: false });
 
@@ -41,7 +43,7 @@ const DEDUCTION_TYPE = {
 const PaymentSlipPageComponent = () => {
     const { employees, clearEmployeeDebit, toggleMultipleEmployeeDebitLock } = useEmployeeContext();
     const { addTransactions, generateUniqueId, commitIdCounter } = useTransactionContext();
-    const { saveSlip } = usePaymentSlipContext();
+    const { paymentSlips, saveSlip } = usePaymentSlipContext();
     const { companyDetails, creditCategories, debitCategories } = useSettingsContext();
     const { toast } = useToast();
     
@@ -55,6 +57,9 @@ const PaymentSlipPageComponent = () => {
     
     const [isGenerating, setIsGenerating] = React.useState(false);
     const slipTemplateRef = React.useRef<HTMLDivElement>(null);
+    const [overwriteConfirmation, setOverwriteConfirmation] = React.useState<{ slipId: string } | null>(null);
+
+
     
     const employeeOptions = React.useMemo(() => 
         employees.map(e => ({ value: e.id, label: e.name }))
@@ -120,9 +125,8 @@ const PaymentSlipPageComponent = () => {
 
     const sleep = (ms: number) => new Promise(resolve => setTimeout(resolve, ms));
 
-    const prepareAndProcessSlip = async () => {
+    const generateAndSaveSlip = async (overwriteId?: string) => {
         if (!selectedEmployee || !slipTemplateRef.current) return;
-        
         setIsGenerating(true);
 
         const slipData: PaymentSlipData = {
@@ -137,12 +141,10 @@ const PaymentSlipPageComponent = () => {
         };
 
         try {
-            // Step 1: Generate and save image
             const canvas = await html2canvas(slipTemplateRef.current, { scale: 2 });
             const imageData = canvas.toDataURL('image/jpeg', 0.9);
-            saveSlip({ id: '', imageData, data: slipData, timestamp: new Date().toISOString(), status: netPay < 0 ? 'Minus' : 'Pending' });
+            saveSlip({ id: '', imageData, data: slipData, timestamp: new Date().toISOString(), status: netPay < 0 ? 'Minus' : 'Pending' }, overwriteId);
 
-            // Step 2: Trigger download
             const link = document.createElement('a');
             const formattedDate = format(new Date(), 'dd-MMM-yy');
             link.download = `payment-slip-${selectedEmployee.name.replace(/ /g, '-')}-${formattedDate}.jpg`;
@@ -151,19 +153,16 @@ const PaymentSlipPageComponent = () => {
             
             toast({ title: 'Slip Generated', description: 'Payment slip saved and downloaded.' });
             
-            // Step 3: Process transactions after slip generation
             const transactionsToCreate: Transaction[] = [];
             
             if (netPay < 0) {
-                // 1. Clear existing debit
                 const debitClearTransaction = clearEmployeeDebit(selectedEmployee.id);
                 if (debitClearTransaction) {
                     transactionsToCreate.push(debitClearTransaction);
                 }
 
-                await sleep(1); // Ensure timestamp difference
+                await sleep(1);
                 
-                // 2. Add new debit for the due amount
                 const dueAmount = Math.abs(netPay);
                 const dueCategory = debitCategories.find(c => c.name.toLowerCase().includes('due'));
                 const newDebitTransaction: Transaction = {
@@ -179,11 +178,9 @@ const PaymentSlipPageComponent = () => {
                     categoryColor: dueCategory?.color || '#f97316',
                 };
                 transactionsToCreate.push(newDebitTransaction);
-                commitIdCounter(); // Commit the ID for the new debit
+                commitIdCounter(); 
                 
-                // 3. Lock the employee's debit
                 toggleMultipleEmployeeDebitLock([selectedEmployee.id]);
-
             } else {
                 const existingDebitDeduction = deductions.find(d => d.type === DEDUCTION_TYPE.DEBIT);
                 if (existingDebitDeduction && existingDebitDeduction.amount > 0) {
@@ -202,7 +199,6 @@ const PaymentSlipPageComponent = () => {
                 }
             }
 
-
             if (transactionsToCreate.length > 0) {
                 addTransactions(transactionsToCreate);
                 toast({ title: 'Ledger Updated', description: 'Account balances have been adjusted.'});
@@ -213,6 +209,24 @@ const PaymentSlipPageComponent = () => {
             toast({ variant: 'destructive', title: 'Failed to process slip.' });
         } finally {
             setIsGenerating(false);
+            setOverwriteConfirmation(null);
+        }
+    };
+
+    const handlePrepareSlip = () => {
+        if (!selectedEmployeeId || !payPeriod) {
+            toast({ variant: 'destructive', title: 'Missing Information', description: 'Please select an employee and a pay period.'});
+            return;
+        }
+
+        const existingSlip = paymentSlips.find(slip => 
+            slip.data.employee.id === selectedEmployeeId && slip.data.payPeriod === payPeriod
+        );
+
+        if (existingSlip) {
+            setOverwriteConfirmation({ slipId: existingSlip.id });
+        } else {
+            generateAndSaveSlip();
         }
     };
     
@@ -383,7 +397,7 @@ const PaymentSlipPageComponent = () => {
                                 <h3 className={cn("text-lg font-bold", (netPay) < 0 ? 'text-red-600' : 'text-primary')}>Net Pay</h3>
                                 <p className={cn("text-xl font-bold font-mono", (netPay) < 0 ? 'text-red-600' : 'text-primary')}>₹{ (netPay).toLocaleString('en-IN', {minimumFractionDigits: 2}) }</p>
                             </div>
-                            <Button className="w-full" disabled={!selectedEmployee || isGenerating} onClick={prepareAndProcessSlip}>
+                            <Button className="w-full" disabled={!selectedEmployee || isGenerating} onClick={handlePrepareSlip}>
                                 {isGenerating ? <Loader2 className="mr-2 h-4 w-4 animate-spin"/> : <FileImage className="mr-2 h-4 w-4" />}
                                 Generate & Save JPG
                             </Button>
@@ -399,6 +413,27 @@ const PaymentSlipPageComponent = () => {
                     </div>
                 )}
             </div>
+             {overwriteConfirmation && (
+                <AlertDialog open={!!overwriteConfirmation} onOpenChange={() => setOverwriteConfirmation(null)}>
+                    <AlertDialogContent>
+                        <AlertDialogHeader>
+                            <AlertDialogTitle>Duplicate Payment Slip</AlertDialogTitle>
+                            <AlertDialogDescription>
+                                A payment slip for this employee and pay period already exists. What would you like to do?
+                            </AlertDialogDescription>
+                        </AlertDialogHeader>
+                        <AlertDialogFooter>
+                            <AlertDialogCancel>Cancel</AlertDialogCancel>
+                            <AlertDialogAction onClick={() => generateAndSaveSlip(overwriteConfirmation.slipId)}>
+                                Overwrite Existing
+                            </AlertDialogAction>
+                            <AlertDialogAction onClick={() => generateAndSaveSlip()}>
+                                Save as New
+                            </AlertDialogAction>
+                        </AlertDialogFooter>
+                    </AlertDialogContent>
+                </AlertDialog>
+            )}
         </div>
     );
 }
@@ -411,3 +446,4 @@ const formatDate = (dateString: string) => {
 }
 
 export default React.memo(PaymentSlipPageComponent);
+
