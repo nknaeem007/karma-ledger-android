@@ -10,7 +10,7 @@ import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { IndianRupee, ArrowUpRight, ArrowDownLeft, Edit, Trash2, GitMerge, Lock, Signature, MoreVertical, EyeOff, RotateCw, Eye, Paperclip, Download, FileText, Ban, Info, Plus, Minus, Tag, AlertTriangle } from 'lucide-react';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
-import { format } from 'date-fns';
+import { format, endOfDay } from 'date-fns';
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger, DropdownMenuSeparator } from '@/components/ui/dropdown-menu';
 import { useToast } from '@/hooks/use-toast';
 import dynamic from 'next/dynamic';
@@ -302,9 +302,8 @@ const EmployeeDetailPage = () => {
 
     const employeeTransactions = useMemo(() => {
         if (!id) return [];
-        const now = new Date();
         return transactions
-            .filter(t => t.employeeId === id && new Date(t.date) <= now && !t.isJournalEntry)
+            .filter(t => t.employeeId === id && new Date(t.date) <= endOfDay(new Date()) && !t.isJournalEntry)
             .sort((a,b) => new Date(b.date).getTime() - new Date(a.date).getTime());
     }, [id, transactions]);
 

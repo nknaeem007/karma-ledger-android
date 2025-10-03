@@ -5,6 +5,7 @@ import React, { createContext, useState, ReactNode, useEffect, useCallback, useM
 import type { Employee, NewEmployeeData, Transaction } from '@/lib/types';
 import { useAppComponent } from './AppContext';
 import { useSettingsContext } from './SettingsContext';
+import { endOfDay } from 'date-fns';
 
 interface EmployeeContextType {
     employees: Employee[];
@@ -36,9 +37,10 @@ export const EmployeeProvider = ({ children }: { children: ReactNode }) => {
 
 
     const employees = useMemo(() => {
+        const todayEnd = endOfDay(new Date());
         return (_rawEmployees || []).map(employee => {
             const employeeTransactions = (_transactions || []).filter(
-                t => t.employeeId === employee.id && !t.isDiscarded && new Date(t.date) <= new Date()
+                t => t.employeeId === employee.id && !t.isDiscarded && new Date(t.date) <= todayEnd
             );
             const balance = employeeTransactions.reduce((acc, t) => {
                 return acc + (t.type === 'Credit' ? t.amount : -t.amount);
