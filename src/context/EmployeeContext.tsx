@@ -54,9 +54,10 @@ export const EmployeeProvider = ({ children }: { children: ReactNode }) => {
                 ...employee,
                 balance,
                 initials: employee.name.trim().split(' ').map(n => n[0]).join('').toUpperCase(),
+                avatarDataUrl: _attachments?.[`avatar_${employee.id}`]?.dataUrl,
             };
         });
-    }, [isEmployeesLoaded, _rawEmployees, _transactions]);
+    }, [isEmployeesLoaded, _rawEmployees, _transactions, _attachments]);
 
     const addEmployee = useCallback(async (newEmployeeData: NewEmployeeData) => {
         if (!isEmployeesLoaded) return;
