@@ -24,7 +24,6 @@ import { useTransactionContext } from '@/context/TransactionContext';
 import { useIsMobile } from '@/hooks/use-mobile';
 import { Tooltip, TooltipProvider, TooltipTrigger, TooltipContent } from '@/components/ui/tooltip';
 import Link from 'next/link';
-import { Avatar, AvatarImage, AvatarFallback } from '@/components/ui/avatar';
 
 
 const AddTransactionDialog = dynamic(() => import('@/components/client/AddTransactionDialog'), { ssr: false });
@@ -128,7 +127,7 @@ const EmployeeTransactionList = React.memo(({
                         <Link href={`/employees/${employee?.id}`} className="block p-2 hover:bg-muted/30 rounded-md">
                            <div className="flex items-center gap-2">
                                <div className="flex-1 grid grid-cols-[auto_1fr] gap-x-2">
-                                    <div className="flex items-center justify-center w-5 h-5 rounded-md shrink-0 mt-0.5" style={{ backgroundColor: transaction.categoryColor ? `${transaction.categoryColor}20` : (transaction.type === 'Credit' ? 'hsl(var(--chart-2) / 0.2)' : 'hsl(var(--chart-5) / 0.2)') }}>
+                                    <div className="flex items-center justify-center w-5 h-5 rounded-md shrink-0 mt-0.5" style={{ backgroundColor: transaction.categoryColor ? `${transaction.categoryColor}20` : (transaction.type === 'Credit' ? 'hsl(var(--chart-2)) / 0.2)' : 'hsl(var(--chart-5)) / 0.2)') }}>
                                         <CategoryIcon className="h-3 w-3" style={{ color: transaction.categoryColor || (transaction.type === 'Credit' ? 'hsl(var(--chart-2))' : 'hsl(var(--chart-5))') }} />
                                     </div>
                                     <div className="min-w-0">
@@ -309,7 +308,7 @@ const EmployeeDetailPage = () => {
     const employeeTransactions = useMemo(() => {
         if (!id) return [];
         return transactions
-            .filter(t => t && t.id && t.employeeId === id)
+            .filter(t => t.employeeId === id)
             .sort((a,b) => new Date(b.date).getTime() - new Date(a.date).getTime());
     }, [id, transactions]);
 
@@ -383,10 +382,6 @@ const EmployeeDetailPage = () => {
             <Card>
                 <CardHeader className="p-3">
                     <div className="flex items-start gap-3">
-                         <Avatar className="h-12 w-12 border">
-                            <AvatarImage src={employee.avatarDataUrl || employee.avatar} alt={employee.name} data-ai-hint="person portrait" />
-                            <AvatarFallback>{employee.initials}</AvatarFallback>
-                        </Avatar>
                         <div className="flex-1 min-w-0">
                             <div className="flex items-start justify-between">
                                 <div>

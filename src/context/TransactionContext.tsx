@@ -30,14 +30,13 @@ export const useTransactionContext = () => useContext(TransactionContext);
 
 export const TransactionProvider = ({ children }: { children: ReactNode }) => {
     const { 
-        isLoaded: isAppLoaded,
         _transactions, _setTransactions, _isTransactionsLoaded,
-        _attachments, _setAttachments, _isAttachmentsLoaded,
+        _attachments, _setAttachments,
         generateUniqueId 
     } = useAppComponent();
     const { creditCategories, debitCategories } = useSettingsContext();
 
-    const isTransactionsLoaded = isAppLoaded && _isTransactionsLoaded && _isAttachmentsLoaded;
+    const isTransactionsLoaded = _isTransactionsLoaded;
 
     const addTransaction = useCallback(async (payload: CreateTransactionPayload) => {
         if (!isTransactionsLoaded) return;

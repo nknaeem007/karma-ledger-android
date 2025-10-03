@@ -43,7 +43,6 @@ import { Label } from '@/components/ui/label';
 import { useEmployeeContext } from '@/context/EmployeeContext';
 import { useTransactionContext } from '@/context/TransactionContext';
 import { useSettingsContext } from '@/context/SettingsContext';
-import { Avatar, AvatarImage, AvatarFallback } from '@/components/ui/avatar';
 
 const AddEmployeeDialog = dynamic(() => import('@/components/client/AddEmployeeDialog'), { ssr: false });
 
@@ -203,10 +202,6 @@ const EmployeesPage = () => {
                     aria-label={`Select ${employee.name}`}
                 />
                 <Link href={`/employees/${employee.id}`} className="flex-1 flex items-center gap-3 hover:underline" onClick={(e) => e.stopPropagation()}>
-                    <Avatar className="h-9 w-9 border">
-                        <AvatarImage src={employee.avatarDataUrl || employee.avatar} alt={employee.name} data-ai-hint="person portrait" />
-                        <AvatarFallback>{employee.initials}</AvatarFallback>
-                    </Avatar>
                     <div className="flex-1 overflow-hidden">
                         <p className={cn("font-medium text-sm leading-tight truncate", employee.isIgnored && "text-muted-foreground line-through")}>{employee.name}</p>
                         <p className={`font-mono text-xs font-semibold ${employee.balance >= 0 ? 'text-green-500' : 'text-red-500'}`}>
@@ -378,10 +373,6 @@ const EmployeesPage = () => {
                       </TableCell>
                       <TableCell className="p-2 md:p-4">
                         <Link href={`/employees/${employee.id}`} className="flex items-center gap-3 hover:underline" onClick={(e) => e.stopPropagation()}>
-                           <Avatar className="h-9 w-9 border">
-                                <AvatarImage src={employee.avatarDataUrl || employee.avatar} alt={employee.name} data-ai-hint="person portrait" />
-                                <AvatarFallback>{employee.initials}</AvatarFallback>
-                            </Avatar>
                           <div>
                             <p className={cn("font-medium text-sm leading-tight", employee.isIgnored && "text-muted-foreground line-through")}>{employee.name}</p>
                             <p className="text-xs text-muted-foreground">{employee.company} - {employee.group}</p>

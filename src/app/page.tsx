@@ -49,7 +49,6 @@ const DashboardPage = () => {
     const toDate = date.to ? endOfDay(date.to) : endOfDay(date.from);
     
     return transactions.filter(t => {
-      if (!t || !t.id) return false; // Defensive check for corrupted data
       const transactionDate = new Date(t.date);
       return transactionDate >= fromDate && transactionDate <= toDate;
     }).sort((a, b) => new Date(b.date).getTime() - new Date(a.date).getTime());

@@ -128,7 +128,7 @@ const EmployeeTransactionList = React.memo(({
                         <Link href={`/employees/${employee?.id}`} className="block p-2 hover:bg-muted/30 rounded-md">
                            <div className="flex items-center gap-2">
                                <div className="flex-1 grid grid-cols-[auto_1fr] gap-x-2">
-                                    <div className="flex items-center justify-center w-5 h-5 rounded-md shrink-0 mt-0.5" style={{ backgroundColor: transaction.categoryColor ? `${transaction.categoryColor}20` : (transaction.type === 'Credit' ? 'hsl(var(--chart-2) / 0.2)' : 'hsl(var(--chart-5) / 0.2)') }}>
+                                    <div className="flex items-center justify-center w-5 h-5 rounded-md shrink-0 mt-0.5" style={{ backgroundColor: transaction.categoryColor ? `${transaction.categoryColor}20` : (transaction.type === 'Credit' ? 'hsl(var(--chart-2)) / 0.2)' : 'hsl(var(--chart-5)) / 0.2)') }}>
                                         <CategoryIcon className="h-3 w-3" style={{ color: transaction.categoryColor || (transaction.type === 'Credit' ? 'hsl(var(--chart-2))' : 'hsl(var(--chart-5))') }} />
                                     </div>
                                     <div className="min-w-0">

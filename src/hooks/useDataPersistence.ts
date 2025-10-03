@@ -12,11 +12,10 @@ export function useDataPersistence<T>(key: string, initialValue: T): { data: T; 
         let isMounted = true;
         const loadData = async () => {
             if (typeof window === 'undefined') {
-                 if (isMounted) {
-                    // On server, assume initial value and loaded state
+                if (isMounted) {
                     setDataState(initialValue);
                     setIsLoaded(true);
-                 }
+                }
                 return;
             }
             try {
@@ -30,7 +29,7 @@ export function useDataPersistence<T>(key: string, initialValue: T): { data: T; 
                 }
             } catch (error) {
                 console.error(`Error reading IndexedDB key “${key}”:`, error);
-                 if (isMounted) {
+                if (isMounted) {
                     setDataState(initialValue);
                 }
             } finally {
@@ -45,7 +44,7 @@ export function useDataPersistence<T>(key: string, initialValue: T): { data: T; 
         return () => {
             isMounted = false;
         };
-    }, [key]);
+    }, [key, initialValue]);
     
     const setData: Dispatch<SetStateAction<T>> = useCallback((newValue) => {
         setDataState(prevValue => {

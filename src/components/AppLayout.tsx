@@ -55,7 +55,6 @@ import { cn } from '@/lib/utils';
 import { useIsMobile } from '@/hooks/use-mobile';
 import { useOrientation } from '@/hooks/useOrientation';
 import dynamic from 'next/dynamic';
-import placeholderImages from '@/lib/placeholder-images.json'
 import { useTheme } from 'next-themes';
 import { useEmployeeContext } from '@/context/EmployeeContext';
 import { useTransactionContext } from '@/context/TransactionContext';
