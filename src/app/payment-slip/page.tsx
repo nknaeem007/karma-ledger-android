@@ -118,6 +118,7 @@ const PaymentSlipPageComponent = () => {
         return { totalEarnings: earnings, totalDeductions: deductionsTotal, netPay: earnings + (Number(bonusAmount) || 0) - deductionsTotal };
     }, [totalHours, hourlyRate, deductions, bonusAmount]);
 
+    const sleep = (ms: number) => new Promise(resolve => setTimeout(resolve, ms));
 
     const prepareAndProcessSlip = async () => {
         if (!selectedEmployee || !slipTemplateRef.current) return;
@@ -159,6 +160,8 @@ const PaymentSlipPageComponent = () => {
                 if (debitClearTransaction) {
                     transactionsToCreate.push(debitClearTransaction);
                 }
+
+                await sleep(1); // Ensure timestamp difference
                 
                 // 2. Add new debit for the due amount
                 const dueAmount = Math.abs(netPay);
