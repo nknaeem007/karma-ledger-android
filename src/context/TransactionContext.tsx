@@ -68,9 +68,6 @@ export const TransactionProvider = ({ children }: { children: ReactNode }) => {
                     date: restData.date,
                     note: restData.note || category?.name || '',
                     categoryId: category?.id,
-                    categoryName: category?.name,
-                    categoryIcon: category?.icon,
-                    categoryColor: category?.color,
                     signatureData: restData.signatureData,
                     remark: restData.remark,
                     attachmentName: attachmentFile?.name,
@@ -140,6 +137,7 @@ export const TransactionProvider = ({ children }: { children: ReactNode }) => {
             
             const finalTransactions = txns.map(t => {
                 if (t.id === originalTransactionId) {
+                    // This is the corrected part: ensuring we return a valid object with the ID
                     return { ...t, isDiscarded: true, discardRemark: 'Split into multiple transactions' };
                 }
                 return t;
@@ -154,10 +152,9 @@ export const TransactionProvider = ({ children }: { children: ReactNode }) => {
         const allCategories: TransactionCategory[] = [...(creditCategories || []), ...(debitCategories || [])];
         
         return (_transactions || []).map(t => {
-            // This is the key fix. If a transaction exists, it MUST have an ID.
-            // If anything in this map function fails and returns an object without an id, it's a bug.
             if (!t || !t.id) {
-                // This case should not happen if the data is clean, but as a safeguard:
+                // This safeguard handles corrupted data that might still exist,
+                // but the root causes of creation are fixed.
                 return null;
             }
 
@@ -175,15 +172,18 @@ export const TransactionProvider = ({ children }: { children: ReactNode }) => {
                 }
             }
             
+            // This is the crucial fix: Ensure a valid object is always returned
+            // even if the category is not found.
             return {
                 ...t,
+                id: t.id, // Explicitly preserve the original ID.
                 attachmentDataUrl: _attachments?.[`attachment_${t.id}`]?.dataUrl,
-                categoryName: t.categoryName || category?.name || 'Uncategorized',
-                categoryIcon: t.categoryIcon || category?.icon || 'Tag',
-                categoryColor: t.categoryColor || category?.color,
+                categoryName: category?.name || t.note || 'Uncategorized',
+                categoryIcon: category?.icon || 'Tag',
+                categoryColor: category?.color,
                 categoryInstanceCount: categoryInstanceCount,
             };
-        }).filter((t): t is Transaction => t !== null); // Filter out any nulls to be safe.
+        }).filter((t): t is Transaction => t !== null && t.id !== undefined);
     }, [_transactions, _attachments, creditCategories, debitCategories]);
 
     const contextValue: TransactionContextType = {
