@@ -18,6 +18,7 @@ import { cn } from '@/lib/utils';
 import dynamic from 'next/dynamic';
 import { format } from 'date-fns';
 import { Avatar, AvatarImage, AvatarFallback } from '@/components/ui/avatar';
+import { Transaction } from '@/lib/types';
 
 const DynamicMultiSelect = dynamic(() => import('@/components/ui/multi-select'), { ssr: false });
 
@@ -122,7 +123,7 @@ export default function SplitTransactionPage() {
         setIsLoading(true);
 
         try {
-            const { id, employeeId, isDiscarded, discardRemark, categoryInstanceCount, ...masterData } = originalTransaction;
+            const { id, employeeId, ...masterData } = originalTransaction as Transaction & {id: string, employeeId: string};
 
             updateAndSplitTransaction(
                 originalTransaction.id,

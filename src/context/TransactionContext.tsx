@@ -127,9 +127,13 @@ export const TransactionProvider = ({ children }: { children: ReactNode }) => {
 
     const updateAndSplitTransaction = useCallback((originalTransactionId: string, masterData: Omit<Transaction, 'id' | 'employeeId' | 'amount'>, splits: TransactionSplit[]) => {
         _setTransactions(prevTransactions => {
-            const otherTransactions = prevTransactions.filter(t => t.id !== originalTransactionId);
-            const originalTransaction = prevTransactions.find(t => t.id === originalTransactionId);
+            const txns = prevTransactions || [];
+            const originalTransaction = txns.find(t => t.id === originalTransactionId);
+            if (!originalTransaction) return txns;
 
+            // Discard the original transaction instead of removing it
+            const updatedOriginalTxn = { ...originalTransaction, isDiscarded: true, discardRemark: 'Split into multiple transactions' };
+            
             const newTransactions: Transaction[] = splits.map(split => ({
                 ...masterData,
                 id: generateUniqueId('t'),
@@ -151,7 +155,9 @@ export const TransactionProvider = ({ children }: { children: ReactNode }) => {
                 _setAttachments(prev => ({...prev, ...newAttachments}));
             }
             
-            return [...otherTransactions, ...newTransactions];
+            // Replace original with the updated (discarded) one, and add new splits
+            const finalTransactions = txns.map(t => t.id === originalTransactionId ? updatedOriginalTxn : t);
+            return [...finalTransactions, ...newTransactions];
         });
     }, [_setTransactions, _setAttachments, generateUniqueId, _attachments]);
 
@@ -187,7 +193,7 @@ export const TransactionProvider = ({ children }: { children: ReactNode }) => {
 
     const contextValue: TransactionContextType = {
         transactions: transactionsWithDetails,
-        journalEntries: _journal,
+        journalEntries: _journal || [],
         addTransaction, 
         addJournalEntry,
         updateTransaction, 
