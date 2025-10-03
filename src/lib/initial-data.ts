@@ -16,6 +16,7 @@ export const initialCategories: Categories = {
     ],
     debit: [
         { id: 'advance', name: 'Salary Advance', icon: 'Coins' as const, color: '#f97316' },
+        { id: 'dues', name: 'Dues', icon: 'AlertTriangle' as const, color: '#ef4444' },
         { id: 'food', name: 'Food & Drinks', icon: 'UtensilsCrossed' as const, color: '#db2777' },
         { id: 'other', name: 'Other Deduction', icon: 'CircleOff' as const, color: '#8b5cf6' },
     ]

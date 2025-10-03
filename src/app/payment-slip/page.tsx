@@ -14,7 +14,7 @@ import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Separator } from '@/components/ui/separator';
-import { PlusCircle, Trash2, IndianRupee, FileImage, GalleryVertical, Award, ShieldCheck, Tag, Loader2, Download, GitMerge, Ban } from 'lucide-react';
+import { PlusCircle, Trash2, IndianRupee, FileImage, GalleryVertical, Award, ShieldCheck, Tag, Loader2, Download, GitMerge, Ban, AlertTriangle } from 'lucide-react';
 import Link from 'next/link';
 import { useEmployeeContext } from '@/context/EmployeeContext';
 import { useTransactionContext } from '@/context/TransactionContext';
@@ -38,6 +38,7 @@ const DEDUCTION_TYPE = {
     DEBIT: 'Existing Debit',
     SPECIAL: 'Special Deduction',
     CUSTOM: 'Custom Deduction',
+    DUES: 'Dues',
 };
 
 const PaymentSlipPageComponent = () => {
@@ -179,7 +180,7 @@ const PaymentSlipPageComponent = () => {
                 await sleep(10); 
 
                 const dueAmount = Math.abs(netPay);
-                const dueCategory = debitCategories.find(c => c.name.toLowerCase().includes('due'));
+                const dueCategory = debitCategories.find(c => c.name.toLowerCase() === 'dues');
                 await addTransaction({
                     employeeIds: [selectedEmployee.id],
                     type: 'Debit',
