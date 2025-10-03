@@ -153,16 +153,16 @@ export const TransactionProvider = ({ children }: { children: ReactNode }) => {
 
 
     const transactionsWithDetails = useMemo(() => {
+        // This is the critical fix: Do not run this expensive calculation until all data is loaded.
         if (!isLoaded) {
             return [];
         }
 
         const allCategories: TransactionCategory[] = [...(creditCategories || []), ...(debitCategories || [])];
         
-        return (_transactions || [])
-            .filter(t => t && t.id)
-            .map(t => {
-                const category = t.categoryId ? allCategories.find(c => c.id === t.categoryId) : undefined;
+        // This filter is the final safeguard against any corrupted data.
+        return (_transactions || []).filter(t => t && t.id).map(t => {
+            const category = t.categoryId ? allCategories.find(c => c.id === t.categoryId) : undefined;
             
                 let categoryInstanceCount: number | undefined = undefined;
                 if (category?.hasCounter) {

@@ -10,21 +10,30 @@ export function useDataPersistence<T>(key: string, initialValue: T): { data: T; 
 
     useEffect(() => {
         let isMounted = true;
-        if (typeof window !== 'undefined') {
-            getFromDb<T>(key).then(savedValue => {
-                if (isMounted) {
-                    if (savedValue !== undefined) {
-                        setDataState(savedValue);
+        const loadData = async () => {
+            if (typeof window !== 'undefined') {
+                try {
+                    const savedValue = await getFromDb<T>(key);
+                    if (isMounted) {
+                        if (savedValue !== undefined) {
+                            setDataState(savedValue);
+                        }
                     }
-                    setIsLoaded(true);
+                } catch (error) {
+                    console.error(`Error reading IndexedDB key “${key}”:`, error);
+                } finally {
+                    if (isMounted) {
+                        setIsLoaded(true); // This now only happens AFTER the async operation is complete.
+                    }
                 }
-            }).catch(error => {
-                console.error(`Error reading IndexedDB key “${key}”:`, error);
+            } else {
                  if (isMounted) {
-                    setIsLoaded(true); // Still set to loaded on error to prevent app freeze
-                }
-            });
-        }
+                    setIsLoaded(true);
+                 }
+            }
+        };
+
+        loadData();
 
         return () => {
             isMounted = false;
@@ -32,8 +41,6 @@ export function useDataPersistence<T>(key: string, initialValue: T): { data: T; 
     }, [key]);
     
     const setData: Dispatch<SetStateAction<T>> = useCallback((newValue) => {
-        // We don't check isLoaded here, because we might need to set data even if initial load isn't finished.
-        // The important part is that the component using this knows when it's safe to operate.
         setDataState(prevValue => {
             const resolvedValue = typeof newValue === 'function' 
                 ? (newValue as (prevState: T) => T)(prevValue) 
