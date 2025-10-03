@@ -153,7 +153,6 @@ export const TransactionProvider = ({ children }: { children: ReactNode }) => {
 
 
     const transactionsWithDetails = useMemo(() => {
-        // This is the critical fix. Do not process transactions until all data is loaded.
         if (!isLoaded) {
             return [];
         }
@@ -161,7 +160,6 @@ export const TransactionProvider = ({ children }: { children: ReactNode }) => {
         const allCategories: TransactionCategory[] = [...(creditCategories || []), ...(debitCategories || [])];
         
         return (_transactions || [])
-            // This filter is a safeguard against any previously corrupted data.
             .filter(t => t && t.id)
             .map(t => {
                 const category = t.categoryId ? allCategories.find(c => c.id === t.categoryId) : undefined;
