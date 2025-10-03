@@ -159,8 +159,10 @@ export const TransactionProvider = ({ children }: { children: ReactNode }) => {
 
         const allCategories: TransactionCategory[] = [...(creditCategories || []), ...(debitCategories || [])];
         
-        return (_transactions || []).filter(t => t && t.id).map(t => {
-            const category = t.categoryId ? allCategories.find(c => c.id === t.categoryId) : undefined;
+        return (_transactions || [])
+            .filter(t => t && t.id) // Defensive filter to remove any corrupted data
+            .map(t => {
+                const category = t.categoryId ? allCategories.find(c => c.id === t.categoryId) : undefined;
             
                 let categoryInstanceCount: number | undefined = undefined;
                 if (category?.hasCounter) {

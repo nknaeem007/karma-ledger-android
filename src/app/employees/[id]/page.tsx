@@ -16,7 +16,6 @@ import dynamic from 'next/dynamic';
 import Image from 'next/image';
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger, DialogFooter, DialogDescription } from '@/components/ui/dialog';
 import { PasswordPromptDialog } from '@/components/PasswordPromptDialog';
-import { ClientOnly } from '@/components/client/ClientOnly';
 import { cn } from '@/lib/utils';
 import { Textarea } from '@/components/ui/textarea';
 import { Label } from '@/components/ui/label';
@@ -465,16 +464,14 @@ const EmployeeDetailPage = () => {
                     <CardTitle className="text-base font-semibold">Transaction History</CardTitle>
                 </CardHeader>
                 <CardContent className="p-2">
-                    <ClientOnly>
-                        <EmployeeTransactionList 
-                            transactions={employeeTransactions} 
-                            employee={employee}
-                            onEdit={(transaction) => setEditingTransaction(transaction)}
-                            onDelete={handleDeleteRequest}
-                            onSplit={handleSplitRequest}
-                            onToggleDiscard={handleToggleDiscard}
-                        />
-                    </ClientOnly>
+                    <EmployeeTransactionList 
+                        transactions={employeeTransactions} 
+                        employee={employee}
+                        onEdit={(transaction) => setEditingTransaction(transaction)}
+                        onDelete={handleDeleteRequest}
+                        onSplit={handleSplitRequest}
+                        onToggleDiscard={handleToggleDiscard}
+                    />
                 </CardContent>
             </Card>
 
