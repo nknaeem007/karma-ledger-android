@@ -84,12 +84,13 @@ export const AppProvider = ({ children }: { children: ReactNode }) => {
     
     const generateUniqueId = useCallback((prefix: string) => {
         let newId: number;
+        let finalId: string = '';
         setIdCounter(prevCounter => {
             newId = prevCounter + 1;
+            finalId = `${prefix}_${newId}`;
             return newId;
         });
-        // @ts-ignore
-        return `${prefix}_${newId}`;
+        return finalId;
     }, [setIdCounter]);
 
     const isLoaded = employeesLoaded && transactionsLoaded && remindersLoaded && slipsLoaded && attachmentsLoaded && iconLoaded && idCounterLoaded && settingsLoaded;
@@ -119,7 +120,17 @@ export const AppProvider = ({ children }: { children: ReactNode }) => {
             const dataText = await dataFile.async("string");
             const data = JSON.parse(dataText);
             
-            const restoredSettings = { ...initialCategories, ...data.settings };
+            const defaultSettings: Settings = {
+                categories: initialCategories,
+                adminPassword: null,
+                passwordSettings: defaultPasswordSettings,
+                appTheme: 'default',
+                paymentSlipTemplate: 'template1',
+                companyDetails: defaultCompanyDetails,
+                autoBackupSettings: defaultAutoBackupSettings,
+            };
+
+            const restoredSettings = { ...defaultSettings, ...data.settings };
             
             setRawEmployees(data.employees || []);
             setTransactions(data.transactions || []);

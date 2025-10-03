@@ -73,21 +73,6 @@ export type Transaction = {
     discardRemark?: string;
 };
 
-// This type is now obsolete but kept for reference to understand the fix.
-// It should not be used for new development.
-export type JournalEntry = {
-    id: string;
-    employeeId: string;
-    date: string;
-    amount: number;
-    note?: string;
-    categoryId?: string;
-    categoryName?: string;
-    categoryIcon?: keyof typeof icons;
-    categoryColor?: string;
-    type: 'Debit';
-}
-
 export type CreateTransactionPayload = {
     employeeIds: string[];
     type: 'Credit' | 'Debit';
@@ -148,5 +133,5 @@ export type Reminder = {
   attachmentName?: string;
 };
 
-export type NewReminderData = Omit<Reminder, 'id' | 'isCompleted'> & { attachmentFile?: File };
-export type UpdateReminderData = Partial<Omit<Reminder, 'id' | 'isCompleted'>> & { id: string, attachmentFile?: File };
+export type NewReminderData = Omit<Reminder, 'id' | 'isCompleted' | 'attachmentDataUrl'> & { attachmentFile?: File };
+export type UpdateReminderData = Partial<Omit<Reminder, 'id' | 'isCompleted' | 'attachmentDataUrl'>> & { id: string, attachmentFile?: File };

@@ -31,12 +31,13 @@ export const EmployeeContext = createContext<EmployeeContextType>({
 export const useEmployeeContext = () => useContext(EmployeeContext);
 
 export const EmployeeProvider = ({ children }: { children: ReactNode }) => {
-    const { _rawEmployees, _setRawEmployees, _attachments, _setAttachments, generateUniqueId, _transactions, _setTransactions } = useAppComponent();
+    const { isLoaded: isAppLoaded, _rawEmployees, _setRawEmployees, _attachments, _setAttachments, generateUniqueId, _transactions, _setTransactions } = useAppComponent();
     const { creditCategories } = useSettingsContext();
     const { addTransaction } = useTransactionContext();
 
 
     const employees = useMemo(() => {
+        if (!isAppLoaded) return [];
         return (_rawEmployees || []).map(employee => {
             const employeeTransactions = (_transactions || []).filter(
                 t => t.employeeId === employee.id && !t.isDiscarded
@@ -51,7 +52,7 @@ export const EmployeeProvider = ({ children }: { children: ReactNode }) => {
                 initials: employee.name.trim().split(' ').map(n => n[0]).join('').toUpperCase(),
             };
         });
-    }, [_rawEmployees, _transactions, _attachments]);
+    }, [isAppLoaded, _rawEmployees, _transactions, _attachments]);
 
     const addEmployee = useCallback(async (newEmployeeData: NewEmployeeData) => {
         const { avatarFile, ...restData } = newEmployeeData;
@@ -104,7 +105,7 @@ export const EmployeeProvider = ({ children }: { children: ReactNode }) => {
             })
             return newAttachments;
         });
-    }, [_transactions, _setRawEmployees, _setTransactions, _setAttachments]);
+    }, [_transactions, _rawEmployees, _setRawEmployees, _setTransactions, _setAttachments]);
 
     const toggleIgnoreEmployee = useCallback((employeeId: string) => {
         _setRawEmployees(prev => (prev || []).map(e => e.id === employeeId ? { ...e, isIgnored: !e.isIgnored } : e));

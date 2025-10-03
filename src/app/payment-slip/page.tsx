@@ -1,5 +1,4 @@
 
-
 "use client";
 
 import * as React from 'react';
@@ -21,7 +20,7 @@ import { useEmployeeContext } from '@/context/EmployeeContext';
 import { useTransactionContext } from '@/context/TransactionContext';
 import { useSettingsContext } from '@/context/SettingsContext';
 import { usePaymentSlipContext } from '@/context/PaymentSlipContext';
-import type { Employee, DeductionItem, PaymentSlipData, SlipStatus, Transaction, JournalEntry, CreateTransactionPayload } from '@/lib/types';
+import type { Employee, DeductionItem, PaymentSlipData, SlipStatus, Transaction, CreateTransactionPayload } from '@/lib/types';
 import { useToast } from '@/hooks/use-toast';
 import { cn } from '@/lib/utils';
 import dynamic from 'next/dynamic';
@@ -163,13 +162,11 @@ const PaymentSlipPageComponent = () => {
             
             toast({ title: 'Slip Generated', description: 'Payment slip saved and downloaded.' });
             
-            const transactionsToCreate: CreateTransactionPayload[] = [];
-            
             if (netPay < 0) {
                 const settlementCategory = creditCategories.find(c => c.name.toLowerCase().includes('settlement'));
                 const existingDebit = selectedEmployee.balance < 0 ? Math.abs(selectedEmployee.balance) : 0;
                 if (existingDebit > 0) {
-                    transactionsToCreate.push({
+                    await addTransaction({
                         employeeIds: [selectedEmployee.id],
                         type: 'Credit',
                         amount: existingDebit,
@@ -179,11 +176,11 @@ const PaymentSlipPageComponent = () => {
                     });
                 }
                 
-                await sleep(1);
+                await sleep(10); // small delay to ensure state updates
 
                 const dueAmount = Math.abs(netPay);
                 const dueCategory = debitCategories.find(c => c.name.toLowerCase().includes('due'));
-                transactionsToCreate.push({
+                await addTransaction({
                     employeeIds: [selectedEmployee.id],
                     type: 'Debit',
                     amount: dueAmount,
@@ -198,7 +195,7 @@ const PaymentSlipPageComponent = () => {
                 const existingDebitDeduction = deductions.find(d => d.type === DEDUCTION_TYPE.DEBIT);
                 if (existingDebitDeduction && existingDebitDeduction.amount > 0) {
                     const settlementCategory = creditCategories.find(c => c.name.toLowerCase().includes('settlement'));
-                    transactionsToCreate.push({
+                    await addTransaction({
                         employeeIds: [selectedEmployee.id],
                         type: 'Credit',
                         amount: existingDebitDeduction.amount,
@@ -212,7 +209,7 @@ const PaymentSlipPageComponent = () => {
             const specialDeductions = deductions.filter(d => d.type === DEDUCTION_TYPE.SPECIAL && d.amount > 0);
             if (specialDeductions.length > 0) {
                 for (const deduction of specialDeductions) {
-                    transactionsToCreate.push({
+                    await addTransaction({
                         employeeIds: [selectedEmployee.id],
                         type: 'Debit',
                         amount: deduction.amount,
@@ -220,16 +217,8 @@ const PaymentSlipPageComponent = () => {
                         note: `Payslip Deduction: ${deduction.name}`,
                         categoryId: deduction.categoryId,
                     });
-                    await sleep(1);
+                    await sleep(10); // small delay
                 }
-            }
-
-            if (transactionsToCreate.length > 0) {
-                for (const txn of transactionsToCreate) {
-                    await addTransaction(txn);
-                    await sleep(1);
-                }
-                toast({ title: 'Ledger Updated', description: 'Account balances have been adjusted.'});
             }
 
         } catch (error) {

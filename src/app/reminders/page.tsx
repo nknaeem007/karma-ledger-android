@@ -1,5 +1,4 @@
 
-
 "use client";
 
 import React, { useState, useContext, useMemo } from 'react';
@@ -83,7 +82,7 @@ const ReminderDialog: React.FC<{
         const combinedDateTime = new Date(values.date);
         combinedDateTime.setHours(hours, minutes);
 
-        const data: NewReminderData | UpdateReminderData = {
+        const data = {
             ...(reminder && { id: reminder.id }),
             title: values.title,
             note: values.note || '',
@@ -335,9 +334,9 @@ const RemindersPage = () => {
                                     </div>
                                     <div className="flex items-center gap-1">
                                         <ReminderDialog reminder={reminder} onSave={handleSave}>
-                                            <Button variant="ghost" size="icon" className="h-8 w-8"><Edit /></Button>
+                                            <Button variant="ghost" size="icon" className="h-8 w-8"><Edit className="h-4 w-4" /></Button>
                                         </ReminderDialog>
-                                        <Button variant="ghost" size="icon" className="h-8 w-8 text-destructive" onClick={() => deleteReminder(reminder.id)}><Trash2 /></Button>
+                                        <Button variant="ghost" size="icon" className="h-8 w-8 text-destructive" onClick={() => deleteReminder(reminder.id)}><Trash2 className="h-4 w-4" /></Button>
                                     </div>
                                 </div>
                             )

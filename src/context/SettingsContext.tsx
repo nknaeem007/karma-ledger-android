@@ -55,7 +55,7 @@ export const SettingsContext = createContext<SettingsContextType>({
 export const useSettingsContext = () => useContext(SettingsContext);
 
 export const SettingsProvider = ({ children }: { children: ReactNode }) => {
-    const { _allSettings, _setAllSettings, _appIcon, _setAppIcon, generateUniqueId } = useAppComponent();
+    const { isLoaded, _allSettings, _setAllSettings, _appIcon, _setAppIcon, generateUniqueId } = useAppComponent();
     const { setTheme } = useTheme();
 
     const { categories, adminPassword, passwordSettings, appTheme, paymentSlipTemplate, companyDetails, autoBackupSettings } = _allSettings;
