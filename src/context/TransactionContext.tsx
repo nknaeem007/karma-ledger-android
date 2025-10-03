@@ -130,8 +130,7 @@ export const TransactionProvider = ({ children }: { children: ReactNode }) => {
             const txns = prevTransactions || [];
             const originalTransaction = txns.find(t => t.id === originalTransactionId);
             if (!originalTransaction) return txns;
-    
-            // Create the new split transactions
+
             const newTransactions = splits.map(split => ({
                 ...masterData,
                 id: generateUniqueId('t'),
@@ -141,8 +140,7 @@ export const TransactionProvider = ({ children }: { children: ReactNode }) => {
                 remark: masterData.note,
                 attachmentName: originalTransaction.attachmentName,
             }));
-    
-            // Handle attachments if they exist
+
             const attachmentKey = `attachment_${originalTransactionId}`;
             const attachment = _attachments?.[attachmentKey];
             if (attachment) {
@@ -152,18 +150,19 @@ export const TransactionProvider = ({ children }: { children: ReactNode }) => {
                 });
                 _setAttachments(prev => ({ ...prev, ...newAttachments }));
             }
-    
-            // Create the updated (discarded) version of the original transaction
-            const discardedOriginal = {
-                ...originalTransaction,
-                isDiscarded: true,
-                discardRemark: 'Split into multiple transactions'
-            };
-    
-            // Filter out the original transaction and add the discarded version plus the new splits
-            const otherTransactions = txns.filter(t => t.id !== originalTransactionId);
-            
-            return [...otherTransactions, discardedOriginal, ...newTransactions];
+
+            const finalTransactions = txns.map(t => {
+                if (t.id === originalTransactionId) {
+                    return {
+                        ...t,
+                        isDiscarded: true,
+                        discardRemark: 'Split into multiple transactions'
+                    };
+                }
+                return t;
+            }).concat(newTransactions);
+
+            return finalTransactions;
         });
     }, [_setTransactions, _setAttachments, generateUniqueId, _attachments]);
 
