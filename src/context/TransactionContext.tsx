@@ -110,7 +110,7 @@ export const TransactionProvider = ({ children }: { children: ReactNode }) => {
             reader.readAsDataURL(attachmentFile);
         }
 
-        _setTransactions(prev => (prev || []).map(t => t.id === restData.id ? { ...t, ...restData, id: t.id, attachmentName: attachmentFile?.name ?? t.attachmentName } : t));
+        _setTransactions(prev => (prev || []).map(t => t.id === restData.id ? { ...t, ...restData, attachmentName: attachmentFile?.name ?? t.attachmentName } : t));
     }, [_setTransactions, _setAttachments]);
     
     const deleteTransaction = useCallback((transactionId: string) => {
