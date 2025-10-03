@@ -39,7 +39,7 @@ const DEDUCTION_TYPE = {
 };
 
 const PaymentSlipPageComponent = () => {
-    const { employees } = useEmployeeContext();
+    const { employees, clearEmployeeDebit } = useEmployeeContext();
     const { addTransactions } = useTransactionContext();
     const { saveSlip } = usePaymentSlipContext();
     const { companyDetails, creditCategories, debitCategories } = useSettingsContext();
@@ -153,30 +153,27 @@ const PaymentSlipPageComponent = () => {
             // Step 3: Process transactions after slip generation
             const transactionsToCreate = [];
             
-            const existingDebitDeduction = deductions.find(d => d.type === DEDUCTION_TYPE.DEBIT);
-            if (existingDebitDeduction && existingDebitDeduction.amount > 0) {
-                const settlementCategory = creditCategories.find(c => c.name.toLowerCase().includes('settlement'));
-                transactionsToCreate.push({
-                    type: 'Credit', amount: existingDebitDeduction.amount, note: 'Debit Cleared via Payslip',
-                    categoryId: settlementCategory?.id,
-                });
+            if (netPay < 0) {
+                const debitClearTransaction = clearEmployeeDebit(selectedEmployee.id);
+                if (debitClearTransaction) {
+                    transactionsToCreate.push(debitClearTransaction);
+                }
+            } else {
+                const existingDebitDeduction = deductions.find(d => d.type === DEDUCTION_TYPE.DEBIT);
+                if (existingDebitDeduction && existingDebitDeduction.amount > 0) {
+                    const settlementCategory = creditCategories.find(c => c.name.toLowerCase().includes('settlement'));
+                    transactionsToCreate.push({
+                        type: 'Credit', amount: existingDebitDeduction.amount, note: 'Debit Cleared via Payslip',
+                        categoryId: settlementCategory?.id,
+                        employeeIds: [selectedEmployee.id],
+                        date: new Date().toISOString(),
+                    });
+                }
             }
 
-            if (netPay < 0) {
-                const dueCategory = debitCategories.find(c => c.name.toLowerCase().includes('due'));
-                transactionsToCreate.push({
-                    type: 'Debit', amount: Math.abs(netPay), note: `Due from ${payPeriod} payslip`,
-                    categoryId: dueCategory?.id,
-                });
-            }
 
             if (transactionsToCreate.length > 0) {
-                const newTransactions = transactionsToCreate.map(t => ({
-                    ...t,
-                    employeeIds: [selectedEmployee.id],
-                    date: new Date().toISOString(),
-                }));
-                addTransactions(newTransactions as any);
+                addTransactions(transactionsToCreate as any);
                 toast({ title: 'Ledger Updated', description: 'Account balances have been adjusted.'});
             }
 
@@ -376,3 +373,5 @@ const PaymentSlipPageComponent = () => {
 }
 
 export default React.memo(PaymentSlipPageComponent);
+
+    
