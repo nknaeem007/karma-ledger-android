@@ -130,34 +130,40 @@ export const TransactionProvider = ({ children }: { children: ReactNode }) => {
             const txns = prevTransactions || [];
             const originalTransaction = txns.find(t => t.id === originalTransactionId);
             if (!originalTransaction) return txns;
-
-            // Discard the original transaction instead of removing it
-            const updatedOriginalTxn = { ...originalTransaction, isDiscarded: true, discardRemark: 'Split into multiple transactions' };
-            
-            const newTransactions: Transaction[] = splits.map(split => ({
+    
+            // Create the new split transactions
+            const newTransactions = splits.map(split => ({
                 ...masterData,
                 id: generateUniqueId('t'),
                 employeeId: split.employeeId,
                 amount: split.amount,
                 note: "Split Transaction",
                 remark: masterData.note,
-                attachmentName: originalTransaction?.attachmentName,
+                attachmentName: originalTransaction.attachmentName,
             }));
-
-            // Handle attachments
+    
+            // Handle attachments if they exist
             const attachmentKey = `attachment_${originalTransactionId}`;
             const attachment = _attachments?.[attachmentKey];
             if (attachment) {
-                const newAttachments: Record<string, {name: string, dataUrl: string}> = {};
+                const newAttachments: Record<string, { name: string; dataUrl: string }> = {};
                 newTransactions.forEach(nt => {
                     newAttachments[`attachment_${nt.id}`] = attachment;
                 });
-                _setAttachments(prev => ({...prev, ...newAttachments}));
+                _setAttachments(prev => ({ ...prev, ...newAttachments }));
             }
+    
+            // Create the updated (discarded) version of the original transaction
+            const discardedOriginal = {
+                ...originalTransaction,
+                isDiscarded: true,
+                discardRemark: 'Split into multiple transactions'
+            };
+    
+            // Filter out the original transaction and add the discarded version plus the new splits
+            const otherTransactions = txns.filter(t => t.id !== originalTransactionId);
             
-            // Replace original with the updated (discarded) one, and add new splits
-            const finalTransactions = txns.map(t => t.id === originalTransactionId ? updatedOriginalTxn : t);
-            return [...finalTransactions, ...newTransactions];
+            return [...otherTransactions, discardedOriginal, ...newTransactions];
         });
     }, [_setTransactions, _setAttachments, generateUniqueId, _attachments]);
 
@@ -208,4 +214,3 @@ export const TransactionProvider = ({ children }: { children: ReactNode }) => {
         </TransactionContext.Provider>
     );
 };
-
