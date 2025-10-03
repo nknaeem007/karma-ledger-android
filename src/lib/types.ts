@@ -101,7 +101,7 @@ export type CreateTransactionPayload = {
 };
 
 
-export type UpdateTransactionData = Partial<Omit<Transaction, 'id' | 'employeeId'>> & { id: string, employeeId: string, attachmentFile?: File, date?: Date | string, time?: string };
+export type UpdateTransactionData = Omit<Partial<Transaction>, 'id' | 'employeeId' | 'date'> & { id: string; employeeId: string; date: string; attachmentFile?: File };
 
 
 export type TransactionCategory = {
