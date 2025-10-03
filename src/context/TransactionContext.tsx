@@ -110,7 +110,7 @@ export const TransactionProvider = ({ children }: { children: ReactNode }) => {
             reader.readAsDataURL(attachmentFile);
         }
 
-        _setTransactions(prev => (prev || []).map(t => t.id === restData.id ? { ...t, ...restData, id: restData.id, attachmentName: attachmentFile?.name ?? t.attachmentName } : t));
+        _setTransactions(prev => (prev || []).map(t => t.id === restData.id ? { ...t, ...restData, id: t.id, attachmentName: attachmentFile?.name ?? t.attachmentName } : t));
     }, [_setTransactions, _setAttachments]);
     
     const deleteTransaction = useCallback((transactionId: string) => {
@@ -158,7 +158,8 @@ export const TransactionProvider = ({ children }: { children: ReactNode }) => {
                 return newAttachments;
             });
             
-            return [...prevTransactions.filter(t => t.id !== originalTransactionId), ...newTransactions];
+            const otherTransactions = prevTransactions.filter(t => t.id !== originalTransactionId);
+            return [...otherTransactions, ...newTransactions];
         });
     }, [_setTransactions, _setAttachments, generateUniqueId]);
 
