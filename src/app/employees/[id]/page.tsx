@@ -5,7 +5,6 @@ import React, { useState, useContext, useMemo, useCallback } from 'react';
 import { useParams, useRouter } from 'next/navigation';
 import { Transaction, Employee } from '@/lib/types';
 import { Card, CardHeader, CardTitle, CardDescription, CardContent } from "@/components/ui/card";
-import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { IndianRupee, ArrowUpRight, ArrowDownLeft, Edit, Trash2, GitMerge, Lock, Signature, MoreVertical, EyeOff, RotateCw, Eye, Paperclip, Download, FileText, Ban, Info, Plus, Minus, Tag, AlertTriangle } from 'lucide-react';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
@@ -22,7 +21,7 @@ import { Label } from '@/components/ui/label';
 import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle, AlertDialogTrigger } from '@/components/ui/alert-dialog';
 import { useEmployeeContext } from '@/context/EmployeeContext';
 import { useTransactionContext } from '@/context/TransactionContext';
-import { useIsMobile } from '@/hooks/use-mobile';
+import { useIsMobile } from '@/hooks/use-is-mobile';
 import { Tooltip, TooltipProvider, TooltipTrigger, TooltipContent } from '@/components/ui/tooltip';
 import Link from 'next/link';
 
@@ -383,28 +382,6 @@ const EmployeeDetailPage = () => {
             <Card>
                 <CardHeader className="p-3">
                     <div className="flex items-start gap-3">
-                        <div className="relative group shrink-0">
-                            <Avatar className="h-10 w-10 border">
-                                <AvatarImage src={employee.avatarDataUrl || employee.avatar} alt={employee.name} data-ai-hint="person portrait"/>
-                                <AvatarFallback>{employee.initials}</AvatarFallback>
-                            </Avatar>
-                            {employee.avatarDataUrl && (
-                            <Dialog>
-                                <DialogTrigger asChild>
-                                    <div className="absolute inset-0 bg-black/50 flex items-center justify-center rounded-full opacity-0 group-hover:opacity-100 transition-opacity cursor-pointer">
-                                        <Eye className="h-4 w-4 text-white" />
-                                    </div>
-                                </DialogTrigger>
-                                <DialogContent className="max-w-md">
-                                    <DialogHeader><DialogTitle>Profile Photo</DialogTitle></DialogHeader>
-                                    <div className="p-4 bg-muted rounded-lg">
-                                        <Image src={employee.avatarDataUrl} alt="Employee Avatar" width={400} height={400} className="w-full h-auto rounded-lg" />
-                                    </div>
-                                </DialogContent>
-                            </Dialog>
-                            )}
-                        </div>
-                        
                         <div className="flex-1 min-w-0">
                             <div className="flex items-start justify-between">
                                 <div>

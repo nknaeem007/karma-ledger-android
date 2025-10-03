@@ -19,7 +19,6 @@ import {
   TableRow,
 } from '@/components/ui/table';
 import { Input } from '@/components/ui/input';
-import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
 import Link from 'next/link';
 import { Employee } from '@/lib/types';
 import { Checkbox } from '@/components/ui/checkbox';
@@ -39,7 +38,7 @@ import dynamic from 'next/dynamic';
 import { cn } from '@/lib/utils';
 import { PasswordPromptDialog } from '@/components/PasswordPromptDialog';
 import { ScrollArea } from '@/components/ui/scroll-area';
-import { useIsMobile } from '@/hooks/use-mobile';
+import { useIsMobile } from '@/hooks/use-is-mobile';
 import { Label } from '@/components/ui/label';
 import { useEmployeeContext } from '@/context/EmployeeContext';
 import { useTransactionContext } from '@/context/TransactionContext';
@@ -203,10 +202,6 @@ const EmployeesPage = () => {
                     aria-label={`Select ${employee.name}`}
                 />
                 <Link href={`/employees/${employee.id}`} className="flex-1 flex items-center gap-3 hover:underline" onClick={(e) => e.stopPropagation()}>
-                    <Avatar className="h-9 w-9 border">
-                        <AvatarImage src={employee.avatarDataUrl || employee.avatar} alt={employee.name} data-ai-hint="person portrait" />
-                        <AvatarFallback className="text-xs">{employee.initials}</AvatarFallback>
-                    </Avatar>
                     <div className="flex-1 overflow-hidden">
                         <p className={cn("font-medium text-sm leading-tight truncate", employee.isIgnored && "text-muted-foreground line-through")}>{employee.name}</p>
                         <p className={`font-mono text-xs font-semibold ${employee.balance >= 0 ? 'text-green-500' : 'text-red-500'}`}>
@@ -378,10 +373,6 @@ const EmployeesPage = () => {
                       </TableCell>
                       <TableCell className="p-2 md:p-4">
                         <Link href={`/employees/${employee.id}`} className="flex items-center gap-3 hover:underline" onClick={(e) => e.stopPropagation()}>
-                          <Avatar className="h-8 w-8 md:h-10 md:w-10 border">
-                            <AvatarImage src={employee.avatarDataUrl || employee.avatar} alt={employee.name} data-ai-hint="person portrait" />
-                            <AvatarFallback className="text-xs">{employee.initials}</AvatarFallback>
-                          </Avatar>
                           <div>
                             <p className={cn("font-medium text-sm leading-tight", employee.isIgnored && "text-muted-foreground line-through")}>{employee.name}</p>
                             <p className="text-xs text-muted-foreground">{employee.company} - {employee.group}</p>

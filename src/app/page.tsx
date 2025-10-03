@@ -18,7 +18,6 @@ import {
   CardHeader,
   CardTitle,
 } from '@/components/ui/card';
-import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
 import { Calendar } from "@/components/ui/calendar";
 import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover';
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger } from '@/components/ui/dialog';
@@ -135,10 +134,6 @@ const DashboardPage = () => {
                 return (
                   <div key={transaction.id} className="flex items-center p-2 -mx-2 rounded-lg hover:bg-muted/50 transition-colors">
                       <Link href={`/employees/${employee.id}`} className="flex-1 flex items-center min-w-0">
-                          <Avatar className="h-9 w-9 sm:h-10 sm:w-10">
-                              <AvatarImage src={employee.avatarDataUrl || employee.avatar} alt={employee.name} data-ai-hint="person portrait" />
-                              <AvatarFallback>{employee.initials}</AvatarFallback>
-                          </Avatar>
                           <div className="ml-3 flex-grow overflow-hidden">
                               <p className="font-medium text-sm sm:text-base truncate">{employee.name}</p>
                               <p className="text-xs text-muted-foreground">{format(new Date(transaction.date), 'd MMM yyyy, h:mm a')}</p>

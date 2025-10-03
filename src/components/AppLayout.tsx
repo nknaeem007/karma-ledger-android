@@ -44,7 +44,6 @@ import {
   SidebarTrigger,
 } from '@/components/ui/sidebar';
 import { Button } from '@/components/ui/button';
-import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -190,10 +189,6 @@ export function AppLayout({ children }: { children: React.ReactNode }) {
                  <DropdownMenu>
                     <DropdownMenuTrigger asChild>
                       <div className="flex items-center gap-3 p-2 group-data-[collapsible=icon]:justify-center group-data-[collapsible=icon]:p-1 group-data-[collapsible=icon]:w-auto hover:bg-sidebar-accent rounded-md cursor-pointer">
-                        <Avatar className="h-8 w-8">
-                          <AvatarImage src={"https://picsum.photos/100"} alt="Admin" data-ai-hint="person portrait"/>
-                          <AvatarFallback>{'A'}</AvatarFallback>
-                        </Avatar>
                         <div className="flex flex-col group-data-[collapsible=icon]:hidden">
                           <span className="text-sm font-semibold">{'Admin User'}</span>
                           <span className="text-xs text-muted-foreground">{'admin@example.com'}</span>
