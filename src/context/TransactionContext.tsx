@@ -128,38 +128,40 @@ export const TransactionProvider = ({ children }: { children: ReactNode }) => {
     }, [_setTransactions]);
 
     const updateAndSplitTransaction = useCallback((originalTransactionId: string, masterData: Omit<Transaction, 'id' | 'employeeId' | 'amount'>, splits: TransactionSplit[]) => {
-        const newTransactions: Transaction[] = [];
-        const newAttachments: Record<string, { name: string; dataUrl: string; }> = {};
-        
-        const originalTransaction = _transactions.find(t => t.id === originalTransactionId);
-        
-        for (const split of splits) {
-            const newId = generateUniqueId('t');
-            
-            if (originalTransaction?.attachmentName) {
-                const attachmentKey = `attachment_${originalTransaction.id}`;
-                const attachment = _attachments[attachmentKey];
-                if (attachment) {
-                    newAttachments[`attachment_${newId}`] = attachment;
-                }
-            }
+        _setTransactions(prevTransactions => {
+            const originalTransaction = prevTransactions.find(t => t.id === originalTransactionId);
+            if (!originalTransaction) return prevTransactions;
 
-            newTransactions.push({
-                ...masterData,
-                id: newId,
-                employeeId: split.employeeId,
-                amount: split.amount,
-                note: "Split Transaction",
-                remark: masterData.note, // Carry over original note as remark
-                attachmentName: originalTransaction?.attachmentName,
+            const newTransactions: Transaction[] = splits.map(split => {
+                const newId = generateUniqueId('t');
+                return {
+                    ...masterData,
+                    id: newId,
+                    employeeId: split.employeeId,
+                    amount: split.amount,
+                    note: "Split Transaction",
+                    remark: masterData.note,
+                    attachmentName: originalTransaction.attachmentName,
+                };
             });
-        }
-        
-        _setTransactions(prev => [...prev.filter(t => t.id !== originalTransactionId), ...newTransactions]);
-        if (Object.keys(newAttachments).length > 0) {
-            _setAttachments(prev => ({...prev, ...newAttachments}));
-        }
-    }, [_transactions, _attachments, _setTransactions, _setAttachments, generateUniqueId]);
+
+            _setAttachments(prevAttachments => {
+                const newAttachments = { ...prevAttachments };
+                if (originalTransaction.attachmentName) {
+                    const attachmentKey = `attachment_${originalTransaction.id}`;
+                    const attachment = prevAttachments[attachmentKey];
+                    if (attachment) {
+                        newTransactions.forEach(nt => {
+                            newAttachments[`attachment_${nt.id}`] = attachment;
+                        });
+                    }
+                }
+                return newAttachments;
+            });
+            
+            return [...prevTransactions.filter(t => t.id !== originalTransactionId), ...newTransactions];
+        });
+    }, [_setTransactions, _setAttachments, generateUniqueId]);
 
 
     const transactionsWithDetails = useMemo(() => {
