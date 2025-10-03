@@ -38,7 +38,7 @@ import dynamic from 'next/dynamic';
 import { cn } from '@/lib/utils';
 import { PasswordPromptDialog } from '@/components/PasswordPromptDialog';
 import { ScrollArea } from '@/components/ui/scroll-area';
-import { useIsMobile } from '@/hooks/use-is-mobile';
+import { useIsMobile } from '@/hooks/use-mobile';
 import { Label } from '@/components/ui/label';
 import { useEmployeeContext } from '@/context/EmployeeContext';
 import { useTransactionContext } from '@/context/TransactionContext';

@@ -11,25 +11,23 @@ export function useDataPersistence<T>(key: string, initialValue: T): { data: T; 
     useEffect(() => {
         let isMounted = true;
         const loadData = async () => {
-            if (typeof window !== 'undefined') {
-                try {
-                    const savedValue = await getFromDb<T>(key);
-                    if (isMounted) {
-                        if (savedValue !== undefined) {
-                            setDataState(savedValue);
-                        }
-                    }
-                } catch (error) {
-                    console.error(`Error reading IndexedDB key “${key}”:`, error);
-                } finally {
-                    if (isMounted) {
-                        setIsLoaded(true);
+            if (typeof window === 'undefined') {
+                if (isMounted) setIsLoaded(true);
+                return;
+            }
+            try {
+                const savedValue = await getFromDb<T>(key);
+                if (isMounted) {
+                    if (savedValue !== undefined) {
+                        setDataState(savedValue);
                     }
                 }
-            } else {
-                 if (isMounted) {
+            } catch (error) {
+                console.error(`Error reading IndexedDB key “${key}”:`, error);
+            } finally {
+                if (isMounted) {
                     setIsLoaded(true);
-                 }
+                }
             }
         };
 
