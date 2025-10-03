@@ -1,9 +1,8 @@
 
-
 "use client";
 
 import React, { createContext, useState, ReactNode, useEffect, useCallback, useMemo, useRef, useContext } from 'react';
-import type { Employee, NewEmployeeData, Transaction } from '@/lib/types';
+import type { Employee, NewEmployeeData, Transaction, CreateTransactionData } from '@/lib/types';
 import { useAppComponent } from './AppContext';
 import { useSettingsContext } from './SettingsContext';
 import { endOfDay } from 'date-fns';
@@ -15,7 +14,7 @@ interface EmployeeContextType {
     deleteEmployee: (employeeId: string) => void;
     toggleIgnoreEmployee: (employeeId: string) => void;
     toggleMultipleEmployeeDebitLock: (employeeIds: string[]) => void;
-    clearMultipleEmployeeDebits: (employeeIds: string[]) => Transaction[];
+    clearMultipleEmployeeDebits: (employeeIds: string[]) => CreateTransactionData[];
 }
 
 export const EmployeeContext = createContext<EmployeeContextType>({
@@ -118,27 +117,23 @@ export const EmployeeProvider = ({ children }: { children: ReactNode }) => {
         });
     }, [_setRawEmployees]);
     
-    const clearMultipleEmployeeDebits = useCallback((employeeIds: string[]): Transaction[] => {
+    const clearMultipleEmployeeDebits = useCallback((employeeIds: string[]): CreateTransactionData[] => {
         const employeesToClear = employees.filter(e => 
             employeeIds.includes(e.id) && e.balance < 0 && !e.isDebitLocked
         );
         if (employeesToClear.length === 0) return [];
         
         const settlementCategory = creditCategories.find(c => c.name.toLowerCase().includes('settlement'));
-        const newCreditTransactions = employeesToClear.map((employee) => ({
-            id: generateUniqueId('t'),
-            employeeId: employee.id,
-            type: 'Credit' as 'Credit' | 'Debit',
+        const newCreditTransactions: CreateTransactionData[] = employeesToClear.map((employee) => ({
+            employeeIds: [employee.id],
+            type: 'Credit',
             amount: Math.abs(employee.balance),
             date: new Date().toISOString(),
             note: 'Debit Cleared',
             categoryId: settlementCategory?.id,
-            categoryName: settlementCategory?.name || 'Settlement',
-            categoryIcon: settlementCategory?.icon || 'ShieldCheck',
-            categoryColor: settlementCategory?.color || '#3b82f6',
         }));
         return newCreditTransactions;
-    }, [employees, creditCategories, generateUniqueId]);
+    }, [employees, creditCategories]);
 
 
     const contextValue: EmployeeContextType = {

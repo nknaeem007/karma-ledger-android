@@ -138,7 +138,7 @@ const EmployeesPage = () => {
       const transactionsToClear = clearMultipleEmployeeDebits(selectedDebitEmployees.map(e => e!.id));
       if (transactionsToClear.length > 0) {
         await Promise.all(transactionsToClear.map(txn => addTransaction(txn)));
-        setRecentlyCleared(transactionsToClear.map(t => t.employeeId));
+        setRecentlyCleared(transactionsToClear.flatMap(t => t.employeeIds || []));
         setSelectedEmployeeIds([]);
         toast({
           title: 'Debit Cleared',
