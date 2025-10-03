@@ -120,6 +120,13 @@ const EmployeeTransactionList = React.memo(({
                          isBulkDebitClear && "bg-blue-500/10 border-blue-500/20",
                          isDueFromPayslip && "bg-red-500/10 border-red-500/20"
                          )}>
+                        <div onClick={(e) => {
+                            // Don't navigate if the user clicks inside the dropdown area
+                             if ((e.target as HTMLElement).closest('[data-radix-dropdown-menu-content]')) {
+                                e.stopPropagation();
+                                e.preventDefault();
+                            }
+                        }}>
                         <Link href={`/employees/${employee?.id}`} className="block p-2 hover:bg-muted/30 rounded-md">
                            <div className="flex items-center gap-2">
                                <div className="flex-1 grid grid-cols-[auto_1fr] gap-x-2">
@@ -136,6 +143,9 @@ const EmployeeTransactionList = React.memo(({
                                                     <p>{transactionTitle}</p>
                                                 </TooltipContent>
                                             </Tooltip>
+                                        {transaction.isJournalEntry && (
+                                            <Badge variant="outline" className="py-0 px-1 text-[8px] leading-tight whitespace-nowrap bg-purple-100 text-purple-800 border-purple-200">J</Badge>
+                                        )}
                                         {transaction.note && categoryWithCounter && (
                                             <Badge variant="outline" className="py-0 px-1 text-[8px] leading-tight whitespace-nowrap bg-yellow-100 text-yellow-800 border-yellow-200">{categoryWithCounter}</Badge>
                                         )}
@@ -157,6 +167,7 @@ const EmployeeTransactionList = React.memo(({
                                 </div>
                            </div>
                         </Link>
+                        </div>
                         <div className="absolute right-0 top-0 h-full flex items-center" onClick={(e) => e.stopPropagation()}>
                             <DropdownMenu>
                                 <DropdownMenuTrigger asChild>
@@ -303,7 +314,7 @@ const EmployeeDetailPage = () => {
     const employeeTransactions = useMemo(() => {
         if (!id) return [];
         return transactions
-            .filter(t => t.employeeId === id && new Date(t.date) <= endOfDay(new Date()) && !t.isJournalEntry)
+            .filter(t => t.employeeId === id)
             .sort((a,b) => new Date(b.date).getTime() - new Date(a.date).getTime());
     }, [id, transactions]);
 
