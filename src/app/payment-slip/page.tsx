@@ -21,7 +21,7 @@ import { useEmployeeContext } from '@/context/EmployeeContext';
 import { useTransactionContext } from '@/context/TransactionContext';
 import { useSettingsContext } from '@/context/SettingsContext';
 import { usePaymentSlipContext } from '@/context/PaymentSlipContext';
-import type { Employee, DeductionItem, PaymentSlipData, SlipStatus } from '@/lib/types';
+import type { Employee, DeductionItem, PaymentSlipData, SlipStatus, Transaction } from '@/lib/types';
 import { useToast } from '@/hooks/use-toast';
 import { cn } from '@/lib/utils';
 import dynamic from 'next/dynamic';
@@ -39,8 +39,8 @@ const DEDUCTION_TYPE = {
 };
 
 const PaymentSlipPageComponent = () => {
-    const { employees, clearEmployeeDebit } = useEmployeeContext();
-    const { addTransactions } = useTransactionContext();
+    const { employees, clearEmployeeDebit, toggleMultipleEmployeeDebitLock } = useEmployeeContext();
+    const { addTransactions, generateUniqueId, commitIdCounter } = useTransactionContext();
     const { saveSlip } = usePaymentSlipContext();
     const { companyDetails, creditCategories, debitCategories } = useSettingsContext();
     const { toast } = useToast();
@@ -151,29 +151,57 @@ const PaymentSlipPageComponent = () => {
             toast({ title: 'Slip Generated', description: 'Payment slip saved and downloaded.' });
             
             // Step 3: Process transactions after slip generation
-            const transactionsToCreate = [];
+            const transactionsToCreate: Transaction[] = [];
             
             if (netPay < 0) {
+                // 1. Clear existing debit
                 const debitClearTransaction = clearEmployeeDebit(selectedEmployee.id);
                 if (debitClearTransaction) {
                     transactionsToCreate.push(debitClearTransaction);
                 }
+                
+                // 2. Add new debit for the due amount
+                const dueAmount = Math.abs(netPay);
+                const dueCategory = debitCategories.find(c => c.name.toLowerCase().includes('due'));
+                const newDebitTransaction: Transaction = {
+                    id: generateUniqueId('t'),
+                    employeeId: selectedEmployee.id,
+                    type: 'Debit',
+                    amount: dueAmount,
+                    date: new Date().toISOString(),
+                    note: `Due from ${formatDate(payPeriod)} payslip`,
+                    categoryId: dueCategory?.id,
+                    categoryName: dueCategory?.name || "Payslip Due",
+                    categoryIcon: dueCategory?.icon || 'AlertTriangle',
+                    categoryColor: dueCategory?.color || '#f97316',
+                };
+                transactionsToCreate.push(newDebitTransaction);
+                commitIdCounter(); // Commit the ID for the new debit
+                
+                // 3. Lock the employee's debit
+                toggleMultipleEmployeeDebitLock([selectedEmployee.id]);
+
             } else {
                 const existingDebitDeduction = deductions.find(d => d.type === DEDUCTION_TYPE.DEBIT);
                 if (existingDebitDeduction && existingDebitDeduction.amount > 0) {
                     const settlementCategory = creditCategories.find(c => c.name.toLowerCase().includes('settlement'));
                     transactionsToCreate.push({
+                        id: generateUniqueId('t'),
+                        employeeId: selectedEmployee.id,
                         type: 'Credit', amount: existingDebitDeduction.amount, note: 'Debit Cleared via Payslip',
                         categoryId: settlementCategory?.id,
-                        employeeIds: [selectedEmployee.id],
+                        categoryName: settlementCategory?.name || "Settlement",
+                        categoryIcon: settlementCategory?.icon || "ShieldCheck",
+                        categoryColor: settlementCategory?.color,
                         date: new Date().toISOString(),
                     });
+                    commitIdCounter();
                 }
             }
 
 
             if (transactionsToCreate.length > 0) {
-                addTransactions(transactionsToCreate as any);
+                addTransactions(transactionsToCreate);
                 toast({ title: 'Ledger Updated', description: 'Account balances have been adjusted.'});
             }
 
@@ -370,6 +398,13 @@ const PaymentSlipPageComponent = () => {
             </div>
         </div>
     );
+}
+
+const formatDate = (dateString: string) => {
+    // Input format is "YYYY-MM"
+    const [year, month] = dateString.split('-');
+    const date = new Date(parseInt(year), parseInt(month) - 1);
+    return format(date, 'MMMM yyyy');
 }
 
 export default React.memo(PaymentSlipPageComponent);

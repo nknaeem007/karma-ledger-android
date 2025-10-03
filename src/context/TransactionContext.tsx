@@ -1,4 +1,5 @@
 
+
 "use client";
 
 import React, { createContext, useState, ReactNode, useEffect, useCallback, useMemo, useContext } from 'react';
@@ -15,6 +16,8 @@ interface TransactionContextType {
     toggleTransactionDiscard: (transactionId: string, remark?: string) => void;
     updateAndSplitTransaction: (originalTransactionId: string, masterData: Omit<NewTransactionData, 'employeeId' | 'amount' | 'employeeIds' | 'time'>, splits: TransactionSplit[]) => void;
     clearEmployeeDebit: (employeeId: string) => Transaction | null;
+    generateUniqueId: (prefix: string) => string;
+    commitIdCounter: () => void;
     _setTransactions: React.Dispatch<React.SetStateAction<Transaction[]>>;
 }
 
@@ -27,6 +30,8 @@ export const TransactionContext = createContext<TransactionContextType>({
     toggleTransactionDiscard: () => {},
     updateAndSplitTransaction: () => {},
     clearEmployeeDebit: () => null,
+    generateUniqueId: () => '',
+    commitIdCounter: () => {},
     _setTransactions: () => {},
 });
 
@@ -223,6 +228,8 @@ export const TransactionProvider = ({ children }: { children: ReactNode }) => {
         toggleTransactionDiscard,
         updateAndSplitTransaction,
         clearEmployeeDebit,
+        generateUniqueId,
+        commitIdCounter,
         _setTransactions
     };
 
@@ -232,3 +239,4 @@ export const TransactionProvider = ({ children }: { children: ReactNode }) => {
         </TransactionContext.Provider>
     );
 };
+
