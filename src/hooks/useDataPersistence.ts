@@ -23,7 +23,7 @@ export function useDataPersistence<T>(key: string, initialValue: T): { data: T; 
                     console.error(`Error reading IndexedDB key “${key}”:`, error);
                 } finally {
                     if (isMounted) {
-                        setIsLoaded(true); // This now only happens AFTER the async operation is complete.
+                        setIsLoaded(true);
                     }
                 }
             } else {
