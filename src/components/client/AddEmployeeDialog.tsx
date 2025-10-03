@@ -1,5 +1,4 @@
 
-
 "use client";
 
 import React, { useState, useContext, useEffect, useCallback } from 'react';
@@ -48,6 +47,7 @@ const createFormSchema = (employees: Employee[], currentEmployeeId?: string) => 
             .min(2, { message: 'Name must be at least 2 characters.' })
             .refine(
                 (name) => {
+                    if (!employees) return true;
                     const normalizedName = name.trim().toLowerCase();
                     return !employees.some(
                         (emp) =>
@@ -331,5 +331,3 @@ const AddEmployeeDialog = ({ open: openProp, onOpenChange: onOpenChangeProp, tri
 }
 
 export default React.memo(AddEmployeeDialog);
-
-    
