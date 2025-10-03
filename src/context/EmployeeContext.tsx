@@ -31,7 +31,7 @@ export const EmployeeContext = createContext<EmployeeContextType>({
 export const useEmployeeContext = () => useContext(EmployeeContext);
 
 export const EmployeeProvider = ({ children }: { children: ReactNode }) => {
-    const { _rawEmployees, _setRawEmployees, _attachments, _setAttachments, generateUniqueId, commitIdCounter, _transactions, _setTransactions } = useAppComponent();
+    const { _rawEmployees, _setRawEmployees, _attachments, _setAttachments, generateUniqueId, _transactions, _setTransactions } = useAppComponent();
     const { creditCategories } = useSettingsContext();
 
 
@@ -73,8 +73,7 @@ export const EmployeeProvider = ({ children }: { children: ReactNode }) => {
             reader.readAsDataURL(avatarFile);
         }
         _setRawEmployees(prev => ([...(prev || []), newEmployee]));
-        commitIdCounter();
-    }, [_rawEmployees, _setRawEmployees, _setAttachments, generateUniqueId, commitIdCounter]);
+    }, [_rawEmployees, _setRawEmployees, _setAttachments, generateUniqueId]);
 
     const updateEmployee = useCallback(async (employeeId: string, employeeData: NewEmployeeData) => {
         const { avatarFile, ...restData } = employeeData;
@@ -136,9 +135,8 @@ export const EmployeeProvider = ({ children }: { children: ReactNode }) => {
             categoryIcon: settlementCategory?.icon || 'ShieldCheck',
             categoryColor: settlementCategory?.color || '#3b82f6',
         };
-        commitIdCounter();
         return newCreditTransaction;
-    }, [employees, creditCategories, generateUniqueId, commitIdCounter]);
+    }, [employees, creditCategories, generateUniqueId]);
     
     const clearMultipleEmployeeDebits = useCallback((employeeIds: string[]): Transaction[] => {
         const employeesToClear = employees.filter(e => 
@@ -159,9 +157,8 @@ export const EmployeeProvider = ({ children }: { children: ReactNode }) => {
             categoryIcon: settlementCategory?.icon || 'ShieldCheck',
             categoryColor: settlementCategory?.color || '#3b82f6',
         }));
-        commitIdCounter();
         return newCreditTransactions;
-    }, [employees, creditCategories, generateUniqueId, commitIdCounter]);
+    }, [employees, creditCategories, generateUniqueId]);
 
 
     const contextValue: EmployeeContextType = {

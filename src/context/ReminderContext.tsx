@@ -24,12 +24,11 @@ export const ReminderContext = createContext<ReminderContextType>({
 export const useReminderContext = () => useContext(ReminderContext);
 
 export const ReminderProvider = ({ children }: { children: ReactNode }) => {
-    const { _reminders, _setReminders, _attachments, _setAttachments, generateUniqueId, commitIdCounter } = useAppComponent();
+    const { _reminders, _setReminders, _attachments, _setAttachments, generateUniqueId } = useAppComponent();
 
     const addReminder = useCallback(async (reminderData: NewReminderData) => {
         const { attachmentFile, ...rest } = reminderData;
         const reminderId = generateUniqueId('r');
-        commitIdCounter();
 
         if (attachmentFile) {
             const reader = new FileReader();
@@ -42,7 +41,7 @@ export const ReminderProvider = ({ children }: { children: ReactNode }) => {
 
         const newReminder: Reminder = { ...rest, id: reminderId, isCompleted: false, attachmentName: attachmentFile?.name };
         _setReminders(prev => ([...(prev || []), newReminder]));
-    }, [_setReminders, _setAttachments, generateUniqueId, commitIdCounter]);
+    }, [_setReminders, _setAttachments, generateUniqueId]);
 
     const updateReminder = useCallback(async (reminderData: UpdateReminderData) => {
         const { attachmentFile, ...rest } = reminderData;

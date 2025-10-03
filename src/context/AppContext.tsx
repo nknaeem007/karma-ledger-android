@@ -36,7 +36,6 @@ interface AppContextType {
     restoreData: (file: File) => Promise<boolean>;
     resetAllData: () => Promise<void>;
     generateUniqueId: (prefix: string) => string;
-    commitIdCounter: () => void;
     
     // Exposed for direct use by other contexts
     _rawEmployees: Omit<Employee, 'balance' | 'initials' | 'avatarDataUrl'>[];
@@ -83,22 +82,16 @@ export const AppProvider = ({ children }: { children: ReactNode }) => {
         autoBackupSettings: defaultAutoBackupSettings,
     });
     
-    const idCounterRef = useRef(idCounter);
-    
-    useEffect(() => {
-        idCounterRef.current = idCounter;
-    }, [idCounter]);
-
     const generateUniqueId = useCallback((prefix: string) => {
-        const newId = idCounterRef.current + 1;
-        idCounterRef.current = newId;
+        let newId: number;
+        setIdCounter(prevCounter => {
+            newId = prevCounter + 1;
+            return newId;
+        });
+        // @ts-ignore
         return `${prefix}_${newId}`;
-    }, []);
-
-    const commitIdCounter = useCallback(() => {
-        setIdCounter(idCounterRef.current);
     }, [setIdCounter]);
-    
+
     const isLoaded = employeesLoaded && transactionsLoaded && remindersLoaded && slipsLoaded && attachmentsLoaded && iconLoaded && idCounterLoaded && settingsLoaded;
     
      const backupData = useCallback(async () => {
@@ -169,7 +162,6 @@ export const AppProvider = ({ children }: { children: ReactNode }) => {
         restoreData,
         resetAllData,
         generateUniqueId,
-        commitIdCounter,
         _rawEmployees: rawEmployees,
         _setRawEmployees: setRawEmployees,
         _transactions: transactions,

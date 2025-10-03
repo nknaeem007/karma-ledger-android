@@ -1,5 +1,4 @@
 
-
 import type { icons } from 'lucide-react';
 import type { PaymentSlipData as IPaymentSlipData, CompanyDetails as ICompanyDetails, DeductionItem as IDeductionItem } from '@/components/PaymentSlipTemplate';
 
@@ -75,7 +74,7 @@ export type Transaction = {
     isJournalEntry?: boolean;
 };
 
-export type NewTransactionData = {
+export type CreateTransactionData = {
     employeeIds?: string[];
     type: 'Credit' | 'Debit';
     amount: number;
@@ -87,6 +86,8 @@ export type NewTransactionData = {
     signatureData?: string;
     remark?: string;
 };
+export type NewTransactionData = Omit<CreateTransactionData, 'time' | 'date'> & {date: string};
+
 
 export type UpdateTransactionData = Partial<Omit<Transaction, 'id' | 'employeeId'>> & { id: string, employeeId: string, attachmentFile?: File, date?: Date | string, time?: string };
 

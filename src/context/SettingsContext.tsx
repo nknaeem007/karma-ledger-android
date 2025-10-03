@@ -55,7 +55,7 @@ export const SettingsContext = createContext<SettingsContextType>({
 export const useSettingsContext = () => useContext(SettingsContext);
 
 export const SettingsProvider = ({ children }: { children: ReactNode }) => {
-    const { _allSettings, _setAllSettings, _appIcon, _setAppIcon, generateUniqueId, commitIdCounter } = useAppComponent();
+    const { _allSettings, _setAllSettings, _appIcon, _setAppIcon, generateUniqueId } = useAppComponent();
     const { setTheme } = useTheme();
 
     const { categories, adminPassword, passwordSettings, appTheme, paymentSlipTemplate, companyDetails, autoBackupSettings } = _allSettings;
@@ -88,7 +88,6 @@ export const SettingsProvider = ({ children }: { children: ReactNode }) => {
 
     const addCategory = useCallback((type: 'credit' | 'debit', category: NewCategoryData) => {
         const newCategory: TransactionCategory = { ...category, id: generateUniqueId('c') };
-        commitIdCounter();
         _setAllSettings(prev => ({
             ...prev,
             categories: {
@@ -96,7 +95,7 @@ export const SettingsProvider = ({ children }: { children: ReactNode }) => {
                 [type]: [...(prev.categories?.[type] || []), newCategory]
             }
         }));
-    }, [_setAllSettings, generateUniqueId, commitIdCounter]);
+    }, [_setAllSettings, generateUniqueId]);
 
     const updateCategory = useCallback((type: 'credit' | 'debit', category: TransactionCategory) => {
         _setAllSettings(prev => ({
