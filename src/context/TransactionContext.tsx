@@ -40,7 +40,6 @@ export const TransactionProvider = ({ children }: { children: ReactNode }) => {
         const newTransactions: Transaction[] = [];
         const newAttachments: Record<string, {name: string, dataUrl: string}> = {};
 
-        // Handle attachment if it exists
         let attachmentData: { name: string; dataUrl: string } | undefined;
         if (attachmentFile) {
              const reader = new FileReader();
@@ -128,40 +127,33 @@ export const TransactionProvider = ({ children }: { children: ReactNode }) => {
 
     const updateAndSplitTransaction = useCallback((originalTransactionId: string, masterData: Omit<Transaction, 'id' | 'employeeId' | 'amount'>, splits: TransactionSplit[]) => {
         _setTransactions(prevTransactions => {
-            const originalTransaction = prevTransactions.find(t => t.id === originalTransactionId);
-            if (!originalTransaction) return prevTransactions;
-
-            const newTransactions: Transaction[] = splits.map(split => {
-                const newId = generateUniqueId('t');
-                return {
-                    ...masterData,
-                    id: newId,
-                    employeeId: split.employeeId,
-                    amount: split.amount,
-                    note: "Split Transaction",
-                    remark: masterData.note,
-                    attachmentName: originalTransaction.attachmentName,
-                };
-            });
-
-            _setAttachments(prevAttachments => {
-                const newAttachments = { ...prevAttachments };
-                if (originalTransaction.attachmentName) {
-                    const attachmentKey = `attachment_${originalTransaction.id}`;
-                    const attachment = prevAttachments[attachmentKey];
-                    if (attachment) {
-                        newTransactions.forEach(nt => {
-                            newAttachments[`attachment_${nt.id}`] = attachment;
-                        });
-                    }
-                }
-                return newAttachments;
-            });
-            
             const otherTransactions = prevTransactions.filter(t => t.id !== originalTransactionId);
+            const originalTransaction = prevTransactions.find(t => t.id === originalTransactionId);
+
+            const newTransactions: Transaction[] = splits.map(split => ({
+                ...masterData,
+                id: generateUniqueId('t'),
+                employeeId: split.employeeId,
+                amount: split.amount,
+                note: "Split Transaction",
+                remark: masterData.note,
+                attachmentName: originalTransaction?.attachmentName,
+            }));
+
+            // Handle attachments
+            const attachmentKey = `attachment_${originalTransactionId}`;
+            const attachment = _attachments?.[attachmentKey];
+            if (attachment) {
+                const newAttachments: Record<string, {name: string, dataUrl: string}> = {};
+                newTransactions.forEach(nt => {
+                    newAttachments[`attachment_${nt.id}`] = attachment;
+                });
+                _setAttachments(prev => ({...prev, ...newAttachments}));
+            }
+            
             return [...otherTransactions, ...newTransactions];
         });
-    }, [_setTransactions, _setAttachments, generateUniqueId]);
+    }, [_setTransactions, _setAttachments, generateUniqueId, _attachments]);
 
 
     const transactionsWithDetails = useMemo(() => {
@@ -211,4 +203,3 @@ export const TransactionProvider = ({ children }: { children: ReactNode }) => {
     );
 };
 
-    
