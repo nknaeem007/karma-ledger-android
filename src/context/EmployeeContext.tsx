@@ -83,7 +83,7 @@ export const EmployeeProvider = ({ children }: { children: ReactNode }) => {
             const reader = new FileReader();
             reader.onload = (e) => {
                 const avatarDataUrl = e.target?.result as string;
-                _setAttachments(prev => ({...prev, [`avatar_${employeeId}`]: {name: avatarFile.name, dataUrl: avatarDataUrl}}));
+                _setAttachments(prev => ({...prev, [`avatar_${employeeId}`]: {name: avatarFile.name, dataUrl: dataUrl}}));
             };
             reader.readAsDataURL(avatarFile);
         }

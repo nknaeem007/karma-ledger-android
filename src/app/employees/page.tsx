@@ -22,7 +22,7 @@ import {
 import { Input } from '@/components/ui/input';
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
 import Link from 'next/link';
-import { Employee } from '@/lib/types';
+import { Employee, Transaction } from '@/lib/types';
 import { Checkbox } from '@/components/ui/checkbox';
 import { Button } from '@/components/ui/button';
 import {
@@ -50,8 +50,8 @@ const AddEmployeeDialog = dynamic(() => import('@/components/client/AddEmployeeD
 
 const EmployeesPage = () => {
   noStore();
-  const { employees, deleteEmployee, toggleIgnoreEmployee, clearMultipleEmployeeDebits, toggleMultipleEmployeeDebitLock } = useEmployeeContext();
-  const { addTransactions } = useTransactionContext();
+  const { employees, deleteEmployee, toggleIgnoreEmployee, clearMultipleEmployeeDebits, toggleMultipleEmployeeDebitLock } from useEmployeeContext();
+  const { addTransaction } = useTransactionContext();
   const { toast } = useToast();
   const [searchTerm, setSearchTerm] = useState('');
   const [selectedEmployeeIds, setSelectedEmployeeIds] = useState<string[]>([]);
@@ -133,19 +133,21 @@ const EmployeesPage = () => {
     return selectedEmployeeIds.map(id => employees.find(e => e.id === id)).filter(e => e && e.balance < 0 && !e.isDebitLocked);
   }, [selectedEmployeeIds, employees]);
 
-  const handleBulkClearDebit = useCallback(() => {
+  const handleBulkClearDebit = useCallback(async () => {
     if (selectedDebitEmployees.length > 0) {
       const transactionsToClear = clearMultipleEmployeeDebits(selectedDebitEmployees.map(e => e!.id));
-      addTransactions(transactionsToClear);
-      setRecentlyCleared(transactionsToClear.map(t => t.employeeId));
-      setSelectedEmployeeIds([]);
-      toast({
-        title: 'Debit Cleared',
-        description: `Successfully cleared debits for ${transactionsToClear.length} employee(s).`,
-      });
-      setTimeout(() => setRecentlyCleared([]), 2000);
+      if (transactionsToClear.length > 0) {
+        await Promise.all(transactionsToClear.map(txn => addTransaction({ ...txn, employeeIds: [txn.employeeId] })));
+        setRecentlyCleared(transactionsToClear.map(t => t.employeeId));
+        setSelectedEmployeeIds([]);
+        toast({
+          title: 'Debit Cleared',
+          description: `Successfully cleared debits for ${transactionsToClear.length} employee(s).`,
+        });
+        setTimeout(() => setRecentlyCleared([]), 2000);
+      }
     }
-  }, [selectedDebitEmployees, clearMultipleEmployeeDebits, toast, addTransactions]);
+  }, [selectedDebitEmployees, clearMultipleEmployeeDebits, toast, addTransaction]);
 
   const handleToggleLock = () => {
     toggleMultipleEmployeeDebitLock(selectedEmployeeIds);
@@ -449,9 +451,3 @@ const EmployeesPage = () => {
   )
 };
 export default React.memo(EmployeesPage);
-
-    
-
-    
-
-    

@@ -10,7 +10,6 @@ interface TransactionContextType {
     transactions: Transaction[];
     journalEntries: JournalEntry[];
     addTransaction: (transactionData: CreateTransactionData) => Promise<void>;
-    addTransactions: (transactions: Transaction[]) => void;
     addJournalEntry: (entry: Omit<JournalEntry, 'id'>) => void;
     updateTransaction: (transactionData: UpdateTransactionData) => Promise<void>;
     deleteTransaction: (transactionId: string) => void;
@@ -22,7 +21,6 @@ export const TransactionContext = createContext<TransactionContextType>({
     transactions: [],
     journalEntries: [],
     addTransaction: async () => {},
-    addTransactions: () => {},
     addJournalEntry: () => {},
     updateTransaction: async () => {},
     deleteTransaction: () => {},
@@ -38,14 +36,16 @@ export const TransactionProvider = ({ children }: { children: ReactNode }) => {
 
     const addTransaction = useCallback(async (transactionData: CreateTransactionData) => {
         const { attachmentFile, employeeIds, date, time, ...restData } = transactionData;
-        const newTransactions: Transaction[] = [];
-
+        
         const transactionDate = new Date(date);
         if (time) {
             const [hours, minutes] = time.split(':').map(Number);
             transactionDate.setHours(hours, minutes);
         }
-        
+
+        const newTransactions: Transaction[] = [];
+        const newAttachments: Record<string, {name: string, dataUrl: string}> = {};
+
         for (const empId of employeeIds || []) {
             const transactionId = generateUniqueId('t');
             
@@ -53,14 +53,15 @@ export const TransactionProvider = ({ children }: { children: ReactNode }) => {
                 ? creditCategories.find(c => c.id === restData.categoryId)
                 : debitCategories.find(c => c.id === restData.categoryId);
 
-
             if (attachmentFile) {
-                const reader = new FileReader();
-                reader.onload = (e) => {
-                    const dataUrl = e.target?.result as string;
-                    _setAttachments(prev => ({...prev, [`attachment_${transactionId}`]: {name: attachmentFile.name, dataUrl: dataUrl}}));
-                };
-                reader.readAsDataURL(attachmentFile);
+                 const reader = new FileReader();
+                 const promise = new Promise<string>((resolve, reject) => {
+                    reader.onload = e => resolve(e.target?.result as string);
+                    reader.onerror = e => reject(e);
+                 });
+                 reader.readAsDataURL(attachmentFile);
+                 const dataUrl = await promise;
+                 newAttachments[`attachment_${transactionId}`] = {name: attachmentFile.name, dataUrl: dataUrl};
             }
 
             const newTransaction: Transaction = {
@@ -80,14 +81,15 @@ export const TransactionProvider = ({ children }: { children: ReactNode }) => {
             };
             newTransactions.push(newTransaction);
         }
+        
         _setTransactions(prev => ([...(prev || []), ...newTransactions]));
+
+        if (Object.keys(newAttachments).length > 0) {
+            _setAttachments(prev => ({...prev, ...newAttachments}));
+        }
+
     }, [creditCategories, debitCategories, _setTransactions, _setAttachments, generateUniqueId]);
     
-    const addTransactions = useCallback((newTransactions: Transaction[]) => {
-        const transactionsWithIds = newTransactions.map(t => t.id ? t : {...t, id: generateUniqueId('t')});
-        _setTransactions(prev => [...(prev || []), ...transactionsWithIds]);
-    }, [_setTransactions, generateUniqueId]);
-
     const addJournalEntry = useCallback((entry: Omit<JournalEntry, 'id'>) => {
         const newEntry: JournalEntry = {
             ...entry,
@@ -193,7 +195,7 @@ export const TransactionProvider = ({ children }: { children: ReactNode }) => {
         transactions: transactionsWithDetails,
         journalEntries: _journal,
         addTransaction, 
-        addTransactions,
+        addTransactions: (txns) => addTransaction({ employeeIds: txns.map(t=>t.employeeId), ...txns[0]}), // Placeholder for backward compatibility
         addJournalEntry,
         updateTransaction, 
         deleteTransaction, 
