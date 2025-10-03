@@ -288,8 +288,8 @@ const PaymentSlipPageComponent = () => {
     } : null;
 
     const employeeSelectorId = React.useId();
-    const rate8Hour = hourlyRate !== '' ? (hourlyRate * 8).toFixed(2) : '';
-    const rate12Hour = hourlyRate !== '' ? (hourlyRate * 12).toFixed(2) : '';
+    const rate8Hour = hourlyRate !== '' ? hourlyRate * 8 : '';
+    const rate12Hour = hourlyRate !== '' ? hourlyRate * 12 : '';
 
 
     return (
@@ -502,3 +502,4 @@ export default React.memo(PaymentSlipPageComponent);
     
 
     
+
