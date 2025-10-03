@@ -342,17 +342,17 @@ const PaymentSlipPageComponent = () => {
                                     </div>
                                 </div>
                                 <div className="space-y-1.5">
-                                    <Label htmlFor="8-hour-rate">8-Hour Rate</Label>
-                                    <div className="relative">
-                                        <IndianRupee className="absolute left-2 top-2.5 h-4 w-4 text-muted-foreground" />
-                                        <Input id="8-hour-rate" type="number" className="pl-7" value={rate8Hour} onChange={e => handleEarningChange('8-hour', e.target.value === '' ? '' : parseFloat(e.target.value))} />
+                                    <Label>8-Hour Rate</Label>
+                                    <div className="relative flex items-center h-9 w-full rounded-md border border-input bg-muted px-3 py-2 text-sm">
+                                        <IndianRupee className="h-4 w-4 text-muted-foreground" />
+                                        <span className="ml-1">{rate8Hour || '0.00'}</span>
                                     </div>
                                 </div>
                                 <div className="space-y-1.5">
-                                    <Label htmlFor="12-hour-rate">12-Hour Rate</Label>
-                                    <div className="relative">
-                                        <IndianRupee className="absolute left-2 top-2.5 h-4 w-4 text-muted-foreground" />
-                                        <Input id="12-hour-rate" type="number" className="pl-7" value={rate12Hour} onChange={e => handleEarningChange('12-hour', e.target.value === '' ? '' : parseFloat(e.target.value))} />
+                                    <Label>12-Hour Rate</Label>
+                                     <div className="relative flex items-center h-9 w-full rounded-md border border-input bg-muted px-3 py-2 text-sm">
+                                        <IndianRupee className="h-4 w-4 text-muted-foreground" />
+                                        <span className="ml-1">{rate12Hour || '0.00'}</span>
                                     </div>
                                 </div>
                             </div>
