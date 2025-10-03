@@ -48,6 +48,7 @@ const DashboardPage = () => {
     const toDate = date.to ? endOfDay(date.to) : endOfDay(date.from);
     
     return transactions.filter(t => {
+      if (!t || !t.id) return false; // Defensive check
       const transactionDate = new Date(t.date);
       return transactionDate >= fromDate && transactionDate <= toDate;
     }).sort((a, b) => new Date(b.date).getTime() - new Date(a.date).getTime());
@@ -128,7 +129,6 @@ const DashboardPage = () => {
         <CardContent className="p-2 md:p-4">
             <div className="space-y-1">
               {filteredTransactions.length > 0 ? filteredTransactions.slice(0, 15).map((transaction) => {
-                if (!transaction || !transaction.id) return null;
                 const employee = getEmployeeInfo(transaction.employeeId);
                 if (!employee) return null;
                 return (
@@ -163,3 +163,5 @@ const DashboardPage = () => {
   );
 };
 export default React.memo(DashboardPage);
+
+    

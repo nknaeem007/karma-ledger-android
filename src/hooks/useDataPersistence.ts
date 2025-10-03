@@ -19,6 +19,8 @@ export function useDataPersistence<T>(key: string, initialValue: T): { data: T; 
                 return;
             }
             try {
+                // Ensure there's a small delay to prevent race conditions on initial load
+                await new Promise(resolve => setTimeout(resolve, 0));
                 const savedValue = await getFromDb<T>(key);
                 if (isMounted) {
                     if (savedValue !== undefined) {
@@ -44,7 +46,7 @@ export function useDataPersistence<T>(key: string, initialValue: T): { data: T; 
         return () => {
             isMounted = false;
         };
-    }, [key, initialValue]);
+    }, [key]);
     
     const setData: Dispatch<SetStateAction<T>> = useCallback((newValue) => {
         setDataState(prevValue => {
@@ -67,3 +69,5 @@ export function useDataPersistence<T>(key: string, initialValue: T): { data: T; 
 
     return { data, setData, isLoaded };
 }
+
+    
