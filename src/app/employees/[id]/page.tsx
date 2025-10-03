@@ -100,7 +100,7 @@ const EmployeeTransactionList = React.memo(({
         <div className="space-y-1">
              <TooltipProvider>
             {transactions.map((transaction) => {
-                 const CategoryIcon = transaction.categoryIcon ? (Tag) : (transaction.type === 'Credit' ? ArrowUpRight : ArrowDownLeft);
+                 const CategoryIcon = transaction.categoryIcon ? Tag : (transaction.type === 'Credit' ? ArrowUpRight : ArrowDownLeft);
                  const isBulkAdvance = transaction.note === 'Bulk Advance';
                  const isBulkDebitClear = transaction.note === 'Bulk Debit Cleared' || transaction.note === 'Debit Cleared';
                  const isSplit = transaction.note === 'Split Transaction';
