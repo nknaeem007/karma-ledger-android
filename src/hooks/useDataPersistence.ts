@@ -45,7 +45,7 @@ export function useDataPersistence<T>(key: string, initialValue: T): { data: T; 
         return () => {
             isMounted = false;
         };
-    }, [key, initialValue]);
+    }, [key]);
     
     const setData: Dispatch<SetStateAction<T>> = useCallback((newValue) => {
         setDataState(prevValue => {

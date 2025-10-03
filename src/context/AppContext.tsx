@@ -196,7 +196,11 @@ export const AppProvider = ({ children }: { children: ReactNode }) => {
     
     return (
         <AppContext.Provider value={contextValue}>
-            {children}
+            {isLoaded ? children : (
+                <div className="flex h-screen w-full items-center justify-center bg-background">
+                    <Loader2 className="h-8 w-8 animate-spin text-primary" />
+                </div>
+            )}
         </AppContext.Provider>
     );
 };
