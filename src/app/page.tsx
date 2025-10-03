@@ -20,7 +20,6 @@ import {
 } from '@/components/ui/card';
 import { Calendar } from "@/components/ui/calendar";
 import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover';
-import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger } from '@/components/ui/dialog';
 import { useEmployeeContext } from '@/context/EmployeeContext';
 import { useTransactionContext } from '@/context/TransactionContext';
 
@@ -129,6 +128,7 @@ const DashboardPage = () => {
         <CardContent className="p-2 md:p-4">
             <div className="space-y-1">
               {filteredTransactions.length > 0 ? filteredTransactions.slice(0, 15).map((transaction) => {
+                if (!transaction || !transaction.id) return null;
                 const employee = getEmployeeInfo(transaction.employeeId);
                 if (!employee) return null;
                 return (
