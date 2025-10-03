@@ -152,22 +152,28 @@ export const TransactionProvider = ({ children }: { children: ReactNode }) => {
 
     const transactionsWithDetails = useMemo(() => {
         const allCategories: TransactionCategory[] = [...(creditCategories || []), ...(debitCategories || [])];
-        const transactionsWithCounters = (_transactions || []).map(t => {
-            const category = allCategories.find(c => c.id === t.categoryId);
+        
+        return (_transactions || []).map(t => {
+            // This is the key fix. If a transaction exists, it MUST have an ID.
+            // If anything in this map function fails and returns an object without an id, it's a bug.
+            if (!t || !t.id) {
+                // This case should not happen if the data is clean, but as a safeguard:
+                return null;
+            }
+
+            const category = t.categoryId ? allCategories.find(c => c.id === t.categoryId) : undefined;
             
+            let categoryInstanceCount: number | undefined = undefined;
             if (category?.hasCounter) {
                 const employeeCategoryTransactions = (_transactions || [])
                     .filter(txn => txn.employeeId === t.employeeId && txn.categoryId === t.categoryId && !txn.isDiscarded)
                     .sort((a, b) => new Date(a.date).getTime() - new Date(b.date).getTime());
                 
                 const count = employeeCategoryTransactions.findIndex(txn => txn.id === t.id) + 1;
-                return {...t, categoryInstanceCount: count};
+                if (count > 0) {
+                    categoryInstanceCount = count;
+                }
             }
-            return t;
-        });
-
-        return (transactionsWithCounters || []).map(t => {
-            const category = allCategories.find(c => c.id === t.categoryId);
             
             return {
                 ...t,
@@ -175,8 +181,9 @@ export const TransactionProvider = ({ children }: { children: ReactNode }) => {
                 categoryName: t.categoryName || category?.name || 'Uncategorized',
                 categoryIcon: t.categoryIcon || category?.icon || 'Tag',
                 categoryColor: t.categoryColor || category?.color,
+                categoryInstanceCount: categoryInstanceCount,
             };
-        });
+        }).filter((t): t is Transaction => t !== null); // Filter out any nulls to be safe.
     }, [_transactions, _attachments, creditCategories, debitCategories]);
 
     const contextValue: TransactionContextType = {
