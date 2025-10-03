@@ -128,9 +128,7 @@ export const TransactionProvider = ({ children }: { children: ReactNode }) => {
     const updateAndSplitTransaction = useCallback((originalTransactionId: string, masterData: Omit<Transaction, 'id' | 'employeeId' | 'amount'>, splits: TransactionSplit[]) => {
         _setTransactions(prevTransactions => {
             const txns = prevTransactions || [];
-            const originalTransaction = txns.find(t => t.id === originalTransactionId);
-            if (!originalTransaction) return txns;
-
+            
             const newTransactions = splits.map(split => ({
                 ...masterData,
                 id: generateUniqueId('t'),
@@ -138,7 +136,7 @@ export const TransactionProvider = ({ children }: { children: ReactNode }) => {
                 amount: split.amount,
                 note: "Split Transaction",
                 remark: masterData.note,
-                attachmentName: originalTransaction.attachmentName,
+                attachmentName: masterData.attachmentName,
             }));
 
             const attachmentKey = `attachment_${originalTransactionId}`;
@@ -150,14 +148,10 @@ export const TransactionProvider = ({ children }: { children: ReactNode }) => {
                 });
                 _setAttachments(prev => ({ ...prev, ...newAttachments }));
             }
-
+            
             const finalTransactions = txns.map(t => {
                 if (t.id === originalTransactionId) {
-                    return {
-                        ...t,
-                        isDiscarded: true,
-                        discardRemark: 'Split into multiple transactions'
-                    };
+                    return { ...t, isDiscarded: true, discardRemark: 'Split into multiple transactions' };
                 }
                 return t;
             }).concat(newTransactions);
