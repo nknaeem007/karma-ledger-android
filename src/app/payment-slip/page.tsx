@@ -40,8 +40,8 @@ const DEDUCTION_TYPE = {
 };
 
 const PaymentSlipPageComponent = () => {
-    const { employees, clearEmployeeDebit, toggleMultipleEmployeeDebitLock } = useEmployeeContext();
-    const { addTransactions, generateUniqueId, commitIdCounter } = useTransactionContext();
+    const { employees, toggleMultipleEmployeeDebitLock } = useEmployeeContext();
+    const { addTransactions, generateUniqueId, commitIdCounter, _setTransactions } = useTransactionContext();
     const { paymentSlips, saveSlip } = usePaymentSlipContext();
     const { companyDetails, creditCategories, debitCategories } = useSettingsContext();
     const { toast } = useToast();
@@ -163,8 +163,23 @@ const PaymentSlipPageComponent = () => {
             const transactionsToCreate: Transaction[] = [];
             
             if (netPay < 0) {
-                const debitClearTransaction = clearEmployeeDebit(selectedEmployee.id);
-                if (debitClearTransaction) {
+                // Find existing debit balance
+                const existingDebit = selectedEmployee.balance < 0 ? Math.abs(selectedEmployee.balance) : 0;
+                
+                if (existingDebit > 0) {
+                    const settlementCategory = creditCategories.find(c => c.name.toLowerCase().includes('settlement'));
+                    const debitClearTransaction: Transaction = {
+                        id: generateUniqueId('t'),
+                        employeeId: selectedEmployee.id,
+                        type: 'Credit',
+                        amount: existingDebit,
+                        date: new Date().toISOString(),
+                        note: 'Debit Cleared',
+                        categoryId: settlementCategory?.id,
+                        categoryName: settlementCategory?.name || 'Settlement',
+                        categoryIcon: settlementCategory?.icon || 'ShieldCheck',
+                        categoryColor: settlementCategory?.color || '#3b82f6',
+                    };
                     transactionsToCreate.push(debitClearTransaction);
                 }
 
@@ -206,9 +221,33 @@ const PaymentSlipPageComponent = () => {
                     transactionsToCreate.push(debitClearTransaction);
                 }
             }
+            
+            // Handle special deductions as journal entries
+            const specialDeductions = deductions.filter(d => d.type === DEDUCTION_TYPE.SPECIAL && d.amount > 0);
+            if (specialDeductions.length > 0) {
+                await sleep(1);
+                const specialDeductionTransactions = specialDeductions.map(deduction => {
+                    const category = debitCategories.find(c => c.id === deduction.categoryId);
+                    return {
+                        id: generateUniqueId('t'),
+                        employeeId: selectedEmployee.id,
+                        type: 'Debit' as 'Debit',
+                        amount: deduction.amount,
+                        date: new Date().toISOString(),
+                        note: deduction.name,
+                        categoryId: category?.id,
+                        categoryName: category?.name,
+                        categoryIcon: category?.icon,
+                        categoryColor: category?.color,
+                        isJournalEntry: true,
+                    };
+                });
+                transactionsToCreate.push(...specialDeductionTransactions);
+            }
 
             if (transactionsToCreate.length > 0) {
-                addTransactions(transactionsToCreate);
+                _setTransactions(prev => [...(prev || []), ...transactionsToCreate]);
+                commitIdCounter();
                 toast({ title: 'Ledger Updated', description: 'Account balances have been adjusted.'});
             }
 
@@ -458,6 +497,8 @@ export default React.memo(PaymentSlipPageComponent);
 
 
     
+    
+
     
 
     
