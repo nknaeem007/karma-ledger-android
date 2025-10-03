@@ -308,7 +308,7 @@ const EmployeeDetailPage = () => {
     const employeeTransactions = useMemo(() => {
         if (!id) return [];
         return transactions
-            .filter(t => t.employeeId === id)
+            .filter(t => t && t.id && t.employeeId === id)
             .sort((a,b) => new Date(b.date).getTime() - new Date(a.date).getTime());
     }, [id, transactions]);
 
