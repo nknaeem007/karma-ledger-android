@@ -195,7 +195,6 @@ export const TransactionProvider = ({ children }: { children: ReactNode }) => {
         transactions: transactionsWithDetails,
         journalEntries: _journal,
         addTransaction, 
-        addTransactions: (txns) => addTransaction({ employeeIds: txns.map(t=>t.employeeId), ...txns[0]}), // Placeholder for backward compatibility
         addJournalEntry,
         updateTransaction, 
         deleteTransaction, 

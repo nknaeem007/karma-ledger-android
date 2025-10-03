@@ -22,7 +22,7 @@ import {
 import { Input } from '@/components/ui/input';
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
 import Link from 'next/link';
-import { Employee, Transaction } from '@/lib/types';
+import { Employee } from '@/lib/types';
 import { Checkbox } from '@/components/ui/checkbox';
 import { Button } from '@/components/ui/button';
 import {
@@ -50,7 +50,7 @@ const AddEmployeeDialog = dynamic(() => import('@/components/client/AddEmployeeD
 
 const EmployeesPage = () => {
   noStore();
-  const { employees, deleteEmployee, toggleIgnoreEmployee, clearMultipleEmployeeDebits, toggleMultipleEmployeeDebitLock } from useEmployeeContext();
+  const { employees, deleteEmployee, toggleIgnoreEmployee, clearMultipleEmployeeDebits, toggleMultipleEmployeeDebitLock } = useEmployeeContext();
   const { addTransaction } = useTransactionContext();
   const { toast } = useToast();
   const [searchTerm, setSearchTerm] = useState('');
@@ -137,7 +137,7 @@ const EmployeesPage = () => {
     if (selectedDebitEmployees.length > 0) {
       const transactionsToClear = clearMultipleEmployeeDebits(selectedDebitEmployees.map(e => e!.id));
       if (transactionsToClear.length > 0) {
-        await Promise.all(transactionsToClear.map(txn => addTransaction({ ...txn, employeeIds: [txn.employeeId] })));
+        await Promise.all(transactionsToClear.map(txn => addTransaction(txn)));
         setRecentlyCleared(transactionsToClear.map(t => t.employeeId));
         setSelectedEmployeeIds([]);
         toast({
