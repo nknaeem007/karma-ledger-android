@@ -163,9 +163,9 @@ const PaymentSlipPageComponent = () => {
             const transactionsToCreate: Transaction[] = [];
             
             if (netPay < 0) {
-                // Find existing debit balance
+                // If net pay is negative, the employee owes money.
+                // 1. Clear any existing debit balance.
                 const existingDebit = selectedEmployee.balance < 0 ? Math.abs(selectedEmployee.balance) : 0;
-                
                 if (existingDebit > 0) {
                     const settlementCategory = creditCategories.find(c => c.name.toLowerCase().includes('settlement'));
                     const debitClearTransaction: Transaction = {
@@ -183,8 +183,8 @@ const PaymentSlipPageComponent = () => {
                     transactionsToCreate.push(debitClearTransaction);
                 }
 
+                // 2. Add a new debit for the amount due from this payslip.
                 await sleep(1); // Ensure timestamp difference for ordering
-                
                 const dueAmount = Math.abs(netPay);
                 const dueCategory = debitCategories.find(c => c.name.toLowerCase().includes('due'));
                 const newDebitTransaction: Transaction = {
@@ -200,9 +200,11 @@ const PaymentSlipPageComponent = () => {
                 };
                 transactionsToCreate.push(newDebitTransaction);
                 
+                // 3. Lock the employee's debit to prevent further auto-deductions until resolved.
                 toggleMultipleEmployeeDebitLock([selectedEmployee.id]);
 
             } else {
+                // If net pay is positive, only clear the debit amount that was explicitly deducted.
                 const existingDebitDeduction = deductions.find(d => d.type === DEDUCTION_TYPE.DEBIT);
                 if (existingDebitDeduction && existingDebitDeduction.amount > 0) {
                     const settlementCategory = creditCategories.find(c => c.name.toLowerCase().includes('settlement'));
@@ -288,6 +290,7 @@ const PaymentSlipPageComponent = () => {
     } : null;
 
     const employeeSelectorId = React.useId();
+    
     const rate8Hour = hourlyRate !== '' ? hourlyRate * 8 : '';
     const rate12Hour = hourlyRate !== '' ? hourlyRate * 12 : '';
 
@@ -343,14 +346,14 @@ const PaymentSlipPageComponent = () => {
                                 </div>
                                 <div className="space-y-1.5">
                                     <Label htmlFor="8hourRate">8-Hour Rate</Label>
-                                    <div className="relative">
+                                     <div className="relative">
                                         <IndianRupee className="absolute left-2 top-2.5 h-4 w-4 text-muted-foreground" />
                                         <Input id="8hourRate" type="number" step="0.01" className="pl-7" value={rate8Hour} onChange={e => handleEarningChange('8-hour', e.target.value === '' ? '' : parseFloat(e.target.value))} />
                                     </div>
                                 </div>
                                 <div className="space-y-1.5">
                                     <Label htmlFor="12hourRate">12-Hour Rate</Label>
-                                    <div className="relative">
+                                     <div className="relative">
                                         <IndianRupee className="absolute left-2 top-2.5 h-4 w-4 text-muted-foreground" />
                                         <Input id="12hourRate" type="number" step="0.01" className="pl-7" value={rate12Hour} onChange={e => handleEarningChange('12-hour', e.target.value === '' ? '' : parseFloat(e.target.value))} />
                                     </div>
@@ -494,12 +497,3 @@ const formatDate = (dateString: string) => {
 }
 
 export default React.memo(PaymentSlipPageComponent);
-
-
-    
-    
-
-    
-
-    
-
