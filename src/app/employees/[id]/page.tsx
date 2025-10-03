@@ -7,7 +7,7 @@ import { useParams, useRouter } from 'next/navigation';
 import { Transaction, Employee } from '@/lib/types';
 import { Card, CardHeader, CardTitle, CardDescription, CardContent } from "@/components/ui/card";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
-import { IndianRupee, ArrowUpRight, ArrowDownLeft, icons, Edit, Trash2, GitMerge, Lock, Signature, MoreVertical, EyeOff, RotateCw, Eye, Paperclip, Download, FileText, Ban, Info, Plus, Minus, Tag } from 'lucide-react';
+import { IndianRupee, ArrowUpRight, ArrowDownLeft, Edit, Trash2, GitMerge, Lock, Signature, MoreVertical, EyeOff, RotateCw, Eye, Paperclip, Download, FileText, Ban, Info, Plus, Minus, Tag } from 'lucide-react';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { format } from 'date-fns';
@@ -26,6 +26,8 @@ import { useEmployeeContext } from '@/context/EmployeeContext';
 import { useTransactionContext } from '@/context/TransactionContext';
 import { useIsMobile } from '@/hooks/use-mobile';
 import { Tooltip, TooltipProvider, TooltipTrigger, TooltipContent } from '@/components/ui/tooltip';
+import { icons } from '@/components/ui/lucide-react';
+
 
 const AddTransactionDialog = dynamic(() => import('@/components/client/AddTransactionDialog'), { ssr: false });
 const EditTransactionDialog = dynamic(() => import('@/components/EditTransactionDialog'), { ssr: false });
@@ -99,7 +101,7 @@ const EmployeeTransactionList = React.memo(({
         <div className="space-y-1">
              <TooltipProvider>
             {transactions.map((transaction) => {
-                 const CategoryIcon = transaction.categoryIcon ? (icons[transaction.categoryIcon] || Tag) : (transaction.type === 'Credit' ? ArrowUpRight : ArrowDownLeft);
+                 const CategoryIcon = transaction.categoryIcon ? (icons[transaction.categoryIcon as keyof typeof icons] || Tag) : (transaction.type === 'Credit' ? ArrowUpRight : ArrowDownLeft);
                  const isBulkAdvance = transaction.note === 'Bulk Advance';
                  const isBulkDebitClear = transaction.note === 'Bulk Debit Cleared' || transaction.note === 'Debit Cleared';
                  const isSplit = transaction.note === 'Split Transaction';
@@ -113,12 +115,12 @@ const EmployeeTransactionList = React.memo(({
 
                  return(
                      <div key={transaction.id} className={cn(
-                         "border rounded-md group", 
+                         "border rounded-md group p-2", 
                          transaction.isDiscarded && "bg-destructive/10 border-destructive/20", 
                          isBulkDebitClear && "bg-blue-500/10 border-blue-500/20",
                          isDueFromPayslip && "bg-red-500/10 border-red-500/20"
                          )}>
-                        <div className="flex items-center gap-2 p-2">
+                        <div className="flex items-center gap-2">
                            <div className="flex-1 grid grid-cols-[auto_1fr] gap-x-2">
                                 <div className="flex items-center justify-center w-5 h-5 rounded-md shrink-0 mt-0.5" style={{ backgroundColor: transaction.categoryColor ? `${transaction.categoryColor}20` : (transaction.type === 'Credit' ? 'hsl(var(--chart-2) / 0.2)' : 'hsl(var(--chart-5) / 0.2)') }}>
                                     <CategoryIcon className="h-3 w-3" style={{ color: transaction.categoryColor || (transaction.type === 'Credit' ? 'hsl(var(--chart-2))' : 'hsl(var(--chart-5))') }} />
@@ -155,8 +157,8 @@ const EmployeeTransactionList = React.memo(({
                                 </div>
                                 <DropdownMenu>
                                     <DropdownMenuTrigger asChild>
-                                        <Button variant="ghost" size="icon" className="h-6 w-6 shrink-0">
-                                            <MoreVertical className="h-3 w-3"/>
+                                        <Button variant="ghost" size="icon" className="h-8 w-8 shrink-0 -mr-2">
+                                            <MoreVertical className="h-4 w-4"/>
                                         </Button>
                                     </DropdownMenuTrigger>
                                     <DropdownMenuContent>
