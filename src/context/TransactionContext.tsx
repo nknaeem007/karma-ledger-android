@@ -2,7 +2,7 @@
 "use client";
 
 import React, { createContext, useState, ReactNode, useEffect, useCallback, useMemo, useContext } from 'react';
-import type { Transaction, UpdateTransactionData, TransactionSplit, TransactionCategory, CreateTransactionPayload, JournalEntry } from '@/lib/types';
+import type { Transaction, UpdateTransactionData, TransactionSplit, TransactionCategory, CreateTransactionPayload } from '@/lib/types';
 import { useAppComponent } from './AppContext';
 import { useSettingsContext } from './SettingsContext';
 
@@ -118,6 +118,7 @@ export const TransactionProvider = ({ children }: { children: ReactNode }) => {
         _setTransactions(prevTransactions => {
             const txns = prevTransactions || [];
             
+            // Create new transactions for each split
             const newTransactions = splits.map(split => ({
                 ...masterData,
                 id: generateUniqueId('t'),
@@ -128,6 +129,7 @@ export const TransactionProvider = ({ children }: { children: ReactNode }) => {
                 attachmentName: masterData.attachmentName,
             }));
 
+            // Handle attachment duplication if it exists
             const attachmentKey = `attachment_${originalTransactionId}`;
             const attachment = _attachments?.[attachmentKey];
             if (attachment) {
@@ -138,8 +140,10 @@ export const TransactionProvider = ({ children }: { children: ReactNode }) => {
                 _setAttachments(prev => ({ ...prev, ...newAttachments }));
             }
             
+            // Discard the original transaction and add the new ones
             const finalTransactions = txns.map(t => {
                 if (t.id === originalTransactionId) {
+                    // This is the crucial fix: ensure the original ID is preserved
                     return { ...t, isDiscarded: true, discardRemark: 'Split into multiple transactions' };
                 }
                 return t;
