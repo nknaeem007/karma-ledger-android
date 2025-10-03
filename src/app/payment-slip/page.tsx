@@ -45,7 +45,7 @@ const DEDUCTION_TYPE = {
 const PaymentSlipPageComponent = () => {
     const { employees, toggleMultipleEmployeeDebitLock } = useEmployeeContext();
     const { addTransaction } = useTransactionContext();
-    const { paymentSlips, saveSlip } = usePaymentSlipContext();
+    const { paymentSlips, saveSlip, addSpecialDeduction } = usePaymentSlipContext();
     const { companyDetails, creditCategories, debitCategories, passwordSettings } = useSettingsContext();
     const { generateUniqueId } = useAppComponent();
     const { toast } = useToast();
@@ -213,15 +213,13 @@ const PaymentSlipPageComponent = () => {
             const specialDeductions = deductions.filter(d => d.type === DEDUCTION_TYPE.SPECIAL && d.amount > 0);
             if (specialDeductions.length > 0) {
                 for (const deduction of specialDeductions) {
-                    await addTransaction({
-                        employeeIds: [selectedEmployee.id],
-                        type: 'Debit',
+                    addSpecialDeduction({
+                        employeeId: selectedEmployee.id,
                         amount: deduction.amount,
                         date: new Date().toISOString(),
                         note: `Payslip Deduction: ${deduction.name}`,
                         categoryId: deduction.categoryId,
                     });
-                    await sleep(10); 
                 }
             }
 
@@ -469,3 +467,4 @@ const formatDate = (dateString: string) => {
 }
 
 export default React.memo(PaymentSlipPageComponent);
+

@@ -1,11 +1,12 @@
 
+
 "use client";
 
 import React, { createContext, useState, ReactNode, useCallback, useMemo, useRef, useContext, Dispatch, SetStateAction, useEffect } from 'react';
 import { useDataPersistence } from '@/hooks/useDataPersistence';
 import { initialCategories } from '@/lib/initial-data';
 import JSZip from 'jszip';
-import type { Employee, Transaction, Reminder, StoredSlip, AutoBackupSettings, CompanyDetails, PasswordSettings, TransactionCategory } from '@/lib/types';
+import type { Employee, Transaction, Reminder, StoredSlip, AutoBackupSettings, CompanyDetails, PasswordSettings, TransactionCategory, SpecialDeduction } from '@/lib/types';
 import { Loader2 } from 'lucide-react';
 
 
@@ -51,6 +52,9 @@ interface AppContextType {
     _paymentSlips: StoredSlip[];
     _setPaymentSlips: Dispatch<SetStateAction<StoredSlip[]>>;
     _isSlipsLoaded: boolean;
+    _specialDeductions: SpecialDeduction[];
+    _setSpecialDeductions: Dispatch<SetStateAction<SpecialDeduction[]>>;
+    _isSpecialDeductionsLoaded: boolean;
     _allSettings: Settings;
     _setAllSettings: Dispatch<SetStateAction<Settings>>;
     _isSettingsLoaded: boolean;
@@ -77,6 +81,7 @@ export const AppProvider = ({ children }: { children: ReactNode }) => {
     const { data: transactions, setData: setTransactions, isLoaded: transactionsLoaded } = useDataPersistence<Transaction[]>('transactions', []);
     const { data: reminders, setData: setReminders, isLoaded: remindersLoaded } = useDataPersistence<Reminder[]>('reminders', []);
     const { data: paymentSlips, setData: setPaymentSlips, isLoaded: slipsLoaded } = useDataPersistence<StoredSlip[]>('paymentSlips', []);
+    const { data: specialDeductions, setData: setSpecialDeductions, isLoaded: specialDeductionsLoaded } = useDataPersistence<SpecialDeduction[]>('specialDeductions', []);
     const { data: attachments, setData: setAttachments, isLoaded: attachmentsLoaded } = useDataPersistence<Record<string, {name: string, dataUrl: string}>>('attachments', {});
     const { data: appIcon, setData: setAppIcon, isLoaded: iconLoaded } = useDataPersistence<string | null>('appIcon', null);
     const { data: allSettings, setData: setAllSettings, isLoaded: settingsLoaded } = useDataPersistence<Settings>('settings', {
@@ -94,10 +99,10 @@ export const AppProvider = ({ children }: { children: ReactNode }) => {
         return `${prefix}_${newId.toString(36)}`;
     }, []);
 
-    const isLoaded = employeesLoaded && transactionsLoaded && remindersLoaded && slipsLoaded && attachmentsLoaded && iconLoaded && settingsLoaded;
+    const isLoaded = employeesLoaded && transactionsLoaded && remindersLoaded && slipsLoaded && specialDeductionsLoaded && attachmentsLoaded && iconLoaded && settingsLoaded;
     
      const backupData = useCallback(async () => {
-        const dataToBackup = { employees: rawEmployees, transactions, reminders, paymentSlips, settings: allSettings, appIcon, attachments };
+        const dataToBackup = { employees: rawEmployees, transactions, reminders, paymentSlips, specialDeductions, settings: allSettings, appIcon, attachments };
         const zip = new JSZip();
         zip.file("karma_ledger_backup.json", JSON.stringify(dataToBackup, null, 2));
         const zipBlob = await zip.generateAsync({ type: "blob" });
@@ -109,7 +114,7 @@ export const AppProvider = ({ children }: { children: ReactNode }) => {
         link.click();
         document.body.removeChild(link);
         URL.revokeObjectURL(url);
-    }, [rawEmployees, transactions, reminders, paymentSlips, allSettings, appIcon, attachments]);
+    }, [rawEmployees, transactions, reminders, paymentSlips, specialDeductions, allSettings, appIcon, attachments]);
 
     const restoreData = useCallback(async (file: File): Promise<boolean> => {
         const JSZip = (await import('jszip')).default;
@@ -144,6 +149,7 @@ export const AppProvider = ({ children }: { children: ReactNode }) => {
             setTransactions(data.transactions || []);
             setReminders(data.reminders || []);
             setPaymentSlips(data.paymentSlips || []);
+            setSpecialDeductions(data.specialDeductions || []);
             setAllSettings(restoredSettings);
             setAppIcon(data.appIcon || null);
             setAttachments(data.attachments || {});
@@ -152,7 +158,7 @@ export const AppProvider = ({ children }: { children: ReactNode }) => {
             console.error('Restore error:', error);
             return false;
         }
-    }, [setRawEmployees, setTransactions, setReminders, setPaymentSlips, setAllSettings, setAppIcon, setAttachments]);
+    }, [setRawEmployees, setTransactions, setReminders, setPaymentSlips, setSpecialDeductions, setAllSettings, setAppIcon, setAttachments]);
     
     const resetAllData = useCallback(async () => {
         await backupData();
@@ -160,6 +166,7 @@ export const AppProvider = ({ children }: { children: ReactNode }) => {
         setTransactions([]);
         setReminders([]);
         setPaymentSlips([]);
+        setSpecialDeductions([]);
         setAllSettings({ 
             categories: initialCategories,
             adminPassword: null,
@@ -171,7 +178,7 @@ export const AppProvider = ({ children }: { children: ReactNode }) => {
         });
         setAppIcon(null);
         setAttachments({});
-    }, [backupData, setRawEmployees, setTransactions, setReminders, setPaymentSlips, setAllSettings, setAppIcon, setAttachments]);
+    }, [backupData, setRawEmployees, setTransactions, setReminders, setPaymentSlips, setSpecialDeductions, setAllSettings, setAppIcon, setAttachments]);
 
     const contextValue: AppContextType = {
         isLoaded,
@@ -191,6 +198,9 @@ export const AppProvider = ({ children }: { children: ReactNode }) => {
         _paymentSlips: paymentSlips,
         _setPaymentSlips: setPaymentSlips,
         _isSlipsLoaded: slipsLoaded,
+        _specialDeductions: specialDeductions,
+        _setSpecialDeductions: setSpecialDeductions,
+        _isSpecialDeductionsLoaded: specialDeductionsLoaded,
         _allSettings: allSettings,
         _setAllSettings: setAllSettings,
         _isSettingsLoaded: settingsLoaded,

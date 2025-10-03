@@ -75,6 +75,9 @@ export type Transaction = {
     discardRemark?: string;
 };
 
+export type SpecialDeduction = Omit<Transaction, 'type'>;
+
+
 export type CreateTransactionPayload = {
     employeeIds: string[];
     type: 'Credit' | 'Debit';
@@ -137,3 +140,4 @@ export type Reminder = {
 
 export type NewReminderData = Omit<Reminder, 'id' | 'isCompleted' | 'attachmentDataUrl'> & { attachmentFile?: File };
 export type UpdateReminderData = Partial<Omit<Reminder, 'id' | 'isCompleted' | 'attachmentDataUrl'>> & { id: string, attachmentFile?: File };
+

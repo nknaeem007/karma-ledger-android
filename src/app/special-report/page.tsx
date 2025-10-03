@@ -1,4 +1,5 @@
 
+
 "use client";
 
 import * as React from 'react';
@@ -19,9 +20,8 @@ import dynamic from 'next/dynamic';
 import { ScrollArea } from '@/components/ui/scroll-area';
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger } from '@/components/ui/dialog';
 import { useEmployeeContext } from '@/context/EmployeeContext';
-import { useTransactionContext } from '@/context/TransactionContext';
+import { usePaymentSlipContext } from '@/context/PaymentSlipContext';
 import { useSettingsContext } from '@/context/SettingsContext';
-import { Badge } from '@/components/ui/badge';
 
 const DynamicEmployeeSelector = dynamic(() => import('@/components/client/EmployeeSelector'), { ssr: false });
 
@@ -37,7 +37,7 @@ const dateRanges = [
 
 export default function SpecialReportPage() {
     const { employees } = useEmployeeContext();
-    const { transactions } = useTransactionContext();
+    const { specialDeductions } = usePaymentSlipContext();
     const { creditCategories, debitCategories, companyDetails } = useSettingsContext();
 
     const [filters, setFilters] = React.useState({
@@ -76,15 +76,13 @@ export default function SpecialReportPage() {
         }
     }, [filters.dateRange, filters.customDate]);
     
-    const filteredTransactions = React.useMemo(() => {
-        if (!transactions || !specialCategories) return [];
-        const specialCategoryIds = specialCategories.map(c => c.id);
+    const filteredDeductions = React.useMemo(() => {
+        if (!specialDeductions) return [];
 
         const { from, to } = getDateRange();
         
-        return transactions
+        return specialDeductions
             .filter(t => {
-                if (!t.categoryId || !specialCategoryIds.includes(t.categoryId)) return false;
                 if (filters.categoryId !== 'all' && t.categoryId !== filters.categoryId) return false;
                 if (filters.employeeId !== 'all' && t.employeeId !== filters.employeeId) return false;
                 
@@ -96,11 +94,11 @@ export default function SpecialReportPage() {
                 return true;
             })
             .sort((a, b) => new Date(b.date).getTime() - new Date(a.date).getTime());
-    }, [transactions, filters, specialCategories, getDateRange]);
+    }, [specialDeductions, filters, getDateRange]);
 
     const totalAmount = React.useMemo(() => 
-        filteredTransactions.reduce((sum, t) => sum + t.amount, 0)
-    , [filteredTransactions]);
+        filteredDeductions.reduce((sum, t) => sum + t.amount, 0)
+    , [filteredDeductions]);
 
     const employeeSelectorId = React.useId();
     
@@ -135,14 +133,15 @@ export default function SpecialReportPage() {
         (doc as any).autoTable({
             startY: 42,
             head: [['Date & Time', 'Employee', 'Category', 'Note', 'Amount (INR)']],
-            body: filteredTransactions.map(t => {
+            body: filteredDeductions.map(t => {
                 const employee = employees.find(e => e.id === t.employeeId);
+                const category = specialCategories.find(c => c.id === t.categoryId);
                 return [
                     format(new Date(t.date), 'dd/MM/yy, p'),
                     employee?.name || 'N/A',
-                    t.categoryName || 'N/A',
+                    category?.name || 'N/A',
                     t.note || '-',
-                    `${t.type === 'Credit' ? '+' : '-'} ${t.amount.toLocaleString('en-IN')}`
+                    `- ${t.amount.toLocaleString('en-IN')}`
                 ];
             }),
             foot: [['Total', '', '', '', totalAmount.toLocaleString('en-IN', { minimumFractionDigits: 2 })]],
@@ -171,7 +170,7 @@ export default function SpecialReportPage() {
         <Card>
             <CardHeader>
                 <CardTitle>Special Category Report</CardTitle>
-                <CardDescription>Track and analyze transactions from your special categories.</CardDescription>
+                <CardDescription>Track and analyze deductions from your special categories.</CardDescription>
             </CardHeader>
             <CardContent className="space-y-4">
                  <div className="p-2 border rounded-lg grid grid-cols-1 md:grid-cols-2 lg:grid-cols-[1fr,1fr,1fr,auto] gap-2 items-end">
@@ -259,9 +258,10 @@ export default function SpecialReportPage() {
                             </TableRow>
                         </TableHeader>
                         <TableBody>
-                            {filteredTransactions.length > 0 ? (
-                                filteredTransactions.map(t => {
+                            {filteredDeductions.length > 0 ? (
+                                filteredDeductions.map(t => {
                                     const employee = employees.find(e => e.id === t.employeeId);
+                                    const category = specialCategories.find(c => c.id === t.categoryId);
                                     return (
                                         <TableRow key={t.id}>
                                             <TableCell className="p-2 text-[11px]">{format(new Date(t.date), 'dd/MM/yy, p')}</TableCell>
@@ -278,11 +278,11 @@ export default function SpecialReportPage() {
                                             </TableCell>
                                             <TableCell className="p-2 text-xs">
                                                 <div className="flex items-center gap-1">
-                                                    <span>{t.categoryName}</span>
+                                                    <span>{category?.name}</span>
                                                 </div>
                                             </TableCell>
-                                            <TableCell className={cn("p-2 text-right font-mono text-xs", t.type === 'Credit' ? 'text-green-500' : 'text-red-500')}>
-                                                {t.type === 'Credit' ? '+' : '-'}₹{t.amount.toLocaleString('en-IN')}
+                                            <TableCell className={cn("p-2 text-right font-mono text-xs", 'text-red-500')}>
+                                                -₹{t.amount.toLocaleString('en-IN')}
                                             </TableCell>
                                             <TableCell className="p-1">
                                                 {t.note && (
@@ -309,7 +309,7 @@ export default function SpecialReportPage() {
                             ) : (
                                 <TableRow>
                                     <TableCell colSpan={5} className="h-24 text-center">
-                                        No transactions found for the selected filters.
+                                        No deductions found for the selected filters.
                                     </TableCell>
                                 </TableRow>
                             )}

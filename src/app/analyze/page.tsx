@@ -1,4 +1,5 @@
 
+
 "use client";
 
 import * as React from 'react';
@@ -14,13 +15,14 @@ import { useEmployeeContext } from '@/context/EmployeeContext';
 import { usePaymentSlipContext } from '@/context/PaymentSlipContext';
 import { useSettingsContext } from '@/context/SettingsContext';
 import { useIsMobile } from '@/hooks/use-mobile';
+import { SpecialDeduction } from '@/lib/types';
 
 const COLORS = ['#0088FE', '#00C49F', '#FFBB28', '#FF8042', '#8884d8', '#82ca9d'];
 
 const AnalyzePageComponent = () => {
     const { transactions } = useTransactionContext();
     const { employees } = useEmployeeContext();
-    const { paymentSlips } = usePaymentSlipContext();
+    const { paymentSlips, specialDeductions } = usePaymentSlipContext();
     const { creditCategories, debitCategories } = useSettingsContext();
     const { theme } = useTheme();
     const isMobile = useIsMobile();
@@ -111,8 +113,7 @@ const AnalyzePageComponent = () => {
     const specialCategoryData = React.useMemo(() => {
         const categoryMap = new Map<string, {name: string, value: number}>();
         
-        transactions.forEach(t => {
-            if (t.isDiscarded) return;
+        specialDeductions.forEach(t => {
             const category = specialCategories.find(sc => sc.id === t.categoryId);
             if (category) {
                 const existing = categoryMap.get(category.id) || { name: category.name, value: 0 };
@@ -122,7 +123,7 @@ const AnalyzePageComponent = () => {
 
         return Array.from(categoryMap.values()).sort((a, b) => b.value - a.value);
 
-    }, [transactions, specialCategories]);
+    }, [specialDeductions, specialCategories]);
     
     const chartConfig: ChartConfig = React.useMemo(() => ({
         Credit: {
@@ -338,4 +339,3 @@ const AnalyzePageComponent = () => {
 };
 export default React.memo(AnalyzePageComponent);
 
-    
