@@ -86,8 +86,7 @@ export type JournalEntry = {
     type: 'Debit';
 }
 
-export type CreateTransactionData = {
-    id: string; // ID must be pre-generated
+export type CreateTransactionPayload = {
     employeeIds: string[];
     type: 'Credit' | 'Debit';
     amount: number;
@@ -98,7 +97,6 @@ export type CreateTransactionData = {
     signatureData?: string;
     remark?: string;
 };
-export type NewTransactionData = Omit<CreateTransactionData, 'employeeIds'> & { employeeId: string; };
 
 
 export type UpdateTransactionData = Partial<Omit<Transaction, 'id' | 'employeeId'>> & { id: string, employeeId: string, attachmentFile?: File, date?: Date | string, time?: string };

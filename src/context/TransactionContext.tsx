@@ -2,14 +2,14 @@
 "use client";
 
 import React, { createContext, useState, ReactNode, useEffect, useCallback, useMemo, useContext } from 'react';
-import type { Transaction, NewTransactionData, UpdateTransactionData, TransactionSplit, TransactionCategory, CreateTransactionData, JournalEntry } from '@/lib/types';
+import type { Transaction, UpdateTransactionData, TransactionSplit, TransactionCategory, CreateTransactionPayload, JournalEntry } from '@/lib/types';
 import { useAppComponent } from './AppContext';
 import { useSettingsContext } from './SettingsContext';
 
 interface TransactionContextType {
     transactions: Transaction[];
     journalEntries: JournalEntry[];
-    addTransaction: (transactionData: CreateTransactionData) => Promise<void>;
+    addTransaction: (transactionData: CreateTransactionPayload) => Promise<void>;
     addJournalEntry: (entry: Omit<JournalEntry, 'id'>) => void;
     updateTransaction: (transactionData: UpdateTransactionData) => Promise<void>;
     deleteTransaction: (transactionId: string) => void;
@@ -34,28 +34,34 @@ export const TransactionProvider = ({ children }: { children: ReactNode }) => {
     const { _transactions, _setTransactions, _attachments, _setAttachments, generateUniqueId, _journal, _setJournal } = useAppComponent();
     const { creditCategories, debitCategories } = useSettingsContext();
 
-    const addTransaction = useCallback(async (transactionData: CreateTransactionData) => {
-        const { attachmentFile, employeeIds, ...restData } = transactionData;
+    const addTransaction = useCallback(async (payload: CreateTransactionPayload) => {
+        const { attachmentFile, employeeIds, ...restData } = payload;
         
         const newTransactions: Transaction[] = [];
         const newAttachments: Record<string, {name: string, dataUrl: string}> = {};
 
-        for (const empId of employeeIds) {
-            const transactionId = restData.id || generateUniqueId('t');
-            
-            const category = restData.type === 'Credit'
-                ? creditCategories.find(c => c.id === restData.categoryId)
-                : debitCategories.find(c => c.id === restData.categoryId);
+        // Handle attachment if it exists
+        let attachmentData: { name: string; dataUrl: string } | undefined;
+        if (attachmentFile) {
+             const reader = new FileReader();
+             const promise = new Promise<string>((resolve, reject) => {
+                reader.onload = e => resolve(e.target?.result as string);
+                reader.onerror = e => reject(e);
+             });
+             reader.readAsDataURL(attachmentFile);
+             const dataUrl = await promise;
+             attachmentData = { name: attachmentFile.name, dataUrl };
+        }
+        
+        const category = restData.type === 'Credit'
+            ? creditCategories.find(c => c.id === restData.categoryId)
+            : debitCategories.find(c => c.id === restData.categoryId);
 
-            if (attachmentFile) {
-                 const reader = new FileReader();
-                 const promise = new Promise<string>((resolve, reject) => {
-                    reader.onload = e => resolve(e.target?.result as string);
-                    reader.onerror = e => reject(e);
-                 });
-                 reader.readAsDataURL(attachmentFile);
-                 const dataUrl = await promise;
-                 newAttachments[`attachment_${transactionId}`] = {name: attachmentFile.name, dataUrl: dataUrl};
+        for (const empId of employeeIds) {
+            const transactionId = generateUniqueId('t');
+            
+            if (attachmentData) {
+                 newAttachments[`attachment_${transactionId}`] = attachmentData;
             }
 
             const newTransaction: Transaction = {
@@ -95,7 +101,6 @@ export const TransactionProvider = ({ children }: { children: ReactNode }) => {
     
     const updateTransaction = useCallback(async (transactionData: UpdateTransactionData) => {
         const { attachmentFile, ...restData } = transactionData;
-        
         if (attachmentFile) {
             const reader = new FileReader();
             reader.onload = (e) => {

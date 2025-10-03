@@ -1,4 +1,5 @@
 
+
 "use client";
 
 import { useState, useContext, useCallback, useMemo } from 'react';
@@ -14,7 +15,7 @@ import {
 import { Input } from '@/components/ui/input';
 import { useToast } from '@/hooks/use-toast';
 import { Loader2, IndianRupee, Users, Plus, Minus, Building, Group } from 'lucide-react';
-import { NewTransactionData } from '@/lib/types';
+import { CreateTransactionPayload } from '@/lib/types';
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
 import { cn } from '@/lib/utils';
 import * as React from 'react';
@@ -84,7 +85,7 @@ const BulkTransactionsPage = () => {
         
         setIsSubmitting(true);
 
-        const transactionData: NewTransactionData = {
+        const transactionData: CreateTransactionPayload = {
             employeeIds: selectedEmployeeIds,
             type: transactionType,
             amount: amount,

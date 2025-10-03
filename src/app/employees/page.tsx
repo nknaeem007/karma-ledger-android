@@ -50,7 +50,7 @@ const AddEmployeeDialog = dynamic(() => import('@/components/client/AddEmployeeD
 
 const EmployeesPage = () => {
   noStore();
-  const { employees, deleteEmployee, toggleIgnoreEmployee, clearMultipleEmployeeDebits, toggleMultipleEmployeeDebitLock } = useEmployeeContext();
+  const { employees, deleteEmployee, toggleIgnoreEmployee, toggleMultipleEmployeeDebitLock } = useEmployeeContext();
   const { addTransaction } = useTransactionContext();
   const { toast } = useToast();
   const [searchTerm, setSearchTerm] = useState('');
@@ -134,20 +134,27 @@ const EmployeesPage = () => {
   }, [selectedEmployeeIds, employees]);
 
   const handleBulkClearDebit = useCallback(async () => {
-    if (selectedDebitEmployees.length > 0) {
-      const transactionsToClear = clearMultipleEmployeeDebits(selectedDebitEmployees.map(e => e!.id));
-      if (transactionsToClear.length > 0) {
-        await Promise.all(transactionsToClear.map(txn => addTransaction(txn)));
-        setRecentlyCleared(transactionsToClear.flatMap(t => t.employeeIds || []));
-        setSelectedEmployeeIds([]);
-        toast({
-          title: 'Debit Cleared',
-          description: `Successfully cleared debits for ${transactionsToClear.length} employee(s).`,
+    const employeesToClear = selectedDebitEmployees.filter(Boolean) as Employee[];
+    if (employeesToClear.length > 0) {
+      for (const employee of employeesToClear) {
+        await addTransaction({
+            employeeIds: [employee.id],
+            type: 'Credit',
+            amount: Math.abs(employee.balance),
+            date: new Date().toISOString(),
+            note: 'Debit Cleared',
         });
-        setTimeout(() => setRecentlyCleared([]), 2000);
       }
+
+      setRecentlyCleared(employeesToClear.map(e => e.id));
+      setSelectedEmployeeIds([]);
+      toast({
+        title: 'Debit Cleared',
+        description: `Successfully cleared debits for ${employeesToClear.length} employee(s).`,
+      });
+      setTimeout(() => setRecentlyCleared([]), 2000);
     }
-  }, [selectedDebitEmployees, clearMultipleEmployeeDebits, toast, addTransaction]);
+  }, [selectedDebitEmployees, toast, addTransaction]);
 
   const handleToggleLock = () => {
     toggleMultipleEmployeeDebitLock(selectedEmployeeIds);

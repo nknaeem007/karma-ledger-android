@@ -37,7 +37,7 @@ import {
 import { Textarea } from '@/components/ui/textarea';
 import { useToast } from '@/hooks/use-toast';
 import { Loader2, Plus, Minus, IndianRupee, Tag, icons, Paperclip, Clock, Calendar as CalendarIcon } from 'lucide-react';
-import { NewTransactionData } from '@/lib/types';
+import { CreateTransactionPayload } from '@/lib/types';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '../ui/select';
 import dynamic from 'next/dynamic';
 import { useIsMobile } from '@/hooks/use-mobile';
@@ -319,7 +319,7 @@ const AddTransactionDialog = ({ type, open: openProp, onOpenChange, trigger: tri
         const combinedDateTime = new Date(values.date);
         combinedDateTime.setHours(hours, minutes);
 
-        const transactionPayload: NewTransactionData = {
+        const transactionPayload: CreateTransactionPayload = {
             ...values,
             date: combinedDateTime.toISOString(),
         };
@@ -422,5 +422,3 @@ const AddTransactionDialog = ({ type, open: openProp, onOpenChange, trigger: tri
   );
 };
 export default React.memo(AddTransactionDialog);
-
-    

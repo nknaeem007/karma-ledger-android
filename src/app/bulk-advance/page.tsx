@@ -1,4 +1,5 @@
 
+
 "use client";
 
 import { useState, useContext, useCallback, useMemo } from 'react';
@@ -14,7 +15,7 @@ import {
 import { Input } from '@/components/ui/input';
 import { useToast } from '@/hooks/use-toast';
 import { Loader2, IndianRupee, Check, User, Users, Search, Save, Signature } from 'lucide-react';
-import { NewTransactionData } from '@/lib/types';
+import { CreateTransactionPayload } from '@/lib/types';
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
 import { cn } from '@/lib/utils';
 import * as React from 'react';
@@ -70,7 +71,7 @@ const BulkAdvancePageComponent = () => {
         
         const advanceCategory = debitCategories?.find(c => c.name.toLowerCase().includes('advance'));
 
-        const newTransaction: NewTransactionData = {
+        const newTransaction: CreateTransactionPayload = {
             employeeIds: [employeeId],
             type: 'Debit',
             amount: entry.amount,

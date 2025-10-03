@@ -21,7 +21,7 @@ import { useEmployeeContext } from '@/context/EmployeeContext';
 import { useTransactionContext } from '@/context/TransactionContext';
 import { useSettingsContext } from '@/context/SettingsContext';
 import { usePaymentSlipContext } from '@/context/PaymentSlipContext';
-import type { Employee, DeductionItem, PaymentSlipData, SlipStatus, Transaction, JournalEntry, CreateTransactionData } from '@/lib/types';
+import type { Employee, DeductionItem, PaymentSlipData, SlipStatus, Transaction, JournalEntry, CreateTransactionPayload } from '@/lib/types';
 import { useToast } from '@/hooks/use-toast';
 import { cn } from '@/lib/utils';
 import dynamic from 'next/dynamic';
@@ -163,14 +163,13 @@ const PaymentSlipPageComponent = () => {
             
             toast({ title: 'Slip Generated', description: 'Payment slip saved and downloaded.' });
             
-            const transactionsToCreate: CreateTransactionData[] = [];
+            const transactionsToCreate: CreateTransactionPayload[] = [];
             
             if (netPay < 0) {
                 const settlementCategory = creditCategories.find(c => c.name.toLowerCase().includes('settlement'));
                 const existingDebit = selectedEmployee.balance < 0 ? Math.abs(selectedEmployee.balance) : 0;
                 if (existingDebit > 0) {
                     transactionsToCreate.push({
-                        id: generateUniqueId('t'),
                         employeeIds: [selectedEmployee.id],
                         type: 'Credit',
                         amount: existingDebit,
@@ -185,7 +184,6 @@ const PaymentSlipPageComponent = () => {
                 const dueAmount = Math.abs(netPay);
                 const dueCategory = debitCategories.find(c => c.name.toLowerCase().includes('due'));
                 transactionsToCreate.push({
-                    id: generateUniqueId('t'),
                     employeeIds: [selectedEmployee.id],
                     type: 'Debit',
                     amount: dueAmount,
@@ -201,7 +199,6 @@ const PaymentSlipPageComponent = () => {
                 if (existingDebitDeduction && existingDebitDeduction.amount > 0) {
                     const settlementCategory = creditCategories.find(c => c.name.toLowerCase().includes('settlement'));
                     transactionsToCreate.push({
-                        id: generateUniqueId('t'),
                         employeeIds: [selectedEmployee.id],
                         type: 'Credit',
                         amount: existingDebitDeduction.amount,
