@@ -26,14 +26,12 @@ export function useDataPersistence<T>(key: string, initialValue: T): { data: T; 
                     } else {
                         setDataState(initialValue);
                     }
+                    setIsLoaded(true);
                 }
             } catch (error) {
                 console.error(`Error reading IndexedDB key “${key}”:`, error);
                  if (isMounted) {
                     setDataState(initialValue);
-                }
-            } finally {
-                if (isMounted) {
                     setIsLoaded(true);
                 }
             }
