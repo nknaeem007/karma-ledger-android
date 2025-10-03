@@ -82,6 +82,7 @@ export const TransactionProvider = ({ children }: { children: ReactNode }) => {
                 signatureData: restData.signatureData,
                 remark: restData.remark,
                 attachmentName: attachmentFile?.name,
+                isJournalEntry: category?.isSpecial,
             };
             newTransactions.push(newTransaction);
         }
@@ -130,8 +131,12 @@ export const TransactionProvider = ({ children }: { children: ReactNode }) => {
             reader.readAsDataURL(attachmentFile);
         }
 
-        _setTransactions(prev => (prev || []).map(t => t.id === restData.id ? { ...t, ...restData, attachmentName: attachmentFile?.name ?? t.attachmentName } : t));
-    }, [_setTransactions, _setAttachments]);
+        const category = restData.type === 'Credit'
+            ? creditCategories.find(c => c.id === restData.categoryId)
+            : debitCategories.find(c => c.id === restData.categoryId);
+
+        _setTransactions(prev => (prev || []).map(t => t.id === restData.id ? { ...t, ...restData, attachmentName: attachmentFile?.name ?? t.attachmentName, isJournalEntry: category?.isSpecial } : t));
+    }, [_setTransactions, _setAttachments, creditCategories, debitCategories]);
     
     const deleteTransaction = useCallback((transactionId: string) => {
         _setTransactions(prev => (prev || []).filter(t => t.id !== transactionId));
@@ -170,6 +175,10 @@ export const TransactionProvider = ({ children }: { children: ReactNode }) => {
                     }
                 }
 
+                const category = masterData.type === 'Credit'
+                    ? creditCategories.find(c => c.id === masterData.categoryId)
+                    : debitCategories.find(c => c.id === masterData.categoryId);
+
                 return {
                     id: newId,
                     date: typeof masterData.date === 'string' ? masterData.date : masterData.date.toISOString(),
@@ -183,12 +192,13 @@ export const TransactionProvider = ({ children }: { children: ReactNode }) => {
                     categoryIcon: masterData.categoryIcon,
                     categoryColor: masterData.categoryColor,
                     attachmentName: originalTransaction.attachmentName, // Persist attachment info
+                    isJournalEntry: category?.isSpecial,
                 };
             });
             commitIdCounter();
             return [...otherTransactions, ...newTransactions];
         });
-    }, [_setTransactions, _setAttachments, _attachments, generateUniqueId, commitIdCounter]);
+    }, [_setTransactions, _setAttachments, _attachments, generateUniqueId, commitIdCounter, creditCategories, debitCategories]);
 
     const transactionsWithDetails = useMemo(() => {
         const allCategories: TransactionCategory[] = [...(creditCategories || []), ...(debitCategories || [])];
@@ -239,4 +249,3 @@ export const TransactionProvider = ({ children }: { children: ReactNode }) => {
         </TransactionContext.Provider>
     );
 };
-

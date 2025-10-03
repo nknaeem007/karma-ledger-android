@@ -72,6 +72,7 @@ export type Transaction = {
     attachmentName?: string;
     isDiscarded?: boolean;
     discardRemark?: string;
+    isJournalEntry?: boolean;
 };
 
 export type NewTransactionData = {
