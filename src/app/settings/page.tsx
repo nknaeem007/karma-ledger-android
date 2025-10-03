@@ -562,6 +562,14 @@ export default function SettingsPage() {
         });
     };
 
+    const handleAutoLockToggle = (checked: boolean) => {
+        setPasswordSettings({ ...passwordSettings, autoLockDebit: checked });
+        toast({
+            title: 'Setting Updated',
+            description: `Auto-lock debit has been ${checked ? 'enabled' : 'disabled'}.`
+        });
+    };
+
     const handleSecurityQuestionChange = (index: number, field: 'question' | 'answer', value: string) => {
         setLocalPasswordSettings(prev => {
             const newQuestions = [...prev.securityQuestions];
@@ -925,8 +933,8 @@ export default function SettingsPage() {
                                             </p>
                                         </div>
                                         <Switch
-                                            checked={localPasswordSettings.autoLockDebit}
-                                            onCheckedChange={(checked) => setLocalPasswordSettings(prev => ({ ...prev, autoLockDebit: checked }))}
+                                            checked={passwordSettings.autoLockDebit}
+                                            onCheckedChange={handleAutoLockToggle}
                                         />
                                     </div>
                                     <div className="space-y-2">
