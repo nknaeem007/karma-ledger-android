@@ -37,10 +37,9 @@ export const EmployeeProvider = ({ children }: { children: ReactNode }) => {
 
 
     const employees = useMemo(() => {
-        const todayEnd = endOfDay(new Date());
         return (_rawEmployees || []).map(employee => {
             const employeeTransactions = (_transactions || []).filter(
-                t => t.employeeId === employee.id && !t.isDiscarded && new Date(t.date) <= todayEnd
+                t => t.employeeId === employee.id && !t.isDiscarded
             );
             const balance = employeeTransactions.reduce((acc, t) => {
                 return acc + (t.type === 'Credit' ? t.amount : -t.amount);

@@ -5,7 +5,7 @@ import React, { createContext, useState, ReactNode, useCallback, useMemo, useRef
 import { useDataPersistence } from '@/hooks/useDataPersistence';
 import { initialCategories } from '@/lib/initial-data';
 import JSZip from 'jszip';
-import type { Employee, Transaction, Reminder, StoredSlip, AutoBackupSettings, CompanyDetails, PasswordSettings, TransactionCategory } from '@/lib/types';
+import type { Employee, Transaction, Reminder, StoredSlip, AutoBackupSettings, CompanyDetails, PasswordSettings, TransactionCategory, JournalEntry } from '@/lib/types';
 import { Loader2 } from 'lucide-react';
 
 
@@ -42,6 +42,8 @@ interface AppContextType {
     _setRawEmployees: Dispatch<SetStateAction<Omit<Employee, 'balance' | 'initials' | 'avatarDataUrl'>[]>>;
     _transactions: Transaction[];
     _setTransactions: Dispatch<SetStateAction<Transaction[]>>;
+    _journal: JournalEntry[];
+    _setJournal: Dispatch<SetStateAction<JournalEntry[]>>;
     _reminders: Reminder[];
     _setReminders: Dispatch<SetStateAction<Reminder[]>>;
     _paymentSlips: StoredSlip[];
@@ -67,6 +69,7 @@ export const useAppComponent = () => {
 export const AppProvider = ({ children }: { children: ReactNode }) => {
     const { data: rawEmployees, setData: setRawEmployees, isLoaded: employeesLoaded } = useDataPersistence<Omit<Employee, 'balance' | 'initials' | 'avatarDataUrl'>[]>('employees', []);
     const { data: transactions, setData: setTransactions, isLoaded: transactionsLoaded } = useDataPersistence<Transaction[]>('transactions', []);
+    const { data: journal, setData: setJournal, isLoaded: journalLoaded } = useDataPersistence<JournalEntry[]>('journal', []);
     const { data: reminders, setData: setReminders, isLoaded: remindersLoaded } = useDataPersistence<Reminder[]>('reminders', []);
     const { data: paymentSlips, setData: setPaymentSlips, isLoaded: slipsLoaded } = useDataPersistence<StoredSlip[]>('paymentSlips', []);
     const { data: attachments, setData: setAttachments, isLoaded: attachmentsLoaded } = useDataPersistence<Record<string, {name: string, dataUrl: string}>>('attachments', {});
@@ -92,10 +95,10 @@ export const AppProvider = ({ children }: { children: ReactNode }) => {
         return `${prefix}_${newId}`;
     }, [setIdCounter]);
 
-    const isLoaded = employeesLoaded && transactionsLoaded && remindersLoaded && slipsLoaded && attachmentsLoaded && iconLoaded && idCounterLoaded && settingsLoaded;
+    const isLoaded = employeesLoaded && transactionsLoaded && remindersLoaded && slipsLoaded && attachmentsLoaded && iconLoaded && idCounterLoaded && settingsLoaded && journalLoaded;
     
      const backupData = useCallback(async () => {
-        const dataToBackup = { employees: rawEmployees, transactions, reminders, paymentSlips, settings: allSettings, appIcon, attachments, idCounter };
+        const dataToBackup = { employees: rawEmployees, transactions, journal, reminders, paymentSlips, settings: allSettings, appIcon, attachments, idCounter };
         const zip = new JSZip();
         zip.file("karma_ledger_backup.json", JSON.stringify(dataToBackup, null, 2));
         const zipBlob = await zip.generateAsync({ type: "blob" });
@@ -107,7 +110,7 @@ export const AppProvider = ({ children }: { children: ReactNode }) => {
         link.click();
         document.body.removeChild(link);
         URL.revokeObjectURL(url);
-    }, [rawEmployees, transactions, reminders, paymentSlips, allSettings, appIcon, attachments, idCounter]);
+    }, [rawEmployees, transactions, journal, reminders, paymentSlips, allSettings, appIcon, attachments, idCounter]);
 
     const restoreData = useCallback(async (file: File): Promise<boolean> => {
         const JSZip = (await import('jszip')).default;
@@ -123,6 +126,7 @@ export const AppProvider = ({ children }: { children: ReactNode }) => {
             
             setRawEmployees(data.employees || []);
             setTransactions(data.transactions || []);
+            setJournal(data.journal || []);
             setReminders(data.reminders || []);
             setPaymentSlips(data.paymentSlips || []);
             setAllSettings(restoredSettings);
@@ -134,12 +138,13 @@ export const AppProvider = ({ children }: { children: ReactNode }) => {
             console.error('Restore error:', error);
             return false;
         }
-    }, [setRawEmployees, setTransactions, setReminders, setPaymentSlips, setAllSettings, setAppIcon, setAttachments, setIdCounter]);
+    }, [setRawEmployees, setTransactions, setJournal, setReminders, setPaymentSlips, setAllSettings, setAppIcon, setAttachments, setIdCounter]);
     
     const resetAllData = useCallback(async () => {
         await backupData();
         setRawEmployees([]);
         setTransactions([]);
+        setJournal([]);
         setReminders([]);
         setPaymentSlips([]);
         setAllSettings({ 
@@ -154,7 +159,7 @@ export const AppProvider = ({ children }: { children: ReactNode }) => {
         setAppIcon(null);
         setAttachments({});
         setIdCounter(0);
-    }, [backupData, setRawEmployees, setTransactions, setReminders, setPaymentSlips, setAllSettings, setAppIcon, setAttachments, setIdCounter]);
+    }, [backupData, setRawEmployees, setTransactions, setJournal, setReminders, setPaymentSlips, setAllSettings, setAppIcon, setAttachments, setIdCounter]);
 
     const contextValue: AppContextType = {
         isLoaded,
@@ -166,6 +171,8 @@ export const AppProvider = ({ children }: { children: ReactNode }) => {
         _setRawEmployees: setRawEmployees,
         _transactions: transactions,
         _setTransactions: setTransactions,
+        _journal: journal,
+        _setJournal: setJournal,
         _reminders: reminders,
         _setReminders: setReminders,
         _paymentSlips: paymentSlips,

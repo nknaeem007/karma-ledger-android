@@ -37,7 +37,7 @@ const dateRanges = [
 
 export default function SpecialReportPage() {
     const { employees } = useEmployeeContext();
-    const { transactions } = useTransactionContext();
+    const { journalEntries } = useTransactionContext();
     const { creditCategories, debitCategories, companyDetails } = useSettingsContext();
 
     const [filters, setFilters] = React.useState({
@@ -76,15 +76,12 @@ export default function SpecialReportPage() {
         }
     }, [filters.dateRange, filters.customDate]);
     
-    const filteredTransactions = React.useMemo(() => {
-        if (!transactions || !specialCategories) return [];
+    const filteredJournalEntries = React.useMemo(() => {
+        if (!journalEntries || !specialCategories) return [];
         const { from, to } = getDateRange();
         
-        return transactions
+        return journalEntries
             .filter(t => {
-                const isSpecial = specialCategories.some(sc => sc.id === t.categoryId);
-                if (!isSpecial || t.isDiscarded) return false;
-                
                 if (filters.categoryId !== 'all' && t.categoryId !== filters.categoryId) return false;
                 if (filters.employeeId !== 'all' && t.employeeId !== filters.employeeId) return false;
                 
@@ -96,11 +93,11 @@ export default function SpecialReportPage() {
                 return true;
             })
             .sort((a, b) => new Date(b.date).getTime() - new Date(a.date).getTime());
-    }, [transactions, filters, specialCategories, getDateRange]);
+    }, [journalEntries, filters, specialCategories, getDateRange]);
 
     const totalAmount = React.useMemo(() => 
-        filteredTransactions.reduce((sum, t) => sum + t.amount, 0)
-    , [filteredTransactions]);
+        filteredJournalEntries.reduce((sum, t) => sum + t.amount, 0)
+    , [filteredJournalEntries]);
 
     const employeeSelectorId = React.useId();
     
@@ -135,15 +132,14 @@ export default function SpecialReportPage() {
         (doc as any).autoTable({
             startY: 42,
             head: [['Date & Time', 'Employee', 'Category', 'Note', 'Amount (INR)']],
-            body: filteredTransactions.map(t => {
+            body: filteredJournalEntries.map(t => {
                 const employee = employees.find(e => e.id === t.employeeId);
-                const categoryWithCounter = t.categoryInstanceCount ? `${t.categoryName} #${t.categoryInstanceCount}` : t.categoryName;
                 return [
                     format(new Date(t.date), 'dd/MM/yy, p'),
                     employee?.name || 'N/A',
-                    categoryWithCounter || 'N/A',
+                    t.categoryName || 'N/A',
                     t.note || '-',
-                    `${t.type === 'Credit' ? '+' : '-'} ${t.amount.toLocaleString('en-IN')}`
+                    `- ${t.amount.toLocaleString('en-IN')}`
                 ];
             }),
             foot: [['Total', '', '', '', totalAmount.toLocaleString('en-IN', { minimumFractionDigits: 2 })]],
@@ -260,8 +256,8 @@ export default function SpecialReportPage() {
                             </TableRow>
                         </TableHeader>
                         <TableBody>
-                            {filteredTransactions.length > 0 ? (
-                                filteredTransactions.map(t => {
+                            {filteredJournalEntries.length > 0 ? (
+                                filteredJournalEntries.map(t => {
                                     const employee = employees.find(e => e.id === t.employeeId);
                                     return (
                                         <TableRow key={t.id}>
@@ -280,15 +276,10 @@ export default function SpecialReportPage() {
                                             <TableCell className="p-2 text-xs">
                                                 <div className="flex items-center gap-1">
                                                     <span>{t.categoryName}</span>
-                                                    {t.categoryInstanceCount && (
-                                                        <Badge variant="outline" className="py-0.5 px-1 text-[9px] whitespace-nowrap">
-                                                            #{t.categoryInstanceCount}
-                                                        </Badge>
-                                                    )}
                                                 </div>
                                             </TableCell>
                                             <TableCell className={cn("p-2 text-right font-mono text-xs", t.type === 'Credit' ? 'text-green-500' : 'text-red-500')}>
-                                                {t.type === 'Credit' ? '+' : '-'}₹{t.amount.toLocaleString('en-IN')}
+                                                -₹{t.amount.toLocaleString('en-IN')}
                                             </TableCell>
                                             <TableCell className="p-1">
                                                 {t.note && (

@@ -71,8 +71,20 @@ export type Transaction = {
     attachmentName?: string;
     isDiscarded?: boolean;
     discardRemark?: string;
-    isJournalEntry?: boolean;
 };
+
+export type JournalEntry = {
+    id: string;
+    employeeId: string;
+    date: string;
+    amount: number;
+    note?: string;
+    categoryId?: string;
+    categoryName?: string;
+    categoryIcon?: keyof typeof icons;
+    categoryColor?: string;
+    type: 'Debit';
+}
 
 export type CreateTransactionData = {
     employeeIds?: string[];

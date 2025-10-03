@@ -1,5 +1,4 @@
 
-
 "use client";
 
 import React, { useState, useContext, useMemo, useCallback } from 'react';
@@ -143,9 +142,6 @@ const EmployeeTransactionList = React.memo(({
                                                     <p>{transactionTitle}</p>
                                                 </TooltipContent>
                                             </Tooltip>
-                                        {transaction.isJournalEntry && (
-                                            <Badge variant="outline" className="py-0 px-1 text-[8px] leading-tight whitespace-nowrap bg-purple-100 text-purple-800 border-purple-200">J</Badge>
-                                        )}
                                         {transaction.note && categoryWithCounter && (
                                             <Badge variant="outline" className="py-0 px-1 text-[8px] leading-tight whitespace-nowrap bg-yellow-100 text-yellow-800 border-yellow-200">{categoryWithCounter}</Badge>
                                         )}

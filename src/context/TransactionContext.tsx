@@ -2,36 +2,38 @@
 "use client";
 
 import React, { createContext, useState, ReactNode, useEffect, useCallback, useMemo, useContext } from 'react';
-import type { Transaction, NewTransactionData, UpdateTransactionData, TransactionSplit, TransactionCategory, CreateTransactionData } from '@/lib/types';
+import type { Transaction, NewTransactionData, UpdateTransactionData, TransactionSplit, TransactionCategory, CreateTransactionData, JournalEntry } from '@/lib/types';
 import { useAppComponent } from './AppContext';
 import { useSettingsContext } from './SettingsContext';
 
 interface TransactionContextType {
     transactions: Transaction[];
+    journalEntries: JournalEntry[];
     addTransaction: (transactionData: CreateTransactionData) => Promise<void>;
     addTransactions: (transactions: Transaction[]) => void;
+    addJournalEntry: (entry: Omit<JournalEntry, 'id'>) => void;
     updateTransaction: (transactionData: UpdateTransactionData) => Promise<void>;
     deleteTransaction: (transactionId: string) => void;
     toggleTransactionDiscard: (transactionId: string, remark?: string) => void;
     updateAndSplitTransaction: (originalTransactionId: string, masterData: Omit<Transaction, 'id' | 'employeeId' | 'amount'>, splits: TransactionSplit[]) => void;
-    _setTransactions: React.Dispatch<React.SetStateAction<Transaction[]>>;
 }
 
 export const TransactionContext = createContext<TransactionContextType>({
     transactions: [],
+    journalEntries: [],
     addTransaction: async () => {},
     addTransactions: () => {},
+    addJournalEntry: () => {},
     updateTransaction: async () => {},
     deleteTransaction: () => {},
     toggleTransactionDiscard: () => {},
     updateAndSplitTransaction: () => {},
-    _setTransactions: () => {},
 });
 
 export const useTransactionContext = () => useContext(TransactionContext);
 
 export const TransactionProvider = ({ children }: { children: ReactNode }) => {
-    const { _transactions, _setTransactions, _attachments, _setAttachments, generateUniqueId } = useAppComponent();
+    const { _transactions, _setTransactions, _attachments, _setAttachments, generateUniqueId, _journal, _setJournal } = useAppComponent();
     const { creditCategories, debitCategories } = useSettingsContext();
 
     const addTransaction = useCallback(async (transactionData: CreateTransactionData) => {
@@ -75,7 +77,6 @@ export const TransactionProvider = ({ children }: { children: ReactNode }) => {
                 signatureData: restData.signatureData,
                 remark: restData.remark,
                 attachmentName: attachmentFile?.name,
-                isJournalEntry: category?.isSpecial,
             };
             newTransactions.push(newTransaction);
         }
@@ -86,6 +87,14 @@ export const TransactionProvider = ({ children }: { children: ReactNode }) => {
         const transactionsWithIds = newTransactions.map(t => t.id ? t : {...t, id: generateUniqueId('t')});
         _setTransactions(prev => [...(prev || []), ...transactionsWithIds]);
     }, [_setTransactions, generateUniqueId]);
+
+    const addJournalEntry = useCallback((entry: Omit<JournalEntry, 'id'>) => {
+        const newEntry: JournalEntry = {
+            ...entry,
+            id: generateUniqueId('j'),
+        };
+        _setJournal(prev => [...(prev || []), newEntry]);
+    }, [_setJournal, generateUniqueId]);
 
     
     const updateTransaction = useCallback(async (transactionData: UpdateTransactionData) => {
@@ -100,12 +109,8 @@ export const TransactionProvider = ({ children }: { children: ReactNode }) => {
             reader.readAsDataURL(attachmentFile);
         }
 
-        const category = restData.type === 'Credit'
-            ? creditCategories.find(c => c.id === restData.categoryId)
-            : debitCategories.find(c => c.id === restData.categoryId);
-
-        _setTransactions(prev => (prev || []).map(t => t.id === restData.id ? { ...t, ...restData, attachmentName: attachmentFile?.name ?? t.attachmentName, isJournalEntry: category?.isSpecial } : t));
-    }, [_setTransactions, _setAttachments, creditCategories, debitCategories]);
+        _setTransactions(prev => (prev || []).map(t => t.id === restData.id ? { ...t, ...restData, attachmentName: attachmentFile?.name ?? t.attachmentName } : t));
+    }, [_setTransactions, _setAttachments]);
     
     const deleteTransaction = useCallback((transactionId: string) => {
         _setTransactions(prev => (prev || []).filter(t => t.id !== transactionId));
@@ -137,10 +142,6 @@ export const TransactionProvider = ({ children }: { children: ReactNode }) => {
                 }
             }
 
-            const category = masterData.type === 'Credit'
-                ? creditCategories.find(c => c.id === masterData.categoryId)
-                : debitCategories.find(c => c.id === masterData.categoryId);
-
             newTransactions.push({
                 ...masterData,
                 id: newId,
@@ -149,7 +150,6 @@ export const TransactionProvider = ({ children }: { children: ReactNode }) => {
                 note: "Split Transaction",
                 remark: masterData.note, // Carry over original note as remark
                 attachmentName: originalTransaction?.attachmentName,
-                isJournalEntry: category?.isSpecial,
             });
         }
         
@@ -157,7 +157,7 @@ export const TransactionProvider = ({ children }: { children: ReactNode }) => {
         if (Object.keys(newAttachments).length > 0) {
             _setAttachments(prev => ({...prev, ...newAttachments}));
         }
-    }, [_transactions, _attachments, _setTransactions, _setAttachments, generateUniqueId, creditCategories, debitCategories]);
+    }, [_transactions, _attachments, _setTransactions, _setAttachments, generateUniqueId]);
 
 
     const transactionsWithDetails = useMemo(() => {
@@ -191,13 +191,14 @@ export const TransactionProvider = ({ children }: { children: ReactNode }) => {
 
     const contextValue: TransactionContextType = {
         transactions: transactionsWithDetails,
+        journalEntries: _journal,
         addTransaction, 
-        addTransactions, 
+        addTransactions,
+        addJournalEntry,
         updateTransaction, 
         deleteTransaction, 
         toggleTransactionDiscard,
         updateAndSplitTransaction,
-        _setTransactions
     };
 
     return (
