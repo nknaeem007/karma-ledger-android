@@ -74,7 +74,7 @@ const DiscardTransactionDialog: React.FC<{
     );
 };
 
-const EmployeeTransactionList = React.memo(({ 
+const EmployeeTransactionList = ({ 
     transactions,
     employee,
     onEdit,
@@ -89,15 +89,17 @@ const EmployeeTransactionList = React.memo(({
     onSplit: (transaction: Transaction) => void;
     onToggleDiscard: (transaction: Transaction, remark?: string) => void;
 }) => {
+    
+    const validTransactions = transactions.filter(t => t && t.id);
 
-    if (transactions.length === 0) {
+    if (validTransactions.length === 0) {
         return <div className="text-center py-8 text-muted-foreground">No transactions yet.</div>;
     }
     
     return (
         <div className="space-y-1">
              <TooltipProvider>
-            {transactions.map((transaction) => {
+            {validTransactions.map((transaction) => {
                  const CategoryIcon = transaction.categoryIcon ? Tag : (transaction.type === 'Credit' ? ArrowUpRight : ArrowDownLeft);
                  const isBulkAdvance = transaction.note === 'Bulk Advance';
                  const isBulkDebitClear = transaction.note === 'Bulk Debit Cleared' || transaction.note === 'Debit Cleared';
@@ -288,8 +290,7 @@ const EmployeeTransactionList = React.memo(({
              </TooltipProvider>
         </div>
     );
-});
-EmployeeTransactionList.displayName = 'EmployeeTransactionList';
+};
 
 
 const EmployeeDetailPage = () => {
@@ -481,3 +482,5 @@ const EmployeeDetailPage = () => {
     )
 };
 export default React.memo(EmployeeDetailPage);
+
+    
