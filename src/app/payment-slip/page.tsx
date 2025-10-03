@@ -30,6 +30,7 @@ import html2canvas from 'html2canvas';
 import { format } from 'date-fns';
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from '@/components/ui/dropdown-menu';
 import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle } from '@/components/ui/alert-dialog';
+import { useAppComponent } from '@/context/AppContext';
 
 
 const DynamicEmployeeSelector = dynamic(() => import('@/components/client/EmployeeSelector'), { ssr: false });
@@ -45,6 +46,7 @@ const PaymentSlipPageComponent = () => {
     const { addTransaction, addJournalEntry } = useTransactionContext();
     const { paymentSlips, saveSlip } = usePaymentSlipContext();
     const { companyDetails, creditCategories, debitCategories } = useSettingsContext();
+    const { generateUniqueId } = useAppComponent();
     const { toast } = useToast();
     
     const [selectedEmployeeId, setSelectedEmployeeId] = React.useState<string | null>(null);
@@ -164,62 +166,57 @@ const PaymentSlipPageComponent = () => {
             const transactionsToCreate: CreateTransactionData[] = [];
             
             if (netPay < 0) {
-                // If net pay is negative, the employee owes money.
                 const settlementCategory = creditCategories.find(c => c.name.toLowerCase().includes('settlement'));
-                // 1. Clear any existing debit balance only if one exists.
                 const existingDebit = selectedEmployee.balance < 0 ? Math.abs(selectedEmployee.balance) : 0;
                 if (existingDebit > 0) {
-                    const debitClearTransaction: CreateTransactionData = {
+                    transactionsToCreate.push({
+                        id: generateUniqueId('t'),
                         employeeIds: [selectedEmployee.id],
                         type: 'Credit',
                         amount: existingDebit,
                         date: new Date().toISOString(),
                         note: 'Debit Cleared by Negative Payslip',
                         categoryId: settlementCategory?.id,
-                    };
-                    transactionsToCreate.push(debitClearTransaction);
+                    });
                 }
+                
+                await sleep(1);
 
-                // 2. Add a new debit for the amount due from this payslip.
-                await sleep(1); // Ensure timestamp difference for ordering
                 const dueAmount = Math.abs(netPay);
                 const dueCategory = debitCategories.find(c => c.name.toLowerCase().includes('due'));
-                const newDebitTransaction: CreateTransactionData = {
+                transactionsToCreate.push({
+                    id: generateUniqueId('t'),
                     employeeIds: [selectedEmployee.id],
                     type: 'Debit',
                     amount: dueAmount,
                     date: new Date().toISOString(),
                     note: `Due from ${formatDate(payPeriod)} payslip`,
                     categoryId: dueCategory?.id,
-                };
-                transactionsToCreate.push(newDebitTransaction);
+                });
                 
-                // 3. Lock the employee's debit to prevent further auto-deductions until resolved.
                 toggleMultipleEmployeeDebitLock([selectedEmployee.id]);
 
             } else {
-                // If net pay is positive, only clear the debit amount that was explicitly deducted.
                 const existingDebitDeduction = deductions.find(d => d.type === DEDUCTION_TYPE.DEBIT);
                 if (existingDebitDeduction && existingDebitDeduction.amount > 0) {
                     const settlementCategory = creditCategories.find(c => c.name.toLowerCase().includes('settlement'));
-                    const debitClearTransaction: CreateTransactionData = {
+                    transactionsToCreate.push({
+                        id: generateUniqueId('t'),
                         employeeIds: [selectedEmployee.id],
                         type: 'Credit',
                         amount: existingDebitDeduction.amount,
                         date: new Date().toISOString(),
                         note: `Debit Cleared from ${formatDate(payPeriod)} payslip`,
                         categoryId: settlementCategory?.id,
-                    };
-                    transactionsToCreate.push(debitClearTransaction);
+                    });
                 }
             }
             
-            // Handle special deductions by adding them to the journal
             const specialDeductions = deductions.filter(d => d.type === DEDUCTION_TYPE.SPECIAL && d.amount > 0);
             if (specialDeductions.length > 0) {
                 for (const deduction of specialDeductions) {
                     const category = debitCategories.find(c => c.id === deduction.categoryId);
-                    const journalEntry: Omit<JournalEntry, 'id'> = {
+                    addJournalEntry({
                         employeeId: selectedEmployee.id,
                         type: 'Debit',
                         amount: deduction.amount,
@@ -229,16 +226,15 @@ const PaymentSlipPageComponent = () => {
                         categoryName: category?.name,
                         categoryIcon: category?.icon,
                         categoryColor: category?.color,
-                    };
-                    addJournalEntry(journalEntry);
-                    await sleep(1); // Ensure timestamp difference for ordering
+                    });
+                    await sleep(1);
                 }
             }
 
             if (transactionsToCreate.length > 0) {
                 for (const txn of transactionsToCreate) {
                     await addTransaction(txn);
-                    await sleep(1); // Ensure timestamp difference for ordering
+                    await sleep(1);
                 }
                 toast({ title: 'Ledger Updated', description: 'Account balances have been adjusted.'});
             }

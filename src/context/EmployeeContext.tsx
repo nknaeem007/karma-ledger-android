@@ -125,6 +125,7 @@ export const EmployeeProvider = ({ children }: { children: ReactNode }) => {
         
         const settlementCategory = creditCategories.find(c => c.name.toLowerCase().includes('settlement'));
         const newCreditTransactions: CreateTransactionData[] = employeesToClear.map((employee) => ({
+            id: generateUniqueId('t'),
             employeeIds: [employee.id],
             type: 'Credit',
             amount: Math.abs(employee.balance),
@@ -133,7 +134,7 @@ export const EmployeeProvider = ({ children }: { children: ReactNode }) => {
             categoryId: settlementCategory?.id,
         }));
         return newCreditTransactions;
-    }, [employees, creditCategories]);
+    }, [employees, creditCategories, generateUniqueId]);
 
 
     const contextValue: EmployeeContextType = {

@@ -35,19 +35,13 @@ export const TransactionProvider = ({ children }: { children: ReactNode }) => {
     const { creditCategories, debitCategories } = useSettingsContext();
 
     const addTransaction = useCallback(async (transactionData: CreateTransactionData) => {
-        const { attachmentFile, employeeIds, date, time, ...restData } = transactionData;
+        const { attachmentFile, employeeIds, ...restData } = transactionData;
         
-        const transactionDate = new Date(date);
-        if (time) {
-            const [hours, minutes] = time.split(':').map(Number);
-            transactionDate.setHours(hours, minutes);
-        }
-
         const newTransactions: Transaction[] = [];
         const newAttachments: Record<string, {name: string, dataUrl: string}> = {};
 
-        for (const empId of employeeIds || []) {
-            const transactionId = generateUniqueId('t');
+        for (const empId of employeeIds) {
+            const transactionId = restData.id || generateUniqueId('t');
             
             const category = restData.type === 'Credit'
                 ? creditCategories.find(c => c.id === restData.categoryId)
@@ -69,7 +63,7 @@ export const TransactionProvider = ({ children }: { children: ReactNode }) => {
                 employeeId: empId,
                 type: restData.type,
                 amount: restData.amount,
-                date: transactionDate.toISOString(),
+                date: restData.date,
                 note: restData.note || category?.name || '',
                 categoryId: category?.id,
                 categoryName: category?.name,

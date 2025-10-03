@@ -87,18 +87,18 @@ export type JournalEntry = {
 }
 
 export type CreateTransactionData = {
-    employeeIds?: string[];
+    id: string; // ID must be pre-generated
+    employeeIds: string[];
     type: 'Credit' | 'Debit';
     amount: number;
-    date: Date | string;
-    time?: string;
+    date: string; // ISO string
     note?: string;
     categoryId?: string;
     attachmentFile?: File;
     signatureData?: string;
     remark?: string;
 };
-export type NewTransactionData = Omit<CreateTransactionData, 'time' | 'date'> & {date: string};
+export type NewTransactionData = Omit<CreateTransactionData, 'employeeIds'> & { employeeId: string; };
 
 
 export type UpdateTransactionData = Partial<Omit<Transaction, 'id' | 'employeeId'>> & { id: string, employeeId: string, attachmentFile?: File, date?: Date | string, time?: string };
