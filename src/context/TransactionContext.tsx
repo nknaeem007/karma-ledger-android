@@ -58,7 +58,7 @@ export const TransactionProvider = ({ children }: { children: ReactNode }) => {
                 const reader = new FileReader();
                 reader.onload = (e) => {
                     const dataUrl = e.target?.result as string;
-                    _setAttachments(prev => ({...prev, [`attachment_${transactionId}`]: {name: attachmentFile.name, dataUrl}}));
+                    _setAttachments(prev => ({...prev, [`attachment_${transactionId}`]: {name: attachmentFile.name, dataUrl: dataUrl}}));
                 };
                 reader.readAsDataURL(attachmentFile);
             }
