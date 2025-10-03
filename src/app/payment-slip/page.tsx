@@ -188,13 +188,22 @@ const PaymentSlipPageComponent = () => {
                 toggleMultipleEmployeeDebitLock([selectedEmployee.id]);
 
             } else {
-                // Always clear the full existing debit if any is deducted
                 const existingDebitDeduction = deductions.find(d => d.type === DEDUCTION_TYPE.DEBIT);
-                if (existingDebitDeduction && existingDebitDeduction.amount > 0 && selectedEmployee.balance < 0) {
-                     const debitClearTransaction = clearEmployeeDebit(selectedEmployee.id);
-                     if (debitClearTransaction) {
-                        transactionsToCreate.push(debitClearTransaction);
-                     }
+                if (existingDebitDeduction && existingDebitDeduction.amount > 0) {
+                    const settlementCategory = creditCategories.find(c => c.name.toLowerCase().includes('settlement'));
+                    const debitClearTransaction: Transaction = {
+                        id: generateUniqueId('t'),
+                        employeeId: selectedEmployee.id,
+                        type: 'Credit',
+                        amount: existingDebitDeduction.amount,
+                        date: new Date().toISOString(),
+                        note: `Debit Cleared from ${formatDate(payPeriod)} payslip`,
+                        categoryId: settlementCategory?.id,
+                        categoryName: settlementCategory?.name || 'Settlement',
+                        categoryIcon: settlementCategory?.icon || 'ShieldCheck',
+                        categoryColor: settlementCategory?.color || '#3b82f6',
+                    };
+                    transactionsToCreate.push(debitClearTransaction);
                 }
             }
 
@@ -449,4 +458,6 @@ export default React.memo(PaymentSlipPageComponent);
 
 
     
+    
+
     
