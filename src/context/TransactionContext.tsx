@@ -8,9 +8,7 @@ import { useSettingsContext } from './SettingsContext';
 
 interface TransactionContextType {
     transactions: Transaction[];
-    journalEntries: JournalEntry[];
     addTransaction: (transactionData: CreateTransactionPayload) => Promise<void>;
-    addJournalEntry: (entry: Omit<JournalEntry, 'id'>) => void;
     updateTransaction: (transactionData: UpdateTransactionData) => Promise<void>;
     deleteTransaction: (transactionId: string) => void;
     toggleTransactionDiscard: (transactionId: string, remark?: string) => void;
@@ -19,9 +17,7 @@ interface TransactionContextType {
 
 export const TransactionContext = createContext<TransactionContextType>({
     transactions: [],
-    journalEntries: [],
     addTransaction: async () => {},
-    addJournalEntry: () => {},
     updateTransaction: async () => {},
     deleteTransaction: () => {},
     toggleTransactionDiscard: () => {},
@@ -31,7 +27,7 @@ export const TransactionContext = createContext<TransactionContextType>({
 export const useTransactionContext = () => useContext(TransactionContext);
 
 export const TransactionProvider = ({ children }: { children: ReactNode }) => {
-    const { _transactions, _setTransactions, _attachments, _setAttachments, generateUniqueId, _journal, _setJournal } = useAppComponent();
+    const { _transactions, _setTransactions, _attachments, _setAttachments, generateUniqueId } = useAppComponent();
     const { creditCategories, debitCategories } = useSettingsContext();
 
     const addTransaction = useCallback(async (payload: CreateTransactionPayload) => {
@@ -90,16 +86,7 @@ export const TransactionProvider = ({ children }: { children: ReactNode }) => {
         });
 
     }, [creditCategories, debitCategories, _setTransactions, _setAttachments, generateUniqueId]);
-    
-    const addJournalEntry = useCallback((entry: Omit<JournalEntry, 'id'>) => {
-        const newEntry: JournalEntry = {
-            ...entry,
-            id: generateUniqueId('j'),
-        };
-        _setJournal(prev => [...(prev || []), newEntry]);
-    }, [_setJournal, generateUniqueId]);
 
-    
     const updateTransaction = useCallback(async (transactionData: UpdateTransactionData) => {
         const { attachmentFile, ...restData } = transactionData;
         if (attachmentFile) {
@@ -194,9 +181,7 @@ export const TransactionProvider = ({ children }: { children: ReactNode }) => {
 
     const contextValue: TransactionContextType = {
         transactions: transactionsWithDetails,
-        journalEntries: _journal || [],
         addTransaction, 
-        addJournalEntry,
         updateTransaction, 
         deleteTransaction, 
         toggleTransactionDiscard,

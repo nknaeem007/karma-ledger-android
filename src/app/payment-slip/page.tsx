@@ -43,7 +43,7 @@ const DEDUCTION_TYPE = {
 
 const PaymentSlipPageComponent = () => {
     const { employees, toggleMultipleEmployeeDebitLock } = useEmployeeContext();
-    const { addTransaction, addJournalEntry } = useTransactionContext();
+    const { addTransaction } = useTransactionContext();
     const { paymentSlips, saveSlip } = usePaymentSlipContext();
     const { companyDetails, creditCategories, debitCategories } = useSettingsContext();
     const { generateUniqueId } = useAppComponent();
@@ -212,17 +212,13 @@ const PaymentSlipPageComponent = () => {
             const specialDeductions = deductions.filter(d => d.type === DEDUCTION_TYPE.SPECIAL && d.amount > 0);
             if (specialDeductions.length > 0) {
                 for (const deduction of specialDeductions) {
-                    const category = debitCategories.find(c => c.id === deduction.categoryId);
-                    addJournalEntry({
-                        employeeId: selectedEmployee.id,
+                    transactionsToCreate.push({
+                        employeeIds: [selectedEmployee.id],
                         type: 'Debit',
                         amount: deduction.amount,
                         date: new Date().toISOString(),
-                        note: deduction.name,
-                        categoryId: category?.id,
-                        categoryName: category?.name,
-                        categoryIcon: category?.icon,
-                        categoryColor: category?.color,
+                        note: `Payslip Deduction: ${deduction.name}`,
+                        categoryId: deduction.categoryId,
                     });
                     await sleep(1);
                 }

@@ -73,6 +73,8 @@ export type Transaction = {
     discardRemark?: string;
 };
 
+// This type is now obsolete but kept for reference to understand the fix.
+// It should not be used for new development.
 export type JournalEntry = {
     id: string;
     employeeId: string;
@@ -148,5 +150,3 @@ export type Reminder = {
 
 export type NewReminderData = Omit<Reminder, 'id' | 'isCompleted'> & { attachmentFile?: File };
 export type UpdateReminderData = Partial<Omit<Reminder, 'id' | 'isCompleted'>> & { id: string, attachmentFile?: File };
-
-    

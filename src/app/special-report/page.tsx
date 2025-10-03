@@ -37,7 +37,7 @@ const dateRanges = [
 
 export default function SpecialReportPage() {
     const { employees } = useEmployeeContext();
-    const { journalEntries } = useTransactionContext();
+    const { transactions } = useTransactionContext();
     const { creditCategories, debitCategories, companyDetails } = useSettingsContext();
 
     const [filters, setFilters] = React.useState({
@@ -76,12 +76,15 @@ export default function SpecialReportPage() {
         }
     }, [filters.dateRange, filters.customDate]);
     
-    const filteredJournalEntries = React.useMemo(() => {
-        if (!journalEntries || !specialCategories) return [];
+    const filteredTransactions = React.useMemo(() => {
+        if (!transactions || !specialCategories) return [];
+        const specialCategoryIds = specialCategories.map(c => c.id);
+
         const { from, to } = getDateRange();
         
-        return journalEntries
+        return transactions
             .filter(t => {
+                if (!t.categoryId || !specialCategoryIds.includes(t.categoryId)) return false;
                 if (filters.categoryId !== 'all' && t.categoryId !== filters.categoryId) return false;
                 if (filters.employeeId !== 'all' && t.employeeId !== filters.employeeId) return false;
                 
@@ -93,11 +96,11 @@ export default function SpecialReportPage() {
                 return true;
             })
             .sort((a, b) => new Date(b.date).getTime() - new Date(a.date).getTime());
-    }, [journalEntries, filters, specialCategories, getDateRange]);
+    }, [transactions, filters, specialCategories, getDateRange]);
 
     const totalAmount = React.useMemo(() => 
-        filteredJournalEntries.reduce((sum, t) => sum + t.amount, 0)
-    , [filteredJournalEntries]);
+        filteredTransactions.reduce((sum, t) => sum + t.amount, 0)
+    , [filteredTransactions]);
 
     const employeeSelectorId = React.useId();
     
@@ -132,14 +135,14 @@ export default function SpecialReportPage() {
         (doc as any).autoTable({
             startY: 42,
             head: [['Date & Time', 'Employee', 'Category', 'Note', 'Amount (INR)']],
-            body: filteredJournalEntries.map(t => {
+            body: filteredTransactions.map(t => {
                 const employee = employees.find(e => e.id === t.employeeId);
                 return [
                     format(new Date(t.date), 'dd/MM/yy, p'),
                     employee?.name || 'N/A',
                     t.categoryName || 'N/A',
                     t.note || '-',
-                    `- ${t.amount.toLocaleString('en-IN')}`
+                    `${t.type === 'Credit' ? '+' : '-'} ${t.amount.toLocaleString('en-IN')}`
                 ];
             }),
             foot: [['Total', '', '', '', totalAmount.toLocaleString('en-IN', { minimumFractionDigits: 2 })]],
@@ -256,8 +259,8 @@ export default function SpecialReportPage() {
                             </TableRow>
                         </TableHeader>
                         <TableBody>
-                            {filteredJournalEntries.length > 0 ? (
-                                filteredJournalEntries.map(t => {
+                            {filteredTransactions.length > 0 ? (
+                                filteredTransactions.map(t => {
                                     const employee = employees.find(e => e.id === t.employeeId);
                                     return (
                                         <TableRow key={t.id}>
@@ -279,7 +282,7 @@ export default function SpecialReportPage() {
                                                 </div>
                                             </TableCell>
                                             <TableCell className={cn("p-2 text-right font-mono text-xs", t.type === 'Credit' ? 'text-green-500' : 'text-red-500')}>
-                                                -₹{t.amount.toLocaleString('en-IN')}
+                                                {t.type === 'Credit' ? '+' : '-'}₹{t.amount.toLocaleString('en-IN')}
                                             </TableCell>
                                             <TableCell className="p-1">
                                                 {t.note && (
