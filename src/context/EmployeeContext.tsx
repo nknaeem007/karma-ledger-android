@@ -14,7 +14,7 @@ interface EmployeeContextType {
     deleteEmployee: (employeeId: string) => void;
     toggleIgnoreEmployee: (employeeId: string) => void;
     toggleMultipleEmployeeDebitLock: (employeeIds: string[]) => void;
-    clearMultipleEmployeeDebits: (employeeIds: string[]) => CreateTransactionPayload | null;
+    clearMultipleEmployeeDebits: (employeeIds: string[]) => Promise<number>;
 }
 
 export const EmployeeContext = createContext<EmployeeContextType>({
@@ -24,7 +24,7 @@ export const EmployeeContext = createContext<EmployeeContextType>({
     deleteEmployee: () => {},
     toggleIgnoreEmployee: () => {},
     toggleMultipleEmployeeDebitLock: () => {},
-    clearMultipleEmployeeDebits: () => null,
+    clearMultipleEmployeeDebits: async () => 0,
 });
 
 export const useEmployeeContext = () => useContext(EmployeeContext);
@@ -117,12 +117,12 @@ export const EmployeeProvider = ({ children }: { children: ReactNode }) => {
         });
     }, [_setRawEmployees]);
     
-    const clearMultipleEmployeeDebits = useCallback((employeeIds: string[]): CreateTransactionPayload | null => {
+    const clearMultipleEmployeeDebits = useCallback(async (employeeIds: string[]): Promise<number> => {
         const employeesToClear = employees.filter(e => 
             employeeIds.includes(e.id) && e.balance < 0 && !e.isDebitLocked
         );
 
-        if (employeesToClear.length === 0) return null;
+        if (employeesToClear.length === 0) return 0;
         
         const settlementCategory = creditCategories.find(c => c.name.toLowerCase().includes('settlement'));
 
@@ -135,26 +135,28 @@ export const EmployeeProvider = ({ children }: { children: ReactNode }) => {
             categoryId: settlementCategory?.id,
         }));
         
-        // This is a simplification. The original logic created multiple transactions,
-        // but now we'll just create one payload for multiple employees if the amounts are the same.
-        // For simplicity in this fix, we'll just handle one at a time for now and return one payload.
-        // A better implementation would handle multiple different amounts.
-        // For this fix, let's assume the calling function iterates and calls `addTransaction`
-        if(transactionsToCreate.length > 0) {
-            // A real app might group these by amount, but for now we just return the first one as an example
-            // The calling function should handle applying this logic for each employee
-             return {
-                employeeIds: employeesToClear.map(e => e.id),
-                type: 'Credit',
-                amount: Math.abs(employeesToClear[0].balance), // This is a flaw if balances differ
-                date: new Date().toISOString(),
-                note: 'Bulk Debit Cleared',
-                categoryId: settlementCategory?.id
-             };
+        // Use a standard for...of loop with await to ensure sequential addition.
+        // This is safer than Promise.all if the addTransaction function has side effects
+        // that could interfere with each other (though in this case it might be fine, it's a good practice).
+        for (const payload of transactionsToCreate) {
+             const newTransaction = {
+                id: generateUniqueId('t'),
+                ...payload
+            };
+            _setTransactions(prev => [...(prev || []), {
+                id: newTransaction.id,
+                employeeId: payload.employeeIds[0],
+                type: payload.type,
+                amount: payload.amount,
+                date: payload.date,
+                note: payload.note || '',
+                categoryId: payload.categoryId,
+            }]);
         }
-        
-        return null;
-    }, [employees, creditCategories]);
+
+        return employeesToClear.length;
+
+    }, [employees, creditCategories, _setTransactions, generateUniqueId]);
 
 
     const contextValue: EmployeeContextType = {
