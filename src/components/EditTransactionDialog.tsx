@@ -25,7 +25,8 @@ import {
 } from '@/components/ui/form';
 import { Textarea } from '@/components/ui/textarea';
 import { useToast } from '@/hooks/use-toast';
-import { Loader2, IndianRupee, Clock, Edit, Tag, icons, Paperclip, Upload, Calendar as CalendarIcon } from 'lucide-react';
+import { Loader2, IndianRupee, Clock, Edit, Tag, Paperclip, Upload, Calendar as CalendarIcon } from 'lucide-react';
+import { icons } from 'lucide-react';
 import type { Transaction, UpdateTransactionData } from '@/lib/types';
 import { format, parseISO } from 'date-fns';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from './ui/select';
@@ -35,6 +36,7 @@ import { Calendar } from './ui/calendar';
 import { cn } from '@/lib/utils';
 import { useTransactionContext } from '@/context/TransactionContext';
 import { useSettingsContext } from '@/context/SettingsContext';
+import { ScrollArea } from './ui/scroll-area';
 
 
 const formSchema = z.object({
@@ -137,174 +139,178 @@ export default function EditTransactionDialog({ transaction, open, onOpenChange 
           </DialogDescription>
         </DialogHeader>
         <Form {...form}>
-          <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-4">
-            <div className="grid grid-cols-2 gap-4">
-              <FormField
-                control={form.control}
-                name="type"
-                render={({ field }) => (
-                  <FormItem>
-                    <FormLabel>Type</FormLabel>
-                    <Select onValueChange={field.onChange} defaultValue={field.value}>
-                      <FormControl>
-                        <SelectTrigger>
-                          <SelectValue placeholder="Select type" />
-                        </SelectTrigger>
-                      </FormControl>
-                      <SelectContent>
-                        <SelectItem value="Credit">Credit</SelectItem>
-                        <SelectItem value="Debit">Debit</SelectItem>
-                      </SelectContent>
-                    </Select>
-                    <FormMessage />
-                  </FormItem>
-                )}
-              />
-              <FormField
-                control={form.control}
-                name="amount"
-                render={({ field }) => (
-                    <FormItem>
-                    <FormLabel>Amount</FormLabel>
-                     <div className="relative">
-                       <IndianRupee className="absolute left-2.5 top-2.5 h-4 w-4 text-muted-foreground" />
-                       <FormControl>
-                        <Input type="number" placeholder="0.00" className="pl-8" {...field} step="0.01"/>
-                       </FormControl>
-                     </div>
-                    <FormMessage />
-                    </FormItem>
-                )}
-                />
-            </div>
-             <FormField
-                control={form.control}
-                name="categoryId"
-                render={({ field }) => (
-                    <FormItem>
-                    <FormLabel>Category</FormLabel>
-                    <Select onValueChange={field.onChange} defaultValue={field.value}>
-                        <FormControl>
-                        <SelectTrigger>
-                            <SelectValue placeholder="Select a category..." />
-                        </SelectTrigger>
-                        </FormControl>
-                        <SelectContent>
-                        {categoryOptions.map(cat => {
-                            const IconComponent = cat.icon ? icons[cat.icon as keyof typeof icons] : Tag;
-                            return (
-                                <SelectItem key={cat.id} value={cat.id}>
-                                    <div className="flex items-center gap-2">
-                                        <IconComponent className="h-4 w-4" style={{color: cat.color}}/>
-                                        <span>{cat.name}</span>
-                                    </div>
-                                </SelectItem>
-                            )
-                        })}
-                        <SelectItem value="uncategorized">
-                            <div className="flex items-center gap-2">
-                                <Tag className="h-4 w-4"/>
-                                <span>Uncategorized</span>
-                            </div>
-                        </SelectItem>
-                        </SelectContent>
-                    </Select>
-                    <FormMessage />
-                    </FormItem>
-                )}
-            />
-            <div className="grid grid-cols-2 gap-4">
-                 <FormField
+          <form onSubmit={form.handleSubmit(onSubmit)}>
+            <ScrollArea className="max-h-[70vh] p-1">
+              <div className="space-y-4 px-3">
+                <div className="grid grid-cols-2 gap-4">
+                  <FormField
                     control={form.control}
-                    name="date"
+                    name="type"
                     render={({ field }) => (
-                        <FormItem className="flex flex-col">
-                            <FormLabel>Date</FormLabel>
-                            <Popover>
-                                <PopoverTrigger asChild>
-                                    <FormControl>
-                                        <Button variant="outline" className={cn("pl-3 text-left font-normal", !field.value && "text-muted-foreground")}>
-                                            {field.value ? format(field.value, "PPP") : <span>Pick a date</span>}
-                                            <CalendarIcon className="ml-auto h-4 w-4 opacity-50" />
-                                        </Button>
-                                    </FormControl>
-                                </PopoverTrigger>
-                                <PopoverContent className="w-auto p-0" align="start">
-                                    <Calendar mode="single" selected={field.value} onSelect={field.onChange} initialFocus />
-                                </PopoverContent>
-                            </Popover>
-                            <FormMessage />
+                      <FormItem>
+                        <FormLabel>Type</FormLabel>
+                        <Select onValueChange={field.onChange} defaultValue={field.value}>
+                          <FormControl>
+                            <SelectTrigger>
+                              <SelectValue placeholder="Select type" />
+                            </SelectTrigger>
+                          </FormControl>
+                          <SelectContent>
+                            <SelectItem value="Credit">Credit</SelectItem>
+                            <SelectItem value="Debit">Debit</SelectItem>
+                          </SelectContent>
+                        </Select>
+                        <FormMessage />
+                      </FormItem>
+                    )}
+                  />
+                  <FormField
+                    control={form.control}
+                    name="amount"
+                    render={({ field }) => (
+                        <FormItem>
+                        <FormLabel>Amount</FormLabel>
+                        <div className="relative">
+                          <IndianRupee className="absolute left-2.5 top-2.5 h-4 w-4 text-muted-foreground" />
+                          <FormControl>
+                            <Input type="number" placeholder="0.00" className="pl-8" {...field} step="0.01"/>
+                          </FormControl>
+                        </div>
+                        <FormMessage />
+                        </FormItem>
+                    )}
+                    />
+                </div>
+                <FormField
+                    control={form.control}
+                    name="categoryId"
+                    render={({ field }) => (
+                        <FormItem>
+                        <FormLabel>Category</FormLabel>
+                        <Select onValueChange={field.onChange} defaultValue={field.value}>
+                            <FormControl>
+                            <SelectTrigger>
+                                <SelectValue placeholder="Select a category..." />
+                            </SelectTrigger>
+                            </FormControl>
+                            <SelectContent>
+                            {categoryOptions.map(cat => {
+                                const IconComponent = cat.icon ? icons[cat.icon as keyof typeof icons] : Tag;
+                                return (
+                                    <SelectItem key={cat.id} value={cat.id}>
+                                        <div className="flex items-center gap-2">
+                                            <IconComponent className="h-4 w-4" style={{color: cat.color}}/>
+                                            <span>{cat.name}</span>
+                                        </div>
+                                    </SelectItem>
+                                )
+                            })}
+                            <SelectItem value="uncategorized">
+                                <div className="flex items-center gap-2">
+                                    <Tag className="h-4 w-4"/>
+                                    <span>Uncategorized</span>
+                                </div>
+                            </SelectItem>
+                            </SelectContent>
+                        </Select>
+                        <FormMessage />
                         </FormItem>
                     )}
                 />
-              <FormField
-                control={form.control}
-                name="time"
-                render={({ field }) => (
-                    <FormItem>
-                    <FormLabel>Time</FormLabel>
-                    <div className="relative">
-                        <Clock className="absolute left-2.5 top-2.5 h-4 w-4 text-muted-foreground" />
-                        <FormControl>
-                            <Input type="time" className="pl-8" {...field} />
-                        </FormControl>
-                    </div>
-                    <FormMessage />
-                    </FormItem>
-                )}
-                />
-            </div>
-            <FormField
-              control={form.control}
-              name="note"
-              render={({ field }) => (
-                <FormItem>
-                  <FormLabel>Note / Description</FormLabel>
-                  <FormControl>
-                    <Textarea
-                      placeholder={`e.g. Weekly Salary`}
-                      className="resize-none"
-                      {...field}
-                    />
-                  </FormControl>
-                  <FormMessage />
-                </FormItem>
-              )}
-            />
-            <FormField
-                control={form.control}
-                name="attachmentFile"
-                render={({ field: { onChange, value, ...rest }}) => (
-                    <FormItem>
-                    <FormLabel>Attachment</FormLabel>
-                        <div className="flex items-center gap-2">
-                             {transaction.attachmentDataUrl && !value && (
-                               <div className="flex items-center gap-2 text-sm text-muted-foreground p-2 border rounded-md">
-                                  <Paperclip className="h-4 w-4"/>
-                                  <span>{transaction.attachmentName || 'Current Attachment'}</span>
-                               </div>
-                            )}
-                            <div className="relative flex-grow">
-                                <Button asChild variant="outline" size="sm" className="w-full justify-start text-muted-foreground font-normal">
-                                    <Label className="flex items-center gap-2 cursor-pointer">
-                                        <Upload className="h-4 w-4" />
-                                        <span>{value ? value.name : 'Upload new file...'}</span>
+                <div className="grid grid-cols-2 gap-4">
+                    <FormField
+                        control={form.control}
+                        name="date"
+                        render={({ field }) => (
+                            <FormItem className="flex flex-col">
+                                <FormLabel>Date</FormLabel>
+                                <Popover>
+                                    <PopoverTrigger asChild>
                                         <FormControl>
-                                            <Input 
-                                                type="file" 
-                                                className="sr-only" 
-                                                accept="image/jpeg,image/png,application/pdf"
-                                                onChange={(e) => onChange(e.target.files?.[0])}
-                                            />
+                                            <Button variant="outline" className={cn("pl-3 text-left font-normal", !field.value && "text-muted-foreground")}>
+                                                {field.value ? format(field.value, "PPP") : <span>Pick a date</span>}
+                                                <CalendarIcon className="ml-auto h-4 w-4 opacity-50" />
+                                            </Button>
                                         </FormControl>
-                                    </Label>
-                                </Button>
-                            </div>
+                                    </PopoverTrigger>
+                                    <PopoverContent className="w-auto p-0" align="start">
+                                        <Calendar mode="single" selected={field.value} onSelect={field.onChange} initialFocus />
+                                    </PopoverContent>
+                                </Popover>
+                                <FormMessage />
+                            </FormItem>
+                        )}
+                    />
+                  <FormField
+                    control={form.control}
+                    name="time"
+                    render={({ field }) => (
+                        <FormItem>
+                        <FormLabel>Time</FormLabel>
+                        <div className="relative">
+                            <Clock className="absolute left-2.5 top-2.5 h-4 w-4 text-muted-foreground" />
+                            <FormControl>
+                                <Input type="time" className="pl-8" {...field} />
+                            </FormControl>
                         </div>
-                    <FormMessage />
+                        <FormMessage />
+                        </FormItem>
+                    )}
+                    />
+                </div>
+                <FormField
+                  control={form.control}
+                  name="note"
+                  render={({ field }) => (
+                    <FormItem>
+                      <FormLabel>Note / Description</FormLabel>
+                      <FormControl>
+                        <Textarea
+                          placeholder={`e.g. Weekly Salary`}
+                          className="resize-none"
+                          {...field}
+                        />
+                      </FormControl>
+                      <FormMessage />
                     </FormItem>
-                )}
-            />
+                  )}
+                />
+                <FormField
+                    control={form.control}
+                    name="attachmentFile"
+                    render={({ field: { onChange, value, ...rest }}) => (
+                        <FormItem>
+                        <FormLabel>Attachment</FormLabel>
+                            <div className="flex items-center gap-2">
+                                {transaction.attachmentDataUrl && !value && (
+                                  <div className="flex items-center gap-2 text-sm text-muted-foreground p-2 border rounded-md">
+                                      <Paperclip className="h-4 w-4"/>
+                                      <span>{transaction.attachmentName || 'Current Attachment'}</span>
+                                  </div>
+                                )}
+                                <div className="relative flex-grow">
+                                    <Button asChild variant="outline" size="sm" className="w-full justify-start text-muted-foreground font-normal">
+                                        <Label className="flex items-center gap-2 cursor-pointer">
+                                            <Upload className="h-4 w-4" />
+                                            <span>{value ? value.name : 'Upload new file...'}</span>
+                                            <FormControl>
+                                                <Input 
+                                                    type="file" 
+                                                    className="sr-only" 
+                                                    accept="image/jpeg,image/png,application/pdf"
+                                                    onChange={(e) => onChange(e.target.files?.[0])}
+                                                />
+                                            </FormControl>
+                                        </Label>
+                                    </Button>
+                                </div>
+                            </div>
+                        <FormMessage />
+                        </FormItem>
+                    )}
+                />
+              </div>
+            </ScrollArea>
             <DialogFooter className="pt-4">
               <Button type="submit" disabled={isLoading} className="w-full">
                 {isLoading ? (
@@ -321,5 +327,3 @@ export default function EditTransactionDialog({ transaction, open, onOpenChange 
     </Dialog>
   );
 }
-
-    
