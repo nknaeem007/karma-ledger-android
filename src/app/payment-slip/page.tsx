@@ -1,5 +1,4 @@
 
-
 "use client";
 
 import * as React from 'react';
@@ -90,16 +89,20 @@ const PaymentSlipPageComponent = () => {
     };
     
     const handleEarningChange = (field: 'hourly' | '8-hour' | '12-hour', value: number | '') => {
-        let newHourlyRate: number | '' = '';
         if (value === '') {
-            newHourlyRate = '';
-        } else {
-            if (field === 'hourly') newHourlyRate = value;
-            else if (field === '8-hour') newHourlyRate = value / 8;
-            else if (field === '12-hour') newHourlyRate = value / 12;
+            setHourlyRate('');
+            return;
         }
+
+        let newHourlyRate: number;
+        if (field === 'hourly') newHourlyRate = value;
+        else if (field === '8-hour') newHourlyRate = value / 8;
+        else if (field === '12-hour') newHourlyRate = value / 12;
+        else newHourlyRate = 0;
+
         setHourlyRate(newHourlyRate);
     };
+
 
     const handleDeductionChange = (index: number, field: 'name' | 'amount', value: string | number) => {
         const newDeductions = [...deductions];
@@ -141,9 +144,13 @@ const PaymentSlipPageComponent = () => {
         };
 
         try {
+            await sleep(50); // Ensure state is updated for preview
             const canvas = await html2canvas(slipTemplateRef.current, { scale: 2 });
             const imageData = canvas.toDataURL('image/jpeg', 0.9);
-            saveSlip({ id: '', imageData, data: slipData, timestamp: new Date().toISOString(), status: netPay < 0 ? 'Minus' : 'Pending' }, overwriteId);
+            
+            const slipStatus = netPay < 0 ? 'Minus' : deductions.some(d => d.type === DEDUCTION_TYPE.DEBIT && d.amount > 0 && d.amount < Math.abs(selectedEmployee.balance)) ? 'Partially Paid' : 'Pending';
+            
+            saveSlip({ id: '', imageData, data: slipData, timestamp: new Date().toISOString(), status: slipStatus }, overwriteId);
 
             const link = document.createElement('a');
             const formattedDate = format(new Date(), 'dd-MMM-yy');
@@ -174,13 +181,12 @@ const PaymentSlipPageComponent = () => {
                     note: `Due from ${formatDate(payPeriod)} payslip`,
                     categoryId: dueCategory?.id,
                     categoryName: dueCategory?.name || "Payslip Due",
-                    categoryIcon: dueCategory?.icon || 'AlertTriangle',
-                    categoryColor: dueCategory?.color || '#f97316',
+                    isJournalEntry: true,
                 };
                 transactionsToCreate.push(newDebitTransaction);
-                commitIdCounter(); 
                 
                 toggleMultipleEmployeeDebitLock([selectedEmployee.id]);
+
             } else {
                 const existingDebitDeduction = deductions.find(d => d.type === DEDUCTION_TYPE.DEBIT);
                 if (existingDebitDeduction && existingDebitDeduction.amount > 0) {
@@ -191,11 +197,8 @@ const PaymentSlipPageComponent = () => {
                         type: 'Credit', amount: existingDebitDeduction.amount, note: 'Debit Cleared via Payslip',
                         categoryId: settlementCategory?.id,
                         categoryName: settlementCategory?.name || "Settlement",
-                        categoryIcon: settlementCategory?.icon || "ShieldCheck",
-                        categoryColor: settlementCategory?.color,
-                        date: new Date().toISOString(),
-                    });
-                    commitIdCounter();
+                        isJournalEntry: true,
+                    } as Transaction);
                 }
             }
 
@@ -241,8 +244,9 @@ const PaymentSlipPageComponent = () => {
     } : null;
 
     const employeeSelectorId = React.useId();
-    const rate8Hour = hourlyRate !== '' ? hourlyRate * 8 : '';
-    const rate12Hour = hourlyRate !== '' ? hourlyRate * 12 : '';
+    const rate8Hour = hourlyRate !== '' ? (hourlyRate * 8).toFixed(2) : '';
+    const rate12Hour = hourlyRate !== '' ? (hourlyRate * 12).toFixed(2) : '';
+
 
     return (
         <div>
@@ -447,3 +451,5 @@ const formatDate = (dateString: string) => {
 
 export default React.memo(PaymentSlipPageComponent);
 
+
+    
