@@ -22,7 +22,7 @@ import { PaymentSlipTemplate } from '@/components/PaymentSlipTemplate';
 import html2canvas from 'html2canvas';
 import { format } from 'date-fns';
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
-import { IndianRupee, PlusCircle, Trash2, FileImage, Loader2, Search } from 'lucide-react';
+import { PlusCircle, Trash2, FileImage, Loader2, Search } from 'lucide-react';
 import {
   Select,
   SelectContent,
@@ -33,15 +33,15 @@ import {
 import { ScrollArea } from '@/components/ui/scroll-area';
 import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover';
 
-
 type BulkSlipEntry = {
     payPeriod: string;
     totalHours: number | '';
     rate12hour: number | '';
     bonusAmount: number | '';
     bonusCaption: string;
-    customDeductions: { name: string; amount: number | '' }[];
-    specialDeductions: { categoryId: string; amount: number | '' }[];
+    // Simplified to one special and one custom deduction
+    specialDeduction: { categoryId: string; amount: number | '' };
+    customDeduction: { name: string; amount: number | '' };
 };
 
 const DEDUCTION_TYPE = {
@@ -68,6 +68,8 @@ const BulkPaymentSlipPage = () => {
         () => debitCategories.filter(c => c.isSpecial),
         [debitCategories]
     );
+    
+    const defaultSpecialCategoryId = specialDeductionCategories.length > 0 ? specialDeductionCategories[0].id : '';
 
     const filteredEmployees = React.useMemo(() => {
         return employees.filter(employee => 
@@ -81,8 +83,8 @@ const BulkPaymentSlipPage = () => {
         rate12hour: '',
         bonusAmount: '',
         bonusCaption: '',
-        customDeductions: [],
-        specialDeductions: [],
+        specialDeduction: { categoryId: defaultSpecialCategoryId, amount: '' },
+        customDeduction: { name: '', amount: '' },
     });
 
     const getEntry = (employeeId: string) => {
@@ -98,45 +100,17 @@ const BulkPaymentSlipPage = () => {
             },
         }));
     };
-
-    const handleCustomDeductionChange = (employeeId: string, index: number, field: 'name' | 'amount', value: string | number) => {
+    
+    const handleSpecialDeductionChange = (employeeId: string, field: 'categoryId' | 'amount', value: string | number) => {
         const entry = getEntry(employeeId);
-        const newDeductions = [...entry.customDeductions];
-        if(field === 'name') newDeductions[index].name = String(value);
-        if(field === 'amount') newDeductions[index].amount = value === '' ? '' : Number(value);
-        handleFieldChange(employeeId, 'customDeductions', newDeductions);
+        const newDeduction = { ...entry.specialDeduction, [field]: value };
+        handleFieldChange(employeeId, 'specialDeduction', newDeduction);
     };
-
-     const addCustomDeduction = (employeeId: string) => {
+    
+    const handleCustomDeductionChange = (employeeId: string, field: 'name' | 'amount', value: string | number) => {
         const entry = getEntry(employeeId);
-        const newDeductions = [...entry.customDeductions, { name: '', amount: '' }];
-        handleFieldChange(employeeId, 'customDeductions', newDeductions);
-    };
-
-    const removeCustomDeduction = (employeeId: string, index: number) => {
-        const entry = getEntry(employeeId);
-        const newDeductions = entry.customDeductions.filter((_, i) => i !== index);
-        handleFieldChange(employeeId, 'customDeductions', newDeductions);
-    };
-
-    const handleSpecialDeductionChange = (employeeId: string, index: number, field: 'categoryId' | 'amount', value: string | number) => {
-        const entry = getEntry(employeeId);
-        const newDeductions = [...entry.specialDeductions];
-        if (field === 'categoryId') newDeductions[index].categoryId = String(value);
-        if (field === 'amount') newDeductions[index].amount = value === '' ? '' : Number(value);
-        handleFieldChange(employeeId, 'specialDeductions', newDeductions);
-    };
-
-    const addSpecialDeduction = (employeeId: string, categoryId: string) => {
-        const entry = getEntry(employeeId);
-        const newDeductions = [...entry.specialDeductions, { categoryId: categoryId, amount: '' }];
-        handleFieldChange(employeeId, 'specialDeductions', newDeductions);
-    };
-
-    const removeSpecialDeduction = (employeeId: string, index: number) => {
-        const entry = getEntry(employeeId);
-        const newDeductions = entry.specialDeductions.filter((_, i) => i !== index);
-        handleFieldChange(employeeId, 'specialDeductions', newDeductions);
+        const newDeduction = { ...entry.customDeduction, [field]: value };
+        handleFieldChange(employeeId, 'customDeduction', newDeduction);
     };
 
     const generateSlip = async (employeeId: string) => {
@@ -155,20 +129,16 @@ const BulkPaymentSlipPage = () => {
             allDeductions.push({ name: 'Existing Debit', amount: existingDebit, type: DEDUCTION_TYPE.DEBIT });
         }
 
-        entry.customDeductions.forEach(d => {
-            if (d.name && d.amount > 0) {
-                allDeductions.push({ name: d.name, amount: Number(d.amount), type: DEDUCTION_TYPE.CUSTOM });
-            }
-        });
-
-        entry.specialDeductions.forEach(d => {
-            if (d.categoryId && d.amount > 0) {
-                 const category = specialDeductionCategories.find(c => c.id === d.categoryId);
-                 if (category) {
-                    allDeductions.push({ name: category.name, amount: Number(d.amount), type: DEDUCTION_TYPE.SPECIAL, categoryId: category.id });
-                 }
-            }
-        });
+        if (entry.customDeduction.name && entry.customDeduction.amount > 0) {
+            allDeductions.push({ name: entry.customDeduction.name, amount: Number(entry.customDeduction.amount), type: DEDUCTION_TYPE.CUSTOM });
+        }
+        
+        if (entry.specialDeduction.categoryId && entry.specialDeduction.amount > 0) {
+             const category = specialDeductionCategories.find(c => c.id === entry.specialDeduction.categoryId);
+             if (category) {
+                allDeductions.push({ name: category.name, amount: Number(entry.specialDeduction.amount), type: DEDUCTION_TYPE.SPECIAL, categoryId: category.id });
+             }
+        }
         
         const totalDeductions = allDeductions.reduce((sum, d) => sum + d.amount, 0);
         const netPay = totalEarnings + (Number(entry.bonusAmount) || 0) - totalDeductions;
@@ -177,7 +147,7 @@ const BulkPaymentSlipPage = () => {
             company: companyDetails,
             employee,
             payPeriod: entry.payPeriod,
-            earnings: { description: 'Total Work', hours: Number(totalHours) || 0, rate: hourlyRate, total: totalEarnings },
+            earnings: { description: 'Total Work', hours: Number(entry.totalHours) || 0, rate: hourlyRate, total: totalEarnings },
             bonus: { amount: Number(entry.bonusAmount) || 0, caption: entry.bonusCaption },
             deductions: allDeductions,
             totals: { earnings: totalEarnings, bonus: Number(entry.bonusAmount) || 0, deductions: totalDeductions, net: netPay },
@@ -218,7 +188,6 @@ const BulkPaymentSlipPage = () => {
         }
     };
 
-
     return (
         <>
             <Card>
@@ -254,12 +223,12 @@ const BulkPaymentSlipPage = () => {
                                             isGenerated && "bg-green-100 dark:bg-green-900/30 border-green-500/50"
                                         )}
                                     >
-                                        <div className="flex items-center gap-2 min-w-0">
+                                        <div className="flex items-center gap-2">
                                             <Avatar className="h-8 w-8 border">
                                                 <AvatarImage src={employee.avatarDataUrl || employee.avatar} alt={employee.name} />
                                                 <AvatarFallback>{employee.initials}</AvatarFallback>
                                             </Avatar>
-                                            <p className="text-sm font-semibold truncate">{employee.name}</p>
+                                            <p className="text-sm font-semibold truncate w-28">{employee.name}</p>
                                         </div>
                                         
                                         <Input placeholder="Pay Period" className="h-8 text-xs w-28" type="month" value={entry.payPeriod} onChange={e => handleFieldChange(employee.id, 'payPeriod', e.target.value)} />
@@ -277,35 +246,34 @@ const BulkPaymentSlipPage = () => {
                                                         <h4 className="font-medium leading-none">Deductions</h4>
                                                         <p className="text-sm text-muted-foreground">Add special or custom deductions.</p>
                                                     </div>
-                                                    <div className="space-y-2">
-                                                        {entry.specialDeductions.map((ded, index) => {
-                                                            const category = specialDeductionCategories.find(c => c.id === ded.categoryId);
-                                                            return (
-                                                                <div key={`special-${index}`} className="flex items-center gap-1">
-                                                                    <Input type="number" className="h-7 text-xs flex-1" placeholder={category?.name || "Special Amount"} value={ded.amount} onChange={e => handleSpecialDeductionChange(employee.id, index, 'amount', e.target.value === '' ? '' : parseFloat(e.target.value))} />
-                                                                    <Button variant="ghost" size="icon" className="h-6 w-6" onClick={() => removeSpecialDeduction(employee.id, index)}><Trash2 className="h-3 w-3 text-destructive"/></Button>
-                                                                </div>
-                                                            );
-                                                        })}
-                                                        {entry.customDeductions.map((ded, index) => (
-                                                            <div key={`custom-${index}`} className="flex items-center gap-1">
-                                                                <Input className="h-7 text-[11px] flex-1" placeholder="Custom Deduction Name" value={ded.name} onChange={e => handleCustomDeductionChange(employee.id, index, 'name', e.target.value)} />
-                                                                <Input type="number" className="h-7 text-xs w-20" placeholder="Amount" value={ded.amount} onChange={e => handleCustomDeductionChange(employee.id, index, 'amount', e.target.value === '' ? '' : parseFloat(e.target.value))} />
-                                                                <Button variant="ghost" size="icon" className="h-6 w-6" onClick={() => removeCustomDeduction(employee.id, index)}><Trash2 className="h-3 w-3 text-destructive"/></Button>
+                                                    <div className="space-y-4">
+                                                        <div>
+                                                            <Label className="text-xs font-medium">Special Deduction</Label>
+                                                            <div className="flex items-center gap-2 mt-1">
+                                                                <Select value={entry.specialDeduction.categoryId} onValueChange={(v) => handleSpecialDeductionChange(employee.id, 'categoryId', v)}>
+                                                                    <SelectTrigger className="h-8 text-xs">
+                                                                        <SelectValue placeholder="Select Special" />
+                                                                    </SelectTrigger>
+                                                                    <SelectContent>
+                                                                        {specialDeductionCategories.map(cat => <SelectItem key={cat.id} value={cat.id}>{cat.name}</SelectItem>)}
+                                                                    </SelectContent>
+                                                                </Select>
+                                                                <Input type="number" className="h-8 text-xs" placeholder="Amount" value={entry.specialDeduction.amount} onChange={e => handleSpecialDeductionChange(employee.id, 'amount', e.target.value === '' ? '' : parseFloat(e.target.value))} />
                                                             </div>
-                                                        ))}
-                                                        <div className="flex flex-wrap gap-1">
-                                                            {specialDeductionCategories.map(cat => (
-                                                                <Button key={cat.id} size="sm" variant="outline" className="h-7 text-[10px] px-2" onClick={() => addSpecialDeduction(employee.id, cat.id)}><PlusCircle className="mr-1 h-3 w-3"/>{cat.name}</Button>
-                                                            ))}
-                                                            <Button size="sm" variant="outline" className="h-7 text-[10px] px-2" onClick={() => addCustomDeduction(employee.id)}><PlusCircle className="mr-1 h-3 w-3"/>Custom</Button>
+                                                        </div>
+                                                        <div>
+                                                            <Label className="text-xs font-medium">Custom Deduction</Label>
+                                                            <div className="flex items-center gap-2 mt-1">
+                                                                <Input className="h-8 text-xs" placeholder="Custom Name" value={entry.customDeduction.name} onChange={e => handleCustomDeductionChange(employee.id, 'name', e.target.value)} />
+                                                                <Input type="number" className="h-8 text-xs" placeholder="Amount" value={entry.customDeduction.amount} onChange={e => handleCustomDeductionChange(employee.id, 'amount', e.target.value === '' ? '' : parseFloat(e.target.value))} />
+                                                            </div>
                                                         </div>
                                                     </div>
                                                 </div>
                                             </PopoverContent>
                                         </Popover>
 
-                                        <Button size="icon" onClick={() => generateSlip(employee.id)} disabled={isGenerating} className="h-8 w-8">
+                                        <Button size="icon" onClick={() => generateSlip(employee.id)} disabled={isGenerating} className="h-8 w-8 ml-auto">
                                             {isGenerating ? <Loader2 className="h-4 w-4 animate-spin"/> : <FileImage className="h-4 w-4"/>}
                                         </Button>
                                     </div>
