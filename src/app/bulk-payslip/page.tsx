@@ -22,7 +22,7 @@ import { PaymentSlipTemplate } from '@/components/PaymentSlipTemplate';
 import html2canvas from 'html2canvas';
 import { format } from 'date-fns';
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
-import { IndianRupee, PlusCircle, Trash2, FileImage, Loader2, Search } from 'lucide-react';
+import { IndianRupee, PlusCircle, Trash2, FileImage, Loader2, Search, ChevronDown } from 'lucide-react';
 import {
   Select,
   SelectContent,
@@ -31,6 +31,8 @@ import {
   SelectValue,
 } from '@/components/ui/select';
 import { ScrollArea } from '@/components/ui/scroll-area';
+import { Collapsible, CollapsibleContent, CollapsibleTrigger } from '@/components/ui/collapsible';
+
 
 type BulkSlipEntry = {
     payPeriod: string;
@@ -61,6 +63,7 @@ const BulkPaymentSlipPage = () => {
     const [slipToRender, setSlipToRender] = React.useState<PaymentSlipData | null>(null);
     const slipTemplateRef = React.useRef<HTMLDivElement>(null);
     const [searchTerm, setSearchTerm] = React.useState('');
+    const [openCollapsible, setOpenCollapsible] = React.useState<string | null>(null);
 
     const specialDeductionCategories = React.useMemo(
         () => debitCategories.filter(c => c.isSpecial),
@@ -209,6 +212,7 @@ const BulkPaymentSlipPage = () => {
 
             toast({ title: 'Slip Generated', description: `Payslip for ${employee.name} has been saved and downloaded.` });
             setGeneratedSlips(prev => [...prev, employeeId]);
+            setOpenCollapsible(null);
 
         } catch (error) {
             console.error(error);
@@ -242,92 +246,98 @@ const BulkPaymentSlipPage = () => {
                 </CardHeader>
                 <CardContent>
                     <ScrollArea className="h-[75vh]">
-                        <div className="space-y-4 pr-4">
+                        <div className="space-y-2 pr-2">
                             {filteredEmployees.map(employee => {
                                 const entry = getEntry(employee.id);
                                 const isGenerating = generatingSlips[employee.id];
                                 const isGenerated = generatedSlips.includes(employee.id);
 
                                 return (
-                                    <Card key={employee.id} className={cn("transition-colors", isGenerated && "bg-green-100 dark:bg-green-900/30 border-green-500/50")}>
-                                        <CardHeader className="p-3">
-                                            <div className="flex items-center gap-3">
-                                                <Avatar className="h-10 w-10 border">
-                                                    <AvatarImage src={employee.avatarDataUrl || employee.avatar} alt={employee.name} />
-                                                    <AvatarFallback>{employee.initials}</AvatarFallback>
-                                                </Avatar>
-                                                <div className="flex-1">
-                                                    <p className="font-semibold">{employee.name}</p>
-                                                    <p className="text-xs text-muted-foreground">{employee.company}</p>
-                                                </div>
-                                                <Button size="sm" onClick={() => generateSlip(employee.id)} disabled={isGenerating}>
-                                                    {isGenerating ? <Loader2 className="h-4 w-4 animate-spin"/> : <FileImage className="h-4 w-4"/>}
-                                                </Button>
+                                   <Collapsible 
+                                        key={employee.id} 
+                                        open={openCollapsible === employee.id}
+                                        onOpenChange={(isOpen) => setOpenCollapsible(isOpen ? employee.id : null)}
+                                        className={cn("border rounded-lg transition-colors", 
+                                          isGenerated ? "bg-green-100 dark:bg-green-900/30 border-green-500/50" : "bg-card"
+                                        )}
+                                    >
+                                        <CollapsibleTrigger className="w-full p-2 flex items-center gap-3 text-left">
+                                            <Avatar className="h-8 w-8 border">
+                                                <AvatarImage src={employee.avatarDataUrl || employee.avatar} alt={employee.name} />
+                                                <AvatarFallback>{employee.initials}</AvatarFallback>
+                                            </Avatar>
+                                            <div className="flex-1">
+                                                <p className="font-semibold text-sm">{employee.name}</p>
+                                                <p className="text-xs text-muted-foreground">{employee.company}</p>
                                             </div>
-                                        </CardHeader>
-                                        <CardContent className="p-3 space-y-4">
-                                            <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">
-                                                <div className="space-y-1.5">
-                                                    <Label>Pay Period</Label>
-                                                    <Input type="month" value={entry.payPeriod} onChange={e => handleFieldChange(employee.id, 'payPeriod', e.target.value)} />
+                                            <Button size="icon" variant="ghost" className="h-8 w-8">
+                                                <ChevronDown className={cn("h-4 w-4 transition-transform", openCollapsible === employee.id && "rotate-180")} />
+                                            </Button>
+                                        </CollapsibleTrigger>
+                                        <CollapsibleContent className="p-3 pt-0 space-y-3">
+                                            <div className="grid grid-cols-2 lg:grid-cols-4 gap-2">
+                                                <div className="space-y-1">
+                                                    <Label className="text-xs">Pay Period</Label>
+                                                    <Input className="h-8 text-xs" type="month" value={entry.payPeriod} onChange={e => handleFieldChange(employee.id, 'payPeriod', e.target.value)} />
                                                 </div>
-                                                <div className="space-y-1.5">
-                                                    <Label>Working Hours</Label>
-                                                    <Input type="number" placeholder="e.g. 208" value={entry.totalHours} onChange={e => handleFieldChange(employee.id, 'totalHours', e.target.value === '' ? '' : parseFloat(e.target.value))} />
+                                                <div className="space-y-1">
+                                                    <Label className="text-xs">Hours</Label>
+                                                    <Input className="h-8 text-xs" type="number" placeholder="e.g. 208" value={entry.totalHours} onChange={e => handleFieldChange(employee.id, 'totalHours', e.target.value === '' ? '' : parseFloat(e.target.value))} />
                                                 </div>
-                                                <div className="space-y-1.5">
-                                                    <Label>12-Hour Rate</Label>
+                                                <div className="space-y-1">
+                                                    <Label className="text-xs">12-Hr Rate</Label>
                                                     <div className="relative">
-                                                        <IndianRupee className="absolute left-2 top-2.5 h-4 w-4 text-muted-foreground" />
-                                                        <Input type="number" placeholder="e.g. 600" className="pl-7" value={entry.rate12hour} onChange={e => handleFieldChange(employee.id, 'rate12hour', e.target.value === '' ? '' : parseFloat(e.target.value))} />
+                                                        <IndianRupee className="absolute left-2 top-2.5 h-3 w-3 text-muted-foreground" />
+                                                        <Input className="h-8 text-xs pl-6" type="number" placeholder="e.g. 600" value={entry.rate12hour} onChange={e => handleFieldChange(employee.id, 'rate12hour', e.target.value === '' ? '' : parseFloat(e.target.value))} />
                                                     </div>
                                                 </div>
-                                                <div className="space-y-1.5">
-                                                    <Label>Bonus</Label>
+                                                <div className="space-y-1">
+                                                    <Label className="text-xs">Bonus</Label>
                                                     <div className="relative">
-                                                        <IndianRupee className="absolute left-2 top-2.5 h-4 w-4 text-muted-foreground" />
-                                                        <Input type="number" placeholder="e.g. 1000" className="pl-7" value={entry.bonusAmount} onChange={e => handleFieldChange(employee.id, 'bonusAmount', e.target.value === '' ? '' : parseFloat(e.target.value))} />
+                                                        <IndianRupee className="absolute left-2 top-2.5 h-3 w-3 text-muted-foreground" />
+                                                        <Input className="h-8 text-xs pl-6" type="number" placeholder="e.g. 1000" value={entry.bonusAmount} onChange={e => handleFieldChange(employee.id, 'bonusAmount', e.target.value === '' ? '' : parseFloat(e.target.value))} />
                                                     </div>
                                                 </div>
                                             </div>
                                             
-                                            {/* Deductions */}
                                             <div className="space-y-2">
-                                                <Label>Deductions</Label>
-                                                {/* Special Deductions */}
+                                                <Label className="text-xs">Deductions</Label>
                                                 {entry.specialDeductions.map((ded, index) => (
                                                     <div key={`special-${index}`} className="flex items-center gap-2">
                                                         <Select value={ded.categoryId} onValueChange={v => handleSpecialDeductionChange(employee.id, index, 'categoryId', v)}>
-                                                            <SelectTrigger><SelectValue /></SelectTrigger>
+                                                            <SelectTrigger className="h-8 text-xs"><SelectValue /></SelectTrigger>
                                                             <SelectContent>
                                                                 {specialDeductionCategories.map(c => <SelectItem key={c.id} value={c.id}>{c.name}</SelectItem>)}
                                                             </SelectContent>
                                                         </Select>
                                                         <div className="relative">
-                                                            <IndianRupee className="absolute left-2 top-2.5 h-4 w-4 text-muted-foreground" />
-                                                            <Input type="number" className="pl-7" placeholder="Amount" value={ded.amount} onChange={e => handleSpecialDeductionChange(employee.id, index, 'amount', e.target.value === '' ? '' : parseFloat(e.target.value))} />
+                                                            <IndianRupee className="absolute left-2 top-2.5 h-3 w-3 text-muted-foreground" />
+                                                            <Input type="number" className="h-8 text-xs pl-6" placeholder="Amount" value={ded.amount} onChange={e => handleSpecialDeductionChange(employee.id, index, 'amount', e.target.value === '' ? '' : parseFloat(e.target.value))} />
                                                         </div>
-                                                        <Button variant="ghost" size="icon" onClick={() => removeSpecialDeduction(employee.id, index)}><Trash2 className="h-4 w-4 text-destructive"/></Button>
+                                                        <Button variant="ghost" size="icon" className="h-7 w-7" onClick={() => removeSpecialDeduction(employee.id, index)}><Trash2 className="h-4 w-4 text-destructive"/></Button>
                                                     </div>
                                                 ))}
-                                                {/* Custom Deductions */}
                                                 {entry.customDeductions.map((ded, index) => (
                                                     <div key={`custom-${index}`} className="flex items-center gap-2">
-                                                        <Input placeholder="Deduction Name" value={ded.name} onChange={e => handleCustomDeductionChange(employee.id, index, 'name', e.target.value)} />
+                                                        <Input className="h-8 text-xs" placeholder="Deduction Name" value={ded.name} onChange={e => handleCustomDeductionChange(employee.id, index, 'name', e.target.value)} />
                                                         <div className="relative">
-                                                            <IndianRupee className="absolute left-2 top-2.5 h-4 w-4 text-muted-foreground" />
-                                                            <Input type="number" className="pl-7" placeholder="Amount" value={ded.amount} onChange={e => handleCustomDeductionChange(employee.id, index, 'amount', e.target.value === '' ? '' : parseFloat(e.target.value))} />
+                                                            <IndianRupee className="absolute left-2 top-2.5 h-3 w-3 text-muted-foreground" />
+                                                            <Input type="number" className="h-8 text-xs pl-6" placeholder="Amount" value={ded.amount} onChange={e => handleCustomDeductionChange(employee.id, index, 'amount', e.target.value === '' ? '' : parseFloat(e.target.value))} />
                                                         </div>
-                                                        <Button variant="ghost" size="icon" onClick={() => removeCustomDeduction(employee.id, index)}><Trash2 className="h-4 w-4 text-destructive"/></Button>
+                                                        <Button variant="ghost" size="icon" className="h-7 w-7" onClick={() => removeCustomDeduction(employee.id, index)}><Trash2 className="h-4 w-4 text-destructive"/></Button>
                                                     </div>
                                                 ))}
                                                 <div className="flex gap-2">
-                                                    <Button size="sm" variant="outline" onClick={() => addSpecialDeduction(employee.id)} disabled={specialDeductionCategories.length === 0}><PlusCircle className="mr-2 h-4 w-4"/>Special</Button>
-                                                    <Button size="sm" variant="outline" onClick={() => addCustomDeduction(employee.id)}><PlusCircle className="mr-2 h-4 w-4"/>Custom</Button>
+                                                    <Button size="xs" variant="outline" onClick={() => addSpecialDeduction(employee.id)} disabled={specialDeductionCategories.length === 0}><PlusCircle className="mr-1 h-3 w-3"/>Special</Button>
+                                                    <Button size="xs" variant="outline" onClick={() => addCustomDeduction(employee.id)}><PlusCircle className="mr-1 h-3 w-3"/>Custom</Button>
                                                 </div>
                                             </div>
-                                        </CardContent>
-                                    </Card>
+                                             <Button size="sm" className="w-full mt-2" onClick={() => generateSlip(employee.id)} disabled={isGenerating}>
+                                                {isGenerating ? <Loader2 className="h-4 w-4 animate-spin"/> : <FileImage className="h-4 w-4"/>}
+                                                <span className="ml-2">Generate Slip</span>
+                                            </Button>
+                                        </CollapsibleContent>
+                                    </Collapsible>
                                 )
                             })}
                             {filteredEmployees.length === 0 && (
@@ -352,4 +362,3 @@ const BulkPaymentSlipPage = () => {
 }
 
 export default BulkPaymentSlipPage;
-
