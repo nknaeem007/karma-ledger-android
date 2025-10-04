@@ -141,8 +141,8 @@ const BulkPaymentSlipPage = () => {
             allDeductions.push({ name: 'Existing Debit', amount: entry.existingDebit, type: DEDUCTION_TYPE.DEBIT });
         }
 
-        if (entry.customDeduction.name && entry.customDeduction.amount > 0) {
-            allDeductions.push({ name: entry.customDeduction.name, amount: Number(entry.customDeduction.amount), type: DEDUCTION_TYPE.CUSTOM });
+        if (entry.customDeduction.amount > 0) {
+            allDeductions.push({ name: "Custom Deduction", amount: Number(entry.customDeduction.amount), type: DEDUCTION_TYPE.CUSTOM });
         }
         
         if (entry.specialDeduction.categoryId && entry.specialDeduction.amount > 0) {
@@ -271,8 +271,8 @@ const BulkPaymentSlipPage = () => {
                                             </DropdownMenu>
                                             <Input 
                                                type="number"
-                                               className="h-full text-xs w-24 border-0 rounded-l-none focus-visible:ring-0" 
-                                               placeholder={selectedSpecialCategory?.name || "Special Ded."}
+                                               className="h-full text-xs w-20 border-0 rounded-l-none focus-visible:ring-0" 
+                                               placeholder={selectedSpecialCategory?.name || "S-Ded."}
                                                value={entry.specialDeduction.amount} 
                                                onChange={e => handleSpecialDeductionChange(employee.id, 'amount', e.target.value === '' ? '' : parseFloat(e.target.value))} 
                                             />
