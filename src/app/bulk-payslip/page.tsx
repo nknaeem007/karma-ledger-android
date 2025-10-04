@@ -252,46 +252,46 @@ const BulkPaymentSlipPage = () => {
                                 return (
                                     <Card 
                                         key={employee.id} 
-                                        className={cn(isGenerated && "bg-green-100 dark:bg-green-900/30 border-green-500/50")}
+                                        className={cn("p-2", isGenerated && "bg-green-100 dark:bg-green-900/30 border-green-500/50")}
                                     >
-                                        <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-                                            <div className="flex items-center gap-3">
-                                                <Avatar className="h-10 w-10 border">
+                                        <div className="flex flex-col sm:flex-row items-start sm:items-center gap-2">
+                                            <div className="flex items-center gap-3 flex-1">
+                                                <Avatar className="h-8 w-8 border">
                                                     <AvatarImage src={employee.avatarDataUrl || employee.avatar} alt={employee.name} />
                                                     <AvatarFallback>{employee.initials}</AvatarFallback>
                                                 </Avatar>
                                                 <div>
-                                                    <CardTitle className="text-base font-semibold">{employee.name}</CardTitle>
+                                                    <p className="text-sm font-semibold">{employee.name}</p>
                                                     <p className="text-xs text-muted-foreground">{employee.company}</p>
                                                 </div>
                                             </div>
-                                            <Button size="sm" onClick={() => generateSlip(employee.id)} disabled={isGenerating}>
+                                            <Button size="sm" onClick={() => generateSlip(employee.id)} disabled={isGenerating} className="w-full sm:w-auto">
                                                 {isGenerating ? <Loader2 className="h-4 w-4 animate-spin"/> : <FileImage className="h-4 w-4"/>}
-                                                <span className="ml-2 hidden sm:inline">Generate Slip</span>
+                                                <span className="ml-2">Generate</span>
                                             </Button>
-                                        </CardHeader>
-                                        <CardContent className="space-y-3">
-                                            <div className="grid grid-cols-1 md:grid-cols-4 gap-4">
-                                                <div className="space-y-1.5">
+                                        </div>
+                                        <div className="mt-2 space-y-3">
+                                            <div className="grid grid-cols-2 md:grid-cols-4 gap-2">
+                                                <div className="space-y-1">
                                                     <Label className="text-xs">Pay Period</Label>
-                                                    <Input type="month" value={entry.payPeriod} onChange={e => handleFieldChange(employee.id, 'payPeriod', e.target.value)} />
+                                                    <Input className="h-8 text-xs" type="month" value={entry.payPeriod} onChange={e => handleFieldChange(employee.id, 'payPeriod', e.target.value)} />
                                                 </div>
-                                                <div className="space-y-1.5">
+                                                <div className="space-y-1">
                                                     <Label className="text-xs">Total Hours</Label>
-                                                    <Input type="number" placeholder="e.g. 208" value={entry.totalHours} onChange={e => handleFieldChange(employee.id, 'totalHours', e.target.value === '' ? '' : parseFloat(e.target.value))} />
+                                                    <Input className="h-8 text-xs" type="number" placeholder="e.g. 208" value={entry.totalHours} onChange={e => handleFieldChange(employee.id, 'totalHours', e.target.value === '' ? '' : parseFloat(e.target.value))} />
                                                 </div>
-                                                <div className="space-y-1.5">
-                                                    <Label className="text-xs">12-Hour Rate</Label>
+                                                <div className="space-y-1">
+                                                    <Label className="text-xs">12-Hr Rate</Label>
                                                     <div className="relative">
-                                                        <IndianRupee className="absolute left-2.5 top-2.5 h-4 w-4 text-muted-foreground" />
-                                                        <Input type="number" placeholder="e.g. 600" className="pl-8" value={entry.rate12hour} onChange={e => handleFieldChange(employee.id, 'rate12hour', e.target.value === '' ? '' : parseFloat(e.target.value))} />
+                                                        <IndianRupee className="absolute left-1.5 top-2 h-3 w-3 text-muted-foreground" />
+                                                        <Input className="h-8 text-xs pl-6" type="number" placeholder="e.g. 600" value={entry.rate12hour} onChange={e => handleFieldChange(employee.id, 'rate12hour', e.target.value === '' ? '' : parseFloat(e.target.value))} />
                                                     </div>
                                                 </div>
-                                                <div className="space-y-1.5">
-                                                    <Label className="text-xs">Bonus Amount</Label>
+                                                <div className="space-y-1">
+                                                    <Label className="text-xs">Bonus</Label>
                                                     <div className="relative">
-                                                        <IndianRupee className="absolute left-2.5 top-2.5 h-4 w-4 text-muted-foreground" />
-                                                        <Input type="number" placeholder="e.g. 1000" className="pl-8" value={entry.bonusAmount} onChange={e => handleFieldChange(employee.id, 'bonusAmount', e.target.value === '' ? '' : parseFloat(e.target.value))} />
+                                                        <IndianRupee className="absolute left-1.5 top-2 h-3 w-3 text-muted-foreground" />
+                                                        <Input className="h-8 text-xs pl-6" type="number" placeholder="e.g. 1000" value={entry.bonusAmount} onChange={e => handleFieldChange(employee.id, 'bonusAmount', e.target.value === '' ? '' : parseFloat(e.target.value))} />
                                                     </div>
                                                 </div>
                                             </div>
@@ -301,34 +301,34 @@ const BulkPaymentSlipPage = () => {
                                                 {entry.specialDeductions.map((ded, index) => (
                                                     <div key={`special-${index}`} className="flex items-center gap-2">
                                                         <Select value={ded.categoryId} onValueChange={v => handleSpecialDeductionChange(employee.id, index, 'categoryId', v)}>
-                                                            <SelectTrigger><SelectValue /></SelectTrigger>
+                                                            <SelectTrigger className="h-8 text-xs"><SelectValue /></SelectTrigger>
                                                             <SelectContent>
                                                                 {specialDeductionCategories.map(c => <SelectItem key={c.id} value={c.id}>{c.name}</SelectItem>)}
                                                             </SelectContent>
                                                         </Select>
                                                         <div className="relative">
-                                                            <IndianRupee className="absolute left-2.5 top-2.5 h-4 w-4 text-muted-foreground" />
-                                                            <Input type="number" className="pl-8" placeholder="Amount" value={ded.amount} onChange={e => handleSpecialDeductionChange(employee.id, index, 'amount', e.target.value === '' ? '' : parseFloat(e.target.value))} />
+                                                            <IndianRupee className="absolute left-1.5 top-2 h-3 w-3 text-muted-foreground" />
+                                                            <Input type="number" className="h-8 text-xs pl-6" placeholder="Amount" value={ded.amount} onChange={e => handleSpecialDeductionChange(employee.id, index, 'amount', e.target.value === '' ? '' : parseFloat(e.target.value))} />
                                                         </div>
-                                                        <Button variant="ghost" size="icon" onClick={() => removeSpecialDeduction(employee.id, index)}><Trash2 className="h-4 w-4 text-destructive"/></Button>
+                                                        <Button variant="ghost" size="icon" className="h-7 w-7" onClick={() => removeSpecialDeduction(employee.id, index)}><Trash2 className="h-3 w-3 text-destructive"/></Button>
                                                     </div>
                                                 ))}
                                                 {entry.customDeductions.map((ded, index) => (
                                                     <div key={`custom-${index}`} className="flex items-center gap-2">
-                                                        <Input placeholder="Deduction Name" value={ded.name} onChange={e => handleCustomDeductionChange(employee.id, index, 'name', e.target.value)} />
+                                                        <Input className="h-8 text-xs" placeholder="Deduction Name" value={ded.name} onChange={e => handleCustomDeductionChange(employee.id, index, 'name', e.target.value)} />
                                                         <div className="relative">
-                                                            <IndianRupee className="absolute left-2.5 top-2.5 h-4 w-4 text-muted-foreground" />
-                                                            <Input type="number" className="pl-8" placeholder="Amount" value={ded.amount} onChange={e => handleCustomDeductionChange(employee.id, index, 'amount', e.target.value === '' ? '' : parseFloat(e.target.value))} />
+                                                            <IndianRupee className="absolute left-1.5 top-2 h-3 w-3 text-muted-foreground" />
+                                                            <Input type="number" className="h-8 text-xs pl-6" placeholder="Amount" value={ded.amount} onChange={e => handleCustomDeductionChange(employee.id, index, 'amount', e.target.value === '' ? '' : parseFloat(e.target.value))} />
                                                         </div>
-                                                        <Button variant="ghost" size="icon" onClick={() => removeCustomDeduction(employee.id, index)}><Trash2 className="h-4 w-4 text-destructive"/></Button>
+                                                        <Button variant="ghost" size="icon" className="h-7 w-7" onClick={() => removeCustomDeduction(employee.id, index)}><Trash2 className="h-3 w-3 text-destructive"/></Button>
                                                     </div>
                                                 ))}
                                                 <div className="flex gap-2">
-                                                    <Button size="sm" variant="outline" onClick={() => addSpecialDeduction(employee.id)} disabled={specialDeductionCategories.length === 0}><PlusCircle className="mr-2 h-4 w-4"/>Add Special</Button>
-                                                    <Button size="sm" variant="outline" onClick={() => addCustomDeduction(employee.id)}><PlusCircle className="mr-2 h-4 w-4"/>Add Custom</Button>
+                                                    <Button size="sm" variant="outline" className="h-7 text-xs" onClick={() => addSpecialDeduction(employee.id)} disabled={specialDeductionCategories.length === 0}><PlusCircle className="mr-1 h-3 w-3"/>Special</Button>
+                                                    <Button size="sm" variant="outline" className="h-7 text-xs" onClick={() => addCustomDeduction(employee.id)}><PlusCircle className="mr-1 h-3 w-3"/>Custom</Button>
                                                 </div>
                                             </div>
-                                        </CardContent>
+                                        </div>
                                     </Card>
                                 )
                             })}
@@ -354,5 +354,3 @@ const BulkPaymentSlipPage = () => {
 }
 
 export default BulkPaymentSlipPage;
-
-    
