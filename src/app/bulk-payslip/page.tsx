@@ -271,7 +271,7 @@ const BulkPaymentSlipPage = () => {
                                             </DropdownMenu>
                                             <Input 
                                                type="number"
-                                               className="h-full text-xs w-20 border-0 rounded-l-none focus-visible:ring-0" 
+                                               className="h-full text-xs w-16 border-0 rounded-l-none focus-visible:ring-0" 
                                                placeholder={selectedSpecialCategory?.name || "S-Ded."}
                                                value={entry.specialDeduction.amount} 
                                                onChange={e => handleSpecialDeductionChange(employee.id, 'amount', e.target.value === '' ? '' : parseFloat(e.target.value))} 
