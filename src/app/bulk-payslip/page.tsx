@@ -88,7 +88,7 @@ const BulkPaymentSlipPage = () => {
             bonusCaption: '',
             existingDebit: existingDebit,
             specialDeduction: { categoryId: defaultSpecialCategoryId, amount: '' },
-            customDeduction: { name: '', amount: '' },
+            customDeduction: { name: 'Custom Deduction', amount: '' },
         };
     };
 
@@ -278,8 +278,7 @@ const BulkPaymentSlipPage = () => {
                                             />
                                         </div>
                                         
-                                        <Input className="h-8 text-xs w-32" placeholder="Custom Deduction" value={entry.customDeduction.name} onChange={e => handleCustomDeductionChange(employee.id, 'name', e.target.value)} />
-                                        <Input type="number" className="h-8 text-xs w-24" placeholder="Amount" value={entry.customDeduction.amount} onChange={e => handleCustomDeductionChange(employee.id, 'amount', e.target.value === '' ? '' : parseFloat(e.target.value))} />
+                                        <Input type="number" className="h-8 text-xs w-24" placeholder="Custom Ded." value={entry.customDeduction.amount} onChange={e => handleCustomDeductionChange(employee.id, 'amount', e.target.value === '' ? '' : parseFloat(e.target.value))} />
 
                                         <Button size="icon" onClick={() => generateSlip(employee.id)} disabled={isGenerating} className="h-8 w-8 ml-auto">
                                             {isGenerating ? <Loader2 className="h-4 w-4 animate-spin"/> : <FileImage className="h-4 w-4"/>}
