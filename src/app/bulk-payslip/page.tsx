@@ -39,7 +39,6 @@ type BulkSlipEntry = {
     rate12hour: number | '';
     bonusAmount: number | '';
     bonusCaption: string;
-    // Simplified to one special and one custom deduction
     specialDeduction: { categoryId: string; amount: number | '' };
     customDeduction: { name: string; amount: number | '' };
 };
@@ -223,7 +222,7 @@ const BulkPaymentSlipPage = () => {
                                             isGenerated && "bg-green-100 dark:bg-green-900/30 border-green-500/50"
                                         )}
                                     >
-                                        <div className="flex items-center gap-2">
+                                        <div className="flex items-center gap-2 flex-shrink-0">
                                             <Avatar className="h-8 w-8 border">
                                                 <AvatarImage src={employee.avatarDataUrl || employee.avatar} alt={employee.name} />
                                                 <AvatarFallback>{employee.initials}</AvatarFallback>
@@ -235,43 +234,19 @@ const BulkPaymentSlipPage = () => {
                                         <Input placeholder="Total Hours" className="h-8 text-xs w-24" type="number" value={entry.totalHours} onChange={e => handleFieldChange(employee.id, 'totalHours', e.target.value === '' ? '' : parseFloat(e.target.value))} />
                                         <Input placeholder="12-Hr Rate" className="h-8 text-xs w-24" type="number" value={entry.rate12hour} onChange={e => handleFieldChange(employee.id, 'rate12hour', e.target.value === '' ? '' : parseFloat(e.target.value))} />
                                         <Input placeholder="Bonus" className="h-8 text-xs w-20" type="number" value={entry.bonusAmount} onChange={e => handleFieldChange(employee.id, 'bonusAmount', e.target.value === '' ? '' : parseFloat(e.target.value))} />
+
+                                        <Select value={entry.specialDeduction.categoryId} onValueChange={(v) => handleSpecialDeductionChange(employee.id, 'categoryId', v)}>
+                                            <SelectTrigger className="h-8 text-xs w-32">
+                                                <SelectValue placeholder="Special Deduction" />
+                                            </SelectTrigger>
+                                            <SelectContent>
+                                                {specialDeductionCategories.map(cat => <SelectItem key={cat.id} value={cat.id}>{cat.name}</SelectItem>)}
+                                            </SelectContent>
+                                        </Select>
+                                        <Input type="number" className="h-8 text-xs w-24" placeholder="Special Amt" value={entry.specialDeduction.amount} onChange={e => handleSpecialDeductionChange(employee.id, 'amount', e.target.value === '' ? '' : parseFloat(e.target.value))} />
                                         
-                                         <Popover>
-                                            <PopoverTrigger asChild>
-                                                <Button size="sm" variant="outline" className="h-8 text-xs"><PlusCircle className="mr-1 h-3 w-3"/>Deductions</Button>
-                                            </PopoverTrigger>
-                                            <PopoverContent className="w-80">
-                                                <div className="grid gap-4">
-                                                    <div className="space-y-2">
-                                                        <h4 className="font-medium leading-none">Deductions</h4>
-                                                        <p className="text-sm text-muted-foreground">Add special or custom deductions.</p>
-                                                    </div>
-                                                    <div className="space-y-4">
-                                                        <div>
-                                                            <Label className="text-xs font-medium">Special Deduction</Label>
-                                                            <div className="flex items-center gap-2 mt-1">
-                                                                <Select value={entry.specialDeduction.categoryId} onValueChange={(v) => handleSpecialDeductionChange(employee.id, 'categoryId', v)}>
-                                                                    <SelectTrigger className="h-8 text-xs">
-                                                                        <SelectValue placeholder="Select Special" />
-                                                                    </SelectTrigger>
-                                                                    <SelectContent>
-                                                                        {specialDeductionCategories.map(cat => <SelectItem key={cat.id} value={cat.id}>{cat.name}</SelectItem>)}
-                                                                    </SelectContent>
-                                                                </Select>
-                                                                <Input type="number" className="h-8 text-xs" placeholder="Amount" value={entry.specialDeduction.amount} onChange={e => handleSpecialDeductionChange(employee.id, 'amount', e.target.value === '' ? '' : parseFloat(e.target.value))} />
-                                                            </div>
-                                                        </div>
-                                                        <div>
-                                                            <Label className="text-xs font-medium">Custom Deduction</Label>
-                                                            <div className="flex items-center gap-2 mt-1">
-                                                                <Input className="h-8 text-xs" placeholder="Custom Name" value={entry.customDeduction.name} onChange={e => handleCustomDeductionChange(employee.id, 'name', e.target.value)} />
-                                                                <Input type="number" className="h-8 text-xs" placeholder="Amount" value={entry.customDeduction.amount} onChange={e => handleCustomDeductionChange(employee.id, 'amount', e.target.value === '' ? '' : parseFloat(e.target.value))} />
-                                                            </div>
-                                                        </div>
-                                                    </div>
-                                                </div>
-                                            </PopoverContent>
-                                        </Popover>
+                                        <Input className="h-8 text-xs w-32" placeholder="Custom Deduction" value={entry.customDeduction.name} onChange={e => handleCustomDeductionChange(employee.id, 'name', e.target.value)} />
+                                        <Input type="number" className="h-8 text-xs w-24" placeholder="Custom Amt" value={entry.customDeduction.amount} onChange={e => handleCustomDeductionChange(employee.id, 'amount', e.target.value === '' ? '' : parseFloat(e.target.value))} />
 
                                         <Button size="icon" onClick={() => generateSlip(employee.id)} disabled={isGenerating} className="h-8 w-8 ml-auto">
                                             {isGenerating ? <Loader2 className="h-4 w-4 animate-spin"/> : <FileImage className="h-4 w-4"/>}
