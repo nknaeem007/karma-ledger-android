@@ -234,19 +234,21 @@ const BulkPaymentSlipPage = () => {
                                         <Input placeholder="Total Hours" className="h-8 text-xs w-24" type="number" value={entry.totalHours} onChange={e => handleFieldChange(employee.id, 'totalHours', e.target.value === '' ? '' : parseFloat(e.target.value))} />
                                         <Input placeholder="12-Hr Rate" className="h-8 text-xs w-24" type="number" value={entry.rate12hour} onChange={e => handleFieldChange(employee.id, 'rate12hour', e.target.value === '' ? '' : parseFloat(e.target.value))} />
                                         <Input placeholder="Bonus" className="h-8 text-xs w-20" type="number" value={entry.bonusAmount} onChange={e => handleFieldChange(employee.id, 'bonusAmount', e.target.value === '' ? '' : parseFloat(e.target.value))} />
-
-                                        <Select value={entry.specialDeduction.categoryId} onValueChange={(v) => handleSpecialDeductionChange(employee.id, 'categoryId', v)}>
-                                            <SelectTrigger className="h-8 text-xs w-32">
-                                                <SelectValue placeholder="Special Deduction" />
-                                            </SelectTrigger>
-                                            <SelectContent>
-                                                {specialDeductionCategories.map(cat => <SelectItem key={cat.id} value={cat.id}>{cat.name}</SelectItem>)}
-                                            </SelectContent>
-                                        </Select>
-                                        <Input type="number" className="h-8 text-xs w-24" placeholder="Special Amt" value={entry.specialDeduction.amount} onChange={e => handleSpecialDeductionChange(employee.id, 'amount', e.target.value === '' ? '' : parseFloat(e.target.value))} />
+                                        
+                                        <div className="flex items-center border rounded-md h-8">
+                                            <Select value={entry.specialDeduction.categoryId} onValueChange={(v) => handleSpecialDeductionChange(employee.id, 'categoryId', v)}>
+                                                <SelectTrigger className="h-full text-xs w-32 border-0 focus:ring-0">
+                                                    <SelectValue placeholder="Special Deduction" />
+                                                </SelectTrigger>
+                                                <SelectContent>
+                                                    {specialDeductionCategories.map(cat => <SelectItem key={cat.id} value={cat.id}>{cat.name}</SelectItem>)}
+                                                </SelectContent>
+                                            </Select>
+                                            <Input type="number" className="h-full text-xs w-24 border-0 border-l rounded-l-none focus-visible:ring-0" placeholder="Amount" value={entry.specialDeduction.amount} onChange={e => handleSpecialDeductionChange(employee.id, 'amount', e.target.value === '' ? '' : parseFloat(e.target.value))} />
+                                        </div>
                                         
                                         <Input className="h-8 text-xs w-32" placeholder="Custom Deduction" value={entry.customDeduction.name} onChange={e => handleCustomDeductionChange(employee.id, 'name', e.target.value)} />
-                                        <Input type="number" className="h-8 text-xs w-24" placeholder="Custom Amt" value={entry.customDeduction.amount} onChange={e => handleCustomDeductionChange(employee.id, 'amount', e.target.value === '' ? '' : parseFloat(e.target.value))} />
+                                        <Input type="number" className="h-8 text-xs w-24" placeholder="Custom Amount" value={entry.customDeduction.amount} onChange={e => handleCustomDeductionChange(employee.id, 'amount', e.target.value === '' ? '' : parseFloat(e.target.value))} />
 
                                         <Button size="icon" onClick={() => generateSlip(employee.id)} disabled={isGenerating} className="h-8 w-8 ml-auto">
                                             {isGenerating ? <Loader2 className="h-4 w-4 animate-spin"/> : <FileImage className="h-4 w-4"/>}
@@ -276,3 +278,5 @@ const BulkPaymentSlipPage = () => {
 }
 
 export default BulkPaymentSlipPage;
+
+    
