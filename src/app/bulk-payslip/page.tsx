@@ -265,20 +265,16 @@ const BulkPaymentSlipPage = () => {
                                         </div>
                                         
                                         <div className="flex items-center gap-2">
-                                            <Label htmlFor={`pp-${employee.id}`} className="text-xs">Period</Label>
-                                            <Input id={`pp-${employee.id}`} className="h-8 text-xs w-32" type="month" value={entry.payPeriod} onChange={e => handleFieldChange(employee.id, 'payPeriod', e.target.value)} title="Pay Period" />
+                                            <Input placeholder="Pay Period" className="h-8 text-xs w-32" type="month" value={entry.payPeriod} onChange={e => handleFieldChange(employee.id, 'payPeriod', e.target.value)} title="Pay Period" />
                                         </div>
                                          <div className="flex items-center gap-2">
-                                            <Label htmlFor={`th-${employee.id}`} className="text-xs">Hours</Label>
-                                            <Input id={`th-${employee.id}`} className="h-8 text-xs w-20" type="number" placeholder="Hours" value={entry.totalHours} onChange={e => handleFieldChange(employee.id, 'totalHours', e.target.value === '' ? '' : parseFloat(e.target.value))} title="Total Hours" />
+                                            <Input placeholder="Hours" className="h-8 text-xs w-20" type="number" value={entry.totalHours} onChange={e => handleFieldChange(employee.id, 'totalHours', e.target.value === '' ? '' : parseFloat(e.target.value))} title="Total Hours" />
                                         </div>
                                          <div className="flex items-center gap-2">
-                                            <Label htmlFor={`r12-${employee.id}`} className="text-xs">12Hr Rate</Label>
-                                            <Input id={`r12-${employee.id}`} className="h-8 text-xs w-24" type="number" placeholder="Rate" value={entry.rate12hour} onChange={e => handleFieldChange(employee.id, 'rate12hour', e.target.value === '' ? '' : parseFloat(e.target.value))} title="12-Hour Rate"/>
+                                            <Input placeholder="12-Hour Rate" className="h-8 text-xs w-24" type="number" value={entry.rate12hour} onChange={e => handleFieldChange(employee.id, 'rate12hour', e.target.value === '' ? '' : parseFloat(e.target.value))} title="12-Hour Rate"/>
                                         </div>
                                          <div className="flex items-center gap-2">
-                                            <Label htmlFor={`ba-${employee.id}`} className="text-xs">Bonus</Label>
-                                            <Input id={`ba-${employee.id}`} className="h-8 text-xs w-24" type="number" placeholder="Bonus" value={entry.bonusAmount} onChange={e => handleFieldChange(employee.id, 'bonusAmount', e.target.value === '' ? '' : parseFloat(e.target.value))} title="Bonus Amount"/>
+                                            <Input placeholder="Bonus" className="h-8 text-xs w-24" type="number" value={entry.bonusAmount} onChange={e => handleFieldChange(employee.id, 'bonusAmount', e.target.value === '' ? '' : parseFloat(e.target.value))} title="Bonus Amount"/>
                                         </div>
 
                                          <Popover>
@@ -351,5 +347,3 @@ const BulkPaymentSlipPage = () => {
 }
 
 export default BulkPaymentSlipPage;
-
-    
