@@ -229,60 +229,73 @@ const BulkPaymentSlipPage = () => {
                                 const isGenerated = generatedSlips.includes(employee.id);
                                 const selectedSpecialCategory = specialDeductionCategories.find(c => c.id === entry.specialDeduction.categoryId);
 
+                                const hourlyRate = (Number(entry.rate12hour) || 0) / 12;
+                                const totalEarnings = (Number(entry.totalHours) || 0) * hourlyRate;
+                                const totalDeductions = (entry.existingDebit || 0) + (Number(entry.specialDeduction.amount) || 0) + (Number(entry.customDeduction.amount) || 0);
+                                const netPay = totalEarnings + (Number(entry.bonusAmount) || 0) - totalDeductions;
+
+
                                 return (
                                     <div 
                                         key={employee.id} 
-                                        className={cn("p-2 border rounded-lg flex items-center gap-x-2 gap-y-2 flex-wrap", 
+                                        className={cn("p-2 border rounded-lg", 
                                             isGenerated && "bg-green-100 dark:bg-green-900/30 border-green-500/50"
                                         )}
                                     >
-                                        <div className="flex items-center gap-2">
-                                            <Avatar className="h-8 w-8 border">
-                                                <AvatarImage src={employee.avatarDataUrl || employee.avatar} alt={employee.name} />
-                                                <AvatarFallback>{employee.initials}</AvatarFallback>
-                                            </Avatar>
-                                            <p className="text-sm font-semibold truncate w-28">{employee.name}</p>
-                                        </div>
+                                        <div className="flex items-center gap-x-2 gap-y-2 flex-wrap">
+                                            <div className="flex items-center gap-2">
+                                                <Avatar className="h-8 w-8 border">
+                                                    <AvatarImage src={employee.avatarDataUrl || employee.avatar} alt={employee.name} />
+                                                    <AvatarFallback>{employee.initials}</AvatarFallback>
+                                                </Avatar>
+                                                <p className="text-sm font-semibold truncate w-28">{employee.name}</p>
+                                            </div>
+                                            
+                                            <Input placeholder="Pay Period" className="h-8 text-xs w-20" type="month" value={entry.payPeriod} onChange={e => handleFieldChange(employee.id, 'payPeriod', e.target.value)} />
+                                            <Input placeholder="Total Hours" className="h-8 text-xs w-24" type="number" value={entry.totalHours} onChange={e => handleFieldChange(employee.id, 'totalHours', e.target.value === '' ? '' : parseFloat(e.target.value))} />
+                                            <Input placeholder="12-Hr Rate" className="h-8 text-xs w-24" type="number" value={entry.rate12hour} onChange={e => handleFieldChange(employee.id, 'rate12hour', e.target.value === '' ? '' : parseFloat(e.target.value))} />
+                                            <Input placeholder="Bonus" className="h-8 text-xs w-20" type="number" value={entry.bonusAmount} onChange={e => handleFieldChange(employee.id, 'bonusAmount', e.target.value === '' ? '' : parseFloat(e.target.value))} />
                                         
-                                        <Input placeholder="Pay Period" className="h-8 text-xs w-20" type="month" value={entry.payPeriod} onChange={e => handleFieldChange(employee.id, 'payPeriod', e.target.value)} />
-                                        <Input placeholder="Total Hours" className="h-8 text-xs w-24" type="number" value={entry.totalHours} onChange={e => handleFieldChange(employee.id, 'totalHours', e.target.value === '' ? '' : parseFloat(e.target.value))} />
-                                        <Input placeholder="12-Hr Rate" className="h-8 text-xs w-24" type="number" value={entry.rate12hour} onChange={e => handleFieldChange(employee.id, 'rate12hour', e.target.value === '' ? '' : parseFloat(e.target.value))} />
-                                        <Input placeholder="Bonus" className="h-8 text-xs w-20" type="number" value={entry.bonusAmount} onChange={e => handleFieldChange(employee.id, 'bonusAmount', e.target.value === '' ? '' : parseFloat(e.target.value))} />
-                                       
-                                        <div className="relative">
-                                            <IndianRupee className="absolute left-2.5 top-2.5 h-3 w-3 text-muted-foreground" />
-                                            <Input readOnly disabled className="h-8 text-xs w-20 pl-7 bg-muted/70" placeholder="Existing Debit" value={entry.existingDebit > 0 ? entry.existingDebit : ''} />
-                                        </div>
-                                        
-                                        <div className="flex items-center border rounded-md h-8">
-                                            <DropdownMenu>
-                                                <DropdownMenuTrigger asChild>
-                                                    <Button variant="ghost" size="icon" className="h-full w-8 border-r rounded-r-none focus:ring-0">
-                                                        <ChevronDown className="h-4 w-4" />
-                                                    </Button>
-                                                </DropdownMenuTrigger>
-                                                <DropdownMenuContent>
-                                                     {specialDeductionCategories.map(cat => (
-                                                        <DropdownMenuItem key={cat.id} onSelect={() => handleSpecialDeductionChange(employee.id, 'categoryId', cat.id)}>
-                                                            {cat.name}
-                                                        </DropdownMenuItem>
-                                                    ))}
-                                                </DropdownMenuContent>
-                                            </DropdownMenu>
-                                            <Input 
-                                               type="number"
-                                               className="h-full text-xs w-16 border-0 rounded-l-none focus-visible:ring-0" 
-                                               placeholder={selectedSpecialCategory?.name || "S-Ded."}
-                                               value={entry.specialDeduction.amount} 
-                                               onChange={e => handleSpecialDeductionChange(employee.id, 'amount', e.target.value === '' ? '' : parseFloat(e.target.value))} 
-                                            />
-                                        </div>
-                                        
-                                        <Input type="number" className="h-8 text-xs w-24" placeholder="Custom Ded." value={entry.customDeduction.amount} onChange={e => handleCustomDeductionChange(employee.id, 'amount', e.target.value === '' ? '' : parseFloat(e.target.value))} />
+                                            <div className="relative">
+                                                <IndianRupee className="absolute left-2.5 top-2.5 h-3 w-3 text-muted-foreground" />
+                                                <Input readOnly disabled className="h-8 text-xs w-20 pl-7 bg-muted/70" placeholder="Existing Debit" value={entry.existingDebit > 0 ? entry.existingDebit : ''} />
+                                            </div>
+                                            
+                                            <div className="flex items-center border rounded-md h-8">
+                                                <DropdownMenu>
+                                                    <DropdownMenuTrigger asChild>
+                                                        <Button variant="ghost" size="icon" className="h-full w-8 border-r rounded-r-none focus:ring-0">
+                                                            <ChevronDown className="h-4 w-4" />
+                                                        </Button>
+                                                    </DropdownMenuTrigger>
+                                                    <DropdownMenuContent>
+                                                        {specialDeductionCategories.map(cat => (
+                                                            <DropdownMenuItem key={cat.id} onSelect={() => handleSpecialDeductionChange(employee.id, 'categoryId', cat.id)}>
+                                                                {cat.name}
+                                                            </DropdownMenuItem>
+                                                        ))}
+                                                    </DropdownMenuContent>
+                                                </DropdownMenu>
+                                                <Input 
+                                                type="number"
+                                                className="h-full text-xs w-16 border-0 rounded-l-none focus-visible:ring-0" 
+                                                placeholder={selectedSpecialCategory?.name || "S-Ded."}
+                                                value={entry.specialDeduction.amount} 
+                                                onChange={e => handleSpecialDeductionChange(employee.id, 'amount', e.target.value === '' ? '' : parseFloat(e.target.value))} 
+                                                />
+                                            </div>
+                                            
+                                            <Input type="number" className="h-8 text-xs w-24" placeholder="Custom Ded." value={entry.customDeduction.amount} onChange={e => handleCustomDeductionChange(employee.id, 'amount', e.target.value === '' ? '' : parseFloat(e.target.value))} />
 
-                                        <Button size="icon" onClick={() => generateSlip(employee.id)} disabled={isGenerating} className="h-8 w-8 ml-auto">
-                                            {isGenerating ? <Loader2 className="h-4 w-4 animate-spin"/> : <FileImage className="h-4 w-4"/>}
-                                        </Button>
+                                            <Button size="icon" onClick={() => generateSlip(employee.id)} disabled={isGenerating} className="h-8 w-8 ml-auto">
+                                                {isGenerating ? <Loader2 className="h-4 w-4 animate-spin"/> : <FileImage className="h-4 w-4"/>}
+                                            </Button>
+                                        </div>
+                                         <div className="mt-2 flex items-center justify-end gap-x-4 gap-y-1 text-xs font-mono flex-wrap bg-muted/50 p-1 rounded-md">
+                                            <span>E: <span className="text-green-600 font-semibold">₹{totalEarnings.toFixed(2)}</span></span>
+                                            <span>D: <span className="text-red-600 font-semibold">₹{totalDeductions.toFixed(2)}</span></span>
+                                            <span className="font-bold">Net: <span className={cn("font-bold", netPay >= 0 ? 'text-blue-600' : 'text-red-600')}>₹{netPay.toFixed(2)}</span></span>
+                                        </div>
                                     </div>
                                 )
                             })}
