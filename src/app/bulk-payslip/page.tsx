@@ -238,7 +238,7 @@ const BulkPaymentSlipPage = () => {
                                 return (
                                     <div 
                                         key={employee.id} 
-                                        className={cn("p-2 border rounded-lg", 
+                                        className={cn("p-2 border rounded-lg space-y-2", 
                                             isGenerated && "bg-green-100 dark:bg-green-900/30 border-green-500/50"
                                         )}
                                     >
@@ -286,15 +286,17 @@ const BulkPaymentSlipPage = () => {
                                             </div>
                                             
                                             <Input type="number" className="h-8 text-xs w-24" placeholder="Custom Ded." value={entry.customDeduction.amount} onChange={e => handleCustomDeductionChange(employee.id, 'amount', e.target.value === '' ? '' : parseFloat(e.target.value))} />
-
-                                            <Button size="icon" onClick={() => generateSlip(employee.id)} disabled={isGenerating} className="h-8 w-8 ml-auto">
-                                                {isGenerating ? <Loader2 className="h-4 w-4 animate-spin"/> : <FileImage className="h-4 w-4"/>}
-                                            </Button>
-                                        </div>
-                                         <div className="mt-2 flex items-center justify-end gap-x-4 gap-y-1 text-xs font-mono flex-wrap bg-muted/50 p-1 rounded-md">
-                                            <span>E: <span className="text-green-600 font-semibold">₹{totalEarnings.toFixed(2)}</span></span>
-                                            <span>D: <span className="text-red-600 font-semibold">₹{totalDeductions.toFixed(2)}</span></span>
-                                            <span className="font-bold">Net: <span className={cn("font-bold", netPay >= 0 ? 'text-blue-600' : 'text-red-600')}>₹{netPay.toFixed(2)}</span></span>
+                                            
+                                            <div className="flex items-center gap-2 ml-auto">
+                                                <div className="flex items-center justify-end gap-x-4 gap-y-1 text-xs font-mono flex-wrap bg-muted/50 p-1 rounded-md">
+                                                    <span>E: <span className="text-green-600 font-semibold">₹{totalEarnings.toFixed(2)}</span></span>
+                                                    <span>D: <span className="text-red-600 font-semibold">₹{totalDeductions.toFixed(2)}</span></span>
+                                                    <span className="font-bold">Net: <span className={cn("font-bold", netPay >= 0 ? 'text-blue-600' : 'text-red-600')}>₹{netPay.toFixed(2)}</span></span>
+                                                </div>
+                                                <Button size="icon" onClick={() => generateSlip(employee.id)} disabled={isGenerating} className="h-8 w-8">
+                                                    {isGenerating ? <Loader2 className="h-4 w-4 animate-spin"/> : <FileImage className="h-4 w-4"/>}
+                                                </Button>
+                                            </div>
                                         </div>
                                     </div>
                                 )
