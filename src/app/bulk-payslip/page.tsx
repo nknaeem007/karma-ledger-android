@@ -251,7 +251,7 @@ const BulkPaymentSlipPage = () => {
                                        
                                         <div className="relative">
                                             <IndianRupee className="absolute left-2.5 top-2.5 h-3 w-3 text-muted-foreground" />
-                                            <Input readOnly disabled className="h-8 text-xs w-24 pl-7 bg-muted/70" placeholder="Existing Debit" value={entry.existingDebit > 0 ? entry.existingDebit : ''} />
+                                            <Input readOnly disabled className="h-8 text-xs w-20 pl-7 bg-muted/70" placeholder="Existing Debit" value={entry.existingDebit > 0 ? entry.existingDebit : ''} />
                                         </div>
                                         
                                         <div className="flex items-center border rounded-md h-8">
