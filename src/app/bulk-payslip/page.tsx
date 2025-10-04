@@ -22,7 +22,7 @@ import { PaymentSlipTemplate } from '@/components/PaymentSlipTemplate';
 import html2canvas from 'html2canvas';
 import { format } from 'date-fns';
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
-import { PlusCircle, Trash2, FileImage, Loader2, Search } from 'lucide-react';
+import { PlusCircle, Trash2, FileImage, Loader2, Search, ChevronDown, IndianRupee } from 'lucide-react';
 import {
   Select,
   SelectContent,
@@ -32,6 +32,7 @@ import {
 } from '@/components/ui/select';
 import { ScrollArea } from '@/components/ui/scroll-area';
 import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover';
+import { DropdownMenu, DropdownMenuTrigger, DropdownMenuContent, DropdownMenuItem } from '@/components/ui/dropdown-menu';
 
 type BulkSlipEntry = {
     payPeriod: string;
@@ -39,6 +40,7 @@ type BulkSlipEntry = {
     rate12hour: number | '';
     bonusAmount: number | '';
     bonusCaption: string;
+    existingDebit: number;
     specialDeduction: { categoryId: string; amount: number | '' };
     customDeduction: { name: string; amount: number | '' };
 };
@@ -47,7 +49,6 @@ const DEDUCTION_TYPE = {
     DEBIT: 'Existing Debit',
     SPECIAL: 'Special Deduction',
     CUSTOM: 'Custom Deduction',
-    DUES: 'Dues',
 };
 
 const BulkPaymentSlipPage = () => {
@@ -76,18 +77,23 @@ const BulkPaymentSlipPage = () => {
         );
     }, [employees, searchTerm]);
 
-    const getInitialEntry = (): BulkSlipEntry => ({
-        payPeriod: format(new Date(), 'yyyy-MM'),
-        totalHours: '',
-        rate12hour: '',
-        bonusAmount: '',
-        bonusCaption: '',
-        specialDeduction: { categoryId: defaultSpecialCategoryId, amount: '' },
-        customDeduction: { name: '', amount: '' },
-    });
+    const getInitialEntry = (employeeId: string): BulkSlipEntry => {
+        const employee = employees.find(e => e.id === employeeId);
+        const existingDebit = employee && employee.balance < 0 ? Math.abs(employee.balance) : 0;
+        return {
+            payPeriod: format(new Date(), 'yyyy-MM'),
+            totalHours: '',
+            rate12hour: '',
+            bonusAmount: '',
+            bonusCaption: '',
+            existingDebit: existingDebit,
+            specialDeduction: { categoryId: defaultSpecialCategoryId, amount: '' },
+            customDeduction: { name: '', amount: '' },
+        };
+    };
 
     const getEntry = (employeeId: string) => {
-        return entries[employeeId] || getInitialEntry();
+        return entries[employeeId] || getInitialEntry(employeeId);
     };
 
     const handleFieldChange = <K extends keyof BulkSlipEntry>(employeeId: string, field: K, value: BulkSlipEntry[K]) => {
@@ -111,6 +117,14 @@ const BulkPaymentSlipPage = () => {
         const newDeduction = { ...entry.customDeduction, [field]: value };
         handleFieldChange(employeeId, 'customDeduction', newDeduction);
     };
+    
+    React.useEffect(() => {
+        const updatedEntries: Record<string, BulkSlipEntry> = {};
+        employees.forEach(employee => {
+            updatedEntries[employee.id] = getInitialEntry(employee.id);
+        });
+        setEntries(updatedEntries);
+    }, [employees]);
 
     const generateSlip = async (employeeId: string) => {
         const employee = employees.find(e => e.id === employeeId);
@@ -121,11 +135,10 @@ const BulkPaymentSlipPage = () => {
 
         const hourlyRate = (Number(entry.rate12hour) || 0) / 12;
         const totalEarnings = (Number(entry.totalHours) || 0) * hourlyRate;
-        const existingDebit = employee.balance < 0 ? Math.abs(employee.balance) : 0;
         
         const allDeductions: DeductionItem[] = [];
-        if(existingDebit > 0) {
-            allDeductions.push({ name: 'Existing Debit', amount: existingDebit, type: DEDUCTION_TYPE.DEBIT });
+        if(entry.existingDebit > 0) {
+            allDeductions.push({ name: 'Existing Debit', amount: entry.existingDebit, type: DEDUCTION_TYPE.DEBIT });
         }
 
         if (entry.customDeduction.name && entry.customDeduction.amount > 0) {
@@ -214,6 +227,7 @@ const BulkPaymentSlipPage = () => {
                                 const entry = getEntry(employee.id);
                                 const isGenerating = generatingSlips[employee.id];
                                 const isGenerated = generatedSlips.includes(employee.id);
+                                const selectedSpecialCategory = specialDeductionCategories.find(c => c.id === entry.specialDeduction.categoryId);
 
                                 return (
                                     <div 
@@ -234,21 +248,38 @@ const BulkPaymentSlipPage = () => {
                                         <Input placeholder="Total Hours" className="h-8 text-xs w-24" type="number" value={entry.totalHours} onChange={e => handleFieldChange(employee.id, 'totalHours', e.target.value === '' ? '' : parseFloat(e.target.value))} />
                                         <Input placeholder="12-Hr Rate" className="h-8 text-xs w-24" type="number" value={entry.rate12hour} onChange={e => handleFieldChange(employee.id, 'rate12hour', e.target.value === '' ? '' : parseFloat(e.target.value))} />
                                         <Input placeholder="Bonus" className="h-8 text-xs w-20" type="number" value={entry.bonusAmount} onChange={e => handleFieldChange(employee.id, 'bonusAmount', e.target.value === '' ? '' : parseFloat(e.target.value))} />
+                                       
+                                        <div className="relative">
+                                            <IndianRupee className="absolute left-2.5 top-2.5 h-3 w-3 text-muted-foreground" />
+                                            <Input readOnly disabled className="h-8 text-xs w-28 pl-7 bg-muted/70" placeholder="Existing Debit" value={entry.existingDebit > 0 ? entry.existingDebit : ''} />
+                                        </div>
                                         
                                         <div className="flex items-center border rounded-md h-8">
-                                            <Select value={entry.specialDeduction.categoryId} onValueChange={(v) => handleSpecialDeductionChange(employee.id, 'categoryId', v)}>
-                                                <SelectTrigger className="h-full text-xs w-32 border-0 focus:ring-0">
-                                                    <SelectValue placeholder="Special Deduction" />
-                                                </SelectTrigger>
-                                                <SelectContent>
-                                                    {specialDeductionCategories.map(cat => <SelectItem key={cat.id} value={cat.id}>{cat.name}</SelectItem>)}
-                                                </SelectContent>
-                                            </Select>
-                                            <Input type="number" className="h-full text-xs w-24 border-0 border-l rounded-l-none focus-visible:ring-0" placeholder="Amount" value={entry.specialDeduction.amount} onChange={e => handleSpecialDeductionChange(employee.id, 'amount', e.target.value === '' ? '' : parseFloat(e.target.value))} />
+                                            <DropdownMenu>
+                                                <DropdownMenuTrigger asChild>
+                                                    <Button variant="ghost" size="icon" className="h-full w-8 border-r rounded-r-none focus:ring-0">
+                                                        <ChevronDown className="h-4 w-4" />
+                                                    </Button>
+                                                </DropdownMenuTrigger>
+                                                <DropdownMenuContent>
+                                                     {specialDeductionCategories.map(cat => (
+                                                        <DropdownMenuItem key={cat.id} onSelect={() => handleSpecialDeductionChange(employee.id, 'categoryId', cat.id)}>
+                                                            {cat.name}
+                                                        </DropdownMenuItem>
+                                                    ))}
+                                                </DropdownMenuContent>
+                                            </DropdownMenu>
+                                            <Input 
+                                               type="number"
+                                               className="h-full text-xs w-28 border-0 rounded-l-none focus-visible:ring-0" 
+                                               placeholder={selectedSpecialCategory?.name || "Special Ded."}
+                                               value={entry.specialDeduction.amount} 
+                                               onChange={e => handleSpecialDeductionChange(employee.id, 'amount', e.target.value === '' ? '' : parseFloat(e.target.value))} 
+                                            />
                                         </div>
                                         
                                         <Input className="h-8 text-xs w-32" placeholder="Custom Deduction" value={entry.customDeduction.name} onChange={e => handleCustomDeductionChange(employee.id, 'name', e.target.value)} />
-                                        <Input type="number" className="h-8 text-xs w-24" placeholder="Custom Amount" value={entry.customDeduction.amount} onChange={e => handleCustomDeductionChange(employee.id, 'amount', e.target.value === '' ? '' : parseFloat(e.target.value))} />
+                                        <Input type="number" className="h-8 text-xs w-24" placeholder="Amount" value={entry.customDeduction.amount} onChange={e => handleCustomDeductionChange(employee.id, 'amount', e.target.value === '' ? '' : parseFloat(e.target.value))} />
 
                                         <Button size="icon" onClick={() => generateSlip(employee.id)} disabled={isGenerating} className="h-8 w-8 ml-auto">
                                             {isGenerating ? <Loader2 className="h-4 w-4 animate-spin"/> : <FileImage className="h-4 w-4"/>}
@@ -278,5 +309,3 @@ const BulkPaymentSlipPage = () => {
 }
 
 export default BulkPaymentSlipPage;
-
-    
