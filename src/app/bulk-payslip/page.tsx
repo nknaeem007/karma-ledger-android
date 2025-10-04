@@ -313,7 +313,7 @@ const BulkPaymentSlipPage = () => {
                                                 </PopoverContent>
                                             </Popover>
 
-                                            <Button size="icon" onClick={() => generateSlip(employee.id)} disabled={isGenerating} className="h-10 w-10 font-bold">
+                                            <Button size="icon" onClick={() => generateSlip(employee.id)} disabled={isGenerating} className="h-10 w-10">
                                                 {isGenerating ? <Loader2 className="h-5 w-5 animate-spin"/> : <FileImage className="h-5 w-5"/>}
                                             </Button>
                                         </div>
