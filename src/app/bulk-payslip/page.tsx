@@ -252,7 +252,7 @@ const BulkPaymentSlipPage = () => {
                                 return (
                                     <div 
                                         key={employee.id} 
-                                        className={cn("p-2 border rounded-lg flex flex-wrap items-center gap-x-4 gap-y-2", 
+                                        className={cn("p-2 border rounded-lg flex flex-wrap items-center gap-x-2 gap-y-2", 
                                             isGenerated && "bg-green-100 dark:bg-green-900/30 border-green-500/50"
                                         )}
                                     >
@@ -265,16 +265,16 @@ const BulkPaymentSlipPage = () => {
                                         </div>
                                         
                                         <div className="flex items-center gap-2">
-                                            <Input placeholder="Pay Period" className="h-8 text-xs w-32" type="month" value={entry.payPeriod} onChange={e => handleFieldChange(employee.id, 'payPeriod', e.target.value)} title="Pay Period" />
+                                            <Input placeholder="Pay Period" className="h-8 text-xs w-32" type="month" value={entry.payPeriod} onChange={e => handleFieldChange(employee.id, 'payPeriod', e.target.value)} />
                                         </div>
                                          <div className="flex items-center gap-2">
-                                            <Input placeholder="Hours" className="h-8 text-xs w-20" type="number" value={entry.totalHours} onChange={e => handleFieldChange(employee.id, 'totalHours', e.target.value === '' ? '' : parseFloat(e.target.value))} title="Total Hours" />
+                                            <Input placeholder="Hours" className="h-8 text-xs w-20" type="number" value={entry.totalHours} onChange={e => handleFieldChange(employee.id, 'totalHours', e.target.value === '' ? '' : parseFloat(e.target.value))} />
                                         </div>
                                          <div className="flex items-center gap-2">
-                                            <Input placeholder="12-Hour Rate" className="h-8 text-xs w-24" type="number" value={entry.rate12hour} onChange={e => handleFieldChange(employee.id, 'rate12hour', e.target.value === '' ? '' : parseFloat(e.target.value))} title="12-Hour Rate"/>
+                                            <Input placeholder="12-Hour Rate" className="h-8 text-xs w-24" type="number" value={entry.rate12hour} onChange={e => handleFieldChange(employee.id, 'rate12hour', e.target.value === '' ? '' : parseFloat(e.target.value))} />
                                         </div>
                                          <div className="flex items-center gap-2">
-                                            <Input placeholder="Bonus" className="h-8 text-xs w-24" type="number" value={entry.bonusAmount} onChange={e => handleFieldChange(employee.id, 'bonusAmount', e.target.value === '' ? '' : parseFloat(e.target.value))} title="Bonus Amount"/>
+                                            <Input placeholder="Bonus" className="h-8 text-xs w-24" type="number" value={entry.bonusAmount} onChange={e => handleFieldChange(employee.id, 'bonusAmount', e.target.value === '' ? '' : parseFloat(e.target.value))} />
                                         </div>
 
                                          <Popover>
@@ -347,3 +347,5 @@ const BulkPaymentSlipPage = () => {
 }
 
 export default BulkPaymentSlipPage;
+
+    
