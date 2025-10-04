@@ -236,7 +236,7 @@ const BulkPaymentSlipPage = () => {
                                             isGenerated && "bg-green-100 dark:bg-green-900/30 border-green-500/50"
                                         )}
                                     >
-                                        <div className="flex items-center gap-2 flex-shrink-0">
+                                        <div className="flex items-center gap-2">
                                             <Avatar className="h-8 w-8 border">
                                                 <AvatarImage src={employee.avatarDataUrl || employee.avatar} alt={employee.name} />
                                                 <AvatarFallback>{employee.initials}</AvatarFallback>
@@ -244,7 +244,7 @@ const BulkPaymentSlipPage = () => {
                                             <p className="text-sm font-semibold truncate w-28">{employee.name}</p>
                                         </div>
                                         
-                                        <Input placeholder="Pay Period" className="h-8 text-xs w-28" type="month" value={entry.payPeriod} onChange={e => handleFieldChange(employee.id, 'payPeriod', e.target.value)} />
+                                        <Input placeholder="Pay Period" className="h-8 text-xs w-24" type="month" value={entry.payPeriod} onChange={e => handleFieldChange(employee.id, 'payPeriod', e.target.value)} />
                                         <Input placeholder="Total Hours" className="h-8 text-xs w-24" type="number" value={entry.totalHours} onChange={e => handleFieldChange(employee.id, 'totalHours', e.target.value === '' ? '' : parseFloat(e.target.value))} />
                                         <Input placeholder="12-Hr Rate" className="h-8 text-xs w-24" type="number" value={entry.rate12hour} onChange={e => handleFieldChange(employee.id, 'rate12hour', e.target.value === '' ? '' : parseFloat(e.target.value))} />
                                         <Input placeholder="Bonus" className="h-8 text-xs w-20" type="number" value={entry.bonusAmount} onChange={e => handleFieldChange(employee.id, 'bonusAmount', e.target.value === '' ? '' : parseFloat(e.target.value))} />
