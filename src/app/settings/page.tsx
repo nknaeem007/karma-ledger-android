@@ -7,7 +7,7 @@ import { useForm } from 'react-hook-form';
 import { Card, CardHeader, CardTitle, CardDescription, CardContent, CardFooter } from "@/components/ui/card";
 import { Label } from "@/components/ui/label";
 import { RadioGroup, RadioGroupItem } from "@/components/ui/radio-group";
-import { Check, Upload, Download, Clock, Save, Building, Mail, Phone, MapPin, PlusCircle, Trash2, Edit, Tag, icons, Search, AlertTriangle, Smartphone, Palette, LayoutTemplate, Shield, Database, Tags, Eye, KeyRound, HelpCircle, FileUp, LogOut, Loader2, LogIn, Text } from 'lucide-react';
+import { Check, Upload, Download, Clock, Save, Building, Mail, Phone, MapPin, PlusCircle, Trash2, Edit, Tag, icons, Search, AlertTriangle, Smartphone, Palette, LayoutTemplate, Shield, Database, Tags, Eye, KeyRound, HelpCircle, FileUp, LogOut, Loader2, LogIn, Text, Wifi } from 'lucide-react';
 import { cn } from "@/lib/utils";
 import { Button } from '@/components/ui/button';
 import { useToast } from '@/hooks/use-toast';
@@ -369,6 +369,8 @@ export default function SettingsPage() {
         setAppIcon,
         appTheme,
         setAppTheme,
+        isRealtimeSyncEnabled,
+        setIsRealtimeSyncEnabled,
     } = useSettingsContext();
 
     const { theme, setTheme } = useTheme();
@@ -994,9 +996,23 @@ export default function SettingsPage() {
                         <CardContent className="space-y-6">
                             <Card className="bg-muted/30">
                                 <CardHeader>
-                                    <CardTitle className="text-base">Local Backup & Restore</CardTitle>
-                                    <CardDescription>Save all your data to a file or restore from one.</CardDescription>
+                                    <CardTitle className="text-base">Local Data</CardTitle>
+                                    <CardDescription>Manage how your data is stored on this device.</CardDescription>
                                 </CardHeader>
+                                <CardContent>
+                                    <div className="flex flex-row items-center justify-between rounded-lg border p-3 shadow-sm">
+                                        <div className="space-y-0.5">
+                                            <Label>Real-time Sync</Label>
+                                            <p className="text-[0.8rem] text-muted-foreground">
+                                                Automatically save changes to your device's local storage.
+                                            </p>
+                                        </div>
+                                        <Switch
+                                            checked={isRealtimeSyncEnabled}
+                                            onCheckedChange={setIsRealtimeSyncEnabled}
+                                        />
+                                    </div>
+                                </CardContent>
                                 <CardFooter>
                                      <div className="flex flex-col sm:flex-row gap-2">
                                         <Button onClick={handleLocalBackup} className="w-full sm:w-auto">

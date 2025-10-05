@@ -113,6 +113,7 @@ export type AutoBackupSettings = {
     enabled: boolean;
     frequency: 'daily' | 'weekly' | 'monthly';
     time: string;
+    isRealtimeSyncEnabled: boolean;
 };
 
 export type SlipStatus = 'Paid' | 'Pending' | 'Minus' | 'Partially Paid' | 'Hold';
@@ -140,4 +141,3 @@ export type Reminder = {
 
 export type NewReminderData = Omit<Reminder, 'id' | 'isCompleted' | 'attachmentDataUrl'> & { attachmentFile?: File };
 export type UpdateReminderData = Partial<Omit<Reminder, 'id' | 'isCompleted' | 'attachmentDataUrl'>> & { id: string, attachmentFile?: File };
-

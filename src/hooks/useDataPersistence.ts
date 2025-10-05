@@ -4,14 +4,14 @@
 import { useState, useEffect, useCallback, Dispatch, SetStateAction } from 'react';
 import { getFromDb, setToDb } from '@/lib/idb';
 
-export function useDataPersistence<T>(key: string, initialValue: T): { data: T; setData: Dispatch<SetStateAction<T>>; isLoaded: boolean; } {
+export function useDataPersistence<T>(key: string, initialValue: T, persist: boolean): { data: T; setData: Dispatch<SetStateAction<T>>; isLoaded: boolean; } {
     const [data, setDataState] = useState<T>(initialValue);
     const [isLoaded, setIsLoaded] = useState(false);
 
     useEffect(() => {
         let isMounted = true;
         const loadData = async () => {
-            if (typeof window === 'undefined') {
+            if (typeof window === 'undefined' || !persist) {
                 if (isMounted) {
                     setDataState(initialValue);
                     setIsLoaded(true);
@@ -19,7 +19,6 @@ export function useDataPersistence<T>(key: string, initialValue: T): { data: T; 
                 return;
             }
             try {
-                // Ensure there's a small delay to prevent race conditions on initial load
                 await new Promise(resolve => setTimeout(resolve, 0));
                 const savedValue = await getFromDb<T>(key);
                 if (isMounted) {
@@ -46,7 +45,7 @@ export function useDataPersistence<T>(key: string, initialValue: T): { data: T; 
         return () => {
             isMounted = false;
         };
-    }, [key]);
+    }, [key, persist]);
     
     const setData: Dispatch<SetStateAction<T>> = useCallback((newValue) => {
         setDataState(prevValue => {
@@ -54,7 +53,7 @@ export function useDataPersistence<T>(key: string, initialValue: T): { data: T; 
                 ? (newValue as (prevState: T) => T)(prevValue) 
                 : newValue;
             
-            if (typeof window !== 'undefined') {
+            if (typeof window !== 'undefined' && persist) {
                 setToDb(key, resolvedValue).catch(error => {
                     console.error(`Error setting IndexedDB key “${key}”:`, error);
                     if (error instanceof DOMException && (error.name === 'QuotaExceededError' || error.code === 22)) {
@@ -65,9 +64,7 @@ export function useDataPersistence<T>(key: string, initialValue: T): { data: T; 
             
             return resolvedValue;
         });
-    }, [key]);
+    }, [key, persist]);
 
     return { data, setData, isLoaded };
 }
-
-    
