@@ -1,5 +1,4 @@
 
-
 "use client";
 
 import * as React from 'react';
@@ -583,7 +582,7 @@ export default function GalleryPage() {
         <div className="absolute left-[-9999px] top-[-9999px] w-[210mm] h-[297mm]">
             <div ref={watermarkRef} className="h-full w-full relative">
                  <PaymentSlipTemplate 
-                    data={{...slipForWatermark.data, signatureData: slipForWatermark.signatureData, remark: slipForWatermark.remark, signatureTimestamp: slipForWatermark.timestamp}} 
+                    data={{...slipForWatermark.data, signatureData: slipForWatermark.signatureData, remark: slipForWatermark.remark, timestamp: slipForWatermark.timestamp}} 
                     templateId="template1" 
                 />
             </div>
@@ -592,3 +591,5 @@ export default function GalleryPage() {
     </>
   );
 }
+
+    
