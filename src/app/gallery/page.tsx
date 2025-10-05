@@ -325,12 +325,14 @@ export default function GalleryPage() {
                             <DropdownMenuSeparator />
                             <DropdownMenuLabel>Filter by Company</DropdownMenuLabel>
                             <DropdownMenuSeparator />
-                            <DropdownMenuRadioGroup value={companyFilter} onValueChange={setCompanyFilter}>
-                                <DropdownMenuRadioItem value="all">All Companies</DropdownMenuRadioItem>
-                                {uniqueCompanies.map(company => (
-                                    <DropdownMenuRadioItem key={company} value={company}>{company}</DropdownMenuRadioItem>
-                                ))}
-                            </DropdownMenuRadioGroup>
+                             <ScrollArea className="h-48">
+                                <DropdownMenuRadioGroup value={companyFilter} onValueChange={setCompanyFilter}>
+                                    <DropdownMenuRadioItem value="all">All Companies</DropdownMenuRadioItem>
+                                    {uniqueCompanies.map(company => (
+                                        <DropdownMenuRadioItem key={company} value={company}>{company}</DropdownMenuRadioItem>
+                                    ))}
+                                </DropdownMenuRadioGroup>
+                            </ScrollArea>
                         </>
                     )}
                 </DropdownMenuContent>
@@ -592,4 +594,3 @@ export default function GalleryPage() {
   );
 }
 
-    
