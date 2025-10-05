@@ -541,37 +541,39 @@ export default function GalleryPage() {
                         data-ai-hint="payment slip"
                       />
                        <div className="absolute inset-0 bg-black/60 flex items-center justify-center opacity-0 group-hover:opacity-100 transition-opacity">
-                         <Dialog>
-                          <DialogTrigger asChild>
-                            <Button variant="secondary" size="icon" className="m-1 h-9 w-9">
-                              <Eye className="h-4 w-4" />
+                         <div className="mb-4">
+                            <Dialog>
+                            <DialogTrigger asChild>
+                                <Button variant="secondary" size="icon" className="m-1 h-9 w-9">
+                                <Eye className="h-4 w-4" />
+                                </Button>
+                            </DialogTrigger>
+                            <DialogContent className="max-w-3xl h-[90vh] flex flex-col">
+                                <DialogHeader>
+                                <DialogTitle>Payment Slip Preview</DialogTitle>
+                                </DialogHeader>
+                                <ScrollArea className="flex-1">
+                                <div className="pr-6">
+                                    <Image
+                                        src={slip.imageData}
+                                        alt={`Payment slip for ${slip.data.employee.name}`}
+                                        width={800}
+                                        height={1130}
+                                        className="w-full h-auto rounded-lg"
+                                    />
+                                    </div>
+                                </ScrollArea>
+                            </DialogContent>
+                            </Dialog>
+                            <Button variant="secondary" size="icon" className="m-1 h-9 w-9" onClick={() => handleDownloadPdf(slip)}>
+                            <FileDown className="h-4 w-4" />
                             </Button>
-                          </DialogTrigger>
-                          <DialogContent className="max-w-3xl h-[90vh] flex flex-col">
-                            <DialogHeader>
-                              <DialogTitle>Payment Slip Preview</DialogTitle>
-                            </DialogHeader>
-                            <ScrollArea className="flex-1">
-                               <div className="pr-6">
-                                <Image
-                                    src={slip.imageData}
-                                    alt={`Payment slip for ${slip.data.employee.name}`}
-                                    width={800}
-                                    height={1130}
-                                    className="w-full h-auto rounded-lg"
-                                  />
-                                </div>
-                            </ScrollArea>
-                          </DialogContent>
-                        </Dialog>
-                        <Button variant="secondary" size="icon" className="m-1 h-9 w-9" onClick={() => handleDownloadPdf(slip)}>
-                           <FileDown className="h-4 w-4" />
-                        </Button>
-                        {slip.status !== 'Paid' && (
-                            <Button variant="secondary" size="icon" className="m-1 h-9 w-9" onClick={() => handleChangeStatus(slip.id, 'Paid')}>
-                               <Signature className="h-4 w-4" />
-                            </Button>
-                        )}
+                            {slip.status !== 'Paid' && (
+                                <Button variant="secondary" size="icon" className="m-1 h-9 w-9" onClick={() => handleChangeStatus(slip.id, 'Paid')}>
+                                <Signature className="h-4 w-4" />
+                                </Button>
+                            )}
+                         </div>
                       </div>
 
                        <div className={cn(
