@@ -540,7 +540,7 @@ export default function GalleryPage() {
                         sizes="(max-width: 640px) 50vw, (max-width: 768px) 33vw, 25vw"
                         data-ai-hint="payment slip"
                       />
-                       <div className="absolute inset-0 bg-black/60 flex items-center justify-center pb-4 opacity-0 group-hover:opacity-100 transition-opacity">
+                       <div className="absolute inset-0 bg-black/60 flex justify-center opacity-0 group-hover:opacity-100 transition-opacity">
                          <Dialog>
                           <DialogTrigger asChild>
                             <Button variant="secondary" size="icon" className="m-1 h-9 w-9">
