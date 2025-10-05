@@ -568,11 +568,6 @@ export default function GalleryPage() {
                             <Button variant="secondary" size="icon" className="m-1 h-9 w-9" onClick={() => handleDownloadPdf(slip)}>
                             <FileDown className="h-4 w-4" />
                             </Button>
-                            {slip.status !== 'Paid' && (
-                                <Button variant="secondary" size="icon" className="m-1 h-9 w-9" onClick={() => handleChangeStatus(slip.id, 'Paid')}>
-                                <Signature className="h-4 w-4" />
-                                </Button>
-                            )}
                          </div>
                       </div>
 
