@@ -16,7 +16,7 @@ import {
 } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
-import { Search, FileDown, Eye, Trash2, CheckCircle2, AlertCircle, XCircle, Hourglass, MoreVertical, Share2, Signature, Filter, Flag } from 'lucide-react';
+import { Search, FileDown, Eye, Trash2, CheckCircle2, AlertCircle, XCircle, Hourglass, MoreVertical, Share2, Signature, Filter, Flag, ChevronDown } from 'lucide-react';
 import {
   Dialog,
   DialogContent,
@@ -74,7 +74,6 @@ export default function GalleryPage() {
 
   const [statusFilter, setStatusFilter] = React.useState<SlipStatus | 'all'>('all');
   const [companyFilter, setCompanyFilter] = React.useState<string>('all');
-  const [isFilterOpen, setIsFilterOpen] = React.useState(false);
 
 
   React.useEffect(() => {
@@ -300,66 +299,63 @@ export default function GalleryPage() {
       <Card>
         <CardHeader className="p-4">
           <div className="flex flex-col md:flex-row gap-2 justify-between items-center">
-            <div className="relative w-full md:max-w-sm">
-                <Search className="absolute left-2.5 top-2.5 h-4 w-4 text-muted-foreground" />
-                <Input
-                    placeholder="Search by employee or pay period..."
-                    className="pl-8"
-                    value={searchTerm}
-                    onChange={(e) => setSearchTerm(e.target.value)}
-                />
-            </div>
-            <div className="flex items-center gap-2">
-                <Collapsible open={isFilterOpen} onOpenChange={setIsFilterOpen}>
-                    <CollapsibleTrigger asChild>
-                         <Button variant="outline">
-                            <Filter className="mr-2 h-4 w-4"/>
-                            Filters
+            <div className="flex w-full md:max-w-md border rounded-lg overflow-hidden">
+                 <div className="relative flex-grow">
+                    <Search className="absolute left-2.5 top-2.5 h-4 w-4 text-muted-foreground" />
+                    <Input
+                        placeholder="Search..."
+                        className="pl-8 border-0 rounded-r-none focus-visible:ring-0"
+                        value={searchTerm}
+                        onChange={(e) => setSearchTerm(e.target.value)}
+                    />
+                </div>
+                <DropdownMenu>
+                    <DropdownMenuTrigger asChild>
+                        <Button variant="ghost" className="h-auto rounded-none border-l">
+                            <Filter className="mr-2 h-4 w-4" />
+                            <span className="hidden sm:inline">Status</span>
+                            <ChevronDown className="ml-2 h-4 w-4" />
                         </Button>
-                    </CollapsibleTrigger>
-                    <CollapsibleContent className="p-4 border rounded-lg mt-2 space-y-4 bg-muted/50">
-                        <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-                            <Select value={statusFilter} onValueChange={(v) => setStatusFilter(v as SlipStatus | 'all')}>
-                                <SelectTrigger>
-                                    <SelectValue placeholder="Filter by Status" />
-                                </SelectTrigger>
-                                <SelectContent>
-                                    <SelectItem value="all">All Statuses</SelectItem>
-                                    {Object.entries(statusConfig).map(([status, config]) => (
-                                        <SelectItem key={status} value={status}>{config.label}</SelectItem>
-                                    ))}
-                                </SelectContent>
-                            </Select>
-                            {uniqueCompanies.length > 0 && (
-                                <Select value={companyFilter} onValueChange={setCompanyFilter}>
-                                    <SelectTrigger>
-                                        <SelectValue placeholder="Filter by Company" />
-                                    </SelectTrigger>
-                                    <SelectContent>
-                                        <ScrollArea className="h-48">
-                                            <SelectItem value="all">All Companies</SelectItem>
-                                            {uniqueCompanies.map(company => (
-                                                <SelectItem key={company} value={company}>{company}</SelectItem>
-                                            ))}
-                                        </ScrollArea>
-                                    </SelectContent>
-                                </Select>
-                            )}
-                        </div>
-                    </CollapsibleContent>
-                </Collapsible>
-                 <PasswordPromptDialog
-                    title="Are you absolutely sure?"
-                    description={`This action cannot be undone. This will permanently delete ${selectedSlips.length} payment slip(s).`}
-                    onConfirm={handleBulkDelete}
-                    action="deleteSlip"
-                >
-                    <Button variant="destructive" disabled={selectedSlips.length === 0} className="shrink-0">
-                        <Trash2 className="mr-2 h-4 w-4" />
-                        Delete ({selectedSlips.length})
-                    </Button>
-                </PasswordPromptDialog>
+                    </DropdownMenuTrigger>
+                    <DropdownMenuContent className="w-56" align="end">
+                        <DropdownMenuLabel>Filter by Status</DropdownMenuLabel>
+                        <DropdownMenuRadioGroup value={statusFilter} onValueChange={(v) => setStatusFilter(v as SlipStatus | 'all')}>
+                            <DropdownMenuRadioItem value="all">All Statuses</DropdownMenuRadioItem>
+                            {Object.entries(statusConfig).map(([status, config]) => (
+                                <DropdownMenuRadioItem key={status} value={status}>{config.label}</DropdownMenuRadioItem>
+                            ))}
+                        </DropdownMenuRadioGroup>
+                    </DropdownMenuContent>
+                </DropdownMenu>
+                 <DropdownMenu>
+                    <DropdownMenuTrigger asChild>
+                         <Button variant="ghost" className="h-auto rounded-l-none border-l">
+                            <ChevronDown className="mr-2 h-4 w-4" />
+                            <span className="hidden sm:inline">Company</span>
+                        </Button>
+                    </DropdownMenuTrigger>
+                    <DropdownMenuContent className="w-56" align="end">
+                        <DropdownMenuLabel>Filter by Company</DropdownMenuLabel>
+                        <DropdownMenuRadioGroup value={companyFilter} onValueChange={setCompanyFilter}>
+                            <DropdownMenuRadioItem value="all">All Companies</DropdownMenuRadioItem>
+                            {uniqueCompanies.map(company => (
+                                <DropdownMenuRadioItem key={company} value={company}>{company}</DropdownMenuRadioItem>
+                            ))}
+                        </DropdownMenuRadioGroup>
+                    </DropdownMenuContent>
+                </DropdownMenu>
             </div>
+            <PasswordPromptDialog
+                title="Are you absolutely sure?"
+                description={`This action cannot be undone. This will permanently delete ${selectedSlips.length} payment slip(s).`}
+                onConfirm={handleBulkDelete}
+                action="deleteSlip"
+            >
+                <Button variant="destructive" disabled={selectedSlips.length === 0} className="shrink-0">
+                    <Trash2 className="mr-2 h-4 w-4" />
+                    Delete ({selectedSlips.length})
+                </Button>
+            </PasswordPromptDialog>
           </div>
         </CardHeader>
         <CardContent className="p-0">
