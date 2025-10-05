@@ -231,39 +231,39 @@ export default function GalleryPage() {
 
   const handleShare = async (slip: StoredSlip) => {
     if (!isShareSupported) {
-        toast({
-            variant: 'destructive',
-            title: 'Sharing Not Supported',
-            description: 'Your browser does not support the Web Share API.',
-        });
-        return;
+      toast({
+        variant: 'destructive',
+        title: 'Sharing Not Supported',
+        description: 'Your browser does not support the Web Share API.',
+      });
+      return;
     }
     
     try {
-        const response = await fetch(slip.imageData);
-        const blob = await response.blob();
-        const generationDate = slip.data.generationDate ? new Date(slip.data.generationDate) : new Date(slip.timestamp);
-        const formattedDate = format(generationDate, 'dd,MMM,yy');
-        const fileName = `payment-slip-${slip.data.employee.name.replace(/ /g, '-')}-${formattedDate}.jpg`;
-        
-        const file = new File([blob], fileName, { type: 'image/jpeg' });
-
+      const response = await fetch(slip.imageData);
+      const blob = await response.blob();
+      const file = new File([blob], `payment-slip-${slip.data.employee.name}.jpg`, { type: 'image/jpeg' });
+  
+      if (navigator.canShare && navigator.canShare({ files: [file] })) {
         await navigator.share({
-            title: 'Payment Slip',
-            text: `Payment slip for ${slip.data.employee.name} for ${slip.data.payPeriod}`,
-            files: [file],
+          title: 'Payment Slip',
+          text: `Here is the payment slip for ${slip.data.employee.name}.`,
+          files: [file],
         });
+      } else {
+        throw new Error("Sharing files is not supported on this browser.");
+      }
     } catch (error) {
-        if (error instanceof Error && (error.name === 'AbortError' || error.name === 'NotAllowedError')) {
-            // Do nothing, user canceled share.
-        } else {
-             console.error('Error sharing:', error);
-            toast({
-                variant: 'destructive',
-                title: 'Sharing Failed',
-                description: 'Could not share the payment slip. This may be due to browser limitations or other issues.',
-            });
-        }
+      if (error instanceof Error && error.name === 'AbortError') {
+        // User cancelled the share operation, do nothing.
+      } else {
+        console.error('Share failed:', error);
+        toast({
+          variant: 'destructive',
+          title: 'Sharing Failed',
+          description: 'Could not share the payment slip image.',
+        });
+      }
     }
   };
 
