@@ -46,6 +46,8 @@ import { Separator } from '@/components/ui/separator';
 import { PaymentSlipTemplate } from '@/components/PaymentSlipTemplate';
 import { PasswordPromptDialog } from '@/components/PasswordPromptDialog';
 import { usePaymentSlipContext } from '@/context/PaymentSlipContext';
+import { Collapsible, CollapsibleContent, CollapsibleTrigger } from '@/components/ui/collapsible';
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 
 
 const statusConfig: { [key in SlipStatus]: { icon: React.ElementType, color: string, label: string } } = {
@@ -72,6 +74,7 @@ export default function GalleryPage() {
 
   const [statusFilter, setStatusFilter] = React.useState<SlipStatus | 'all'>('all');
   const [companyFilter, setCompanyFilter] = React.useState<string>('all');
+  const [isFilterOpen, setIsFilterOpen] = React.useState(false);
 
 
   React.useEffect(() => {
@@ -298,57 +301,65 @@ export default function GalleryPage() {
         <CardHeader className="p-4">
           <div className="flex flex-col md:flex-row gap-2 justify-between items-center">
             <div className="relative w-full md:max-w-sm">
-            <Search className="absolute left-2.5 top-2.5 h-4 w-4 text-muted-foreground" />
-            <Input
-                placeholder="Search by employee or pay period..."
-                className="pl-8"
-                value={searchTerm}
-                onChange={(e) => setSearchTerm(e.target.value)}
-            />
-             <DropdownMenu>
-                <DropdownMenuTrigger asChild>
-                    <Button variant="ghost" size="icon" className="h-8 w-8 absolute right-0.5 top-0.5">
-                        <Filter className="h-4 w-4" />
-                    </Button>
-                </DropdownMenuTrigger>
-                <DropdownMenuContent className="w-56" align="end">
-                    <DropdownMenuLabel>Filter by Status</DropdownMenuLabel>
-                    <DropdownMenuSeparator />
-                    <DropdownMenuRadioGroup value={statusFilter} onValueChange={(v) => setStatusFilter(v as SlipStatus | 'all')}>
-                        <DropdownMenuRadioItem value="all">All Statuses</DropdownMenuRadioItem>
-                        {Object.entries(statusConfig).map(([status, config]) => (
-                            <DropdownMenuRadioItem key={status} value={status}>{config.label}</DropdownMenuRadioItem>
-                        ))}
-                    </DropdownMenuRadioGroup>
-                    {uniqueCompanies.length > 0 && (
-                        <>
-                            <DropdownMenuSeparator />
-                            <DropdownMenuLabel>Filter by Company</DropdownMenuLabel>
-                            <DropdownMenuSeparator />
-                             <ScrollArea className="h-48">
-                                <DropdownMenuRadioGroup value={companyFilter} onValueChange={setCompanyFilter}>
-                                    <DropdownMenuRadioItem value="all">All Companies</DropdownMenuRadioItem>
-                                    {uniqueCompanies.map(company => (
-                                        <DropdownMenuRadioItem key={company} value={company}>{company}</DropdownMenuRadioItem>
-                                    ))}
-                                </DropdownMenuRadioGroup>
-                            </ScrollArea>
-                        </>
-                    )}
-                </DropdownMenuContent>
-            </DropdownMenu>
+                <Search className="absolute left-2.5 top-2.5 h-4 w-4 text-muted-foreground" />
+                <Input
+                    placeholder="Search by employee or pay period..."
+                    className="pl-8"
+                    value={searchTerm}
+                    onChange={(e) => setSearchTerm(e.target.value)}
+                />
             </div>
-            <PasswordPromptDialog
-                title="Are you absolutely sure?"
-                description={`This action cannot be undone. This will permanently delete ${selectedSlips.length} payment slip(s).`}
-                onConfirm={handleBulkDelete}
-                action="deleteSlip"
-            >
-                <Button variant="destructive" disabled={selectedSlips.length === 0} className="w-full sm:w-auto shrink-0">
-                    <Trash2 className="mr-2 h-4 w-4" />
-                    Delete ({selectedSlips.length})
-                </Button>
-            </PasswordPromptDialog>
+            <div className="flex items-center gap-2">
+                <Collapsible open={isFilterOpen} onOpenChange={setIsFilterOpen}>
+                    <CollapsibleTrigger asChild>
+                         <Button variant="outline">
+                            <Filter className="mr-2 h-4 w-4"/>
+                            Filters
+                        </Button>
+                    </CollapsibleTrigger>
+                    <CollapsibleContent className="p-4 border rounded-lg mt-2 space-y-4 bg-muted/50">
+                        <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                            <Select value={statusFilter} onValueChange={(v) => setStatusFilter(v as SlipStatus | 'all')}>
+                                <SelectTrigger>
+                                    <SelectValue placeholder="Filter by Status" />
+                                </SelectTrigger>
+                                <SelectContent>
+                                    <SelectItem value="all">All Statuses</SelectItem>
+                                    {Object.entries(statusConfig).map(([status, config]) => (
+                                        <SelectItem key={status} value={status}>{config.label}</SelectItem>
+                                    ))}
+                                </SelectContent>
+                            </Select>
+                            {uniqueCompanies.length > 0 && (
+                                <Select value={companyFilter} onValueChange={setCompanyFilter}>
+                                    <SelectTrigger>
+                                        <SelectValue placeholder="Filter by Company" />
+                                    </SelectTrigger>
+                                    <SelectContent>
+                                        <ScrollArea className="h-48">
+                                            <SelectItem value="all">All Companies</SelectItem>
+                                            {uniqueCompanies.map(company => (
+                                                <SelectItem key={company} value={company}>{company}</SelectItem>
+                                            ))}
+                                        </ScrollArea>
+                                    </SelectContent>
+                                </Select>
+                            )}
+                        </div>
+                    </CollapsibleContent>
+                </Collapsible>
+                 <PasswordPromptDialog
+                    title="Are you absolutely sure?"
+                    description={`This action cannot be undone. This will permanently delete ${selectedSlips.length} payment slip(s).`}
+                    onConfirm={handleBulkDelete}
+                    action="deleteSlip"
+                >
+                    <Button variant="destructive" disabled={selectedSlips.length === 0} className="shrink-0">
+                        <Trash2 className="mr-2 h-4 w-4" />
+                        Delete ({selectedSlips.length})
+                    </Button>
+                </PasswordPromptDialog>
+            </div>
           </div>
         </CardHeader>
         <CardContent className="p-0">
@@ -593,4 +604,3 @@ export default function GalleryPage() {
     </>
   );
 }
-
