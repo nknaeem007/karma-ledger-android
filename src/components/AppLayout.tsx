@@ -144,7 +144,7 @@ export function AppLayout({ children }: { children: React.ReactNode }) {
   const showBottomNav = isMobile || (!isMobile && orientation === 'portrait');
   
   return (
-    <SidebarProvider>
+    <SidebarProvider defaultOpen={false}>
       <Sidebar collapsible={isMobile ? "offcanvas" : "icon"}>
         <SidebarHeader>
           <div className="flex items-center gap-2 p-2">
