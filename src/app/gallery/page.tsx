@@ -251,7 +251,11 @@ export default function GalleryPage() {
           files: [file],
         });
       } else {
-        throw new Error("Sharing files is not supported on this browser.");
+        toast({
+          variant: "destructive",
+          title: "File Sharing Not Supported",
+          description: "Your browser does not support sharing files directly.",
+        });
       }
     } catch (error) {
       if (error instanceof Error && error.name === 'AbortError') {
