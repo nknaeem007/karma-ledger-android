@@ -16,7 +16,7 @@ import {
 } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
-import { Search, FileDown, Eye, Trash2, CheckCircle2, AlertCircle, XCircle, Hourglass, MoreVertical, Share2, Signature, Filter, Flag, ChevronDown } from 'lucide-react';
+import { Search, FileDown, Eye, Trash2, CheckCircle2, AlertCircle, XCircle, Hourglass, MoreVertical, Share2, Signature, Filter, Flag, ChevronDown, Building, Group } from 'lucide-react';
 import {
   Dialog,
   DialogContent,
@@ -74,6 +74,7 @@ export default function GalleryPage() {
 
   const [statusFilter, setStatusFilter] = React.useState<SlipStatus | 'all'>('all');
   const [companyFilter, setCompanyFilter] = React.useState<string>('all');
+  const [groupFilter, setGroupFilter] = React.useState<string>('all');
 
 
   React.useEffect(() => {
@@ -166,6 +167,16 @@ export default function GalleryPage() {
     });
     return Array.from(companies);
   }, [slips]);
+  
+  const uniqueGroups = React.useMemo(() => {
+    const groups = new Set<string>();
+    slips.forEach(slip => {
+        if (slip.data.employee.group) {
+            groups.add(slip.data.employee.group);
+        }
+    });
+    return Array.from(groups);
+  }, [slips]);
 
   React.useEffect(() => {
     const sortedSlips = [...slips].sort((a, b) => new Date(b.timestamp).getTime() - new Date(a.timestamp).getTime());
@@ -176,13 +187,15 @@ export default function GalleryPage() {
         const statusMatch = statusFilter === 'all' || slip.status === statusFilter;
         
         const companyMatch = companyFilter === 'all' || slip.data.employee.company === companyFilter;
+        
+        const groupMatch = groupFilter === 'all' || slip.data.employee.group === groupFilter;
 
-        return searchTermMatch && statusMatch && companyMatch;
+        return searchTermMatch && statusMatch && companyMatch && groupMatch;
     });
     setFilteredSlips(results);
     // Deselect slips that are no longer visible
     setSelectedSlips(prev => prev.filter(id => results.some(s => s.id === id)));
-  }, [searchTerm, slips, statusFilter, companyFilter]);
+  }, [searchTerm, slips, statusFilter, companyFilter, groupFilter]);
 
   const handleDownloadPdf = (slip: StoredSlip) => {
     const pdf = new jsPDF('p', 'mm', 'a4');
@@ -299,7 +312,7 @@ export default function GalleryPage() {
       <Card>
         <CardHeader className="p-4">
           <div className="flex flex-col md:flex-row gap-2 justify-between items-center">
-            <div className="flex w-full md:max-w-md border rounded-lg overflow-hidden">
+            <div className="flex w-full md:max-w-xl border rounded-lg overflow-hidden">
                  <div className="relative flex-grow">
                     <Search className="absolute left-2.5 top-2.5 h-4 w-4 text-muted-foreground" />
                     <Input
@@ -318,20 +331,21 @@ export default function GalleryPage() {
                         </Button>
                     </DropdownMenuTrigger>
                     <DropdownMenuContent className="w-56" align="end">
-                        <DropdownMenuLabel>Filter by Status</DropdownMenuLabel>
-                        <DropdownMenuRadioGroup value={statusFilter} onValueChange={(v) => setStatusFilter(v as SlipStatus | 'all')}>
-                            <DropdownMenuRadioItem value="all">All Statuses</DropdownMenuRadioItem>
-                            {Object.entries(statusConfig).map(([status, config]) => (
-                                <DropdownMenuRadioItem key={status} value={status}>{config.label}</DropdownMenuRadioItem>
-                            ))}
-                        </DropdownMenuRadioGroup>
+                            <DropdownMenuLabel>Filter by Status</DropdownMenuLabel>
+                            <DropdownMenuRadioGroup value={statusFilter} onValueChange={(v) => setStatusFilter(v as SlipStatus | 'all')}>
+                                <DropdownMenuRadioItem value="all">All Statuses</DropdownMenuRadioItem>
+                                {Object.entries(statusConfig).map(([status, config]) => (
+                                    <DropdownMenuRadioItem key={status} value={status}>{config.label}</DropdownMenuRadioItem>
+                                ))}
+                            </DropdownMenuRadioGroup>
                     </DropdownMenuContent>
                 </DropdownMenu>
                  <DropdownMenu>
                     <DropdownMenuTrigger asChild>
-                         <Button variant="ghost" className="h-auto rounded-l-none border-l">
-                            <ChevronDown className="mr-2 h-4 w-4" />
+                         <Button variant="ghost" className="h-auto border-l rounded-none">
+                            <Building className="mr-2 h-4 w-4" />
                             <span className="hidden sm:inline">Company</span>
+                             <ChevronDown className="ml-2 h-4 w-4" />
                         </Button>
                     </DropdownMenuTrigger>
                     <DropdownMenuContent className="w-56" align="end">
@@ -340,6 +354,24 @@ export default function GalleryPage() {
                             <DropdownMenuRadioItem value="all">All Companies</DropdownMenuRadioItem>
                             {uniqueCompanies.map(company => (
                                 <DropdownMenuRadioItem key={company} value={company}>{company}</DropdownMenuRadioItem>
+                            ))}
+                        </DropdownMenuRadioGroup>
+                    </DropdownMenuContent>
+                </DropdownMenu>
+                <DropdownMenu>
+                    <DropdownMenuTrigger asChild>
+                         <Button variant="ghost" className="h-auto rounded-l-none border-l">
+                            <Group className="mr-2 h-4 w-4" />
+                            <span className="hidden sm:inline">Group</span>
+                            <ChevronDown className="ml-2 h-4 w-4" />
+                        </Button>
+                    </DropdownMenuTrigger>
+                    <DropdownMenuContent className="w-56" align="end">
+                        <DropdownMenuLabel>Filter by Group</DropdownMenuLabel>
+                        <DropdownMenuRadioGroup value={groupFilter} onValueChange={setGroupFilter}>
+                            <DropdownMenuRadioItem value="all">All Groups</DropdownMenuRadioItem>
+                            {uniqueGroups.map(group => (
+                                <DropdownMenuRadioItem key={group} value={group}>{group}</DropdownMenuRadioItem>
                             ))}
                         </DropdownMenuRadioGroup>
                     </DropdownMenuContent>
