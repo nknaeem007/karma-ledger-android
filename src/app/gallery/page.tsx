@@ -324,10 +324,9 @@ export default function GalleryPage() {
                 </div>
                 <DropdownMenu>
                     <DropdownMenuTrigger asChild>
-                        <Button variant="ghost" className="h-auto rounded-none border-l">
-                            <Filter className="mr-2 h-4 w-4" />
-                            <span className="hidden sm:inline">Status</span>
-                            <ChevronDown className="ml-2 h-4 w-4" />
+                        <Button variant="ghost" className="h-auto rounded-none border-l px-2">
+                            <Filter className="h-4 w-4" />
+                            <ChevronDown className="ml-1 h-4 w-4" />
                         </Button>
                     </DropdownMenuTrigger>
                     <DropdownMenuContent className="w-56" align="end">
@@ -342,13 +341,13 @@ export default function GalleryPage() {
                 </DropdownMenu>
                  <DropdownMenu>
                     <DropdownMenuTrigger asChild>
-                         <Button variant="ghost" className="h-auto border-l rounded-none">
-                            <Building className="mr-2 h-4 w-4" />
-                            <span className="hidden sm:inline">Company</span>
-                             <ChevronDown className="ml-2 h-4 w-4" />
+                         <Button variant="ghost" className="h-auto border-l rounded-none px-2">
+                            <Building className="h-4 w-4" />
+                             <ChevronDown className="ml-1 h-4 w-4" />
                         </Button>
                     </DropdownMenuTrigger>
                     <DropdownMenuContent className="w-56" align="end">
+                       <ScrollArea className="max-h-72">
                         <DropdownMenuLabel>Filter by Company</DropdownMenuLabel>
                         <DropdownMenuRadioGroup value={companyFilter} onValueChange={setCompanyFilter}>
                             <DropdownMenuRadioItem value="all">All Companies</DropdownMenuRadioItem>
@@ -356,14 +355,14 @@ export default function GalleryPage() {
                                 <DropdownMenuRadioItem key={company} value={company}>{company}</DropdownMenuRadioItem>
                             ))}
                         </DropdownMenuRadioGroup>
+                        </ScrollArea>
                     </DropdownMenuContent>
                 </DropdownMenu>
                 <DropdownMenu>
                     <DropdownMenuTrigger asChild>
-                         <Button variant="ghost" className="h-auto rounded-l-none border-l">
-                            <Group className="mr-2 h-4 w-4" />
-                            <span className="hidden sm:inline">Group</span>
-                            <ChevronDown className="ml-2 h-4 w-4" />
+                         <Button variant="ghost" className="h-auto rounded-l-none border-l px-2">
+                            <Group className="h-4 w-4" />
+                            <ChevronDown className="ml-1 h-4 w-4" />
                         </Button>
                     </DropdownMenuTrigger>
                     <DropdownMenuContent className="w-56" align="end">
