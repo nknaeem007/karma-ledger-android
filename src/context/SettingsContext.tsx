@@ -25,8 +25,6 @@ interface SettingsContextType {
     setCompanyDetails: (details: CompanyDetails) => void;
     autoBackupSettings: AutoBackupSettings;
     setAutoBackupSettings: (settings: AutoBackupSettings) => void;
-    isRealtimeSyncEnabled: boolean;
-    setIsRealtimeSyncEnabled: (enabled: boolean) => void;
     appIcon: string | null;
     setAppIcon: (icon: string | null) => void;
 }
@@ -49,8 +47,6 @@ export const SettingsContext = createContext<SettingsContextType>({
     setCompanyDetails: () => {},
     autoBackupSettings: defaultAutoBackupSettings,
     setAutoBackupSettings: () => {},
-    isRealtimeSyncEnabled: true,
-    setIsRealtimeSyncEnabled: () => {},
     setPasswordSettings: () => {},
     appIcon: null,
     setAppIcon: () => {},
@@ -62,7 +58,7 @@ export const SettingsProvider = ({ children }: { children: ReactNode }) => {
     const { isLoaded, _allSettings, _setAllSettings, _appIcon, _setAppIcon, generateUniqueId } = useAppComponent();
     const { setTheme } = useTheme();
 
-    const { categories, adminPassword, passwordSettings, appTheme, paymentSlipTemplate, companyDetails, autoBackupSettings, isRealtimeSyncEnabled } = _allSettings;
+    const { categories, adminPassword, passwordSettings, appTheme, paymentSlipTemplate, companyDetails, autoBackupSettings } = _allSettings;
     const { credit, debit } = categories || {credit: [], debit: []};
 
     const setAdminPassword = useCallback((pw: string | null) => {
@@ -93,11 +89,6 @@ export const SettingsProvider = ({ children }: { children: ReactNode }) => {
     const setAutoBackupSettings = useCallback((as: AutoBackupSettings) => {
         if (!isLoaded) return;
         _setAllSettings(prev => ({...prev, autoBackupSettings: as}));
-    }, [isLoaded, _setAllSettings]);
-    
-    const setIsRealtimeSyncEnabled = useCallback((enabled: boolean) => {
-        if (!isLoaded) return;
-        _setAllSettings(prev => ({...prev, isRealtimeSyncEnabled: enabled}));
     }, [isLoaded, _setAllSettings]);
 
 
@@ -135,7 +126,7 @@ export const SettingsProvider = ({ children }: { children: ReactNode }) => {
         }));
     }, [isLoaded, _setAllSettings]);
 
-    const contextValue: SettingsContextType = {
+    const contextValue: Omit<SettingsContextType, 'isRealtimeSyncEnabled' | 'setIsRealtimeSyncEnabled'> = {
         creditCategories: credit || [], 
         debitCategories: debit || [],
         addCategory, updateCategory, deleteCategory,
@@ -145,13 +136,12 @@ export const SettingsProvider = ({ children }: { children: ReactNode }) => {
         paymentSlipTemplate: paymentSlipTemplate || 'template1', setPaymentSlipTemplate,
         companyDetails: companyDetails || defaultCompanyDetails, setCompanyDetails,
         autoBackupSettings: autoBackupSettings || defaultAutoBackupSettings, setAutoBackupSettings,
-        isRealtimeSyncEnabled: isRealtimeSyncEnabled, setIsRealtimeSyncEnabled,
         appIcon: _appIcon,
         setAppIcon: _setAppIcon,
     };
 
     return (
-        <SettingsContext.Provider value={contextValue}>
+        <SettingsContext.Provider value={contextValue as SettingsContextType}>
             {children}
         </SettingsContext.Provider>
     );

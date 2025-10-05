@@ -1,5 +1,4 @@
 
-
 import type { icons } from 'lucide-react';
 import type { PaymentSlipData as IPaymentSlipData, CompanyDetails as ICompanyDetails, DeductionItem as IDeductionItem } from '@/components/PaymentSlipTemplate';
 
@@ -113,7 +112,6 @@ export type AutoBackupSettings = {
     enabled: boolean;
     frequency: 'daily' | 'weekly' | 'monthly';
     time: string;
-    isRealtimeSyncEnabled: boolean;
 };
 
 export type SlipStatus = 'Paid' | 'Pending' | 'Minus' | 'Partially Paid' | 'Hold';

@@ -1,5 +1,4 @@
 
-
 "use client";
 
 import React, { createContext, useState, ReactNode, useCallback, useMemo, useRef, useContext, Dispatch, SetStateAction, useEffect } from 'react';
@@ -28,7 +27,6 @@ export type Settings = {
     paymentSlipTemplate: string;
     companyDetails: CompanyDetails;
     autoBackupSettings: AutoBackupSettings;
-    isRealtimeSyncEnabled: boolean;
 }
 
 interface AppContextType {
@@ -78,6 +76,11 @@ export const useAppComponent = () => {
 }
 
 export const AppProvider = ({ children }: { children: ReactNode }) => {
+    const { data: rawEmployees, setData: setRawEmployees, isLoaded: employeesLoaded } = useDataPersistence<Omit<Employee, 'balance' | 'initials' | 'avatarDataUrl'>[]>('employees', []);
+    const { data: transactions, setData: setTransactions, isLoaded: transactionsLoaded } = useDataPersistence<Transaction[]>('transactions', []);
+    const { data: reminders, setData: setReminders, isLoaded: remindersLoaded } = useDataPersistence<Reminder[]>('reminders', []);
+    const { data: paymentSlips, setData: setPaymentSlips, isLoaded: slipsLoaded } = useDataPersistence<StoredSlip[]>('paymentSlips', []);
+    const { data: specialDeductions, setData: setSpecialDeductions, isLoaded: specialDeductionsLoaded } = useDataPersistence<SpecialDeduction[]>('specialDeductions', []);
     const { data: allSettings, setData: setAllSettings, isLoaded: settingsLoaded } = useDataPersistence<Settings>('settings', {
         categories: initialCategories,
         adminPassword: null,
@@ -86,26 +89,10 @@ export const AppProvider = ({ children }: { children: ReactNode }) => {
         paymentSlipTemplate: 'template1',
         companyDetails: defaultCompanyDetails,
         autoBackupSettings: defaultAutoBackupSettings,
-        isRealtimeSyncEnabled: true,
-    }, false); // Initially, we won't persist settings until we can check the sync setting.
+    });
+    const { data: attachments, setData: setAttachments, isLoaded: attachmentsLoaded } = useDataPersistence<Record<string, {name: string, dataUrl: string}>>('attachments', {});
+    const { data: appIcon, setData: setAppIcon, isLoaded: iconLoaded } = useDataPersistence<string | null>('appIcon', null);
 
-    const isRealtimeSyncEnabled = allSettings?.isRealtimeSyncEnabled ?? true;
-
-    const { data: rawEmployees, setData: setRawEmployees, isLoaded: employeesLoaded } = useDataPersistence<Omit<Employee, 'balance' | 'initials' | 'avatarDataUrl'>[]>('employees', [], isRealtimeSyncEnabled);
-    const { data: transactions, setData: setTransactions, isLoaded: transactionsLoaded } = useDataPersistence<Transaction[]>('transactions', [], isRealtimeSyncEnabled);
-    const { data: reminders, setData: setReminders, isLoaded: remindersLoaded } = useDataPersistence<Reminder[]>('reminders', [], isRealtimeSyncEnabled);
-    const { data: paymentSlips, setData: setPaymentSlips, isLoaded: slipsLoaded } = useDataPersistence<StoredSlip[]>('paymentSlips', [], isRealtimeSyncEnabled);
-    const { data: specialDeductions, setData: setSpecialDeductions, isLoaded: specialDeductionsLoaded } = useDataPersistence<SpecialDeduction[]>('specialDeductions', [], isRealtimeSyncEnabled);
-    const { data: attachments, setData: setAttachments, isLoaded: attachmentsLoaded } = useDataPersistence<Record<string, {name: string, dataUrl: string}>>('attachments', {}, isRealtimeSyncEnabled);
-    const { data: appIcon, setData: setAppIcon, isLoaded: iconLoaded } = useDataPersistence<string | null>('appIcon', null, isRealtimeSyncEnabled);
-
-    // Settings are always persisted.
-    useEffect(() => {
-        if(settingsLoaded){
-            setAllSettings(allSettings);
-        }
-    }, [allSettings, setAllSettings, settingsLoaded]);
-    
     const generateUniqueId = useCallback((prefix: string) => {
         const newId = Date.now() + Math.random();
         return `${prefix}_${newId.toString(36)}`;
@@ -146,7 +133,6 @@ export const AppProvider = ({ children }: { children: ReactNode }) => {
                 paymentSlipTemplate: 'template1',
                 companyDetails: defaultCompanyDetails,
                 autoBackupSettings: defaultAutoBackupSettings,
-                isRealtimeSyncEnabled: true,
             };
 
             const restoredSettings: Settings = {
@@ -188,7 +174,6 @@ export const AppProvider = ({ children }: { children: ReactNode }) => {
             paymentSlipTemplate: 'template1',
             companyDetails: defaultCompanyDetails,
             autoBackupSettings: defaultAutoBackupSettings,
-            isRealtimeSyncEnabled: true,
         });
         setAppIcon(null);
         setAttachments({});

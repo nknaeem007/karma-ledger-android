@@ -1,5 +1,4 @@
 
-
 "use client";
 
 import React, { useState, useEffect, useCallback, useMemo } from 'react';
@@ -369,8 +368,6 @@ export default function SettingsPage() {
         setAppIcon,
         appTheme,
         setAppTheme,
-        isRealtimeSyncEnabled,
-        setIsRealtimeSyncEnabled,
     } = useSettingsContext();
 
     const { theme, setTheme } = useTheme();
@@ -993,66 +990,42 @@ export default function SettingsPage() {
                             <CardTitle>Data Management</CardTitle>
                             <CardDescription>Manage your application data backups and resets.</CardDescription>
                         </CardHeader>
-                        <CardContent className="space-y-6">
-                            <Card className="bg-muted/30">
-                                <CardHeader>
-                                    <CardTitle className="text-base">Local Data</CardTitle>
-                                    <CardDescription>Manage how your data is stored on this device.</CardDescription>
-                                </CardHeader>
-                                <CardContent>
-                                    <div className="flex flex-row items-center justify-between rounded-lg border p-3 shadow-sm">
-                                        <div className="space-y-0.5">
-                                            <Label>Real-time Sync</Label>
-                                            <p className="text-[0.8rem] text-muted-foreground">
-                                                Automatically save changes to your device's local storage.
-                                            </p>
-                                        </div>
-                                        <Switch
-                                            checked={isRealtimeSyncEnabled}
-                                            onCheckedChange={setIsRealtimeSyncEnabled}
-                                        />
-                                    </div>
-                                </CardContent>
-                                <CardFooter>
-                                     <div className="flex flex-col sm:flex-row gap-2">
-                                        <Button onClick={handleLocalBackup} className="w-full sm:w-auto">
-                                            <Download className="mr-2 h-4 w-4"/>
-                                            Backup Data
-                                        </Button>
-                                        <Button asChild variant="outline" className="w-full sm:w-auto">
-                                            <Label>
-                                                <Upload className="mr-2 h-4 w-4" />
-                                                Restore from Backup
-                                                <input type="file" accept=".zip" className="sr-only" onChange={handleRestore}/>
-                                            </Label>
-                                        </Button>
-                                    </div>
-                                </CardFooter>
-                            </Card>
-                             <Card className="border-destructive">
-                                <CardHeader>
-                                    <CardTitle className="text-base text-destructive flex items-center gap-2">
-                                        <AlertTriangle/> Danger Zone
-                                    </CardTitle>
-                                </CardHeader>
-                                <CardContent>
-                                    <CardDescription>This action is irreversible. Please proceed with caution.</CardDescription>
-                                </CardContent>
-                                <CardFooter>
-                                     <PasswordPromptDialog
-                                        title="Are you absolutely sure?"
-                                        description="This will delete all employees, transactions, and settings. It will create a backup first. This action cannot be undone."
-                                        onConfirm={handleResetDataConfirm}
-                                        action="resetData"
-                                    >
-                                        <Button variant="destructive">
-                                            <Trash2 className="mr-2 h-4 w-4"/>
-                                            Reset All Data
-                                        </Button>
-                                    </PasswordPromptDialog>
-                                </CardFooter>
-                            </Card>
+                        <CardContent>
+                             <div className="flex flex-col sm:flex-row gap-2">
+                                <Button onClick={handleLocalBackup} className="w-full sm:w-auto">
+                                    <Download className="mr-2 h-4 w-4"/>
+                                    Backup All Data
+                                </Button>
+                                <Button asChild variant="outline" className="w-full sm:w-auto">
+                                    <Label>
+                                        <Upload className="mr-2 h-4 w-4" />
+                                        Restore from Backup
+                                        <input type="file" accept=".zip" className="sr-only" onChange={handleRestore}/>
+                                    </Label>
+                                </Button>
+                            </div>
                         </CardContent>
+                         <CardHeader>
+                            <CardTitle className="text-base text-destructive flex items-center gap-2">
+                                <AlertTriangle/> Danger Zone
+                            </CardTitle>
+                         </CardHeader>
+                         <CardContent>
+                            <CardDescription>This action is irreversible. Please proceed with caution.</CardDescription>
+                         </CardContent>
+                        <CardFooter>
+                             <PasswordPromptDialog
+                                title="Are you absolutely sure?"
+                                description="This will delete all employees, transactions, and settings. It will create a backup first. This action cannot be undone."
+                                onConfirm={handleResetDataConfirm}
+                                action="resetData"
+                            >
+                                <Button variant="destructive">
+                                    <Trash2 className="mr-2 h-4 w-4"/>
+                                    Reset All Data
+                                </Button>
+                            </PasswordPromptDialog>
+                        </CardFooter>
                     </Card>
                 );
             default:
