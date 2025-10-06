@@ -368,6 +368,8 @@ export default function SettingsPage() {
         setAppIcon,
         appTheme,
         setAppTheme,
+        autoBackupSettings,
+        setAutoBackupSettings,
     } = useSettingsContext();
 
     const { theme, setTheme } = useTheme();
@@ -432,7 +434,7 @@ export default function SettingsPage() {
             const reader = new FileReader();
             reader.onload = (e) => {
                 const dataUrl = e.target?.result as string;
-                setLocalCompanyDetails(prev => ({...prev, [name]: dataUrl}));
+                setLocalCompanyDetails(prev => ({...prev, logo: dataUrl}));
                 toast({ title: 'Company Logo Updated', description: 'Click Save to apply your new logo.' });
             };
             reader.readAsDataURL(file);
@@ -460,7 +462,7 @@ export default function SettingsPage() {
     };
 
     const handleAutoBackupSettingsChange = <K extends keyof AutoBackupSettings>(key: K, value: AutoBackupSettings[K]) => {
-        // setAutoBackupSettings({ ...autoBackupSettings, [key]: value });
+        setAutoBackupSettings({ ...autoBackupSettings, [key]: value });
     };
 
     const handleIconUpload = (event: React.ChangeEvent<HTMLInputElement>) => {
@@ -1005,6 +1007,50 @@ export default function SettingsPage() {
                                 </Button>
                             </div>
                         </CardContent>
+                         <CardHeader>
+                                <CardTitle className="text-base">Automatic Backup</CardTitle>
+                                <CardDescription>Automatically download a backup of your data on a schedule. Your browser must be open for this to work.</CardDescription>
+                         </CardHeader>
+                        <CardContent className="space-y-4">
+                            <div className="flex items-center space-x-2">
+                                <Switch
+                                    id="auto-backup-enabled"
+                                    checked={autoBackupSettings.enabled}
+                                    onCheckedChange={(checked) => handleAutoBackupSettingsChange('enabled', checked)}
+                                />
+                                <Label htmlFor="auto-backup-enabled">Enable Automatic Backups</Label>
+                            </div>
+                            {autoBackupSettings.enabled && (
+                                <div className="grid grid-cols-2 gap-4">
+                                    <div className="space-y-2">
+                                        <Label htmlFor="backup-frequency">Frequency</Label>
+                                        <Select
+                                            value={autoBackupSettings.frequency}
+                                            onValueChange={(value) => handleAutoBackupSettingsChange('frequency', value as 'daily' | 'weekly' | 'monthly')}
+                                        >
+                                            <SelectTrigger id="backup-frequency">
+                                                <SelectValue />
+                                            </SelectTrigger>
+                                            <SelectContent>
+                                                <SelectItem value="daily">Daily</SelectItem>
+                                                <SelectItem value="weekly">Weekly</SelectItem>
+                                                <SelectItem value="monthly">Monthly</SelectItem>
+                                            </SelectContent>
+                                        </Select>
+                                    </div>
+                                    <div className="space-y-2">
+                                        <Label htmlFor="backup-time">Time</Label>
+                                        <Input
+                                            id="backup-time"
+                                            type="time"
+                                            value={autoBackupSettings.time}
+                                            onChange={(e) => handleAutoBackupSettingsChange('time', e.target.value)}
+                                        />
+                                    </div>
+                                </div>
+                            )}
+                        </CardContent>
+
                          <CardHeader>
                             <CardTitle className="text-base text-destructive flex items-center gap-2">
                                 <AlertTriangle/> Danger Zone
