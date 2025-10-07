@@ -129,17 +129,15 @@ export const TransactionProvider = ({ children }: { children: ReactNode }) => {
         _setTransactions(prevTransactions => {
             const txns = prevTransactions || [];
             
-            // Create new transactions for each split
             const newTransactions = splits.map(split => ({
                 ...masterData,
                 id: generateUniqueId('t'),
                 employeeId: split.employeeId,
                 amount: split.amount,
-                note: "Split Transaction", // Override note for clarity
-                remark: masterData.note, // Keep original note in remark
+                note: "Split Transaction",
+                remark: masterData.note, 
             }));
 
-            // If the original transaction had an attachment, copy it to the new transactions
             const attachmentKey = `attachment_${originalTransactionId}`;
             const attachment = _attachments?.[attachmentKey];
             if (attachment) {
@@ -150,7 +148,6 @@ export const TransactionProvider = ({ children }: { children: ReactNode }) => {
                 _setAttachments(prev => ({ ...prev, ...newAttachments }));
             }
             
-            // Mark the original transaction as discarded and add the new ones
             const finalTransactions = txns.map(t => {
                 if (t.id === originalTransactionId) {
                     return { ...t, isDiscarded: true, discardRemark: 'Split into multiple transactions' };
@@ -171,7 +168,7 @@ export const TransactionProvider = ({ children }: { children: ReactNode }) => {
         const allCategories: TransactionCategory[] = [...(creditCategories || []), ...(debitCategories || [])];
         
         return (_transactions || [])
-            .filter(t => t && t.id) // Defensive filter to remove any corrupted data
+            .filter(t => t && t.id)
             .map(t => {
                 const category = t.categoryId ? allCategories.find(c => c.id === t.categoryId) : undefined;
             
@@ -214,5 +211,3 @@ export const TransactionProvider = ({ children }: { children: ReactNode }) => {
         </TransactionContext.Provider>
     );
 };
-
-    
