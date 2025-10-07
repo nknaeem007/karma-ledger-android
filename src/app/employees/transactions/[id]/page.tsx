@@ -104,9 +104,7 @@ export default function SplitTransactionPage() {
     
     const isAllFilteredSelected = filteredEmployees.length > 0 && filteredEmployees.every(e => selectedEmployeeIds.includes(e.id));
 
-     const totalSplitAmount = useMemo(() => {
-        return watchedSplits.reduce((sum, split) => sum + (Number(split.amount) || 0), 0);
-    }, [watchedSplits]);
+     const totalSplitAmount = watchedSplits.reduce((sum, split) => sum + (Number(split.amount) || 0), 0);
 
     const remainingAmount = useMemo(() => {
         if (!originalTransaction) return 0;
