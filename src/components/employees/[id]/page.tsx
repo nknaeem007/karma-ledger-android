@@ -1,4 +1,5 @@
 
+
 "use client";
 
 import React, { useState, useContext, useMemo, useCallback } from 'react';
@@ -423,7 +424,7 @@ const EmployeeDetailPage = () => {
                                 </div>
                                 <div className="flex items-center gap-2">
                                     <Button size={isMobile ? 'icon' : 'sm'} variant="outline" className="h-8 text-green-600 border-green-600/50 hover:bg-green-50 hover:text-green-700" onClick={() => openAddDialog('Credit')}>
-                                        <Plus className="h-4 w-4 sm:mr-1" />
+                                        <Plus className="mr-2 h-4 w-4 sm:mr-1" />
                                         <span className="hidden sm:inline">Credit</span>
                                     </Button>
                                     <Button size={isMobile ? 'icon' : 'sm'} variant="outline" className="h-8 text-red-600 border-red-600/50 hover:bg-red-50 hover:text-red-700" onClick={() => openAddDialog('Debit')}>
@@ -482,3 +483,4 @@ const EmployeeDetailPage = () => {
     )
 };
 export default React.memo(EmployeeDetailPage);
+
