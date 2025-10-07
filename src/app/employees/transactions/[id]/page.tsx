@@ -1,7 +1,7 @@
 
 "use client";
 
-import React, { useState, useMemo, useCallback } from 'react';
+import { useState, useMemo, useCallback } from 'react';
 import { useParams, useRouter } from 'next/navigation';
 import { useForm, useFieldArray } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
@@ -76,7 +76,7 @@ export default function SplitTransactionPage() {
     const handleEmployeeSelection = (employeeId: string, isSelected: boolean) => {
         const index = selectedEmployeeIds.indexOf(employeeId);
         if (isSelected && index === -1) {
-            append({ employeeId, amount: 0 });
+            append({ employeeId, amount: 0 }, { shouldFocus: false });
         } else if (!isSelected && index !== -1) {
             const fieldIndex = fields.findIndex(f => f.employeeId === employeeId);
             if (fieldIndex > -1) {
@@ -91,7 +91,7 @@ export default function SplitTransactionPage() {
             const newSplits = filteredEmployees
                 .filter(e => !currentIds.has(e.id))
                 .map(e => ({ employeeId: e.id, amount: 0 }));
-            append(newSplits);
+            append(newSplits, { shouldFocus: false });
         } else {
             const filteredIds = new Set(filteredEmployees.map(e => e.id));
             const indexesToRemove = fields
