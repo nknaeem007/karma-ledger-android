@@ -1,9 +1,10 @@
 
+
 "use client";
 
-import React, { useState, useMemo, useCallback, useEffect } from 'react';
+import React, { useState, useMemo, useCallback } from 'react';
 import { useParams, useRouter } from 'next/navigation';
-import { useForm } from 'react-hook-form';
+import { useForm, useFieldArray } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { z } from 'zod';
 import { Card, CardHeader, CardTitle, CardDescription, CardContent, CardFooter } from '@/components/ui/card';
@@ -13,12 +14,13 @@ import { Label } from '@/components/ui/label';
 import { useTransactionContext } from '@/context/TransactionContext';
 import { useEmployeeContext } from '@/context/EmployeeContext';
 import { useToast } from '@/hooks/use-toast';
-import { ArrowLeft, GitMerge, IndianRupee, Loader2 } from 'lucide-react';
-import dynamic from 'next/dynamic';
+import { ArrowLeft, GitMerge, IndianRupee, Loader2, Search, Building, Group } from 'lucide-react';
 import { Transaction, TransactionSplit } from '@/lib/types';
 import { Form, FormControl, FormField, FormItem, FormLabel, FormMessage } from '@/components/ui/form';
-
-const MultiSelect = dynamic(() => import('@/components/ui/multi-select'), { ssr: false });
+import { Checkbox } from '@/components/ui/checkbox';
+import { ScrollArea } from '@/components/ui/scroll-area';
+import { cn } from '@/lib/utils';
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 
 const formSchema = z.object({
     splits: z.array(z.object({
@@ -35,6 +37,9 @@ export default function SplitTransactionPage() {
     const { toast } = useToast();
 
     const [isLoading, setIsLoading] = useState(false);
+    const [searchTerm, setSearchTerm] = useState('');
+    const [companyFilter, setCompanyFilter] = useState('all');
+    const [groupFilter, setGroupFilter] = useState('all');
 
     const originalTransaction = useMemo(() => {
         return transactions.find(t => t.id === id);
@@ -43,28 +48,62 @@ export default function SplitTransactionPage() {
     const form = useForm<z.infer<typeof formSchema>>({
         resolver: zodResolver(formSchema),
         defaultValues: {
-            splits: [{ employeeId: originalTransaction?.employeeId || '', amount: originalTransaction?.amount || 0 }]
+            splits: originalTransaction ? [{ employeeId: originalTransaction.employeeId, amount: originalTransaction.amount }] : []
         },
     });
 
-    const watchedSplits = form.watch('splits');
+    const { fields, append, remove, update } = useFieldArray({
+        control: form.control,
+        name: "splits",
+        keyName: "key",
+    });
 
+    const watchedSplits = form.watch('splits');
     const selectedEmployeeIds = useMemo(() => watchedSplits.map(s => s.employeeId), [watchedSplits]);
 
-    const employeeOptions = useMemo(() =>
-        employees.map(e => ({ value: e.id, label: e.name })),
-        [employees]
-    );
+    const uniqueCompanies = useMemo(() => Array.from(new Set(employees.map(e => e.company).filter(Boolean))), [employees]);
+    const uniqueGroups = useMemo(() => Array.from(new Set(employees.map(e => e.group).filter(Boolean))), [employees]);
 
-    const handleEmployeeSelectionChange = (newIds: string[]) => {
-        const currentSplits = form.getValues('splits');
-        const newSplits = newIds.map(empId => {
-            const existing = currentSplits.find(s => s.employeeId === empId);
-            return existing || { employeeId: empId, amount: 0 };
+    const filteredEmployees = useMemo(() => {
+        return employees.filter(employee => {
+            const searchMatch = employee.name.toLowerCase().includes(searchTerm.toLowerCase());
+            const companyMatch = companyFilter === 'all' || employee.company === companyFilter;
+            const groupMatch = groupFilter === 'all' || employee.group === groupFilter;
+            return searchMatch && companyMatch && groupMatch && !employee.isIgnored;
         });
-        form.setValue('splits', newSplits, { shouldValidate: true });
+    }, [employees, searchTerm, companyFilter, groupFilter]);
+
+    const handleEmployeeSelection = (employeeId: string, isSelected: boolean) => {
+        const index = selectedEmployeeIds.indexOf(employeeId);
+        if (isSelected && index === -1) {
+            append({ employeeId, amount: 0 });
+        } else if (!isSelected && index !== -1) {
+            const fieldIndex = fields.findIndex(f => f.employeeId === employeeId);
+            if (fieldIndex > -1) {
+                remove(fieldIndex);
+            }
+        }
     };
     
+    const handleSelectAll = (checked: boolean) => {
+        if (checked) {
+            const currentIds = new Set(selectedEmployeeIds);
+            const newSplits = filteredEmployees
+                .filter(e => !currentIds.has(e.id))
+                .map(e => ({ employeeId: e.id, amount: 0 }));
+            append(newSplits);
+        } else {
+            const filteredIds = new Set(filteredEmployees.map(e => e.id));
+            const indexesToRemove = fields
+                .map((f, i) => (filteredIds.has(f.employeeId) ? i : -1))
+                .filter(i => i !== -1)
+                .reverse(); // remove from end to avoid index shifts
+            indexesToRemove.forEach(i => remove(i));
+        }
+    };
+    
+    const isAllFilteredSelected = filteredEmployees.length > 0 && filteredEmployees.every(e => selectedEmployeeIds.includes(e.id));
+
      const totalSplitAmount = useMemo(() => {
         return watchedSplits.reduce((sum, split) => sum + (Number(split.amount) || 0), 0);
     }, [watchedSplits]);
@@ -81,15 +120,20 @@ export default function SplitTransactionPage() {
         const roundedAmount = Math.floor(amountPerEmployee * 100) / 100;
         const remainder = originalTransaction.amount - (roundedAmount * selectedEmployeeIds.length);
 
-        const newSplits = selectedEmployeeIds.map((empId, index) => ({
-            employeeId: empId,
-            amount: index === 0 ? roundedAmount + remainder : roundedAmount,
-        }));
+        const newSplits = fields.map((field, index) => {
+            if (selectedEmployeeIds.includes(field.employeeId)) {
+                return {
+                    ...field,
+                    amount: index === 0 ? roundedAmount + remainder : roundedAmount,
+                }
+            }
+            return field;
+        });
         
         form.setValue('splits', newSplits, { shouldValidate: true });
 
-    }, [originalTransaction, selectedEmployeeIds, form]);
-
+    }, [originalTransaction, selectedEmployeeIds, fields, form]);
+    
     const onSubmit = async (data: z.infer<typeof formSchema>) => {
         if (!originalTransaction) return;
         
@@ -142,54 +186,111 @@ export default function SplitTransactionPage() {
                     <CardHeader>
                         <CardTitle>Split Transaction</CardTitle>
                         <CardDescription>
-                            Divide the transaction of ₹{originalTransaction.amount.toLocaleString()} among multiple employees.
+                            Divide the transaction of <span className="font-bold text-foreground">₹{originalTransaction.amount.toLocaleString()}</span> from <span className="font-bold text-foreground">{format(new Date(originalTransaction.date), "PPP")}</span> among multiple employees.
                         </CardDescription>
                     </CardHeader>
-                    <CardContent className="space-y-4">
-                        <div>
-                            <Label>Select Employees</Label>
-                            <MultiSelect
-                                options={employeeOptions}
-                                onValueChange={handleEmployeeSelectionChange}
-                                defaultValue={selectedEmployeeIds}
-                                placeholder="Select employees to split with..."
-                            />
-                        </div>
-                        
-                        <div className="space-y-2">
-                             <div className="flex justify-between items-center">
-                                <Label>Enter Amounts</Label>
-                                <Button type="button" variant="outline" size="sm" onClick={handleDistributeEqually}>Distribute Equally</Button>
-                             </div>
-                             <FormField
-                                control={form.control}
-                                name="splits"
-                                render={({ field }) => (
-                                    <FormItem>
-                                        <div className="space-y-2 max-h-60 overflow-y-auto pr-2">
-                                            {field.value.map((split, index) => {
-                                                const employee = employees.find(e => e.id === split.employeeId);
-                                                return (
-                                                    <div key={split.employeeId} className="flex items-center gap-2">
-                                                        <span className="flex-1 text-sm font-medium">{employee?.name || 'Unknown'}</span>
-                                                        <div className="relative w-32">
-                                                            <IndianRupee className="absolute left-2.5 top-2.5 h-4 w-4 text-muted-foreground" />
-                                                            <Input
-                                                                type="number"
-                                                                step="0.01"
-                                                                className="pl-8 text-right"
-                                                                {...form.register(`splits.${index}.amount` as const)}
-                                                            />
+                    <CardContent className="grid grid-cols-1 lg:grid-cols-2 gap-4">
+                       <Card className="bg-muted/30">
+                            <CardHeader className="p-3">
+                                <div className="space-y-2">
+                                    <div className="relative">
+                                        <Search className="absolute left-2.5 top-2.5 h-4 w-4 text-muted-foreground" />
+                                        <Input
+                                            placeholder="Search employees..."
+                                            className="pl-8"
+                                            value={searchTerm}
+                                            onChange={(e) => setSearchTerm(e.target.value)}
+                                        />
+                                    </div>
+                                    <div className="grid grid-cols-2 gap-2">
+                                         <Select value={companyFilter} onValueChange={setCompanyFilter}>
+                                            <SelectTrigger><div className="flex items-center gap-2"><Building className="h-4 w-4 text-muted-foreground" /><SelectValue /></div></SelectTrigger>
+                                            <SelectContent>
+                                                <SelectItem value="all">All Companies</SelectItem>
+                                                {uniqueCompanies.map(c => <SelectItem key={c} value={c}>{c}</SelectItem>)}
+                                            </SelectContent>
+                                        </Select>
+                                         <Select value={groupFilter} onValueChange={setGroupFilter}>
+                                            <SelectTrigger><div className="flex items-center gap-2"><Group className="h-4 w-4 text-muted-foreground" /><SelectValue /></div></SelectTrigger>
+                                            <SelectContent>
+                                                <SelectItem value="all">All Groups</SelectItem>
+                                                {uniqueGroups.map(g => <SelectItem key={g} value={g}>{g}</SelectItem>)}
+                                            </SelectContent>
+                                        </Select>
+                                    </div>
+                                </div>
+                            </CardHeader>
+                            <CardContent className="p-0">
+                                <div className="flex items-center p-2 border-y">
+                                    <Checkbox
+                                        id="select-all"
+                                        checked={isAllFilteredSelected}
+                                        onCheckedChange={handleSelectAll}
+                                        className="mr-3"
+                                    />
+                                    <Label htmlFor="select-all" className="flex-1 font-medium">
+                                        {isAllFilteredSelected ? 'Deselect All' : `Select All (${filteredEmployees.length})`}
+                                    </Label>
+                                </div>
+                                <ScrollArea className="h-60">
+                                    <div className="space-y-1 p-2">
+                                        {filteredEmployees.map((employee) => (
+                                            <Label key={employee.id} className={cn("flex items-center gap-3 p-2 border rounded-lg transition-colors cursor-pointer", selectedEmployeeIds.includes(employee.id) && "bg-primary/10 border-primary/50")}>
+                                                <Checkbox
+                                                    checked={selectedEmployeeIds.includes(employee.id)}
+                                                    onCheckedChange={(checked) => handleEmployeeSelection(employee.id, !!checked)}
+                                                />
+                                                <span className="font-medium text-sm flex-1">{employee.name}</span>
+                                            </Label>
+                                        ))}
+                                    </div>
+                                </ScrollArea>
+                            </CardContent>
+                       </Card>
+
+                       <Card className="bg-muted/30">
+                            <CardHeader className="p-3 flex-row justify-between items-center">
+                                <CardTitle className="text-base">Enter Amounts ({selectedEmployeeIds.length} Selected)</CardTitle>
+                                <Button type="button" variant="outline" size="sm" onClick={handleDistributeEqually} disabled={selectedEmployeeIds.length === 0}>Distribute Equally</Button>
+                            </CardHeader>
+                             <CardContent className="p-3">
+                                <FormField
+                                    control={form.control}
+                                    name="splits"
+                                    render={() => (
+                                        <FormItem>
+                                            <ScrollArea className="h-72">
+                                                <div className="space-y-2 pr-2">
+                                                {fields.map((field, index) => {
+                                                    const employee = employees.find(e => e.id === field.employeeId);
+                                                    if (!employee) return null;
+                                                    return (
+                                                        <div key={field.key} className="flex items-center gap-2 p-2 bg-card border rounded-md">
+                                                            <span className="flex-1 text-sm font-medium">{employee?.name}</span>
+                                                            <div className="relative w-32">
+                                                                <IndianRupee className="absolute left-2.5 top-2.5 h-4 w-4 text-muted-foreground" />
+                                                                <Input
+                                                                    type="number"
+                                                                    step="0.01"
+                                                                    className="pl-8 text-right"
+                                                                    {...form.register(`splits.${index}.amount` as const)}
+                                                                />
+                                                            </div>
                                                         </div>
-                                                    </div>
-                                                );
-                                            })}
-                                        </div>
-                                         <FormMessage />
-                                    </FormItem>
-                                )}
-                             />
-                        </div>
+                                                    );
+                                                })}
+                                                 {selectedEmployeeIds.length === 0 && (
+                                                    <div className="text-center py-16 text-muted-foreground">Select employees to set amounts.</div>
+                                                 )}
+                                                </div>
+                                            </ScrollArea>
+                                            <FormMessage className="pt-2">{form.formState.errors.splits?.root?.message}</FormMessage>
+                                        </FormItem>
+                                    )}
+                                />
+                             </CardContent>
+                       </Card>
+
                     </CardContent>
                     <CardFooter className="flex flex-col items-stretch gap-4 bg-muted/50 p-4">
                         <div className="flex justify-between text-sm">
@@ -198,9 +299,9 @@ export default function SplitTransactionPage() {
                         </div>
                          <div className="flex justify-between text-sm font-bold">
                             <span>Remaining to Split:</span>
-                             <span className="font-mono">₹{remainingAmount.toFixed(2)}</span>
+                             <span className={cn("font-mono", remainingAmount !== 0 && "text-destructive")}>₹{remainingAmount.toFixed(2)}</span>
                         </div>
-                        <Button type="submit" disabled={isLoading}>
+                        <Button type="submit" disabled={isLoading || selectedEmployeeIds.length === 0}>
                             {isLoading ? <Loader2 className="mr-2 h-4 w-4 animate-spin"/> : <GitMerge className="mr-2 h-4 w-4"/>}
                             Save Split
                         </Button>
