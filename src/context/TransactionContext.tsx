@@ -2,7 +2,7 @@
 "use client";
 
 import React, { createContext, useState, ReactNode, useEffect, useCallback, useMemo, useContext } from 'react';
-import type { Transaction, UpdateTransactionData, TransactionCategory, CreateTransactionPayload } from '@/lib/types';
+import type { Transaction, UpdateTransactionData, TransactionCategory, CreateTransactionPayload, TransactionSplit } from '@/lib/types';
 import { useAppComponent } from './AppContext';
 import { useSettingsContext } from './SettingsContext';
 
@@ -13,6 +13,7 @@ interface TransactionContextType {
     updateTransaction: (transactionData: UpdateTransactionData) => Promise<void>;
     deleteTransaction: (transactionId: string) => void;
     toggleTransactionDiscard: (transactionId: string, remark?: string) => void;
+    splitTransaction: (originalTransaction: Transaction, splits: TransactionSplit[]) => Promise<void>;
 }
 
 export const TransactionContext = createContext<TransactionContextType>({
@@ -22,6 +23,7 @@ export const TransactionContext = createContext<TransactionContextType>({
     updateTransaction: async () => {},
     deleteTransaction: () => {},
     toggleTransactionDiscard: () => {},
+    splitTransaction: async () => {},
 });
 
 export const useTransactionContext = () => useContext(TransactionContext);
@@ -121,6 +123,36 @@ export const TransactionProvider = ({ children }: { children: ReactNode }) => {
         _setTransactions(prev => (prev || []).map(t => t.id === transactionId ? { ...t, isDiscarded: !t.isDiscarded, discardRemark: !t.isDiscarded ? remark : undefined } : t));
     }, [isTransactionsLoaded, _setTransactions]);
 
+    const splitTransaction = useCallback(async (originalTransaction: Transaction, splits: TransactionSplit[]) => {
+        if (!isTransactionsLoaded) return;
+        
+        _setTransactions(prev => {
+            const allTransactions = (prev || []).filter(t => t.id !== originalTransaction.id);
+            const newTransactions: Transaction[] = [];
+
+            for (const split of splits) {
+                if(split.amount <= 0) continue;
+
+                const newTransaction: Transaction = {
+                    id: generateUniqueId('t'),
+                    employeeId: split.employeeId,
+                    type: originalTransaction.type,
+                    amount: split.amount,
+                    date: originalTransaction.date,
+                    note: originalTransaction.note,
+                    categoryId: originalTransaction.categoryId,
+                    signatureData: originalTransaction.signatureData,
+                    remark: originalTransaction.remark,
+                    attachmentDataUrl: originalTransaction.attachmentDataUrl,
+                    attachmentName: originalTransaction.attachmentName,
+                };
+                newTransactions.push(newTransaction);
+            }
+            return [...allTransactions, ...newTransactions];
+        });
+
+    }, [isTransactionsLoaded, _setTransactions, generateUniqueId]);
+
     const transactionsWithDetails = useMemo(() => {
         if (!isTransactionsLoaded) {
             return [];
@@ -163,6 +195,7 @@ export const TransactionProvider = ({ children }: { children: ReactNode }) => {
         updateTransaction, 
         deleteTransaction, 
         toggleTransactionDiscard,
+        splitTransaction,
     };
 
     return (

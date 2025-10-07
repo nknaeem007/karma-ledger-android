@@ -89,6 +89,11 @@ export type CreateTransactionPayload = {
     remark?: string;
 };
 
+export type TransactionSplit = {
+    employeeId: string;
+    amount: number;
+}
+
 
 export type UpdateTransactionData = Omit<Partial<Transaction>, 'date'> & { id: string; date: string; attachmentFile?: File };
 

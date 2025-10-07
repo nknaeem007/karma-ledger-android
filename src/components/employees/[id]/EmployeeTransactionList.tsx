@@ -4,7 +4,7 @@ import React, { useState } from 'react';
 import { Transaction, Employee } from '@/lib/types';
 import {
   ArrowUpRight, ArrowDownLeft, Edit, Trash2, Signature, MoreVertical,
-  Eye, Paperclip, Download, FileText, Ban, Info, Tag, AlertTriangle, RotateCw
+  Eye, Paperclip, Download, FileText, Ban, Info, Tag, AlertTriangle, RotateCw, GitMerge
 } from 'lucide-react';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
@@ -112,14 +112,7 @@ const EmployeeTransactionList = React.memo(({
                          isBulkDebitClear && "bg-blue-500/10 border-blue-500/20",
                          isDueFromPayslip && "bg-red-500/10 border-red-500/20"
                          )}>
-                        <div onClick={(e) => {
-                            // Don't navigate if the user clicks inside the dropdown area
-                             if ((e.target as HTMLElement).closest('[data-radix-dropdown-menu-content]')) {
-                                e.stopPropagation();
-                                e.preventDefault();
-                            }
-                        }}>
-                        <Link href={`/employees/${employee?.id}`} className="block p-2 hover:bg-muted/30 rounded-md">
+                        <div className="block p-2 hover:bg-muted/30 rounded-md">
                            <div className="flex items-center gap-2">
                                <div className="flex-1 grid grid-cols-[auto_1fr] gap-x-2">
                                     <div className="flex items-center justify-center w-5 h-5 rounded-md shrink-0 mt-0.5" style={{ backgroundColor: transaction.categoryColor ? `${transaction.categoryColor}20` : (transaction.type === 'Credit' ? 'hsl(var(--chart-2)) / 0.2)' : 'hsl(var(--chart-5)) / 0.2)') }}>
@@ -154,7 +147,6 @@ const EmployeeTransactionList = React.memo(({
                                 </span>
                                 </div>
                            </div>
-                        </Link>
                         </div>
                         <div className="absolute right-0 top-0 h-full flex items-center" onClick={(e) => e.stopPropagation()}>
                             <DropdownMenu>
@@ -241,8 +233,15 @@ const EmployeeTransactionList = React.memo(({
                                             <span>Edit</span>
                                         </DropdownMenuItem>
                                     )}
+
+                                    <Link href={`/employees/transactions/${transaction.id}`}>
+                                        <DropdownMenuItem>
+                                            <GitMerge className="mr-2 h-4 w-4"/>
+                                            <span>Split</span>
+                                        </DropdownMenuItem>
+                                    </Link>
                                     
-                                        {transaction.isDiscarded ? (
+                                    {transaction.isDiscarded ? (
                                         <DropdownMenuItem onSelect={() => onToggleDiscard(transaction)}>
                                             <RotateCw className="mr-2 h-4 w-4" />
                                             <span>Restore Transaction</span>
