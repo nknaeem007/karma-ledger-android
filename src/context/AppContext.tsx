@@ -111,7 +111,7 @@ export const AppProvider = ({ children }: { children: ReactNode }) => {
         const url = URL.createObjectURL(zipBlob);
         const link = document.createElement('a');
         const prefix = isAutoBackup ? 'auto-' : '';
-        link.download = `karma-ledger-backup-${prefix}${format(new Date(), 'yyyy-MM-dd_HH-mm')}.zip`;
+        link.download = `kl-backup-${prefix}${format(new Date(), 'yyMMdd-HHmm')}.zip`;
         link.href = url;
         document.body.appendChild(link);
         link.click();
