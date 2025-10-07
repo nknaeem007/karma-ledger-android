@@ -123,7 +123,8 @@ export const AppProvider = ({ children }: { children: ReactNode }) => {
             const jsonFile = Object.values(contents.files).find(f => f.name.endsWith('.json'));
 
             if (!jsonFile) {
-                throw new Error("No JSON file found in the backup zip.");
+                console.error("Restore Error: No JSON file found in the backup zip.");
+                return false;
             }
             
             const dataText = await jsonFile.async("string");
