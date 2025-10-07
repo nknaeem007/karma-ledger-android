@@ -13,7 +13,7 @@ interface TransactionContextType {
     updateTransaction: (transactionData: UpdateTransactionData) => Promise<void>;
     deleteTransaction: (transactionId: string) => void;
     toggleTransactionDiscard: (transactionId: string, remark?: string) => void;
-    updateAndSplitTransaction: (originalTransactionId: string, masterData: Omit<Transaction, 'id' | 'employeeId' | 'amount'>, splits: TransactionSplit[]) => void;
+    updateAndSplitTransaction: (originalTransactionId: string, masterData: Omit<Transaction, 'id' | 'employeeId' | 'amount' | 'isDiscarded' | 'discardRemark'>, splits: TransactionSplit[]) => void;
 }
 
 export const TransactionContext = createContext<TransactionContextType>({
@@ -123,7 +123,7 @@ export const TransactionProvider = ({ children }: { children: ReactNode }) => {
         _setTransactions(prev => (prev || []).map(t => t.id === transactionId ? { ...t, isDiscarded: !t.isDiscarded, discardRemark: !t.isDiscarded ? remark : undefined } : t));
     }, [isTransactionsLoaded, _setTransactions]);
 
-    const updateAndSplitTransaction = useCallback((originalTransactionId: string, masterData: Omit<Transaction, 'id' | 'employeeId' | 'amount'>, splits: TransactionSplit[]) => {
+    const updateAndSplitTransaction = useCallback((originalTransactionId: string, masterData: Omit<Transaction, 'id' | 'employeeId' | 'amount' | 'isDiscarded' | 'discardRemark'>, splits: TransactionSplit[]) => {
         if (!isTransactionsLoaded) return;
         
         _setTransactions(prevTransactions => {

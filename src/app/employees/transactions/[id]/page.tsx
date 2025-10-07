@@ -123,8 +123,7 @@ export default function SplitTransactionPage() {
         setIsLoading(true);
 
         try {
-            // Destructure to remove fields that should not be copied to new transactions
-            const { id, employeeId, amount, ...masterData } = originalTransaction;
+            const { id, employeeId, amount, isDiscarded, discardRemark, ...masterData } = originalTransaction;
 
             updateAndSplitTransaction(
                 originalTransaction.id,
