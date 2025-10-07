@@ -35,7 +35,7 @@ interface AppContextType {
     isLoaded: boolean;
     
     // Functions
-    backupData: () => Promise<void>;
+    backupData: (isAutoBackup?: boolean) => Promise<void>;
     restoreData: (file: File) => Promise<boolean>;
     resetAllData: () => Promise<void>;
     generateUniqueId: (prefix: string) => string;
@@ -127,7 +127,7 @@ export const AppProvider = ({ children }: { children: ReactNode }) => {
             const jsonFile = Object.values(contents.files).find(f => f.name.endsWith('.json'));
 
             if (!jsonFile) {
-                console.error("Restore Error: No JSON file found in the backup zip.");
+                console.error("Restore Error: No file ending with .json found in the backup zip. Archive contents:", Object.keys(contents.files));
                 return false;
             }
             
