@@ -116,34 +116,36 @@ const EmployeeTransactionList = React.memo(({
                         <div className="block p-2 hover:bg-muted/30 rounded-md">
                            <div className="flex items-center gap-2">
                                <div className="flex-1 grid grid-cols-[auto_1fr] gap-x-2">
-                                    <div className="flex items-center justify-center w-5 h-5 rounded-md shrink-0 mt-0.5" style={{ backgroundColor: transaction.categoryColor ? `${transaction.categoryColor}20` : (transaction.type === 'Credit' ? 'hsl(var(--chart-2)) / 0.2)' : 'hsl(var(--chart-5)) / 0.2)') }}>
-                                        <CategoryIcon className="h-3 w-3" style={{ color: transaction.categoryColor || (transaction.type === 'Credit' ? 'hsl(var(--chart-2))' : 'hsl(var(--chart-5))') }} />
+                                    <div className="flex items-center justify-center w-6 h-6 rounded-md shrink-0 mt-0.5" style={{ backgroundColor: transaction.categoryColor ? `${transaction.categoryColor}20` : (transaction.type === 'Credit' ? 'hsl(var(--chart-2)) / 0.2)' : 'hsl(var(--chart-5)) / 0.2)') }}>
+                                        <CategoryIcon className="h-4 w-4" style={{ color: transaction.categoryColor || (transaction.type === 'Credit' ? 'hsl(var(--chart-2))' : 'hsl(var(--chart-5))') }} />
                                     </div>
                                     <div className="min-w-0">
                                     <div className="flex items-center gap-1.5">
                                         <Tooltip>
                                                 <TooltipTrigger asChild>
-                                                    <p className={cn("font-medium text-xs truncate", transaction.isDiscarded && "line-through text-muted-foreground")}>{transactionTitle}</p>
+                                                    <p className={cn("font-medium text-sm truncate", transaction.isDiscarded && "line-through text-muted-foreground")}>{transactionTitle}</p>
                                                 </TooltipTrigger>
                                                 <TooltipContent>
                                                     <p>{transactionTitle}</p>
                                                 </TooltipContent>
                                             </Tooltip>
                                         {transaction.note && categoryWithCounter && (
-                                            <Badge variant="outline" className="py-0 px-1 text-[8px] leading-tight whitespace-nowrap bg-yellow-100 text-yellow-800 border-yellow-200">{categoryWithCounter}</Badge>
+                                            <Badge variant="outline" className="py-0 px-1.5 text-[10px] leading-tight whitespace-nowrap bg-yellow-100 text-yellow-800 border-yellow-200">{categoryWithCounter}</Badge>
                                         )}
                                     </div>
-                                        <div className="flex items-center gap-1.5 text-[10px] text-muted-foreground">
+                                        <div className="flex items-center gap-2 text-xs text-muted-foreground">
                                             <span>{format(new Date(transaction.date), 'dd/MM, h:mma')}</span>
-                                            {isSplit && <GitMerge className="h-2 w-2" />}
-                                            {transaction.isDiscarded && <Ban className="h-2 w-2 text-destructive" />}
-                                            {transaction.signatureData && <Signature className="h-2 w-2" />}
-                                            {transaction.attachmentDataUrl && <Paperclip className="h-2 w-2" />}
-                                            {transaction.remark && <FileText className="h-2 w-2" />}
+                                            <div className="flex items-center gap-1.5">
+                                                {isSplit && <GitMerge className="h-3 w-3" />}
+                                                {transaction.isDiscarded && <Ban className="h-3 w-3 text-destructive" />}
+                                                {transaction.signatureData && <Signature className="h-3 w-3" />}
+                                                {transaction.attachmentDataUrl && <Paperclip className="h-3 w-3" />}
+                                                {transaction.remark && <FileText className="h-3 w-3" />}
+                                            </div>
                                         </div>
                                     </div>
                                 </div>
-                                <div className={cn("text-right font-mono text-xs pr-8", transaction.isDiscarded && "line-through text-muted-foreground")}>
+                                <div className={cn("text-right font-mono text-sm pr-8", transaction.isDiscarded && "line-through text-muted-foreground")}>
                                 <span className={transaction.type === 'Credit' ? 'text-green-500' : 'text-red-500'}>
                                         {transaction.type === 'Credit' ? '+' : '-'}₹{transaction.amount.toLocaleString('en-IN')}
                                 </span>
