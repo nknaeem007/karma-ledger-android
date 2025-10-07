@@ -77,7 +77,7 @@ export default function SplitTransactionPage() {
         const amount = originalTransaction.amount;
         const numEmployees = watchedEmployeeIds.length;
         const amountPerEmployee = Math.floor((amount / numEmployees) * 100) / 100;
-        let remainder = parseFloat((amount - (amountPerEmployee * numEmployees)).toFixed(2));
+        let remainder = amount - (amountPerEmployee * numEmployees);
 
         const newAmounts: { [key: string]: number } = {};
 
@@ -85,9 +85,9 @@ export default function SplitTransactionPage() {
             let value = amountPerEmployee;
             if (remainder > 0) {
                 value += 0.01;
-                remainder = parseFloat((remainder - 0.01).toFixed(2));
+                remainder -= 0.01;
             }
-            newAmounts[id] = parseFloat(value.toFixed(2));
+            newAmounts[id] = value;
         });
         
         setValue('amounts', newAmounts, { shouldValidate: true });
@@ -125,20 +125,9 @@ export default function SplitTransactionPage() {
         setIsLoading(true);
 
         try {
-            const { id, employeeId, amount, isDiscarded, discardRemark, ...masterData } = originalTransaction;
-
             updateAndSplitTransaction(
                 originalTransaction.id,
-                {
-                    type: masterData.type,
-                    date: masterData.date,
-                    note: masterData.note,
-                    categoryId: masterData.categoryId,
-                    signatureData: masterData.signatureData,
-                    remark: masterData.remark,
-                    attachmentDataUrl: masterData.attachmentDataUrl,
-                    attachmentName: masterData.attachmentName,
-                },
+                originalTransaction, // Pass the whole original transaction
                 splits
             );
 
@@ -289,11 +278,11 @@ export default function SplitTransactionPage() {
                         <CardContent className="p-4 space-y-2">
                              <div className="flex justify-between items-center text-sm font-medium">
                                 <span>Total Split Amount:</span>
-                                <span className="font-mono">₹{totalSplit.toLocaleString('en-IN', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}</span>
+                                <span className="font-mono">₹{totalSplit.toLocaleString('en-IN')}</span>
                             </div>
                              <div className={cn("flex justify-between items-center text-sm font-bold", Math.abs(remaining) > 0.01 ? 'text-destructive' : 'text-green-500')}>
                                 <span>Remaining to Split:</span>
-                                <span className="font-mono">₹{remaining.toLocaleString('en-IN', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}</span>
+                                <span className="font-mono">₹{remaining.toLocaleString('en-IN')}</span>
                             </div>
                         </CardContent>
                     </Card>
@@ -312,3 +301,5 @@ export default function SplitTransactionPage() {
         </form>
     );
 }
+
+    
