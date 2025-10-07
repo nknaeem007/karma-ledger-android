@@ -120,9 +120,13 @@ export const AppProvider = ({ children }: { children: ReactNode }) => {
         const zip = new JSZip();
         try {
             const contents = await zip.loadAsync(file);
-            const dataFile = contents.file("karma_ledger_backup.json");
-            if (!dataFile) throw new Error("Backup file not found in zip.");
-            const dataText = await dataFile.async("string");
+            const jsonFile = Object.values(contents.files).find(f => f.name.endsWith('.json'));
+
+            if (!jsonFile) {
+                throw new Error("No JSON file found in the backup zip.");
+            }
+            
+            const dataText = await jsonFile.async("string");
             const data = JSON.parse(dataText);
             
             const defaultSettings: Settings = {
