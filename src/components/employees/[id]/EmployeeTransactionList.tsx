@@ -1,11 +1,10 @@
-
 "use client";
 
 import React, { useState } from 'react';
 import { Transaction, Employee } from '@/lib/types';
 import {
-  ArrowUpRight, ArrowDownLeft, Edit, Trash2, GitMerge, Lock, Signature, MoreVertical,
-  Eye, Paperclip, Download, FileText, Ban, Info, Tag, AlertTriangle
+  ArrowUpRight, ArrowDownLeft, Edit, Trash2, Signature, MoreVertical,
+  Eye, Paperclip, Download, FileText, Ban, Info, Tag, AlertTriangle, RotateCw
 } from 'lucide-react';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
@@ -76,14 +75,12 @@ const EmployeeTransactionList = React.memo(({
     employee,
     onEdit,
     onDelete,
-    onSplit,
     onToggleDiscard
  }: { 
     transactions: Transaction[],
     employee: Employee | undefined,
     onEdit: (transaction: Transaction) => void;
     onDelete: (transaction: Transaction) => void;
-    onSplit: (transaction: Transaction) => void;
     onToggleDiscard: (transaction: Transaction, remark?: string) => void;
 }) => {
 
@@ -100,7 +97,6 @@ const EmployeeTransactionList = React.memo(({
                  const CategoryIcon = transaction.categoryIcon ? Tag : (transaction.type === 'Credit' ? ArrowUpRight : ArrowDownLeft);
                  const isBulkAdvance = transaction.note === 'Bulk Advance';
                  const isBulkDebitClear = transaction.note === 'Bulk Debit Cleared' || transaction.note === 'Debit Cleared';
-                 const isSplit = transaction.note === 'Split Transaction';
                  const isDueFromPayslip = transaction.note?.startsWith('Due from');
 
                  const categoryWithCounter = transaction.categoryInstanceCount 
@@ -145,7 +141,6 @@ const EmployeeTransactionList = React.memo(({
                                     </div>
                                         <div className="flex items-center gap-1.5 text-[10px] text-muted-foreground">
                                             <span>{format(new Date(transaction.date), 'dd/MM, h:mma')}</span>
-                                            {isSplit && <GitMerge className="h-2 w-2" />}
                                             {transaction.isDiscarded && <Ban className="h-2 w-2 text-destructive" />}
                                             {transaction.signatureData && <Signature className="h-2 w-2" />}
                                             {transaction.attachmentDataUrl && <Paperclip className="h-2 w-2" />}
@@ -241,21 +236,15 @@ const EmployeeTransactionList = React.memo(({
                                     {(transaction.signatureData || transaction.attachmentDataUrl || (transaction.isDiscarded && transaction.discardRemark)) && <DropdownMenuSeparator />}
                                     
                                     {!transaction.isDiscarded && !isBulkAdvance && (
-                                        <>
-                                            <DropdownMenuItem onSelect={() => onEdit(transaction)}>
-                                                <Edit className="mr-2 h-4 w-4"/>
-                                                <span>Edit</span>
-                                            </DropdownMenuItem>
-                                            <DropdownMenuItem onSelect={() => onSplit(transaction)}>
-                                                <GitMerge className="mr-2 h-4 w-4"/>
-                                                <span>Split</span>
-                                            </DropdownMenuItem>
-                                        </>
+                                        <DropdownMenuItem onSelect={() => onEdit(transaction)}>
+                                            <Edit className="mr-2 h-4 w-4"/>
+                                            <span>Edit</span>
+                                        </DropdownMenuItem>
                                     )}
                                     
                                         {transaction.isDiscarded ? (
                                         <DropdownMenuItem onSelect={() => onToggleDiscard(transaction)}>
-                                            <RotateCcw className="mr-2 h-4 w-4" />
+                                            <RotateCw className="mr-2 h-4 w-4" />
                                             <span>Restore Transaction</span>
                                         </DropdownMenuItem>
                                     ) : (
@@ -273,7 +262,6 @@ const EmployeeTransactionList = React.memo(({
                                         action="deleteTransaction"
                                     >
                                         <DropdownMenuItem className="text-destructive" onSelect={(e) => e.preventDefault()}>
-                                                {isBulkAdvance && <Lock className="mr-2 h-4 w-4" />}
                                             <Trash2 className="mr-2 h-4 w-4"/>
                                             <span>Delete</span>
                                         </DropdownMenuItem>

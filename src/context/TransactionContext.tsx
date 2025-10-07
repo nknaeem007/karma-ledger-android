@@ -2,7 +2,7 @@
 "use client";
 
 import React, { createContext, useState, ReactNode, useEffect, useCallback, useMemo, useContext } from 'react';
-import type { Transaction, UpdateTransactionData, TransactionSplit, TransactionCategory, CreateTransactionPayload } from '@/lib/types';
+import type { Transaction, UpdateTransactionData, TransactionCategory, CreateTransactionPayload } from '@/lib/types';
 import { useAppComponent } from './AppContext';
 import { useSettingsContext } from './SettingsContext';
 
@@ -13,7 +13,6 @@ interface TransactionContextType {
     updateTransaction: (transactionData: UpdateTransactionData) => Promise<void>;
     deleteTransaction: (transactionId: string) => void;
     toggleTransactionDiscard: (transactionId: string, remark?: string) => void;
-    updateAndSplitTransaction: (originalTransactionId: string, masterData: Omit<Transaction, 'id' | 'employeeId' | 'amount'>, splits: TransactionSplit[]) => void;
 }
 
 export const TransactionContext = createContext<TransactionContextType>({
@@ -23,7 +22,6 @@ export const TransactionContext = createContext<TransactionContextType>({
     updateTransaction: async () => {},
     deleteTransaction: () => {},
     toggleTransactionDiscard: () => {},
-    updateAndSplitTransaction: () => {},
 });
 
 export const useTransactionContext = () => useContext(TransactionContext);
@@ -123,43 +121,6 @@ export const TransactionProvider = ({ children }: { children: ReactNode }) => {
         _setTransactions(prev => (prev || []).map(t => t.id === transactionId ? { ...t, isDiscarded: !t.isDiscarded, discardRemark: !t.isDiscarded ? remark : undefined } : t));
     }, [isTransactionsLoaded, _setTransactions]);
 
-    const updateAndSplitTransaction = useCallback((originalTransactionId: string, masterData: Omit<Transaction, 'id' | 'employeeId' | 'amount'>, splits: TransactionSplit[]) => {
-        if (!isTransactionsLoaded) return;
-        
-        _setTransactions(prevTransactions => {
-            const txns = prevTransactions || [];
-            
-            const newTransactions = splits.map(split => ({
-                ...masterData,
-                id: generateUniqueId('t'),
-                employeeId: split.employeeId,
-                amount: split.amount,
-                note: "Split Transaction",
-                remark: masterData.note, 
-            }));
-
-            const attachmentKey = `attachment_${originalTransactionId}`;
-            const attachment = _attachments?.[attachmentKey];
-            if (attachment) {
-                const newAttachments: Record<string, { name: string; dataUrl: string }> = {};
-                newTransactions.forEach(nt => {
-                    newAttachments[`attachment_${nt.id}`] = attachment;
-                });
-                _setAttachments(prev => ({ ...prev, ...newAttachments }));
-            }
-            
-            const finalTransactions = txns.map(t => {
-                if (t.id === originalTransactionId) {
-                    return { ...t, isDiscarded: true, discardRemark: 'Split into multiple transactions' };
-                }
-                return t;
-            }).concat(newTransactions);
-
-            return finalTransactions;
-        });
-    }, [isTransactionsLoaded, _setTransactions, _setAttachments, generateUniqueId, _attachments]);
-
-
     const transactionsWithDetails = useMemo(() => {
         if (!isTransactionsLoaded) {
             return [];
@@ -202,7 +163,6 @@ export const TransactionProvider = ({ children }: { children: ReactNode }) => {
         updateTransaction, 
         deleteTransaction, 
         toggleTransactionDiscard,
-        updateAndSplitTransaction,
     };
 
     return (

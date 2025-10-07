@@ -103,11 +103,6 @@ export type TransactionCategory = {
 }
 export type NewCategoryData = Omit<TransactionCategory, 'id'>;
 
-export type TransactionSplit = {
-    employeeId: string;
-    amount: number;
-}
-
 export type AutoBackupSettings = {
     enabled: boolean;
     frequency: 'daily' | 'weekly' | 'monthly';

@@ -89,10 +89,6 @@ const EmployeeDetailPage = () => {
     }, [employee, toggleIgnoreEmployee, toast]);
 
 
-    const handleSplitRequest = useCallback((transaction: Transaction) => {
-        router.push(`/employees/transactions/${transaction.id}`);
-    }, [router]);
-
     if (!employee) {
         return (
             <div className="flex flex-col gap-6 items-center justify-center h-full">
@@ -175,7 +171,6 @@ const EmployeeDetailPage = () => {
                         employee={employee}
                         onEdit={(transaction) => setEditingTransaction(transaction)}
                         onDelete={handleDeleteRequest}
-                        onSplit={handleSplitRequest}
                         onToggleDiscard={handleToggleDiscard}
                     />
                 </CardContent>
