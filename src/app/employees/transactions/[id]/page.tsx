@@ -50,7 +50,7 @@ export default function SplitTransactionPage() {
         },
     });
 
-    const { control, watch, handleSubmit, setValue, getValues } = form;
+    const { control, watch, handleSubmit, setValue, getValues, trigger } = form;
 
     const watchedEmployeeIds = watch('employeeIds');
     const watchedAmounts = watch('amounts');
@@ -77,21 +77,23 @@ export default function SplitTransactionPage() {
         const amount = originalTransaction.amount;
         const numEmployees = watchedEmployeeIds.length;
         const amountPerEmployee = Math.floor((amount / numEmployees) * 100) / 100;
-        const remainder = amount - (amountPerEmployee * numEmployees);
+        let remainder = parseFloat((amount - (amountPerEmployee * numEmployees)).toFixed(2));
 
-        const newAmounts = { ...getValues('amounts') };
+        const newAmounts: { [key: string]: number } = {};
 
         watchedEmployeeIds.forEach((id, index) => {
             let value = amountPerEmployee;
-            if (index === numEmployees - 1) { // Distribute remainder to the last person
-                value += remainder;
+            if (remainder > 0) {
+                value += 0.01;
+                remainder = parseFloat((remainder - 0.01).toFixed(2));
             }
             newAmounts[id] = parseFloat(value.toFixed(2));
         });
         
         setValue('amounts', newAmounts, { shouldValidate: true });
+        trigger('amounts');
 
-    }, [originalTransaction, watchedEmployeeIds, setValue, getValues]);
+    }, [originalTransaction, watchedEmployeeIds, setValue, trigger]);
 
     const onSubmit = useCallback((data: FormValues) => {
         if (!originalTransaction) return;
@@ -127,7 +129,16 @@ export default function SplitTransactionPage() {
 
             updateAndSplitTransaction(
                 originalTransaction.id,
-                masterData,
+                {
+                    type: masterData.type,
+                    date: masterData.date,
+                    note: masterData.note,
+                    categoryId: masterData.categoryId,
+                    signatureData: masterData.signatureData,
+                    remark: masterData.remark,
+                    attachmentDataUrl: masterData.attachmentDataUrl,
+                    attachmentName: masterData.attachmentName,
+                },
                 splits
             );
 
@@ -278,11 +289,11 @@ export default function SplitTransactionPage() {
                         <CardContent className="p-4 space-y-2">
                              <div className="flex justify-between items-center text-sm font-medium">
                                 <span>Total Split Amount:</span>
-                                <span className="font-mono">₹{totalSplit.toLocaleString('en-IN')}</span>
+                                <span className="font-mono">₹{totalSplit.toLocaleString('en-IN', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}</span>
                             </div>
                              <div className={cn("flex justify-between items-center text-sm font-bold", Math.abs(remaining) > 0.01 ? 'text-destructive' : 'text-green-500')}>
                                 <span>Remaining to Split:</span>
-                                <span className="font-mono">₹{remaining.toLocaleString('en-IN')}</span>
+                                <span className="font-mono">₹{remaining.toLocaleString('en-IN', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}</span>
                             </div>
                         </CardContent>
                     </Card>
