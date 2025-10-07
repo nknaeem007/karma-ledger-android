@@ -25,7 +25,7 @@ import type { AutoBackupSettings, CompanyDetails, TransactionCategory, NewCatego
 import { Switch } from '@/components/ui/switch';
 import { PasswordPromptDialog } from '@/components/PasswordPromptDialog';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
-import { useIsMobile } from '@/hooks/use-mobile';
+import { useIsMobile } from '@/hooks/use-is-mobile';
 import { Checkbox } from '@/components/ui/checkbox';
 import { ClientOnly } from '@/components/client/ClientOnly';
 import { useSettingsContext } from '@/context/SettingsContext';
@@ -389,6 +389,8 @@ export default function SettingsPage() {
     const [fontSize, setFontSize] = useState(16);
     
     const [localAutoBackupSettings, setLocalAutoBackupSettings] = useState<AutoBackupSettings>(autoBackupSettings);
+    
+    const [isDataLoading, setIsDataLoading] = useState(false);
 
 
     useEffect(() => {
@@ -452,21 +454,36 @@ export default function SettingsPage() {
     };
     
     const handleLocalBackup = async () => {
-        await backupData(false);
-        toast({ title: "Backup Created", description: "Your data has been successfully backed up."});
+        setIsDataLoading(true);
+        try {
+            await backupData(false);
+            toast({ title: "Backup Created", description: "Your data has been successfully backed up."});
+        } catch (e) {
+            toast({ variant: 'destructive', title: 'Backup Failed', description: 'Could not create backup.' });
+        } finally {
+            setIsDataLoading(false);
+        }
     };
 
     const handleRestore = async (event: React.ChangeEvent<HTMLInputElement>) => {
         const file = event.target.files?.[0];
         if (!file) return;
-        const success = await restoreData(file);
-        if (success) {
-            toast({ title: 'Restore Successful', description: 'Your data has been restored and the page will reload.' });
-            setTimeout(() => window.location.reload(), 2000);
-        } else {
-            toast({ variant: 'destructive', title: 'Restore Failed', description: 'Could not restore data. The backup file might be invalid or corrupted.' });
+        
+        setIsDataLoading(true);
+        try {
+            const success = await restoreData(file);
+            if (success) {
+                toast({ title: 'Restore Successful', description: 'Your data has been restored and the page will reload.' });
+                setTimeout(() => window.location.reload(), 2000);
+            } else {
+                toast({ variant: 'destructive', title: 'Restore Failed', description: 'The backup file might be invalid or corrupted.' });
+            }
+        } catch(e) {
+             toast({ variant: 'destructive', title: 'Restore Failed', description: 'An error occurred during restore.' });
+        } finally {
+            setIsDataLoading(false);
+            event.target.value = '';
         }
-        event.target.value = '';
     };
     
     const handleAutoBackupSettingsSave = () => {
@@ -528,7 +545,15 @@ export default function SettingsPage() {
     };
     
     const handleResetDataConfirm = async () => {
-        await resetAllData();
+        setIsDataLoading(true);
+        try {
+            await resetAllData();
+            toast({ title: 'Data Reset Successful', description: 'All application data has been cleared.' });
+        } catch(e) {
+             toast({ variant: 'destructive', title: 'Reset Failed', description: 'Could not reset data.' });
+        } finally {
+            setIsDataLoading(false);
+        }
     };
 
     const handlePasswordSave = () => {
@@ -1009,15 +1034,15 @@ export default function SettingsPage() {
                             <div className="p-4 border rounded-lg space-y-4">
                                 <h3 className="font-medium">Manual Backup & Restore</h3>
                                  <div className="flex flex-col sm:flex-row gap-2">
-                                    <Button onClick={() => backupData(false)} className="w-full sm:w-auto">
-                                        <Download className="mr-2 h-4 w-4"/>
+                                    <Button onClick={handleLocalBackup} disabled={isDataLoading} className="w-full sm:w-auto">
+                                        {isDataLoading ? <Loader2 className="mr-2 h-4 w-4 animate-spin"/> : <Download className="mr-2 h-4 w-4"/>}
                                         Backup All Data
                                     </Button>
-                                    <Button asChild variant="outline" className="w-full sm:w-auto">
-                                        <Label>
-                                            <Upload className="mr-2 h-4 w-4" />
+                                    <Button asChild variant="outline" className="w-full sm:w-auto" disabled={isDataLoading}>
+                                        <Label className={cn(isDataLoading && "cursor-not-allowed opacity-50")}>
+                                            {isDataLoading ? <Loader2 className="mr-2 h-4 w-4 animate-spin"/> : <Upload className="mr-2 h-4 w-4" />}
                                             Restore from Backup
-                                            <input type="file" accept=".zip" className="sr-only" onChange={handleRestore}/>
+                                            <input type="file" accept=".zip" className="sr-only" onChange={handleRestore} disabled={isDataLoading}/>
                                         </Label>
                                     </Button>
                                 </div>
@@ -1092,8 +1117,8 @@ export default function SettingsPage() {
                                 onConfirm={handleResetDataConfirm}
                                 action="resetData"
                             >
-                                <Button variant="destructive">
-                                    <Trash2 className="mr-2 h-4 w-4"/>
+                                <Button variant="destructive" disabled={isDataLoading}>
+                                     {isDataLoading ? <Loader2 className="mr-2 h-4 w-4 animate-spin"/> : <Trash2 className="mr-2 h-4 w-4"/>}
                                     Reset All Data
                                 </Button>
                             </PasswordPromptDialog>
@@ -1139,3 +1164,5 @@ export default function SettingsPage() {
         </div>
     );
 }
+
+  
