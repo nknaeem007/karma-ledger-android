@@ -7,6 +7,8 @@ import { initialCategories } from '@/lib/initial-data';
 import JSZip from 'jszip';
 import type { Employee, Transaction, Reminder, StoredSlip, AutoBackupSettings, CompanyDetails, PasswordSettings, TransactionCategory, SpecialDeduction } from '@/lib/types';
 import { Loader2 } from 'lucide-react';
+import { useToast } from '@/hooks/use-toast';
+import { format } from 'date-fns';
 
 
 export const defaultPasswordSettings: PasswordSettings = {
@@ -17,7 +19,7 @@ export const defaultPasswordSettings: PasswordSettings = {
 
 export const defaultCompanyDetails: CompanyDetails = { name: '', email: '', mobile1: '', mobile2: '', address: '', logo: '' };
 
-export const defaultAutoBackupSettings: AutoBackupSettings = { enabled: false, frequency: 'weekly', time: '09:00' };
+export const defaultAutoBackupSettings: AutoBackupSettings = { enabled: false, frequency: 'weekly', time: '09:00', lastBackup: null };
 
 export type Settings = {
     categories: { credit: TransactionCategory[]; debit: TransactionCategory[] };
@@ -76,6 +78,7 @@ export const useAppComponent = () => {
 }
 
 export const AppProvider = ({ children }: { children: ReactNode }) => {
+    const { toast } = useToast();
     const { data: rawEmployees, setData: setRawEmployees, isLoaded: employeesLoaded } = useDataPersistence<Omit<Employee, 'balance' | 'initials' | 'avatarDataUrl'>[]>('employees', []);
     const { data: transactions, setData: setTransactions, isLoaded: transactionsLoaded } = useDataPersistence<Transaction[]>('transactions', []);
     const { data: reminders, setData: setReminders, isLoaded: remindersLoaded } = useDataPersistence<Reminder[]>('reminders', []);
@@ -100,14 +103,15 @@ export const AppProvider = ({ children }: { children: ReactNode }) => {
 
     const isLoaded = employeesLoaded && transactionsLoaded && remindersLoaded && slipsLoaded && specialDeductionsLoaded && attachmentsLoaded && iconLoaded && settingsLoaded;
     
-     const backupData = useCallback(async () => {
+     const backupData = useCallback(async (isAutoBackup = false) => {
         const dataToBackup = { employees: rawEmployees, transactions, reminders, paymentSlips, specialDeductions, settings: allSettings, appIcon, attachments };
         const zip = new JSZip();
         zip.file("karma_ledger_backup.json", JSON.stringify(dataToBackup, null, 2));
         const zipBlob = await zip.generateAsync({ type: "blob" });
         const url = URL.createObjectURL(zipBlob);
         const link = document.createElement('a');
-        link.download = `karma-ledger-backup-${new Date().toISOString().split('T')[0]}.zip`;
+        const prefix = isAutoBackup ? 'auto-' : '';
+        link.download = `karma-ledger-backup-${prefix}${format(new Date(), 'yyyy-MM-dd_HH-mm')}.zip`;
         link.href = url;
         document.body.appendChild(link);
         link.click();
@@ -116,9 +120,9 @@ export const AppProvider = ({ children }: { children: ReactNode }) => {
     }, [rawEmployees, transactions, reminders, paymentSlips, specialDeductions, allSettings, appIcon, attachments]);
 
     const restoreData = useCallback(async (file: File): Promise<boolean> => {
-        const JSZip = (await import('jszip')).default;
-        const zip = new JSZip();
         try {
+            const JSZip = (await import('jszip')).default;
+            const zip = new JSZip();
             const contents = await zip.loadAsync(file);
             const jsonFile = Object.values(contents.files).find(f => f.name.endsWith('.json'));
 
@@ -143,10 +147,8 @@ export const AppProvider = ({ children }: { children: ReactNode }) => {
             const restoredSettings: Settings = {
                 ...defaultSettings,
                 ...data.settings,
-                passwordSettings: {
-                    ...defaultPasswordSettings,
-                    ...(data.settings?.passwordSettings || {}),
-                }
+                passwordSettings: { ...defaultPasswordSettings, ...(data.settings?.passwordSettings || {}) },
+                autoBackupSettings: { ...defaultAutoBackupSettings, ...(data.settings?.autoBackupSettings || {}) },
             };
             
             setRawEmployees(data.employees || []);
@@ -159,7 +161,7 @@ export const AppProvider = ({ children }: { children: ReactNode }) => {
             setAttachments(data.attachments || {});
             return true;
         } catch (error) {
-            console.error('Restore error:', error);
+            console.error('Restore failed:', error);
             return false;
         }
     }, [setRawEmployees, setTransactions, setReminders, setPaymentSlips, setSpecialDeductions, setAllSettings, setAppIcon, setAttachments]);
@@ -183,6 +185,41 @@ export const AppProvider = ({ children }: { children: ReactNode }) => {
         setAppIcon(null);
         setAttachments({});
     }, [backupData, setRawEmployees, setTransactions, setReminders, setPaymentSlips, setSpecialDeductions, setAllSettings, setAppIcon, setAttachments]);
+    
+    // Automatic Backup Effect
+    useEffect(() => {
+        if (!isLoaded || !allSettings.autoBackupSettings.enabled) return;
+
+        const { frequency, time, lastBackup } = allSettings.autoBackupSettings;
+        const now = new Date();
+        const lastBackupDate = lastBackup ? new Date(lastBackup) : null;
+        
+        let shouldBackup = false;
+        if (!lastBackupDate) {
+            shouldBackup = true;
+        } else {
+            const daysSinceLastBackup = (now.getTime() - lastBackupDate.getTime()) / (1000 * 3600 * 24);
+            if (frequency === 'daily' && daysSinceLastBackup >= 1) shouldBackup = true;
+            if (frequency === 'weekly' && daysSinceLastBackup >= 7) shouldBackup = true;
+            if (frequency === 'monthly' && daysSinceLastBackup >= 30) shouldBackup = true;
+        }
+
+        const [backupHour, backupMinute] = time.split(':').map(Number);
+        if (shouldBackup && now.getHours() >= backupHour && now.getMinutes() >= backupMinute) {
+             console.log("Performing automatic backup...");
+             backupData(true).then(() => {
+                setAllSettings(prev => ({
+                    ...prev,
+                    autoBackupSettings: { ...prev.autoBackupSettings, lastBackup: new Date().toISOString() }
+                }));
+                toast({
+                    title: "Automatic Backup Complete",
+                    description: "Your data has been automatically backed up and downloaded."
+                });
+             });
+        }
+    }, [isLoaded, allSettings.autoBackupSettings, backupData, setAllSettings, toast]);
+
 
     const contextValue: AppContextType = {
         isLoaded,

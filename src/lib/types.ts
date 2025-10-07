@@ -112,6 +112,7 @@ export type AutoBackupSettings = {
     enabled: boolean;
     frequency: 'daily' | 'weekly' | 'monthly';
     time: string;
+    lastBackup: string | null;
 };
 
 export type SlipStatus = 'Paid' | 'Pending' | 'Minus' | 'Partially Paid' | 'Hold';

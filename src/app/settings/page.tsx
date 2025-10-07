@@ -25,7 +25,7 @@ import type { AutoBackupSettings, CompanyDetails, TransactionCategory, NewCatego
 import { Switch } from '@/components/ui/switch';
 import { PasswordPromptDialog } from '@/components/PasswordPromptDialog';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
-import { useIsMobile } from '@/hooks/use-mobile';
+import { useIsMobile } from '@/hooks/use-is-mobile';
 import { Checkbox } from '@/components/ui/checkbox';
 import { ClientOnly } from '@/components/client/ClientOnly';
 import { useSettingsContext } from '@/context/SettingsContext';
@@ -35,6 +35,7 @@ import { Tooltip, TooltipProvider, TooltipTrigger, TooltipContent } from '@/comp
 import { Tabs, TabsList, TabsTrigger, TabsContent } from '@/components/ui/tabs';
 import { usePaymentSlipContext } from '@/context/PaymentSlipContext';
 import { Slider } from '@/components/ui/slider';
+import { format } from 'date-fns';
 
 
 export const dynamic = 'force-dynamic';
@@ -364,6 +365,8 @@ export default function SettingsPage() {
         setAdminPassword,
         passwordSettings,
         setPasswordSettings,
+        autoBackupSettings,
+        setAutoBackupSettings,
         appIcon,
         setAppIcon,
         appTheme,
@@ -384,10 +387,17 @@ export default function SettingsPage() {
     const { setCompanyDetails: setGlobalCompanyDetails } = useSettingsContext();
     
     const [fontSize, setFontSize] = useState(16);
+    
+    const [localAutoBackupSettings, setLocalAutoBackupSettings] = useState<AutoBackupSettings>(autoBackupSettings);
+
 
     useEffect(() => {
         setLocalPasswordSettings(passwordSettings);
     }, [passwordSettings]);
+    
+    useEffect(() => {
+        setLocalAutoBackupSettings(autoBackupSettings);
+    }, [autoBackupSettings]);
 
     useEffect(() => {
         const savedFontSize = localStorage.getItem('fontSize');
@@ -458,9 +468,14 @@ export default function SettingsPage() {
         }
         event.target.value = '';
     };
+    
+    const handleAutoBackupSettingsSave = () => {
+        setAutoBackupSettings(localAutoBackupSettings);
+        toast({ title: 'Auto-backup settings saved.' });
+    };
 
     const handleAutoBackupSettingsChange = <K extends keyof AutoBackupSettings>(key: K, value: AutoBackupSettings[K]) => {
-        // setAutoBackupSettings({ ...autoBackupSettings, [key]: value });
+        setLocalAutoBackupSettings(prev => ({ ...prev, [key]: value }));
     };
 
     const handleIconUpload = (event: React.ChangeEvent<HTMLInputElement>) => {
@@ -988,23 +1003,80 @@ export default function SettingsPage() {
                      <Card>
                         <CardHeader>
                             <CardTitle>Data Management</CardTitle>
-                            <CardDescription>Manage your application data backups and resets.</CardDescription>
+                            <CardDescription>Manage your application data backups and restores.</CardDescription>
                         </CardHeader>
-                        <CardContent>
-                             <div className="flex flex-col sm:flex-row gap-2">
-                                <Button onClick={handleLocalBackup} className="w-full sm:w-auto">
-                                    <Download className="mr-2 h-4 w-4"/>
-                                    Backup All Data
-                                </Button>
-                                <Button asChild variant="outline" className="w-full sm:w-auto">
-                                    <Label>
-                                        <Upload className="mr-2 h-4 w-4" />
-                                        Restore from Backup
-                                        <input type="file" accept=".zip" className="sr-only" onChange={handleRestore}/>
-                                    </Label>
-                                </Button>
+                        <CardContent className="space-y-6">
+                            <div className="p-4 border rounded-lg space-y-4">
+                                <h3 className="font-medium">Manual Backup & Restore</h3>
+                                 <div className="flex flex-col sm:flex-row gap-2">
+                                    <Button onClick={() => backupData(false)} className="w-full sm:w-auto">
+                                        <Download className="mr-2 h-4 w-4"/>
+                                        Backup All Data
+                                    </Button>
+                                    <Button asChild variant="outline" className="w-full sm:w-auto">
+                                        <Label>
+                                            <Upload className="mr-2 h-4 w-4" />
+                                            Restore from Backup
+                                            <input type="file" accept=".zip" className="sr-only" onChange={handleRestore}/>
+                                        </Label>
+                                    </Button>
+                                </div>
+                            </div>
+
+                            <div className="p-4 border rounded-lg space-y-4">
+                                <div className="space-y-2">
+                                    <h3 className="font-medium">Automatic Backups</h3>
+                                    <div className="flex items-center space-x-2">
+                                        <Switch
+                                            id="auto-backup-enabled"
+                                            checked={localAutoBackupSettings.enabled}
+                                            onCheckedChange={(checked) => handleAutoBackupSettingsChange('enabled', checked)}
+                                        />
+                                        <Label htmlFor="auto-backup-enabled">Enable automatic backups</Label>
+                                    </div>
+                                    {localAutoBackupSettings.lastBackup && (
+                                        <p className="text-xs text-muted-foreground">
+                                            Last auto backup: {format(new Date(localAutoBackupSettings.lastBackup), 'PP, p')}
+                                        </p>
+                                    )}
+                                </div>
+                                {localAutoBackupSettings.enabled && (
+                                    <div className="grid grid-cols-2 gap-4">
+                                        <div className="space-y-2">
+                                            <Label htmlFor="backup-frequency">Frequency</Label>
+                                            <Select
+                                                value={localAutoBackupSettings.frequency}
+                                                onValueChange={(value) => handleAutoBackupSettingsChange('frequency', value as 'daily' | 'weekly' | 'monthly')}
+                                            >
+                                                <SelectTrigger id="backup-frequency">
+                                                    <SelectValue />
+                                                </SelectTrigger>
+                                                <SelectContent>
+                                                    <SelectItem value="daily">Daily</SelectItem>
+                                                    <SelectItem value="weekly">Weekly</SelectItem>
+                                                    <SelectItem value="monthly">Monthly</SelectItem>
+                                                </SelectContent>
+                                            </Select>
+                                        </div>
+                                        <div className="space-y-2">
+                                            <Label htmlFor="backup-time">Time</Label>
+                                            <Input
+                                                id="backup-time"
+                                                type="time"
+                                                value={localAutoBackupSettings.time}
+                                                onChange={(e) => handleAutoBackupSettingsChange('time', e.target.value)}
+                                            />
+                                        </div>
+                                    </div>
+                                )}
                             </div>
                         </CardContent>
+                         <CardFooter>
+                            <Button onClick={handleAutoBackupSettingsSave}>
+                                <Save className="mr-2 h-4 w-4" />
+                                Save Backup Settings
+                            </Button>
+                        </CardFooter>
                          <CardHeader>
                             <CardTitle className="text-base text-destructive flex items-center gap-2">
                                 <AlertTriangle/> Danger Zone
