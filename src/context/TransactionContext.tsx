@@ -127,24 +127,21 @@ export const TransactionProvider = ({ children }: { children: ReactNode }) => {
     const splitTransaction = useCallback(async (originalTransaction: Transaction, splits: TransactionSplit[]) => {
         if (!isTransactionsLoaded) return;
         
-        const newTransactions: Omit<CreateTransactionPayload, 'employeeIds'>[] = splits
-            .filter(split => split.amount > 0)
-            .map(split => ({
-                type: originalTransaction.type,
-                amount: split.amount,
-                date: originalTransaction.date,
-                note: originalTransaction.note,
-                categoryId: originalTransaction.categoryId,
-                signatureData: originalTransaction.signatureData,
-                remark: originalTransaction.remark,
-                isSplit: true, // Mark as split
-            }));
-
-        for (const splitData of newTransactions) {
-             const employeeId = splits.find(s => s.amount === splitData.amount)?.employeeId;
-             if(employeeId){
-                await addTransaction({ ...splitData, employeeIds: [employeeId] });
-             }
+        for (const split of splits) {
+            if (split.amount > 0) {
+                const payload: CreateTransactionPayload = {
+                    employeeIds: [split.employeeId],
+                    type: originalTransaction.type,
+                    amount: split.amount,
+                    date: originalTransaction.date,
+                    note: originalTransaction.note,
+                    categoryId: originalTransaction.categoryId,
+                    signatureData: originalTransaction.signatureData,
+                    remark: originalTransaction.remark,
+                    isSplit: true,
+                };
+                await addTransaction(payload);
+            }
         }
 
         // Discard the original transaction
