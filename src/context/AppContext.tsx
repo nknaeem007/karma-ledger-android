@@ -107,7 +107,13 @@ export const AppProvider = ({ children }: { children: ReactNode }) => {
         const dataToBackup = { employees: rawEmployees, transactions, reminders, paymentSlips, specialDeductions, settings: allSettings, appIcon, attachments };
         const zip = new JSZip();
         zip.file("karma_ledger_backup.json", JSON.stringify(dataToBackup, null, 2));
-        const zipBlob = await zip.generateAsync({ type: "blob" });
+        const zipBlob = await zip.generateAsync({
+            type: "blob",
+            compression: "DEFLATE",
+            compressionOptions: {
+                level: 9
+            }
+        });
         const url = URL.createObjectURL(zipBlob);
         const link = document.createElement('a');
         const prefix = isAutoBackup ? 'auto-' : '';
