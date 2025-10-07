@@ -125,19 +125,21 @@ export const TransactionProvider = ({ children }: { children: ReactNode }) => {
 
     const updateAndSplitTransaction = useCallback((originalTransactionId: string, masterData: Omit<Transaction, 'id' | 'employeeId' | 'amount'>, splits: TransactionSplit[]) => {
         if (!isTransactionsLoaded) return;
+        
         _setTransactions(prevTransactions => {
             const txns = prevTransactions || [];
             
+            // Create new transactions for each split
             const newTransactions = splits.map(split => ({
                 ...masterData,
                 id: generateUniqueId('t'),
                 employeeId: split.employeeId,
                 amount: split.amount,
-                note: "Split Transaction",
-                remark: masterData.note,
-                attachmentName: masterData.attachmentName,
+                note: "Split Transaction", // Override note for clarity
+                remark: masterData.note, // Keep original note in remark
             }));
 
+            // If the original transaction had an attachment, copy it to the new transactions
             const attachmentKey = `attachment_${originalTransactionId}`;
             const attachment = _attachments?.[attachmentKey];
             if (attachment) {
@@ -148,6 +150,7 @@ export const TransactionProvider = ({ children }: { children: ReactNode }) => {
                 _setAttachments(prev => ({ ...prev, ...newAttachments }));
             }
             
+            // Mark the original transaction as discarded and add the new ones
             const finalTransactions = txns.map(t => {
                 if (t.id === originalTransactionId) {
                     return { ...t, isDiscarded: true, discardRemark: 'Split into multiple transactions' };
