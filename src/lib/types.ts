@@ -86,6 +86,8 @@ export type CreateTransactionPayload = {
     note?: string;
     categoryId?: string;
     attachmentFile?: File;
+    attachmentDataUrl?: string;
+    attachmentName?: string;
     signatureData?: string;
     remark?: string;
     isSplit?: boolean;

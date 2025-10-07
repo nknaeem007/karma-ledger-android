@@ -65,8 +65,13 @@ export const TransactionProvider = ({ children }: { children: ReactNode }) => {
             for (const empId of employeeIds) {
                 const transactionId = generateUniqueId('t');
                 
-                if (attachmentData) {
+                 if (attachmentData) {
                      newAttachments[`attachment_${transactionId}`] = attachmentData;
+                } else if (payload.attachmentDataUrl) {
+                    newAttachments[`attachment_${transactionId}`] = {
+                        name: payload.attachmentName || 'attachment',
+                        dataUrl: payload.attachmentDataUrl,
+                    };
                 }
 
                 const newTransaction: Transaction = {
@@ -79,7 +84,7 @@ export const TransactionProvider = ({ children }: { children: ReactNode }) => {
                     categoryId: category?.id,
                     signatureData: restData.signatureData,
                     remark: restData.remark,
-                    attachmentName: attachmentFile?.name,
+                    attachmentName: attachmentFile?.name || payload.attachmentName,
                     isSplit: payload.isSplit,
                 };
                 newTransactions.push(newTransaction);
@@ -139,6 +144,8 @@ export const TransactionProvider = ({ children }: { children: ReactNode }) => {
                     signatureData: originalTransaction.signatureData,
                     remark: originalTransaction.remark,
                     isSplit: true,
+                    attachmentDataUrl: originalTransaction.attachmentDataUrl,
+                    attachmentName: originalTransaction.attachmentName,
                 };
                 await addTransaction(payload);
             }
