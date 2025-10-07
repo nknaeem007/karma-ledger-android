@@ -25,7 +25,7 @@ import type { AutoBackupSettings, CompanyDetails, TransactionCategory, NewCatego
 import { Switch } from '@/components/ui/switch';
 import { PasswordPromptDialog } from '@/components/PasswordPromptDialog';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
-import { useIsMobile } from '@/hooks/use-is-mobile';
+import { useIsMobile } from '@/hooks/use-mobile';
 import { Checkbox } from '@/components/ui/checkbox';
 import { ClientOnly } from '@/components/client/ClientOnly';
 import { useSettingsContext } from '@/context/SettingsContext';
@@ -452,7 +452,7 @@ export default function SettingsPage() {
     };
     
     const handleLocalBackup = async () => {
-        await backupData();
+        await backupData(false);
         toast({ title: "Backup Created", description: "Your data has been successfully backed up."});
     };
 
@@ -464,7 +464,7 @@ export default function SettingsPage() {
             toast({ title: 'Restore Successful', description: 'Your data has been restored and the page will reload.' });
             setTimeout(() => window.location.reload(), 2000);
         } else {
-            toast({ variant: 'destructive', title: 'Restore Failed', description: 'Could not restore data from the backup file.' });
+            toast({ variant: 'destructive', title: 'Restore Failed', description: 'Could not restore data. The backup file might be invalid or corrupted.' });
         }
         event.target.value = '';
     };
