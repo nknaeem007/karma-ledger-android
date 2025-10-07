@@ -98,6 +98,7 @@ const EmployeeTransactionList = React.memo(({
                  const isBulkAdvance = transaction.note === 'Bulk Advance';
                  const isBulkDebitClear = transaction.note === 'Bulk Debit Cleared' || transaction.note === 'Debit Cleared';
                  const isDueFromPayslip = transaction.note?.startsWith('Due from');
+                 const isSplit = transaction.isSplit;
 
                  const categoryWithCounter = transaction.categoryInstanceCount 
                     ? `${transaction.categoryName} #${transaction.categoryInstanceCount}` 
@@ -134,6 +135,7 @@ const EmployeeTransactionList = React.memo(({
                                     </div>
                                         <div className="flex items-center gap-1.5 text-[10px] text-muted-foreground">
                                             <span>{format(new Date(transaction.date), 'dd/MM, h:mma')}</span>
+                                            {isSplit && <GitMerge className="h-2 w-2" />}
                                             {transaction.isDiscarded && <Ban className="h-2 w-2 text-destructive" />}
                                             {transaction.signatureData && <Signature className="h-2 w-2" />}
                                             {transaction.attachmentDataUrl && <Paperclip className="h-2 w-2" />}

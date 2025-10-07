@@ -72,6 +72,7 @@ export type Transaction = {
     attachmentName?: string;
     isDiscarded?: boolean;
     discardRemark?: string;
+    isSplit?: boolean;
 };
 
 export type SpecialDeduction = Omit<Transaction, 'type'>;
@@ -87,6 +88,7 @@ export type CreateTransactionPayload = {
     attachmentFile?: File;
     signatureData?: string;
     remark?: string;
+    isSplit?: boolean;
 };
 
 export type TransactionSplit = {

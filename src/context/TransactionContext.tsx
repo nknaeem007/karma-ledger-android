@@ -80,6 +80,7 @@ export const TransactionProvider = ({ children }: { children: ReactNode }) => {
                     signatureData: restData.signatureData,
                     remark: restData.remark,
                     attachmentName: attachmentFile?.name,
+                    isSplit: payload.isSplit,
                 };
                 newTransactions.push(newTransaction);
             }
@@ -126,32 +127,30 @@ export const TransactionProvider = ({ children }: { children: ReactNode }) => {
     const splitTransaction = useCallback(async (originalTransaction: Transaction, splits: TransactionSplit[]) => {
         if (!isTransactionsLoaded) return;
         
-        _setTransactions(prev => {
-            const allTransactions = (prev || []).filter(t => t.id !== originalTransaction.id);
-            const newTransactions: Transaction[] = [];
+        const newTransactions: Omit<CreateTransactionPayload, 'employeeIds'>[] = splits
+            .filter(split => split.amount > 0)
+            .map(split => ({
+                type: originalTransaction.type,
+                amount: split.amount,
+                date: originalTransaction.date,
+                note: originalTransaction.note,
+                categoryId: originalTransaction.categoryId,
+                signatureData: originalTransaction.signatureData,
+                remark: originalTransaction.remark,
+                isSplit: true, // Mark as split
+            }));
 
-            for (const split of splits) {
-                if(split.amount <= 0) continue;
+        for (const splitData of newTransactions) {
+             const employeeId = splits.find(s => s.amount === splitData.amount)?.employeeId;
+             if(employeeId){
+                await addTransaction({ ...splitData, employeeIds: [employeeId] });
+             }
+        }
 
-                const newTransaction: Transaction = {
-                    id: generateUniqueId('t'),
-                    employeeId: split.employeeId,
-                    type: originalTransaction.type,
-                    amount: split.amount,
-                    date: originalTransaction.date,
-                    note: originalTransaction.note,
-                    categoryId: originalTransaction.categoryId,
-                    signatureData: originalTransaction.signatureData,
-                    remark: originalTransaction.remark,
-                    attachmentDataUrl: originalTransaction.attachmentDataUrl,
-                    attachmentName: originalTransaction.attachmentName,
-                };
-                newTransactions.push(newTransaction);
-            }
-            return [...allTransactions, ...newTransactions];
-        });
+        // Discard the original transaction
+        toggleTransactionDiscard(originalTransaction.id, `Split into ${splits.length} transactions.`);
 
-    }, [isTransactionsLoaded, _setTransactions, generateUniqueId]);
+    }, [isTransactionsLoaded, addTransaction, toggleTransactionDiscard]);
 
     const transactionsWithDetails = useMemo(() => {
         if (!isTransactionsLoaded) {
