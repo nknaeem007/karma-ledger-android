@@ -391,6 +391,8 @@ export default function SettingsPage() {
     const [localAutoBackupSettings, setLocalAutoBackupSettings] = useState<AutoBackupSettings>(autoBackupSettings);
     
     const [isDataLoading, setIsDataLoading] = useState(false);
+    
+    const [restoreFile, setRestoreFile] = useState<File | null>(null);
 
 
     useEffect(() => {
@@ -465,13 +467,13 @@ export default function SettingsPage() {
         }
     };
 
-    const handleRestore = async (event: React.ChangeEvent<HTMLInputElement>) => {
-        const file = event.target.files?.[0];
-        if (!file) return;
+    const handleRestoreConfirm = async () => {
+        if (!restoreFile) return;
         
         setIsDataLoading(true);
+        setRestoreFile(null);
         try {
-            const success = await restoreData(file);
+            const success = await restoreData(restoreFile);
             if (success) {
                 toast({ title: 'Restore Successful', description: 'Your data has been restored and the page will reload.' });
                 setTimeout(() => window.location.reload(), 2000);
@@ -482,7 +484,32 @@ export default function SettingsPage() {
              toast({ variant: 'destructive', title: 'Restore Failed', description: 'An error occurred during restore.' });
         } finally {
             setIsDataLoading(false);
-            event.target.value = '';
+        }
+    };
+    
+    const handleRestoreFileSelect = (event: React.ChangeEvent<HTMLInputElement>) => {
+        const file = event.target.files?.[0];
+        if (file) {
+            setRestoreFile(file);
+        }
+         event.target.value = '';
+    }
+
+    const parseBackupDate = (filename: string): string => {
+        const match = filename.match(/kl-(\d{6})-(\d{4})\.zip/);
+        if (!match) return "Invalid backup file";
+        const datePart = match[1];
+        const timePart = match[2];
+        const year = `20${datePart.substring(0, 2)}`;
+        const month = datePart.substring(2, 4);
+        const day = datePart.substring(4, 6);
+        const hour = timePart.substring(0, 2);
+        const minute = timePart.substring(2, 4);
+        try {
+            const date = new Date(`${year}-${month}-${day}T${hour}:${minute}:00`);
+            return format(date, 'dd MMM, yyyy - hh:mm a');
+        } catch {
+            return "Invalid date in filename";
         }
     };
     
@@ -1042,7 +1069,7 @@ export default function SettingsPage() {
                                         <Label className={cn(isDataLoading && "cursor-not-allowed opacity-50")}>
                                             {isDataLoading ? <Loader2 className="mr-2 h-4 w-4 animate-spin"/> : <Upload className="mr-2 h-4 w-4" />}
                                             Restore from Backup
-                                            <input type="file" accept=".zip" className="sr-only" onChange={handleRestore} disabled={isDataLoading}/>
+                                            <input type="file" accept=".zip" className="sr-only" onChange={handleRestoreFileSelect} disabled={isDataLoading}/>
                                         </Label>
                                     </Button>
                                 </div>
@@ -1061,7 +1088,7 @@ export default function SettingsPage() {
                                     </div>
                                     {localAutoBackupSettings.lastBackup && (
                                         <p className="text-xs text-muted-foreground">
-                                            Last auto backup: {format(new Date(localAutoBackupSettings.lastBackup), 'PP, p')}
+                                            Last auto backup: {format(new Date(localAutoBackupSettings.lastBackup), 'dd MMM, yyyy - p')}
                                         </p>
                                     )}
                                 </div>
@@ -1157,6 +1184,31 @@ export default function SettingsPage() {
                 ))}
             </nav>
             <div className="min-w-0">
+                 {isDataLoading && (
+                    <div className="fixed inset-0 bg-background/80 flex items-center justify-center z-50">
+                        <Loader2 className="h-10 w-10 animate-spin text-primary" />
+                    </div>
+                )}
+
+                <AlertDialog open={!!restoreFile} onOpenChange={(open) => !open && setRestoreFile(null)}>
+                    <AlertDialogContent>
+                        <AlertDialogHeader>
+                            <AlertDialogTitle>Confirm Restore</AlertDialogTitle>
+                            <AlertDialogDescription>
+                                Are you sure you want to restore from this backup file? All current data will be overwritten.
+                                <div className="mt-4 bg-muted p-3 rounded-md text-foreground">
+                                    <p className="font-medium">{restoreFile?.name}</p>
+                                    <p className="text-sm text-muted-foreground">Backup Date: {restoreFile ? parseBackupDate(restoreFile.name) : 'N/A'}</p>
+                                </div>
+                            </AlertDialogDescription>
+                        </AlertDialogHeader>
+                        <AlertDialogFooter>
+                            <AlertDialogCancel>Cancel</AlertDialogCancel>
+                            <AlertDialogAction onClick={handleRestoreConfirm}>Restore</AlertDialogAction>
+                        </AlertDialogFooter>
+                    </AlertDialogContent>
+                </AlertDialog>
+
                 <div key={activeTab} className="animate-in fade-in zoom-in-95 duration-300">
                     {renderContent(activeTab)}
                 </div>
@@ -1164,5 +1216,3 @@ export default function SettingsPage() {
         </div>
     );
 }
-
-    
