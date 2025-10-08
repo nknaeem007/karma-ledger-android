@@ -1,4 +1,5 @@
 
+
 "use client";
 
 import React, { useState, useEffect, useCallback, useMemo } from 'react';
@@ -1093,7 +1094,7 @@ export default function SettingsPage() {
                                     )}
                                 </div>
                                 {localAutoBackupSettings.enabled && (
-                                    <div className="grid grid-cols-2 gap-4">
+                                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 items-end">
                                         <div className="space-y-2">
                                             <Label htmlFor="backup-frequency">Frequency</Label>
                                             <Select
@@ -1112,12 +1113,15 @@ export default function SettingsPage() {
                                         </div>
                                         <div className="space-y-2">
                                             <Label htmlFor="backup-time">Time</Label>
-                                            <Input
-                                                id="backup-time"
-                                                type="time"
-                                                value={localAutoBackupSettings.time}
-                                                onChange={(e) => handleAutoBackupSettingsChange('time', e.target.value)}
-                                            />
+                                            <div className="flex items-center gap-2">
+                                                <Input
+                                                    id="backup-time"
+                                                    type="time"
+                                                    value={localAutoBackupSettings.time}
+                                                    onChange={(e) => handleAutoBackupSettingsChange('time', e.target.value)}
+                                                />
+                                                <span className="text-sm text-muted-foreground">({localAutoBackupSettings.frequency})</span>
+                                            </div>
                                         </div>
                                     </div>
                                 )}
@@ -1197,11 +1201,13 @@ export default function SettingsPage() {
                             <AlertDialogDescription>
                                 Are you sure you want to restore from this backup file? All current data will be overwritten.
                             </AlertDialogDescription>
+                        </AlertDialogHeader>
+                        {restoreFile && (
                              <div className="mt-4 bg-muted p-3 rounded-md text-foreground">
                                 <div className="font-medium">{restoreFile?.name}</div>
                                 <div className="text-sm text-muted-foreground">Backup Date: {restoreFile ? parseBackupDate(restoreFile.name) : 'N/A'}</div>
                             </div>
-                        </AlertDialogHeader>
+                        )}
                         <AlertDialogFooter>
                             <AlertDialogCancel>Cancel</AlertDialogCancel>
                             <AlertDialogAction onClick={handleRestoreConfirm}>Restore</AlertDialogAction>
