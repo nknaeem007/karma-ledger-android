@@ -1197,8 +1197,8 @@ export default function SettingsPage() {
                             <AlertDialogDescription>
                                 Are you sure you want to restore from this backup file? All current data will be overwritten.
                                 <div className="mt-4 bg-muted p-3 rounded-md text-foreground">
-                                    <p className="font-medium">{restoreFile?.name}</p>
-                                    <p className="text-sm text-muted-foreground">Backup Date: {restoreFile ? parseBackupDate(restoreFile.name) : 'N/A'}</p>
+                                    <div className="font-medium">{restoreFile?.name}</div>
+                                    <div className="text-sm text-muted-foreground">Backup Date: {restoreFile ? parseBackupDate(restoreFile.name) : 'N/A'}</div>
                                 </div>
                             </AlertDialogDescription>
                         </AlertDialogHeader>
