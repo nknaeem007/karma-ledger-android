@@ -26,7 +26,7 @@ import type { AutoBackupSettings, CompanyDetails, TransactionCategory, NewCatego
 import { Switch } from '@/components/ui/switch';
 import { PasswordPromptDialog } from '@/components/PasswordPromptDialog';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
-import { useIsMobile } from '@/hooks/use-is-mobile';
+import { useIsMobile } from '@/hooks/use-mobile';
 import { Checkbox } from '@/components/ui/checkbox';
 import { ClientOnly } from '@/components/client/ClientOnly';
 import { useSettingsContext } from '@/context/SettingsContext';
@@ -1087,10 +1087,14 @@ export default function SettingsPage() {
                                         />
                                         <Label htmlFor="auto-backup-enabled">Enable automatic backups</Label>
                                     </div>
-                                    {localAutoBackupSettings.lastBackup && (
+                                    {localAutoBackupSettings.lastBackup ? (
                                         <p className="text-xs text-muted-foreground">
-                                            Last auto backup: {format(new Date(localAutoBackupSettings.lastBackup), 'dd MMM, yyyy - p')}
+                                            Last backup: {format(new Date(localAutoBackupSettings.lastBackup), 'dd MMM, yyyy - p')}
                                         </p>
+                                    ) : (
+                                      <p className="text-xs text-muted-foreground">
+                                          No automatic backup has been created yet.
+                                      </p>  
                                     )}
                                 </div>
                                 {localAutoBackupSettings.enabled && (
@@ -1203,9 +1207,9 @@ export default function SettingsPage() {
                             </AlertDialogDescription>
                         </AlertDialogHeader>
                         {restoreFile && (
-                             <div className="mt-4 bg-muted p-3 rounded-md text-foreground">
-                                <div className="font-medium">{restoreFile?.name}</div>
-                                <div className="text-sm text-muted-foreground">Backup Date: {restoreFile ? parseBackupDate(restoreFile.name) : 'N/A'}</div>
+                            <div className="mt-4 bg-muted p-3 rounded-md text-foreground">
+                               <div className="font-medium">{restoreFile?.name}</div>
+                               <div className="text-sm text-muted-foreground">Backup Date: {restoreFile ? parseBackupDate(restoreFile.name) : 'N/A'}</div>
                             </div>
                         )}
                         <AlertDialogFooter>
