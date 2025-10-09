@@ -21,7 +21,7 @@ import { z } from 'zod';
 import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover';
 import { ScrollArea } from '@/components/ui/scroll-area';
 import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle, AlertDialogTrigger } from "@/components/ui/alert-dialog";
-import type { AutoBackupSettings, CompanyDetails, TransactionCategory, NewCategoryData, PasswordSettings, ProtectedAction, ClientCompany } from '@/lib/types';
+import type { AutoBackupSettings, CompanyDetails, TransactionCategory, NewCategoryData, PasswordSettings, ProtectedAction } from '@/lib/types';
 import { Switch } from '@/components/ui/switch';
 import { PasswordPromptDialog } from '@/components/PasswordPromptDialog';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
@@ -330,7 +330,6 @@ function CategoryDialog({ type, category, onSave, children }: CategoryDialogProp
 const navItems = [
     { id: 'appearance', label: 'Appearance', icon: Palette },
     { id: 'company', label: 'My Company', icon: Building },
-    { id: 'companies', label: 'Client Companies', icon: Users },
     { id: 'templates', label: 'Templates', icon: LayoutTemplate },
     { id: 'categories', label: 'Categories', icon: Tags },
     { id: 'security', label: 'Security', icon: Shield },
@@ -390,10 +389,6 @@ export default function SettingsPage() {
         setAppIcon,
         appTheme,
         setAppTheme,
-        clientCompanies,
-        addClientCompany,
-        updateClientCompany,
-        deleteClientCompany,
     } = useSettingsContext();
 
     const { theme, setTheme } = useTheme();
@@ -402,9 +397,6 @@ export default function SettingsPage() {
     const [newPassword, setNewPassword] = useState('');
     const [confirmNewPassword, setConfirmNewPassword] = useState('');
     
-    const [newClientCompanyName, setNewClientCompanyName] = useState('');
-    const [editingClientCompany, setEditingClientCompany] = useState<ClientCompany | null>(null);
-
     const [activeTab, setActiveTab] = useState<NavItem>('appearance');
 
     const [localPasswordSettings, setLocalPasswordSettings] = useState<PasswordSettings>(passwordSettings);
@@ -660,18 +652,6 @@ export default function SettingsPage() {
         setLocalPasswordSettings(prev => ({ ...prev, securityQuestions: prev.securityQuestions.filter((_, i) => i !== index) }));
     };
 
-    const handleAddClientCompany = () => {
-        if (!newClientCompanyName.trim()) return;
-        addClientCompany(newClientCompanyName.trim());
-        setNewClientCompanyName('');
-    };
-
-    const handleUpdateClientCompany = () => {
-        if (!editingClientCompany || !editingClientCompany.name.trim()) return;
-        updateClientCompany(editingClientCompany.id, editingClientCompany.name.trim());
-        setEditingClientCompany(null);
-    };
-
     const renderContent = (tab: NavItem) => {
         switch (tab) {
             case 'appearance':
@@ -822,70 +802,6 @@ export default function SettingsPage() {
                                 Save Company Details
                             </Button>
                         </CardFooter>
-                    </Card>
-                );
-            case 'companies':
-                return (
-                    <Card>
-                        <CardHeader>
-                            <CardTitle>Client Companies</CardTitle>
-                            <CardDescription>Manage the list of companies you work with.</CardDescription>
-                        </CardHeader>
-                        <CardContent className="space-y-4">
-                            <div className="flex gap-2">
-                                <Input 
-                                    placeholder="New company name..."
-                                    value={newClientCompanyName}
-                                    onChange={(e) => setNewClientCompanyName(e.target.value)}
-                                    onKeyDown={(e) => e.key === 'Enter' && handleAddClientCompany()}
-                                />
-                                <Button onClick={handleAddClientCompany}><PlusCircle className="mr-2 h-4 w-4" /> Add</Button>
-                            </div>
-                            <ScrollArea className="h-72 border rounded-md">
-                                {clientCompanies.map(company => (
-                                    <div key={company.id} className="flex items-center p-2 border-b">
-                                        {editingClientCompany?.id === company.id ? (
-                                            <Input 
-                                                value={editingClientCompany.name}
-                                                onChange={(e) => setEditingClientCompany({...editingClientCompany, name: e.target.value})}
-                                                onBlur={handleUpdateClientCompany}
-                                                onKeyDown={(e) => e.key === 'Enter' && handleUpdateClientCompany()}
-                                                autoFocus
-                                                className="h-8"
-                                            />
-                                        ) : (
-                                            <p className="flex-1 font-medium text-sm">{company.name}</p>
-                                        )}
-                                        
-                                        <Button variant="ghost" size="icon" className="h-8 w-8" onClick={() => setEditingClientCompany(company)}>
-                                            <Edit className="h-4 w-4"/>
-                                        </Button>
-                                        <AlertDialog>
-                                            <AlertDialogTrigger asChild>
-                                                <Button variant="ghost" size="icon" className="h-8 w-8 text-destructive">
-                                                    <Trash2 className="h-4 w-4"/>
-                                                </Button>
-                                            </AlertDialogTrigger>
-                                            <AlertDialogContent>
-                                                <AlertDialogHeader>
-                                                    <AlertDialogTitle>Delete "{company.name}"?</AlertDialogTitle>
-                                                    <AlertDialogDescription>
-                                                        This will remove the company from the list. It will not affect existing employee data.
-                                                    </AlertDialogDescription>
-                                                </AlertDialogHeader>
-                                                <AlertDialogFooter>
-                                                    <AlertDialogCancel>Cancel</AlertDialogCancel>
-                                                    <AlertDialogAction onClick={() => deleteClientCompany(company.id)}>Delete</AlertDialogAction>
-                                                </AlertDialogFooter>
-                                            </AlertDialogContent>
-                                        </AlertDialog>
-                                    </div>
-                                ))}
-                                {clientCompanies.length === 0 && (
-                                    <p className="p-4 text-center text-muted-foreground">No companies added yet.</p>
-                                )}
-                            </ScrollArea>
-                        </CardContent>
                     </Card>
                 );
             case 'templates':

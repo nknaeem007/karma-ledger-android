@@ -2,7 +2,7 @@
 "use client";
 
 import React, { createContext, useState, ReactNode, useEffect, useCallback, useMemo, useContext } from 'react';
-import type { TransactionCategory, NewCategoryData, AutoBackupSettings, PasswordSettings, CompanyDetails, ClientCompany } from '@/lib/types';
+import type { TransactionCategory, NewCategoryData, AutoBackupSettings, PasswordSettings, CompanyDetails } from '@/lib/types';
 import { useAppComponent, defaultPasswordSettings, defaultCompanyDetails, defaultAutoBackupSettings, Settings } from './AppContext';
 import { initialCategories } from '@/lib/initial-data';
 import { useTheme } from 'next-themes';
@@ -27,10 +27,6 @@ interface SettingsContextType {
     setAutoBackupSettings: (settings: AutoBackupSettings) => void;
     appIcon: string | null;
     setAppIcon: (icon: string | null) => void;
-    clientCompanies: ClientCompany[];
-    addClientCompany: (name: string) => void;
-    updateClientCompany: (id: string, name: string) => void;
-    deleteClientCompany: (id: string) => void;
 }
 
 
@@ -54,10 +50,6 @@ export const SettingsContext = createContext<SettingsContextType>({
     setPasswordSettings: () => {},
     appIcon: null,
     setAppIcon: () => {},
-    clientCompanies: [],
-    addClientCompany: () => {},
-    updateClientCompany: () => {},
-    deleteClientCompany: () => {},
 });
 
 export const useSettingsContext = () => useContext(SettingsContext);
@@ -66,7 +58,7 @@ export const SettingsProvider = ({ children }: { children: ReactNode }) => {
     const { isLoaded, _allSettings, _setAllSettings, _appIcon, _setAppIcon, generateUniqueId } = useAppComponent();
     const { setTheme } = useTheme();
 
-    const { categories, adminPassword, passwordSettings, appTheme, paymentSlipTemplate, companyDetails, autoBackupSettings, clientCompanies } = _allSettings;
+    const { categories, adminPassword, passwordSettings, appTheme, paymentSlipTemplate, companyDetails, autoBackupSettings } = _allSettings;
     const { credit, debit } = categories || {credit: [], debit: []};
 
     const setAdminPassword = useCallback((pw: string | null) => {
@@ -134,29 +126,7 @@ export const SettingsProvider = ({ children }: { children: ReactNode }) => {
         }));
     }, [isLoaded, _setAllSettings]);
 
-    const addClientCompany = useCallback((name: string) => {
-        if (!isLoaded) return;
-        const newCompany: ClientCompany = { id: generateUniqueId('comp'), name };
-        _setAllSettings(prev => ({ ...prev, clientCompanies: [...(prev.clientCompanies || []), newCompany] }));
-    }, [isLoaded, _setAllSettings, generateUniqueId]);
-
-    const updateClientCompany = useCallback((id: string, name: string) => {
-        if (!isLoaded) return;
-        _setAllSettings(prev => ({
-            ...prev,
-            clientCompanies: (prev.clientCompanies || []).map(c => c.id === id ? { ...c, name } : c)
-        }));
-    }, [isLoaded, _setAllSettings]);
-
-    const deleteClientCompany = useCallback((id: string) => {
-        if (!isLoaded) return;
-        _setAllSettings(prev => ({
-            ...prev,
-            clientCompanies: (prev.clientCompanies || []).filter(c => c.id !== id)
-        }));
-    }, [isLoaded, _setAllSettings]);
-
-    const contextValue: Omit<SettingsContextType, 'isRealtimeSyncEnabled' | 'setIsRealtimeSyncEnabled'> = {
+    const contextValue: Omit<SettingsContextType, 'isRealtimeSyncEnabled' | 'setIsRealtimeSyncEnabled' | 'clientCompanies' | 'addClientCompany' | 'updateClientCompany' | 'deleteClientCompany'> = {
         creditCategories: credit || [], 
         debitCategories: debit || [],
         addCategory, updateCategory, deleteCategory,
@@ -168,10 +138,6 @@ export const SettingsProvider = ({ children }: { children: ReactNode }) => {
         autoBackupSettings: autoBackupSettings || defaultAutoBackupSettings, setAutoBackupSettings,
         appIcon: _appIcon,
         setAppIcon: _setAppIcon,
-        clientCompanies: clientCompanies || [],
-        addClientCompany,
-        updateClientCompany,
-        deleteClientCompany,
     };
 
     return (
