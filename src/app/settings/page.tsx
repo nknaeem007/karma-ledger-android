@@ -25,7 +25,7 @@ import type { AutoBackupSettings, CompanyDetails, TransactionCategory, NewCatego
 import { Switch } from '@/components/ui/switch';
 import { PasswordPromptDialog } from '@/components/PasswordPromptDialog';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
-import { useIsMobile } from '@/hooks/use-mobile';
+import { useIsMobile } from '@/hooks/use-is-mobile';
 import { Checkbox } from '@/components/ui/checkbox';
 import { ClientOnly } from '@/components/client/ClientOnly';
 import { useSettingsContext } from '@/context/SettingsContext';
@@ -507,7 +507,7 @@ export default function SettingsPage() {
         const minute = timePart.substring(2, 4);
         try {
             const date = new Date(`${year}-${month}-${day}T${hour}:${minute}:00`);
-            return format(date, 'dd MMM, yyyy - hh:mm a');
+            return format(date, 'd MMMM, p');
         } catch {
             return "Invalid date in filename";
         }
@@ -1087,8 +1087,8 @@ export default function SettingsPage() {
                                         <Label htmlFor="auto-backup-enabled">Enable automatic backups</Label>
                                     </div>
                                     {localAutoBackupSettings.lastBackup ? (
-                                        <p className="text-xs text-muted-foreground">
-                                            Last backup: {format(new Date(localAutoBackupSettings.lastBackup), 'dd MMM, yyyy - p')}
+                                        <p className="text-sm text-muted-foreground">
+                                            Last backup: <span className="font-medium text-foreground">{format(new Date(localAutoBackupSettings.lastBackup), 'd MMMM, p')}</span>
                                         </p>
                                     ) : (
                                       <p className="text-xs text-muted-foreground">
