@@ -28,6 +28,10 @@ export type PasswordSettings = {
     autoLockDebit: boolean;
 };
 
+export type ClientCompany = {
+    id: string;
+    name: string;
+}
 
 export type Employee = {
     id: string;

@@ -5,7 +5,7 @@ import React, { createContext, useState, ReactNode, useCallback, useMemo, useRef
 import { useDataPersistence } from '@/hooks/useDataPersistence';
 import { initialCategories } from '@/lib/initial-data';
 import JSZip from 'jszip';
-import type { Employee, Transaction, Reminder, StoredSlip, AutoBackupSettings, CompanyDetails, PasswordSettings, TransactionCategory, SpecialDeduction } from '@/lib/types';
+import type { Employee, Transaction, Reminder, StoredSlip, AutoBackupSettings, CompanyDetails, PasswordSettings, TransactionCategory, SpecialDeduction, ClientCompany } from '@/lib/types';
 import { Loader2 } from 'lucide-react';
 import { useToast } from '@/hooks/use-toast';
 import { format } from 'date-fns';
@@ -29,6 +29,7 @@ export type Settings = {
     paymentSlipTemplate: string;
     companyDetails: CompanyDetails;
     autoBackupSettings: AutoBackupSettings;
+    clientCompanies: ClientCompany[];
 }
 
 interface AppContextType {
@@ -92,6 +93,7 @@ export const AppProvider = ({ children }: { children: ReactNode }) => {
         paymentSlipTemplate: 'template1',
         companyDetails: defaultCompanyDetails,
         autoBackupSettings: defaultAutoBackupSettings,
+        clientCompanies: [],
     });
     const { data: attachments, setData: setAttachments, isLoaded: attachmentsLoaded } = useDataPersistence<Record<string, {name: string, dataUrl: string}>>('attachments', {});
     const { data: appIcon, setData: setAppIcon, isLoaded: iconLoaded } = useDataPersistence<string | null>('appIcon', null);
@@ -148,6 +150,7 @@ export const AppProvider = ({ children }: { children: ReactNode }) => {
                 paymentSlipTemplate: 'template1',
                 companyDetails: defaultCompanyDetails,
                 autoBackupSettings: defaultAutoBackupSettings,
+                clientCompanies: [],
             };
 
             const restoredSettings: Settings = {
@@ -155,6 +158,7 @@ export const AppProvider = ({ children }: { children: ReactNode }) => {
                 ...data.settings,
                 passwordSettings: { ...defaultPasswordSettings, ...(data.settings?.passwordSettings || {}) },
                 autoBackupSettings: { ...defaultAutoBackupSettings, ...(data.settings?.autoBackupSettings || {}) },
+                clientCompanies: data.settings?.clientCompanies || [],
             };
             
             setRawEmployees(data.employees || []);
@@ -187,6 +191,7 @@ export const AppProvider = ({ children }: { children: ReactNode }) => {
             paymentSlipTemplate: 'template1',
             companyDetails: defaultCompanyDetails,
             autoBackupSettings: defaultAutoBackupSettings,
+            clientCompanies: [],
         });
         setAppIcon(null);
         setAttachments({});

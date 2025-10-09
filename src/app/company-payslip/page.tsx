@@ -28,7 +28,7 @@ type EmployeePayEntry = {
 
 export default function CompanyPayslipPage() {
     const { employees } = useEmployeeContext();
-    const { companyDetails } = useSettingsContext();
+    const { companyDetails, clientCompanies } = useSettingsContext();
     const { toast } = useToast();
 
     const [selectedCompany, setSelectedCompany] = React.useState<string>('');
@@ -38,8 +38,6 @@ export default function CompanyPayslipPage() {
     const [payslipNo, setPayslipNo] = React.useState('');
     const [employeeEntries, setEmployeeEntries] = React.useState<EmployeePayEntry[]>([]);
     const [isGenerating, setIsGenerating] = React.useState(false);
-
-    const uniqueCompanies = React.useMemo(() => Array.from(new Set(employees.map(e => e.company).filter(Boolean))), [employees]);
 
     React.useEffect(() => {
         if (selectedCompany) {
@@ -171,7 +169,7 @@ export default function CompanyPayslipPage() {
                                     <div className="flex items-center gap-2"><Users className="h-4 w-4 text-muted-foreground" /><SelectValue placeholder="Select a company" /></div>
                                 </SelectTrigger>
                                 <SelectContent>
-                                    {uniqueCompanies.map(c => <SelectItem key={c} value={c}>{c}</SelectItem>)}
+                                    {clientCompanies.map(c => <SelectItem key={c.id} value={c.name}>{c.name}</SelectItem>)}
                                 </SelectContent>
                             </Select>
                         </div>
@@ -263,4 +261,3 @@ export default function CompanyPayslipPage() {
         </Card>
     );
 }
-
