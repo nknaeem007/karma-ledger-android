@@ -29,6 +29,7 @@ import {
   Award,
   WifiOff,
   Loader2,
+  Building,
 } from 'lucide-react';
 import {
   Sidebar,
@@ -77,6 +78,7 @@ const menuItems = [
   { href: '/gallery', label: 'Gallery', icon: GalleryVertical },
   { href: '/bulk-advance', label: 'Bulk Advance', icon: UserPlus },
   { href: '/bulk-transactions', label: 'Bulk Transactions', icon: Users },
+  { href: '/company-payslip', label: 'Company Payslip', icon: Building },
 ];
 
 export function AppLayout({ children }: { children: React.ReactNode }) {
