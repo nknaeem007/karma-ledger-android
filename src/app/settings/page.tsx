@@ -6,7 +6,7 @@ import { useForm } from 'react-hook-form';
 import { Card, CardHeader, CardTitle, CardDescription, CardContent, CardFooter } from "@/components/ui/card";
 import { Label } from "@/components/ui/label";
 import { RadioGroup, RadioGroupItem } from "@/components/ui/radio-group";
-import { Check, Upload, Download, Clock, Save, Building, PlusCircle, Trash2, Edit, Tag, icons, Search, AlertTriangle, Smartphone, Palette, LayoutTemplate, Shield, Database, Tags, Eye, KeyRound, HelpCircle, FileUp, LogOut, Loader2, LogIn, Text, Wifi } from 'lucide-react';
+import { Users, Check, Upload, Download, Clock, Save, Building, PlusCircle, Trash2, Edit, Tag, icons, Search, AlertTriangle, Smartphone, Palette, LayoutTemplate, Shield, Database, Tags, Eye, KeyRound, HelpCircle, FileUp, LogOut, Loader2, LogIn, Text, Wifi } from 'lucide-react';
 import { cn } from "@/lib/utils";
 import { Button } from '@/components/ui/button';
 import { useToast } from '@/hooks/use-toast';
@@ -350,7 +350,7 @@ const protectedActionOptions: { id: ProtectedAction, label: string }[] = [
 ];
 
 const parseBackupDate = (filename: string): string => {
-    const match = filename.match(/kl-(\d{6})-(\d{4})\.zip/);
+    const match = filename.match(/kl-.*(\d{6})-(\d{4})\.zip/);
     if (!match) return "Invalid backup file";
     const datePart = match[1];
     const timePart = match[2];
@@ -1171,7 +1171,7 @@ export default function SettingsPage() {
                                         <Label htmlFor="auto-backup-enabled">Enable automatic backups</Label>
                                     </div>
                                     {localAutoBackupSettings.lastBackup ? (
-                                        <p className="text-sm text-muted-foreground">
+                                         <p className="text-sm text-muted-foreground">
                                             Last backup: <span className="font-medium text-foreground">{format(new Date(localAutoBackupSettings.lastBackup), "d MMMM, p")}</span>
                                         </p>
                                     ) : (
