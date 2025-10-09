@@ -348,6 +348,24 @@ const protectedActionOptions: { id: ProtectedAction, label: string }[] = [
     { id: 'removeAdminPassword', label: 'Remove Admin Password'},
 ];
 
+const parseBackupDate = (filename: string): string => {
+    const match = filename.match(/kl-(\d{6})-(\d{4})\.zip/);
+    if (!match) return "Invalid backup file";
+    const datePart = match[1];
+    const timePart = match[2];
+    const year = `20${datePart.substring(0, 2)}`;
+    const month = datePart.substring(2, 4);
+    const day = datePart.substring(4, 6);
+    const hour = timePart.substring(0, 2);
+    const minute = timePart.substring(2, 4);
+    try {
+        const date = new Date(`${year}-${month}-${day}T${hour}:${minute}:00`);
+        return format(date, 'd MMMM, p');
+    } catch {
+        return "Invalid date in filename";
+    }
+};
+
 export default function SettingsPage() {
     const { toast } = useToast();
     const {
@@ -494,24 +512,6 @@ export default function SettingsPage() {
         }
          event.target.value = '';
     }
-
-    const parseBackupDate = (filename: string): string => {
-        const match = filename.match(/kl-(\d{6})-(\d{4})\.zip/);
-        if (!match) return "Invalid backup file";
-        const datePart = match[1];
-        const timePart = match[2];
-        const year = `20${datePart.substring(0, 2)}`;
-        const month = datePart.substring(2, 4);
-        const day = datePart.substring(4, 6);
-        const hour = timePart.substring(0, 2);
-        const minute = timePart.substring(2, 4);
-        try {
-            const date = new Date(`${year}-${month}-${day}T${hour}:${minute}:00`);
-            return format(date, 'd MMMM, p');
-        } catch {
-            return "Invalid date in filename";
-        }
-    };
     
     const handleAutoBackupSettingsSave = () => {
         setAutoBackupSettings(localAutoBackupSettings);
@@ -1225,3 +1225,5 @@ export default function SettingsPage() {
         </div>
     );
 }
+
+    
