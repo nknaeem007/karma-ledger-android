@@ -1088,7 +1088,7 @@ export default function SettingsPage() {
                                     </div>
                                     {localAutoBackupSettings.lastBackup ? (
                                         <p className="text-sm text-muted-foreground">
-                                            Last backup: <span className="font-medium text-foreground">{format(new Date(localAutoBackupSettings.lastBackup), 'd MMMM, p')}</span>
+                                            Last backup: <span className="font-medium text-foreground">{format(new Date(localAutoBackupSettings.lastBackup), "d MMMM, p")}</span>
                                         </p>
                                     ) : (
                                       <p className="text-xs text-muted-foreground">
@@ -1197,7 +1197,7 @@ export default function SettingsPage() {
                     </div>
                 )}
 
-                <AlertDialog open={!!restoreFile} onOpenChange={(open) => !open && setRestoreFile(null)}>
+                 <AlertDialog open={!!restoreFile} onOpenChange={(open) => !open && setRestoreFile(null)}>
                     <AlertDialogContent>
                         <AlertDialogHeader>
                             <AlertDialogTitle>Confirm Restore</AlertDialogTitle>
@@ -1207,8 +1207,8 @@ export default function SettingsPage() {
                         </AlertDialogHeader>
                         {restoreFile && (
                             <div className="mt-4 bg-muted p-3 rounded-md text-foreground">
-                               <div className="font-medium">{restoreFile?.name}</div>
-                               <div className="text-sm text-muted-foreground">Backup Date: {restoreFile ? parseBackupDate(restoreFile.name) : 'N/A'}</div>
+                                <div className="font-medium">{restoreFile?.name}</div>
+                                <div className="text-sm text-muted-foreground">Backup Date: {restoreFile ? parseBackupDate(restoreFile.name) : 'N/A'}</div>
                             </div>
                         )}
                         <AlertDialogFooter>
@@ -1225,5 +1225,3 @@ export default function SettingsPage() {
         </div>
     );
 }
-
-    
