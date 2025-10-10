@@ -72,7 +72,7 @@ const EarningItemDialog: React.FC<{
             <Label htmlFor="earning-name">Name / Description</Label>
             <Input id="earning-name" value={name} onChange={(e) => setName(e.target.value)} placeholder="e.g. Rizwan Welder" />
           </div>
-          <div className="grid grid-cols-2 gap-4">
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
             <div className="space-y-2">
               <Label htmlFor="earning-hours">Total Hours</Label>
               <Input id="earning-hours" type="number" value={hours} onChange={(e) => setHours(Number(e.target.value))} placeholder="0" />
@@ -208,9 +208,9 @@ export default function CompanyPayslipPage() {
   return (
     <>
       <form onSubmit={form.handleSubmit(onSubmit)}>
-        <Card className="w-full max-w-2xl mx-auto">
+        <Card className="w-full max-w-4xl mx-auto">
           <CardHeader>
-            <div className="flex justify-between items-center">
+            <div className="flex flex-col sm:flex-row justify-between items-center gap-2">
               <Button type="button" variant="ghost" size="sm"><ArrowLeft className="mr-2" /> Cancel</Button>
               <h2 className="text-lg font-semibold">New Company Payslip</h2>
               <Button type="submit" variant="ghost" size="sm"><Download className="mr-2"/> Download</Button>
@@ -226,7 +226,7 @@ export default function CompanyPayslipPage() {
                     render={({ field }) => <Input placeholder="Client Company Name" className="text-lg h-auto p-2 border-0 shadow-none focus-visible:ring-0 text-center sm:text-left" {...field} />}
                 />
               <Card className="p-4 bg-muted/50">
-                <div className="space-y-3">
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                   <Controller
                       control={form.control}
                       name="payslipNo"
