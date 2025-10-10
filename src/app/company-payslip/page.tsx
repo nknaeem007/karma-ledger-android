@@ -16,6 +16,7 @@ import { DatePicker } from '@/components/client/DatePicker';
 import jsPDF from 'jspdf';
 import 'jspdf-autotable';
 import { format } from 'date-fns';
+import { cn } from '@/lib/utils';
 
 const earningItemSchema = z.object({
   id: z.string(),
@@ -103,6 +104,7 @@ export default function CompanyPayslipPage() {
     resolver: zodResolver(payslipSchema),
     defaultValues: {
       clientName: '',
+      payslipNo: '',
       payslipDate: new Date(),
       wagesFrom: new Date(),
       wagesTo: new Date(),
