@@ -72,7 +72,7 @@ const EarningItemDialog: React.FC<{
             <Label htmlFor="earning-name">Name / Description</Label>
             <Input id="earning-name" value={name} onChange={(e) => setName(e.target.value)} placeholder="e.g. Rizwan Welder" />
           </div>
-          <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+          <div className="grid grid-cols-2 gap-4">
             <div className="space-y-2">
               <Label htmlFor="earning-hours">Total Hours</Label>
               <Input id="earning-hours" type="number" value={hours} onChange={(e) => setHours(Number(e.target.value))} placeholder="0" />
@@ -245,20 +245,20 @@ export default function CompanyPayslipPage() {
                           render={({ field }) => <DatePicker date={field.value} setDate={field.onChange} className="text-right border-0 bg-transparent shadow-none focus-visible:ring-0 p-0 h-auto justify-end" />}
                       />
                   </div>
-                  <div className="flex flex-col sm:flex-row sm:items-center">
-                      <Label className="w-28 text-muted-foreground mb-1 sm:mb-0">Wages From</Label>
+                  <div className="flex items-center">
+                      <Label className="w-28 text-muted-foreground">Wages From</Label>
                        <Controller
                           control={form.control}
                           name="wagesFrom"
-                          render={({ field }) => <DatePicker date={field.value} setDate={field.onChange} className="text-right border-0 bg-transparent shadow-none focus-visible:ring-0 p-0 h-auto justify-start sm:justify-end" />}
+                          render={({ field }) => <DatePicker date={field.value} setDate={field.onChange} className="text-right border-0 bg-transparent shadow-none focus-visible:ring-0 p-0 h-auto justify-end" />}
                       />
                   </div>
-                  <div className="flex flex-col sm:flex-row sm:items-center">
-                      <Label className="w-28 text-muted-foreground mb-1 sm:mb-0">Wages To</Label>
+                  <div className="flex items-center">
+                      <Label className="w-28 text-muted-foreground">Wages To</Label>
                       <Controller
                           control={form.control}
                           name="wagesTo"
-                          render={({ field }) => <DatePicker date={field.value} setDate={field.onChange} className="text-right border-0 bg-transparent shadow-none focus-visible:ring-0 p-0 h-auto justify-start sm:justify-end" />}
+                          render={({ field }) => <DatePicker date={field.value} setDate={field.onChange} className="text-right border-0 bg-transparent shadow-none focus-visible:ring-0 p-0 h-auto justify-end" />}
                       />
                   </div>
                 </div>
