@@ -232,29 +232,6 @@ export default function CompanyPayslipPage() {
         doc.save(`Company-Payslip-${data.clientName}-${format(parseISO(data.payslipDate), 'yyyy-MM-dd')}.pdf`);
     };
 
-    const onSubmit = (data: PayslipFormValues) => {
-        const payslipData: Omit<StoredCompanyPayslip, 'id' | 'createdAt'> = {
-            ...data,
-            payslipDate: data.payslipDate.toISOString(),
-            wagesFrom: data.wagesFrom.toISOString(),
-            wagesTo: data.wagesTo.toISOString(),
-            grossPay,
-            totalDeductions,
-            netPay,
-        };
-        
-        const isDuplicating = !!(editId || duplicateId);
-        const savedSlip = savePayslip(payslipData, isDuplicating ? undefined : editId);
-        
-        toast({
-            title: `Payslip ${isDuplicating ? 'Duplicated' : (editId ? 'Updated' : 'Saved')}`,
-            description: `The payslip for ${data.clientName} has been saved.`,
-        });
-        
-        generatePdf(savedSlip);
-        router.push('/company-payslips');
-    };
-
     const handleSave = form.handleSubmit((data) => {
         const payslipData: Omit<StoredCompanyPayslip, 'id' | 'createdAt'> = {
             ...data,
@@ -274,7 +251,9 @@ export default function CompanyPayslipPage() {
             description: `The payslip for ${data.clientName} has been saved.`,
         });
         
-        generatePdf(savedSlip);
+        if (savedSlip) {
+            generatePdf(savedSlip);
+        }
         router.push('/company-payslips');
     });
 
@@ -282,6 +261,7 @@ export default function CompanyPayslipPage() {
         const payslipData: Omit<StoredCompanyPayslip, 'id' | 'createdAt'> = {
             ...data,
             payslipDate: data.payslipDate.toISOString(),
+            payslipNo: '',
             wagesFrom: data.wagesFrom.toISOString(),
             wagesTo: data.wagesTo.toISOString(),
             grossPay,
@@ -296,7 +276,9 @@ export default function CompanyPayslipPage() {
             description: `A new payslip for ${data.clientName} has been created.`,
         });
         
-        generatePdf(savedSlip);
+        if (savedSlip) {
+            generatePdf(savedSlip);
+        }
         router.push('/company-payslips');
     });
   
@@ -317,7 +299,6 @@ export default function CompanyPayslipPage() {
           </CardHeader>
           <CardContent className="space-y-6">
             
-            {/* Main Details */}
             <div className="space-y-4">
                  <Controller
                     control={form.control}
@@ -374,7 +355,6 @@ export default function CompanyPayslipPage() {
               </Card>
             </div>
 
-            {/* Earnings */}
             <div>
               <h3 className="text-lg font-semibold mb-2 px-1">Earnings</h3>
               <div className="space-y-1">
@@ -398,7 +378,6 @@ export default function CompanyPayslipPage() {
               </div>
             </div>
 
-             {/* Deductions */}
             <div>
               <h3 className="text-lg font-semibold mb-2 px-1">Deductions</h3>
               <div className="space-y-1">
@@ -407,7 +386,7 @@ export default function CompanyPayslipPage() {
                     <Input {...form.register(`deductions.${index}.name`)} placeholder="Deduction name" className="border-0 shadow-none focus-visible:ring-0"/>
                     <div className="relative">
                         <IndianRupee className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground"/>
-                        <Input type="number" {...form.register(`deductions.${index}.amount`, { valueAsNumber: true })} placeholder="0.00" value={item.amount || ''} className="pl-8 text-right w-32 border-0 shadow-none focus-visible:ring-0" />
+                        <Input type="number" {...form.register(`deductions.${index}.amount`)} placeholder="0.00" value={item.amount || ''} className="pl-8 text-right w-32 border-0 shadow-none focus-visible:ring-0" />
                     </div>
                     <Button type="button" variant="ghost" size="icon" className="h-8 w-8 text-destructive invisible group-hover:visible" onClick={() => removeDeduction(index)}><Trash2 className="h-4 w-4"/></Button>
                   </div>
@@ -441,3 +420,5 @@ export default function CompanyPayslipPage() {
     </>
   );
 }
+
+    
