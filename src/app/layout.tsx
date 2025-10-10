@@ -13,6 +13,7 @@ import { PaymentSlipProvider } from '@/context/PaymentSlipContext';
 import { SettingsProvider, useSettingsContext } from '@/context/SettingsContext';
 import { AppProvider } from '@/context/AppContext';
 import { cn } from '@/lib/utils';
+import { CompanyPayslipProvider } from '@/context/CompanyPayslipContext';
 
 function ThemeController({ children }: { children: React.ReactNode }) {
   const { appTheme } = useSettingsContext();
@@ -53,6 +54,7 @@ export default function RootLayout({
               <ThemeController>
                 <TransactionProvider>
                   <EmployeeProvider>
+                    <CompanyPayslipProvider>
                       <ReminderProvider>
                         <PaymentSlipProvider>
                           <AppLayout>
@@ -60,6 +62,7 @@ export default function RootLayout({
                           </AppLayout>
                         </PaymentSlipProvider>
                       </ReminderProvider>
+                    </CompanyPayslipProvider>
                   </EmployeeProvider>
                 </TransactionProvider>
               </ThemeController>

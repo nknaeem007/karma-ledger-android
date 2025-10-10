@@ -2,7 +2,7 @@
 "use client";
 
 import React, { createContext, useState, ReactNode, useEffect, useCallback, useMemo, useContext } from 'react';
-import type { TransactionCategory, NewCategoryData, AutoBackupSettings, PasswordSettings, CompanyDetails } from '@/lib/types';
+import type { TransactionCategory, NewCategoryData, AutoBackupSettings, PasswordSettings, CompanyDetails, ClientCompany } from '@/lib/types';
 import { useAppComponent, defaultPasswordSettings, defaultCompanyDetails, defaultAutoBackupSettings, Settings } from './AppContext';
 import { initialCategories } from '@/lib/initial-data';
 import { useTheme } from 'next-themes';
@@ -13,6 +13,10 @@ interface SettingsContextType {
     addCategory: (type: 'credit' | 'debit', category: NewCategoryData) => void;
     updateCategory: (type: 'credit' | 'debit', category: TransactionCategory) => void;
     deleteCategory: (type: 'credit' | 'debit', categoryId: string) => void;
+    clientCompanies: ClientCompany[];
+    addClientCompany: (name: string) => void;
+    updateClientCompany: (id: string, name: string) => void;
+    deleteClientCompany: (id: string) => void;
     adminPassword: string | null;
     setAdminPassword: (password: string | null) => void;
     passwordSettings: PasswordSettings;
@@ -36,6 +40,10 @@ export const SettingsContext = createContext<SettingsContextType>({
     addCategory: () => {},
     updateCategory: () => {},
     deleteCategory: () => {},
+    clientCompanies: [],
+    addClientCompany: () => {},
+    updateClientCompany: () => {},
+    deleteClientCompany: () => {},
     adminPassword: null,
     setAdminPassword: () => {},
     passwordSettings: defaultPasswordSettings,
@@ -58,7 +66,7 @@ export const SettingsProvider = ({ children }: { children: ReactNode }) => {
     const { isLoaded, _allSettings, _setAllSettings, _appIcon, _setAppIcon, generateUniqueId } = useAppComponent();
     const { setTheme } = useTheme();
 
-    const { categories, adminPassword, passwordSettings, appTheme, paymentSlipTemplate, companyDetails, autoBackupSettings } = _allSettings;
+    const { categories, clientCompanies, adminPassword, passwordSettings, appTheme, paymentSlipTemplate, companyDetails, autoBackupSettings } = _allSettings;
     const { credit, debit } = categories || {credit: [], debit: []};
 
     const setAdminPassword = useCallback((pw: string | null) => {
@@ -126,10 +134,37 @@ export const SettingsProvider = ({ children }: { children: ReactNode }) => {
         }));
     }, [isLoaded, _setAllSettings]);
 
-    const contextValue: Omit<SettingsContextType, 'isRealtimeSyncEnabled' | 'setIsRealtimeSyncEnabled' | 'clientCompanies' | 'addClientCompany' | 'updateClientCompany' | 'deleteClientCompany'> = {
+    const addClientCompany = useCallback((name: string) => {
+        if (!isLoaded) return;
+        const newCompany: ClientCompany = { name, id: generateUniqueId('cc') };
+        _setAllSettings(prev => ({
+            ...prev,
+            clientCompanies: [...(prev.clientCompanies || []), newCompany]
+        }));
+    }, [isLoaded, _setAllSettings, generateUniqueId]);
+
+    const updateClientCompany = useCallback((id: string, name: string) => {
+        if (!isLoaded) return;
+        _setAllSettings(prev => ({
+            ...prev,
+            clientCompanies: (prev.clientCompanies || []).map(c => c.id === id ? { ...c, name } : c)
+        }));
+    }, [isLoaded, _setAllSettings]);
+
+    const deleteClientCompany = useCallback((id: string) => {
+        if (!isLoaded) return;
+        _setAllSettings(prev => ({
+            ...prev,
+            clientCompanies: (prev.clientCompanies || []).filter(c => c.id !== id)
+        }));
+    }, [isLoaded, _setAllSettings]);
+
+    const contextValue: SettingsContextType = {
         creditCategories: credit || [], 
         debitCategories: debit || [],
         addCategory, updateCategory, deleteCategory,
+        clientCompanies: clientCompanies || [],
+        addClientCompany, updateClientCompany, deleteClientCompany,
         adminPassword: adminPassword || null, setAdminPassword,
         passwordSettings: passwordSettings || defaultPasswordSettings, setPasswordSettings,
         appTheme: appTheme || 'default', setAppTheme,
@@ -141,7 +176,7 @@ export const SettingsProvider = ({ children }: { children: ReactNode }) => {
     };
 
     return (
-        <SettingsContext.Provider value={contextValue as SettingsContextType}>
+        <SettingsContext.Provider value={contextValue}>
             {children}
         </SettingsContext.Provider>
     );

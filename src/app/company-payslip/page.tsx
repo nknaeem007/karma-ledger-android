@@ -7,7 +7,7 @@ import { Card, CardContent, CardHeader, CardFooter } from '@/components/ui/card'
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Separator } from '@/components/ui/separator';
-import { Plus, Trash2, IndianRupee, ArrowLeft, Download, Save } from 'lucide-react';
+import { Plus, Trash2, IndianRupee, ArrowLeft, Download, Save, Copy, Pencil } from 'lucide-react';
 import { useForm, useFieldArray, Controller } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { z } from 'zod';
@@ -15,8 +15,13 @@ import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter } from '
 import { DatePicker } from '@/components/client/DatePicker';
 import jsPDF from 'jspdf';
 import 'jspdf-autotable';
-import { format } from 'date-fns';
+import { format, parseISO } from 'date-fns';
 import { cn } from '@/lib/utils';
+import { useSettingsContext } from '@/context/SettingsContext';
+import { StoredCompanyPayslip } from '@/lib/types';
+import { useCompanyPayslipContext } from '@/context/CompanyPayslipContext';
+import { useRouter, useSearchParams } from 'next/navigation';
+import { useToast } from '@/hooks/use-toast';
 
 const earningItemSchema = z.object({
   id: z.string(),
@@ -64,7 +69,7 @@ const EarningItemDialog: React.FC<{
 
   return (
     <Dialog open={true} onOpenChange={onClose}>
-      <DialogContent>
+      <DialogContent className="sm:max-w-md">
         <DialogHeader>
           <DialogTitle>{item.id ? 'Edit Earning' : 'Add Earning'}</DialogTitle>
         </DialogHeader>
@@ -98,114 +103,156 @@ const EarningItemDialog: React.FC<{
 };
 
 export default function CompanyPayslipPage() {
-  const [editingEarning, setEditingEarning] = React.useState<Partial<EarningItem> | null>(null);
+    const router = useRouter();
+    const searchParams = useSearchParams();
+    const { toast } = useToast();
+    const { clientCompanies } = useSettingsContext();
+    const { getPayslip, savePayslip } = useCompanyPayslipContext();
 
-  const form = useForm<PayslipFormValues>({
-    resolver: zodResolver(payslipSchema),
-    defaultValues: {
-      clientName: '',
-      payslipNo: '',
-      payslipDate: new Date(),
-      wagesFrom: new Date(),
-      wagesTo: new Date(),
-      earnings: [],
-      deductions: [],
-    },
-  });
+    const [editingEarning, setEditingEarning] = React.useState<Partial<EarningItem> | null>(null);
 
-  const { fields: earnings, append: appendEarning, update: updateEarning, remove: removeEarning } = useFieldArray({
-    control: form.control,
-    name: 'earnings',
-  });
+    const editId = searchParams.get('id');
+    const duplicateId = searchParams.get('duplicate');
+    const payslipToEdit = React.useMemo(() => {
+        const id = editId || duplicateId;
+        return id ? getPayslip(id) : null;
+    }, [editId, duplicateId, getPayslip]);
 
-  const { fields: deductions, append: appendDeduction, remove: removeDeduction } = useFieldArray({
-    control: form.control,
-    name: 'deductions',
-  });
-  
-  const watchedEarnings = form.watch('earnings');
-  const watchedDeductions = form.watch('deductions');
-
-  const grossPay = React.useMemo(() => watchedEarnings.reduce((sum, item) => sum + (item.total || 0), 0), [watchedEarnings]);
-  const totalDeductions = React.useMemo(() => watchedDeductions.reduce((sum, item) => sum + (item.amount || 0), 0), [watchedDeductions]);
-  const netPay = grossPay - totalDeductions;
-
-  const handleSaveEarning = (data: EarningItem) => {
-    const index = earnings.findIndex(item => item.id === data.id);
-    if (index > -1) {
-      updateEarning(index, data);
-    } else {
-      appendEarning(data);
-    }
-    setEditingEarning(null);
-  };
-  
-  const handleDownloadPdf = (data: PayslipFormValues) => {
-    const doc = new jsPDF();
-    
-    doc.setFontSize(18);
-    doc.text('Company Payslip', 14, 22);
-    
-    doc.setFontSize(12);
-    doc.text(data.clientName, 14, 32);
-
-    (doc as any).autoTable({
-        startY: 40,
-        showHead: 'firstPage',
-        body: [
-            ['Payslip No', data.payslipNo || 'N/A'],
-            ['Payslip Date', format(data.payslipDate, 'dd-MM-yyyy')],
-            ['Wages Period', `${format(data.wagesFrom, 'd MMM')} - ${format(data.wagesTo, 'd MMM yyyy')}`]
-        ],
-        theme: 'plain'
-    });
-    
-    const tableStartY = (doc as any).lastAutoTable.finalY + 10;
-
-    doc.setFontSize(14);
-    doc.text('Earnings', 14, tableStartY);
-    (doc as any).autoTable({
-        startY: tableStartY + 2,
-        head: [['Employee', 'Hours', 'Rate', 'Total']],
-        body: data.earnings.map(e => [
-            e.name, 
-            e.hours.toString(), 
-            `₹${e.rate.toLocaleString('en-IN')}`, 
-            `₹${e.total.toLocaleString('en-IN')}`
-        ]),
-        foot: [['Gross Pay', '', '', `₹${grossPay.toLocaleString('en-IN')}`]],
-        footStyles: { fontStyle: 'bold' },
-        headStyles: { fillColor: [22, 163, 74] },
+    const form = useForm<PayslipFormValues>({
+        resolver: zodResolver(payslipSchema),
+        defaultValues: {
+            clientName: '',
+            payslipNo: '',
+            payslipDate: new Date(),
+            wagesFrom: new Date(),
+            wagesTo: new Date(),
+            earnings: [],
+            deductions: [],
+        },
     });
 
-    const deductionsTableStartY = (doc as any).lastAutoTable.finalY + 10;
+    React.useEffect(() => {
+        if (payslipToEdit) {
+            form.reset({
+                ...payslipToEdit,
+                payslipDate: parseISO(payslipToEdit.payslipDate),
+                wagesFrom: parseISO(payslipToEdit.wagesFrom),
+                wagesTo: parseISO(payslipToEdit.wagesTo),
+            });
+        }
+    }, [payslipToEdit, form]);
+
+    const { fields: earnings, append: appendEarning, update: updateEarning, remove: removeEarning } = useFieldArray({
+        control: form.control,
+        name: 'earnings',
+    });
+
+    const { fields: deductions, append: appendDeduction, remove: removeDeduction } = useFieldArray({
+        control: form.control,
+        name: 'deductions',
+    });
+  
+    const watchedEarnings = form.watch('earnings');
+    const watchedDeductions = form.watch('deductions');
+
+    const grossPay = React.useMemo(() => watchedEarnings.reduce((sum, item) => sum + (item.total || 0), 0), [watchedEarnings]);
+    const totalDeductions = React.useMemo(() => watchedDeductions.reduce((sum, item) => sum + (item.amount || 0), 0), [watchedDeductions]);
+    const netPay = grossPay - totalDeductions;
+
+    const handleSaveEarning = (data: EarningItem) => {
+        const index = earnings.findIndex(item => item.id === data.id);
+        if (index > -1) {
+            updateEarning(index, data);
+        } else {
+            appendEarning(data);
+        }
+        setEditingEarning(null);
+    };
+
+    const generatePdf = (data: StoredCompanyPayslip) => {
+        const doc = new jsPDF();
     
-    if (data.deductions.length > 0) {
-        doc.setFontSize(14);
-        doc.text('Deductions', 14, deductionsTableStartY);
+        doc.setFontSize(18);
+        doc.text('Company Payslip', 14, 22);
+    
+        doc.setFontSize(12);
+        doc.text(data.clientName, 14, 32);
+
         (doc as any).autoTable({
-            startY: deductionsTableStartY + 2,
-            head: [['Description', 'Amount']],
-            body: data.deductions.map(d => [d.name, `₹${d.amount.toLocaleString('en-IN')}`]),
-            foot: [['Total Deductions', `₹${totalDeductions.toLocaleString('en-IN')}`]],
-            footStyles: { fontStyle: 'bold' },
-            headStyles: { fillColor: [220, 38, 38] },
+            startY: 40,
+            showHead: 'firstPage',
+            body: [
+                ['Payslip No', data.payslipNo || 'N/A'],
+                ['Payslip Date', format(parseISO(data.payslipDate), 'dd-MM-yyyy')],
+                ['Wages Period', `${format(parseISO(data.wagesFrom), 'd MMM')} - ${format(parseISO(data.wagesTo), 'd MMM yyyy')}`]
+            ],
+            theme: 'plain'
         });
-    }
+    
+        const tableStartY = (doc as any).lastAutoTable.finalY + 10;
 
-    const finalY = (doc as any).lastAutoTable.finalY + 15;
-    doc.setFontSize(16);
-    doc.setFont('helvetica', 'bold');
-    doc.text('Net Pay:', 14, finalY);
-    doc.text(`₹${netPay.toLocaleString('en-IN', { minimumFractionDigits: 2 })}`, doc.internal.pageSize.getWidth() - 14, finalY, { align: 'right' });
+        doc.setFontSize(14);
+        doc.text('Earnings', 14, tableStartY);
+        (doc as any).autoTable({
+            startY: tableStartY + 2,
+            head: [['Employee', 'Hours', 'Rate', 'Total']],
+            body: data.earnings.map(e => [
+                e.name, 
+                e.hours.toString(), 
+                `₹${e.rate.toLocaleString('en-IN')}`, 
+                `₹${e.total.toLocaleString('en-IN')}`
+            ]),
+            foot: [['Gross Pay', '', '', `₹${grossPay.toLocaleString('en-IN')}`]],
+            footStyles: { fontStyle: 'bold' },
+            headStyles: { fillColor: [22, 163, 74] },
+        });
+
+        const deductionsTableStartY = (doc as any).lastAutoTable.finalY + 10;
+    
+        if (data.deductions.length > 0) {
+            doc.setFontSize(14);
+            doc.text('Deductions', 14, deductionsTableStartY);
+            (doc as any).autoTable({
+                startY: deductionsTableStartY + 2,
+                head: [['Description', 'Amount']],
+                body: data.deductions.map(d => [d.name, `₹${d.amount.toLocaleString('en-IN')}`]),
+                foot: [['Total Deductions', `₹${totalDeductions.toLocaleString('en-IN')}`]],
+                footStyles: { fontStyle: 'bold' },
+                headStyles: { fillColor: [220, 38, 38] },
+            });
+        }
+
+        const finalY = (doc as any).lastAutoTable.finalY + 15;
+        doc.setFontSize(16);
+        doc.setFont('helvetica', 'bold');
+        doc.text('Net Pay:', 14, finalY);
+        doc.text(`₹${netPay.toLocaleString('en-IN', { minimumFractionDigits: 2 })}`, doc.internal.pageSize.getWidth() - 14, finalY, { align: 'right' });
 
 
-    doc.save(`Company-Payslip-${data.clientName}-${format(data.payslipDate, 'yyyy-MM-dd')}.pdf`);
-  };
+        doc.save(`Company-Payslip-${data.clientName}-${format(parseISO(data.payslipDate), 'yyyy-MM-dd')}.pdf`);
+    };
 
-  const onSubmit = (data: PayslipFormValues) => {
-    handleDownloadPdf(data);
-  };
+    const onSubmit = (data: PayslipFormValues) => {
+        const payslipData: Omit<StoredCompanyPayslip, 'id' | 'createdAt'> = {
+            ...data,
+            payslipDate: data.payslipDate.toISOString(),
+            wagesFrom: data.wagesFrom.toISOString(),
+            wagesTo: data.wagesTo.toISOString(),
+            grossPay,
+            totalDeductions,
+            netPay,
+        };
+        
+        const savedSlip = savePayslip(payslipData, editId && !duplicateId ? editId : undefined);
+        
+        toast({
+            title: `Payslip ${editId ? 'Updated' : 'Saved'}`,
+            description: `The payslip for ${data.clientName} has been saved.`,
+        });
+        
+        generatePdf(savedSlip);
+        router.push('/company-payslips');
+    };
   
   return (
     <>
@@ -213,20 +260,34 @@ export default function CompanyPayslipPage() {
         <Card className="w-full max-w-4xl mx-auto">
           <CardHeader>
             <div className="flex flex-col sm:flex-row justify-between items-center gap-2">
-              <Button type="button" variant="ghost" size="sm"><ArrowLeft className="mr-2" /> Cancel</Button>
-              <h2 className="text-lg font-semibold">New Company Payslip</h2>
-              <Button type="submit" variant="ghost" size="sm"><Download className="mr-2"/> Download</Button>
+              <Button type="button" variant="ghost" size="sm" onClick={() => router.push('/company-payslips')}><ArrowLeft className="mr-2" /> Back</Button>
+              <h2 className="text-lg font-semibold">{editId ? (duplicateId ? 'Duplicate Payslip' : 'Edit Company Payslip') : 'New Company Payslip'}</h2>
+              <Button type="submit" variant="ghost" size="sm"><Save className="mr-2"/> Save & Download</Button>
             </div>
           </CardHeader>
           <CardContent className="space-y-6">
             
             {/* Main Details */}
             <div className="space-y-4">
-               <Controller
+                 <Controller
                     control={form.control}
                     name="clientName"
-                    render={({ field }) => <Input placeholder="Client Company Name" className="text-lg h-auto p-2 border-0 shadow-none focus-visible:ring-0 text-center sm:text-left" {...field} />}
+                    render={({ field }) => (
+                         <div className="space-y-1.5">
+                             <Label>Client Company Name</Label>
+                             <datalist id="client-companies-list">
+                                {clientCompanies.map(c => <option key={c.id} value={c.name} />)}
+                            </datalist>
+                            <Input 
+                                {...field} 
+                                list="client-companies-list"
+                                placeholder="Client Company Name" 
+                                className="text-lg h-auto p-2" 
+                            />
+                         </div>
+                    )}
                 />
+
               <Card className="p-4 bg-muted/50">
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                   <Controller
@@ -235,7 +296,7 @@ export default function CompanyPayslipPage() {
                       render={({ field }) => (
                           <div className="flex items-center">
                               <Label className="w-28 text-muted-foreground">Payslip No</Label>
-                              <Input {...field} className="text-right border-0 bg-transparent shadow-none focus-visible:ring-0 p-0 h-auto" />
+                              <Input {...field} value={field.value || ''} className="text-right border-0 bg-transparent shadow-none focus-visible:ring-0 p-0 h-auto" />
                           </div>
                       )}
                   />
@@ -300,7 +361,7 @@ export default function CompanyPayslipPage() {
                     <Input {...form.register(`deductions.${index}.name`)} placeholder="Deduction name" className="border-0 shadow-none focus-visible:ring-0"/>
                     <div className="relative">
                         <IndianRupee className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground"/>
-                        <Input type="number" {...form.register(`deductions.${index}.amount`)} placeholder="0.00" className="pl-8 text-right w-32 border-0 shadow-none focus-visible:ring-0" />
+                        <Input type="number" {...form.register(`deductions.${index}.amount`)} placeholder="0.00" value={item.amount || ''} className="pl-8 text-right w-32 border-0 shadow-none focus-visible:ring-0" />
                     </div>
                     <Button type="button" variant="ghost" size="icon" className="h-8 w-8 text-destructive invisible group-hover:visible" onClick={() => removeDeduction(index)}><Trash2 className="h-4 w-4"/></Button>
                   </div>

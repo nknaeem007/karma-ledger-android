@@ -5,7 +5,7 @@ import React, { createContext, useState, ReactNode, useCallback, useMemo, useRef
 import { useDataPersistence } from '@/hooks/useDataPersistence';
 import { initialCategories } from '@/lib/initial-data';
 import JSZip from 'jszip';
-import type { Employee, Transaction, Reminder, StoredSlip, AutoBackupSettings, CompanyDetails, PasswordSettings, TransactionCategory, SpecialDeduction } from '@/lib/types';
+import type { Employee, Transaction, Reminder, StoredSlip, AutoBackupSettings, CompanyDetails, PasswordSettings, TransactionCategory, SpecialDeduction, StoredCompanyPayslip, ClientCompany } from '@/lib/types';
 import { Loader2 } from 'lucide-react';
 import { useToast } from '@/hooks/use-toast';
 import { format } from 'date-fns';
@@ -23,6 +23,7 @@ export const defaultAutoBackupSettings: AutoBackupSettings = { enabled: false, f
 
 export type Settings = {
     categories: { credit: TransactionCategory[]; debit: TransactionCategory[] };
+    clientCompanies: ClientCompany[];
     adminPassword: string | null;
     passwordSettings: PasswordSettings;
     appTheme: string;
@@ -56,6 +57,9 @@ interface AppContextType {
     _specialDeductions: SpecialDeduction[];
     _setSpecialDeductions: Dispatch<SetStateAction<SpecialDeduction[]>>;
     _isSpecialDeductionsLoaded: boolean;
+    _companyPayslips: StoredCompanyPayslip[];
+    _setCompanyPayslips: Dispatch<SetStateAction<StoredCompanyPayslip[]>>;
+    _isCompanyPayslipsLoaded: boolean;
     _allSettings: Settings;
     _setAllSettings: Dispatch<SetStateAction<Settings>>;
     _isSettingsLoaded: boolean;
@@ -84,8 +88,10 @@ export const AppProvider = ({ children }: { children: ReactNode }) => {
     const { data: reminders, setData: setReminders, isLoaded: remindersLoaded } = useDataPersistence<Reminder[]>('reminders', []);
     const { data: paymentSlips, setData: setPaymentSlips, isLoaded: slipsLoaded } = useDataPersistence<StoredSlip[]>('paymentSlips', []);
     const { data: specialDeductions, setData: setSpecialDeductions, isLoaded: specialDeductionsLoaded } = useDataPersistence<SpecialDeduction[]>('specialDeductions', []);
+    const { data: companyPayslips, setData: setCompanyPayslips, isLoaded: companyPayslipsLoaded } = useDataPersistence<StoredCompanyPayslip[]>('companyPayslips', []);
     const { data: allSettings, setData: setAllSettings, isLoaded: settingsLoaded } = useDataPersistence<Settings>('settings', {
         categories: initialCategories,
+        clientCompanies: [],
         adminPassword: null,
         passwordSettings: defaultPasswordSettings,
         appTheme: 'default',
@@ -101,10 +107,10 @@ export const AppProvider = ({ children }: { children: ReactNode }) => {
         return `${prefix}_${newId.toString(36)}`;
     }, []);
 
-    const isLoaded = employeesLoaded && transactionsLoaded && remindersLoaded && slipsLoaded && specialDeductionsLoaded && attachmentsLoaded && iconLoaded && settingsLoaded;
+    const isLoaded = employeesLoaded && transactionsLoaded && remindersLoaded && slipsLoaded && specialDeductionsLoaded && attachmentsLoaded && iconLoaded && settingsLoaded && companyPayslipsLoaded;
     
      const backupData = useCallback(async (isAutoBackup = false) => {
-        const dataToBackup = { employees: rawEmployees, transactions, reminders, paymentSlips, specialDeductions, settings: allSettings, appIcon, attachments };
+        const dataToBackup = { employees: rawEmployees, transactions, reminders, paymentSlips, specialDeductions, settings: allSettings, appIcon, attachments, companyPayslips };
         const zip = new JSZip();
         zip.file("karma_ledger_backup.json", JSON.stringify(dataToBackup, null, 2));
         const zipBlob = await zip.generateAsync({
@@ -123,7 +129,7 @@ export const AppProvider = ({ children }: { children: ReactNode }) => {
         link.click();
         document.body.removeChild(link);
         URL.revokeObjectURL(url);
-    }, [rawEmployees, transactions, reminders, paymentSlips, specialDeductions, allSettings, appIcon, attachments]);
+    }, [rawEmployees, transactions, reminders, paymentSlips, specialDeductions, allSettings, appIcon, attachments, companyPayslips]);
 
     const restoreData = useCallback(async (file: File): Promise<boolean> => {
         try {
@@ -142,6 +148,7 @@ export const AppProvider = ({ children }: { children: ReactNode }) => {
             
             const defaultSettings: Settings = {
                 categories: initialCategories,
+                clientCompanies: [],
                 adminPassword: null,
                 passwordSettings: defaultPasswordSettings,
                 appTheme: 'default',
@@ -153,6 +160,7 @@ export const AppProvider = ({ children }: { children: ReactNode }) => {
             const restoredSettings: Settings = {
                 ...defaultSettings,
                 ...data.settings,
+                clientCompanies: data.settings?.clientCompanies || [],
                 passwordSettings: { ...defaultPasswordSettings, ...(data.settings?.passwordSettings || {}) },
                 autoBackupSettings: { ...defaultAutoBackupSettings, ...(data.settings?.autoBackupSettings || {}) },
             };
@@ -162,6 +170,7 @@ export const AppProvider = ({ children }: { children: ReactNode }) => {
             setReminders(data.reminders || []);
             setPaymentSlips(data.paymentSlips || []);
             setSpecialDeductions(data.specialDeductions || []);
+            setCompanyPayslips(data.companyPayslips || []);
             setAllSettings(restoredSettings);
             setAppIcon(data.appIcon || null);
             setAttachments(data.attachments || {});
@@ -170,7 +179,7 @@ export const AppProvider = ({ children }: { children: ReactNode }) => {
             console.error('Restore failed:', error);
             return false;
         }
-    }, [setRawEmployees, setTransactions, setReminders, setPaymentSlips, setSpecialDeductions, setAllSettings, setAppIcon, setAttachments]);
+    }, [setRawEmployees, setTransactions, setReminders, setPaymentSlips, setSpecialDeductions, setCompanyPayslips, setAllSettings, setAppIcon, setAttachments]);
     
     const resetAllData = useCallback(async () => {
         await backupData();
@@ -179,8 +188,10 @@ export const AppProvider = ({ children }: { children: ReactNode }) => {
         setReminders([]);
         setPaymentSlips([]);
         setSpecialDeductions([]);
+        setCompanyPayslips([]);
         setAllSettings({ 
             categories: initialCategories,
+            clientCompanies: [],
             adminPassword: null,
             passwordSettings: defaultPasswordSettings,
             appTheme: 'default',
@@ -190,7 +201,7 @@ export const AppProvider = ({ children }: { children: ReactNode }) => {
         });
         setAppIcon(null);
         setAttachments({});
-    }, [backupData, setRawEmployees, setTransactions, setReminders, setPaymentSlips, setSpecialDeductions, setAllSettings, setAppIcon, setAttachments]);
+    }, [backupData, setRawEmployees, setTransactions, setReminders, setPaymentSlips, setSpecialDeductions, setCompanyPayslips, setAllSettings, setAppIcon, setAttachments]);
     
     // Automatic Backup Effect
     useEffect(() => {
@@ -248,6 +259,9 @@ export const AppProvider = ({ children }: { children: ReactNode }) => {
         _specialDeductions: specialDeductions,
         _setSpecialDeductions: setSpecialDeductions,
         _isSpecialDeductionsLoaded: specialDeductionsLoaded,
+        _companyPayslips: companyPayslips,
+        _setCompanyPayslips: setCompanyPayslips,
+        _isCompanyPayslipsLoaded: companyPayslipsLoaded,
         _allSettings: allSettings,
         _setAllSettings: setAllSettings,
         _isSettingsLoaded: settingsLoaded,

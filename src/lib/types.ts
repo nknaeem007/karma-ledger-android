@@ -7,6 +7,40 @@ export type PaymentSlipData = IPaymentSlipData;
 export type CompanyDetails = ICompanyDetails;
 export type DeductionItem = IDeductionItem;
 
+export type ClientCompany = {
+    id: string;
+    name: string;
+};
+
+export type CompanyPayslipEarning = {
+  id: string;
+  name: string;
+  hours: number;
+  rate: number;
+  total: number;
+};
+
+export type CompanyPayslipDeduction = {
+  id: string;
+  name: string;
+  amount: number;
+};
+
+export type StoredCompanyPayslip = {
+    id: string;
+    clientName: string;
+    payslipNo?: string;
+    payslipDate: string; // Stored as ISO string
+    wagesFrom: string;  // Stored as ISO string
+    wagesTo: string;    // Stored as ISO string
+    earnings: CompanyPayslipEarning[];
+    deductions: CompanyPayslipDeduction[];
+    grossPay: number;
+    totalDeductions: number;
+    netPay: number;
+    createdAt: string; // Stored as ISO string
+};
+
 
 export type ProtectedAction = 
     | 'deleteEmployee'
