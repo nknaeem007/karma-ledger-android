@@ -106,7 +106,6 @@ export default function CompanyPayslipPage() {
     const router = useRouter();
     const searchParams = useSearchParams();
     const { toast } = useToast();
-    const { clientCompanies } = useSettingsContext();
     const { getPayslip, savePayslip } = useCompanyPayslipContext();
 
     const [editingEarning, setEditingEarning] = React.useState<Partial<EarningItem> | null>(null);
@@ -135,12 +134,13 @@ export default function CompanyPayslipPage() {
         if (payslipToEdit) {
             form.reset({
                 ...payslipToEdit,
+                payslipNo: duplicateId ? '' : (payslipToEdit.payslipNo || ''),
                 payslipDate: parseISO(payslipToEdit.payslipDate),
                 wagesFrom: parseISO(payslipToEdit.wagesFrom),
                 wagesTo: parseISO(payslipToEdit.wagesTo),
             });
         }
-    }, [payslipToEdit, form]);
+    }, [payslipToEdit, form, duplicateId]);
 
     const { fields: earnings, append: appendEarning, update: updateEarning, remove: removeEarning } = useFieldArray({
         control: form.control,
@@ -243,26 +243,76 @@ export default function CompanyPayslipPage() {
             netPay,
         };
         
-        const savedSlip = savePayslip(payslipData, editId && !duplicateId ? editId : undefined);
+        const isDuplicating = !!(editId || duplicateId);
+        const savedSlip = savePayslip(payslipData, isDuplicating ? undefined : editId);
         
         toast({
-            title: `Payslip ${editId ? 'Updated' : 'Saved'}`,
+            title: `Payslip ${isDuplicating ? 'Duplicated' : (editId ? 'Updated' : 'Saved')}`,
             description: `The payslip for ${data.clientName} has been saved.`,
         });
         
         generatePdf(savedSlip);
         router.push('/company-payslips');
     };
+
+    const handleSave = form.handleSubmit((data) => {
+        const payslipData: Omit<StoredCompanyPayslip, 'id' | 'createdAt'> = {
+            ...data,
+            payslipDate: data.payslipDate.toISOString(),
+            wagesFrom: data.wagesFrom.toISOString(),
+            wagesTo: data.wagesTo.toISOString(),
+            grossPay,
+            totalDeductions,
+            netPay,
+        };
+
+        const isUpdating = editId && !duplicateId;
+        const savedSlip = savePayslip(payslipData, isUpdating ? editId : undefined);
+        
+        toast({
+            title: `Payslip ${isUpdating ? 'Updated' : 'Saved'}`,
+            description: `The payslip for ${data.clientName} has been saved.`,
+        });
+        
+        generatePdf(savedSlip);
+        router.push('/company-payslips');
+    });
+
+    const handleDuplicate = form.handleSubmit((data) => {
+        const payslipData: Omit<StoredCompanyPayslip, 'id' | 'createdAt'> = {
+            ...data,
+            payslipDate: data.payslipDate.toISOString(),
+            wagesFrom: data.wagesFrom.toISOString(),
+            wagesTo: data.wagesTo.toISOString(),
+            grossPay,
+            totalDeductions,
+            netPay,
+        };
+
+        const savedSlip = savePayslip(payslipData, undefined);
+        
+        toast({
+            title: 'Payslip Duplicated',
+            description: `A new payslip for ${data.clientName} has been created.`,
+        });
+        
+        generatePdf(savedSlip);
+        router.push('/company-payslips');
+    });
   
   return (
     <>
-      <form onSubmit={form.handleSubmit(onSubmit)}>
-        <Card className="w-full max-w-4xl mx-auto">
+      <Card className="w-full max-w-4xl mx-auto">
           <CardHeader>
             <div className="flex flex-col sm:flex-row justify-between items-center gap-2">
               <Button type="button" variant="ghost" size="sm" onClick={() => router.push('/company-payslips')}><ArrowLeft className="mr-2" /> Back</Button>
               <h2 className="text-lg font-semibold">{editId ? (duplicateId ? 'Duplicate Payslip' : 'Edit Company Payslip') : 'New Company Payslip'}</h2>
-              <Button type="submit" variant="ghost" size="sm"><Save className="mr-2"/> Save & Download</Button>
+              <div className="flex gap-2">
+                  {(editId || duplicateId) && (
+                      <Button type="button" variant="outline" size="sm" onClick={handleDuplicate}><Copy className="mr-2"/> Duplicate</Button>
+                  )}
+                  <Button type="button" size="sm" onClick={handleSave}><Save className="mr-2"/> Save & Download</Button>
+              </div>
             </div>
           </CardHeader>
           <CardContent className="space-y-6">
@@ -275,12 +325,8 @@ export default function CompanyPayslipPage() {
                     render={({ field }) => (
                          <div className="space-y-1.5">
                              <Label>Client Company Name</Label>
-                             <datalist id="client-companies-list">
-                                {clientCompanies.map(c => <option key={c.id} value={c.name} />)}
-                            </datalist>
                             <Input 
-                                {...field} 
-                                list="client-companies-list"
+                                {...field}
                                 placeholder="Client Company Name" 
                                 className="text-lg h-auto p-2" 
                             />
@@ -361,7 +407,7 @@ export default function CompanyPayslipPage() {
                     <Input {...form.register(`deductions.${index}.name`)} placeholder="Deduction name" className="border-0 shadow-none focus-visible:ring-0"/>
                     <div className="relative">
                         <IndianRupee className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground"/>
-                        <Input type="number" {...form.register(`deductions.${index}.amount`)} placeholder="0.00" value={item.amount || ''} className="pl-8 text-right w-32 border-0 shadow-none focus-visible:ring-0" />
+                        <Input type="number" {...form.register(`deductions.${index}.amount`, { valueAsNumber: true })} placeholder="0.00" value={item.amount || ''} className="pl-8 text-right w-32 border-0 shadow-none focus-visible:ring-0" />
                     </div>
                     <Button type="button" variant="ghost" size="icon" className="h-8 w-8 text-destructive invisible group-hover:visible" onClick={() => removeDeduction(index)}><Trash2 className="h-4 w-4"/></Button>
                   </div>
@@ -385,7 +431,6 @@ export default function CompanyPayslipPage() {
             </div>
           </CardFooter>
         </Card>
-      </form>
       {editingEarning && (
         <EarningItemDialog
           item={editingEarning}
