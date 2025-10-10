@@ -170,11 +170,24 @@ export const TransactionProvider = ({ children }: { children: ReactNode }) => {
             
                 let categoryInstanceCount: number | undefined = undefined;
                 if (category?.hasCounter) {
-                    const employeeCategoryTransactions = (_transactions || [])
-                        .filter(txn => txn.employeeId === t.employeeId && txn.categoryId === t.categoryId && !txn.isDiscarded)
+                    const allEmployeeCategoryTransactions = (_transactions || [])
+                        .filter(txn => txn.employeeId === t.employeeId && (txn.categoryId === t.categoryId || txn.categoryId === 'counter_reset') && !txn.isDiscarded)
                         .sort((a, b) => new Date(a.date).getTime() - new Date(b.date).getTime());
                     
-                    const count = employeeCategoryTransactions.findIndex(txn => txn.id === t.id) + 1;
+                    const currentTxnIndex = allEmployeeCategoryTransactions.findIndex(txn => txn.id === t.id);
+
+                    // Find the last reset transaction before the current one
+                    const lastResetIndex = allEmployeeCategoryTransactions
+                        .slice(0, currentTxnIndex)
+                        .findLastIndex(txn => txn.categoryId === 'counter_reset');
+
+                    // Filter transactions after the last reset
+                    const transactionsSinceReset = allEmployeeCategoryTransactions
+                        .slice(lastResetIndex + 1)
+                        .filter(txn => txn.categoryId === t.categoryId);
+
+                    const count = transactionsSinceReset.findIndex(txn => txn.id === t.id) + 1;
+
                     if (count > 0) {
                         categoryInstanceCount = count;
                     }

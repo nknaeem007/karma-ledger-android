@@ -15,6 +15,7 @@ import { useEmployeeContext } from '@/context/EmployeeContext';
 import { useTransactionContext } from '@/context/TransactionContext';
 import { useIsMobile } from '@/hooks/use-mobile';
 import EmployeeTransactionList from '@/components/employees/[id]/EmployeeTransactionList';
+import { useSettingsContext } from '@/context/SettingsContext';
 
 
 const AddTransactionDialog = dynamic(() => import('@/components/client/AddTransactionDialog'), { ssr: false });
@@ -25,7 +26,8 @@ const EmployeeDetailPage = () => {
     const { id } = useParams();
     const router = useRouter();
     const { employees, deleteEmployee, toggleIgnoreEmployee } = useEmployeeContext();
-    const { transactions, deleteTransaction, toggleTransactionDiscard } = useTransactionContext();
+    const { transactions, deleteTransaction, toggleTransactionDiscard, addTransaction } = useTransactionContext();
+    const { creditCategories } = useSettingsContext();
     const { toast } = useToast();
     const [addDialogType, setAddDialogType] = useState<'Credit' | 'Debit' | null>(null);
     const [editingTransaction, setEditingTransaction] = useState<Transaction | null>(null);
@@ -88,6 +90,33 @@ const EmployeeDetailPage = () => {
         });
     }, [employee, toggleIgnoreEmployee, toast]);
 
+    const handleResetCounters = useCallback(() => {
+        if (!employee) return;
+        const resetCategory = creditCategories.find(c => c.id === 'counter_reset');
+        if (!resetCategory) {
+            toast({
+                variant: 'destructive',
+                title: 'Error',
+                description: 'Counter Reset category not found.'
+            });
+            return;
+        }
+
+        addTransaction({
+            employeeIds: [employee.id],
+            type: 'Credit',
+            amount: 0,
+            date: new Date().toISOString(),
+            note: 'Manual counter reset',
+            categoryId: resetCategory.id,
+        });
+
+        toast({
+            title: 'Counters Reset',
+            description: `All category counters for ${employee.name} have been reset.`,
+        });
+    }, [employee, addTransaction, creditCategories, toast]);
+
 
     if (!employee) {
         return (
@@ -124,6 +153,10 @@ const EmployeeDetailPage = () => {
                                         <DropdownMenuItem onSelect={handleToggleIgnore}>
                                         {employee.isIgnored ? <RotateCw className="mr-2 h-4 w-4" /> : <EyeOff className="mr-2 h-4 w-4" />}
                                         <span>{employee.isIgnored ? 'Restore Profile' : 'Ignore Profile'}</span>
+                                        </DropdownMenuItem>
+                                        <DropdownMenuItem onSelect={handleResetCounters}>
+                                            <RotateCw className="mr-2 h-4 w-4" />
+                                            <span>Reset Counters</span>
                                         </DropdownMenuItem>
                                         <DropdownMenuSeparator />
                                         <PasswordPromptDialog

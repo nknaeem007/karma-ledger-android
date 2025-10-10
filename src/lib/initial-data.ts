@@ -12,6 +12,7 @@ export const initialCategories: Categories = {
         { id: 'bonus', name: 'Bonus / Incentive', icon: 'Star' as const, color: '#f59e0b' },
         { id: 'reimbursement', name: 'Reimbursement', icon: 'Receipt' as const, color: '#14b8a6' },
         { id: 'settlement', name: 'Settlement', icon: 'ShieldCheck' as const, color: '#3b82f6' },
+        { id: 'counter_reset', name: 'Counter Reset', icon: 'RotateCw' as const, color: '#64748b' },
 
     ],
     debit: [
