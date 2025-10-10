@@ -1,4 +1,3 @@
-
 "use client";
 
 import Link from 'next/link';
@@ -74,6 +73,7 @@ const menuItems = [
   { href: '/reminders', label: 'Reminders', icon: Bell },
   { href: '/send-sms', label: 'Send SMS', icon: MessageSquareText },
   { href: '/payment-slip', label: 'Generate Slip', icon: Scale },
+  { href: '/company-payslip', label: 'Company Payslip', icon: Building },
   { href: '/bulk-payslip', label: 'Bulk Payslip', icon: ListCollapse },
   { href: '/gallery', label: 'Gallery', icon: GalleryVertical },
   { href: '/bulk-advance', label: 'Bulk Advance', icon: UserPlus },
