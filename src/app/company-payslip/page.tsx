@@ -1,18 +1,18 @@
+
 "use client";
 
 import * as React from 'react';
 import { Button } from '@/components/ui/button';
-import { Card, CardContent, CardHeader, CardTitle, CardFooter } from '@/components/ui/card';
+import { Card, CardContent, CardHeader, CardFooter } from '@/components/ui/card';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Separator } from '@/components/ui/separator';
-import { Plus, Trash2, IndianRupee, ArrowLeft, Share, Edit, Save, Download } from 'lucide-react';
+import { Plus, Trash2, IndianRupee, ArrowLeft, Download, Save } from 'lucide-react';
 import { useForm, useFieldArray, Controller } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { z } from 'zod';
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter } from '@/components/ui/dialog';
 import { DatePicker } from '@/components/client/DatePicker';
-import { useToast } from '@/hooks/use-toast';
 import jsPDF from 'jspdf';
 import 'jspdf-autotable';
 import { format } from 'date-fns';
@@ -72,7 +72,7 @@ const EarningItemDialog: React.FC<{
             <Label htmlFor="earning-name">Name / Description</Label>
             <Input id="earning-name" value={name} onChange={(e) => setName(e.target.value)} placeholder="e.g. Rizwan Welder" />
           </div>
-          <div className="grid grid-cols-2 gap-4">
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
             <div className="space-y-2">
               <Label htmlFor="earning-hours">Total Hours</Label>
               <Input id="earning-hours" type="number" value={hours} onChange={(e) => setHours(Number(e.target.value))} placeholder="0" />
@@ -97,7 +97,6 @@ const EarningItemDialog: React.FC<{
 };
 
 export default function CompanyPayslipPage() {
-  const { toast } = useToast();
   const [editingEarning, setEditingEarning] = React.useState<Partial<EarningItem> | null>(null);
 
   const form = useForm<PayslipFormValues>({
@@ -209,7 +208,7 @@ export default function CompanyPayslipPage() {
   return (
     <>
       <form onSubmit={form.handleSubmit(onSubmit)}>
-        <Card className="max-w-2xl mx-auto">
+        <Card className="w-full max-w-2xl mx-auto">
           <CardHeader>
             <div className="flex justify-between items-center">
               <Button type="button" variant="ghost" size="sm"><ArrowLeft className="mr-2" /> Cancel</Button>
@@ -224,7 +223,7 @@ export default function CompanyPayslipPage() {
                <Controller
                     control={form.control}
                     name="clientName"
-                    render={({ field }) => <Input placeholder="Client Company Name" className="text-lg h-auto p-2 border-0 shadow-none focus-visible:ring-0" {...field} />}
+                    render={({ field }) => <Input placeholder="Client Company Name" className="text-lg h-auto p-2 border-0 shadow-none focus-visible:ring-0 text-center sm:text-left" {...field} />}
                 />
               <Card className="p-4 bg-muted/50">
                 <div className="space-y-3">
@@ -246,20 +245,20 @@ export default function CompanyPayslipPage() {
                           render={({ field }) => <DatePicker date={field.value} setDate={field.onChange} className="text-right border-0 bg-transparent shadow-none focus-visible:ring-0 p-0 h-auto justify-end" />}
                       />
                   </div>
-                  <div className="flex items-center">
-                      <Label className="w-28 text-muted-foreground">Wages From</Label>
+                  <div className="flex flex-col sm:flex-row sm:items-center">
+                      <Label className="w-28 text-muted-foreground mb-1 sm:mb-0">Wages From</Label>
                        <Controller
                           control={form.control}
                           name="wagesFrom"
-                          render={({ field }) => <DatePicker date={field.value} setDate={field.onChange} className="text-right border-0 bg-transparent shadow-none focus-visible:ring-0 p-0 h-auto justify-end" />}
+                          render={({ field }) => <DatePicker date={field.value} setDate={field.onChange} className="text-right border-0 bg-transparent shadow-none focus-visible:ring-0 p-0 h-auto justify-start sm:justify-end" />}
                       />
                   </div>
-                  <div className="flex items-center">
-                      <Label className="w-28 text-muted-foreground">Wages To</Label>
+                  <div className="flex flex-col sm:flex-row sm:items-center">
+                      <Label className="w-28 text-muted-foreground mb-1 sm:mb-0">Wages To</Label>
                       <Controller
                           control={form.control}
                           name="wagesTo"
-                          render={({ field }) => <DatePicker date={field.value} setDate={field.onChange} className="text-right border-0 bg-transparent shadow-none focus-visible:ring-0 p-0 h-auto justify-end" />}
+                          render={({ field }) => <DatePicker date={field.value} setDate={field.onChange} className="text-right border-0 bg-transparent shadow-none focus-visible:ring-0 p-0 h-auto justify-start sm:justify-end" />}
                       />
                   </div>
                 </div>
