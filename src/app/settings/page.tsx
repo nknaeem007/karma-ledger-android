@@ -831,7 +831,7 @@ export default function SettingsPage() {
 
                             {paymentSlipTemplate && (
                                 <div className="mt-4 p-2 border bg-muted rounded-lg flex justify-center">
-                                    <div className="relative w-full max-w-md aspect-[1/1.414]">
+                                    <div className="relative w-full max-w-md aspect-[1/1.414] flex justify-center">
                                         <Image
                                             src={allTemplates.find(t => t.id === paymentSlipTemplate)?.preview || ''}
                                             alt={`${allTemplates.find(t => t.id === paymentSlipTemplate)?.name} template preview`}
