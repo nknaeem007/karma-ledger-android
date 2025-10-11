@@ -1,4 +1,5 @@
 
+
 "use client";
 
 import React, { useState, useEffect, useCallback, useMemo } from 'react';
@@ -25,7 +26,7 @@ import type { AutoBackupSettings, CompanyDetails, TransactionCategory, NewCatego
 import { Switch } from '@/components/ui/switch';
 import { PasswordPromptDialog } from '@/components/PasswordPromptDialog';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
-import { useIsMobile } from '@/hooks/use-mobile';
+import { useIsMobile } from '@/hooks/use-is-mobile';
 import { Checkbox } from '@/components/ui/checkbox';
 import { ClientOnly } from '@/components/client/ClientOnly';
 import { useSettingsContext } from '@/context/SettingsContext';
@@ -67,6 +68,8 @@ const a4Templates = [
 const thermalTemplates = [
     { id: 'template5', name: 'Standard 80mm', preview: '/templates/template-thermal.png' },
 ];
+
+const allTemplates = [...a4Templates, ...thermalTemplates];
 
 const DEFAULT_ICON = "/icon-192x192.png";
 
@@ -811,23 +814,33 @@ export default function SettingsPage() {
                             <CardTitle>Payment Slip Templates</CardTitle>
                             <CardDescription>Choose the layout for generated payment slips.</CardDescription>
                         </CardHeader>
-                        <CardContent className="space-y-6">
-                            <RadioGroup value={paymentSlipTemplate} onValueChange={handleTemplateChange} className="grid grid-cols-[repeat(auto-fit,minmax(150px,1fr))] gap-4">
-                                {a4Templates.concat(thermalTemplates).map(template => (
-                                    <Label key={template.id} className="cursor-pointer group">
-                                        <RadioGroupItem value={template.id} className="sr-only" />
-                                        <div className={cn("rounded-lg border-2 bg-muted p-1 group-hover:border-primary", paymentSlipTemplate === template.id && "border-primary")}>
-                                            <Image src={template.preview} alt={template.name} width={150} height={212} className="rounded-md w-full" />
-                                        </div>
-                                        <div className="flex items-center justify-center gap-2 mt-2">
-                                            <div className={cn("w-4 h-4 rounded-full border-2 border-muted-foreground flex items-center justify-center", paymentSlipTemplate === template.id && "border-primary")}>
-                                                {paymentSlipTemplate === template.id && <div className="w-2 h-2 rounded-full bg-primary" />}
-                                            </div>
-                                            <p className="text-center text-xs font-medium">{template.name}</p>
-                                        </div>
-                                    </Label>
-                                ))}
-                            </RadioGroup>
+                        <CardContent className="space-y-4">
+                            <Select value={paymentSlipTemplate} onValueChange={handleTemplateChange}>
+                                <SelectTrigger className="w-full">
+                                    <SelectValue placeholder="Select a template" />
+                                </SelectTrigger>
+                                <SelectContent>
+                                    <SelectItem value="template1">Modern</SelectItem>
+                                    <SelectItem value="template2">Classic</SelectItem>
+                                    <SelectItem value="template3">Minimal</SelectItem>
+                                    <SelectItem value="template4">Corporate</SelectItem>
+                                    <SelectItem value="template6">Streamline</SelectItem>
+                                    <SelectItem value="template5">Standard 80mm (Thermal)</SelectItem>
+                                </SelectContent>
+                            </Select>
+
+                            {paymentSlipTemplate && (
+                                <div className="mt-4 p-2 border bg-muted rounded-lg flex justify-center">
+                                    <div className="relative w-full max-w-md aspect-[1/1.414]">
+                                        <Image
+                                            src={allTemplates.find(t => t.id === paymentSlipTemplate)?.preview || ''}
+                                            alt={`${allTemplates.find(t => t.id === paymentSlipTemplate)?.name} template preview`}
+                                            fill
+                                            className="object-contain rounded-md"
+                                        />
+                                    </div>
+                                </div>
+                            )}
                         </CardContent>
                     </Card>
                 );
