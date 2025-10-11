@@ -389,10 +389,11 @@ export default function SettingsPage() {
         setAppIcon,
         appTheme,
         setAppTheme,
+        paymentSlipTemplate, 
+        setPaymentSlipTemplate,
     } = useSettingsContext();
 
     const { theme, setTheme } = useTheme();
-    const { paymentSlipTemplate, setPaymentSlipTemplate } = usePaymentSlipContext();
     const [currentPassword, setCurrentPassword] = useState('');
     const [newPassword, setNewPassword] = useState('');
     const [confirmNewPassword, setConfirmNewPassword] = useState('');
@@ -1225,3 +1226,5 @@ export default function SettingsPage() {
         </div>
     );
 }
+
+    
