@@ -365,7 +365,29 @@ export default function CompanyPayslipPage() {
             <div className="flex flex-col sm:flex-row justify-between items-center gap-2">
               <Button type="button" variant="ghost" size="sm" onClick={() => router.push('/company-payslips')}><ArrowLeft className="mr-2" /> Back</Button>
               <h2 className="text-lg font-semibold">{editId ? (duplicateId ? 'Duplicate Payslip' : 'Edit Company Payslip') : 'New Company Payslip'}</h2>
-              <div className="flex gap-2">
+              <div className="flex items-center gap-2">
+                  <Controller
+                      control={form.control}
+                      name="template"
+                      render={({ field }) => (
+                           <Select onValueChange={field.onChange} value={field.value}>
+                              <SelectTrigger className="w-auto h-9 text-xs">
+                                <div className="flex items-center gap-2">
+                                    <LayoutTemplate className="h-4 w-4" />
+                                    <SelectValue placeholder="Template" />
+                                </div>
+                              </SelectTrigger>
+                              <SelectContent>
+                                  <SelectItem value="modern">Modern</SelectItem>
+                                  <SelectItem value="corporate">Corporate</SelectItem>
+                                  <SelectItem value="elegant">Elegant</SelectItem>
+                                  <SelectItem value="creative">Creative</SelectItem>
+                                  <SelectItem value="minimalist">Minimalist</SelectItem>
+                                  <SelectItem value="classic">Classic</SelectItem>
+                              </SelectContent>
+                          </Select>
+                      )}
+                  />
                   {(editId || duplicateId) && (
                       <Button type="button" variant="outline" size="sm" onClick={handleDuplicate}><Copy className="mr-2"/> Duplicate</Button>
                   )}
@@ -427,31 +449,6 @@ export default function CompanyPayslipPage() {
                           render={({ field }) => <DatePicker date={field.value} setDate={field.onChange} className="text-right border-0 bg-transparent shadow-none focus-visible:ring-0 p-0 h-auto justify-end" />}
                       />
                   </div>
-                  <Controller
-                      control={form.control}
-                      name="template"
-                      render={({ field }) => (
-                        <div className="flex items-center col-span-2">
-                             <Label className="w-28 text-muted-foreground">Template</Label>
-                             <Select onValueChange={field.onChange} value={field.value}>
-                                <SelectTrigger>
-                                  <div className="flex items-center gap-2">
-                                      <LayoutTemplate className="h-4 w-4" />
-                                      <SelectValue placeholder="Select template" />
-                                  </div>
-                                </SelectTrigger>
-                                <SelectContent>
-                                    <SelectItem value="modern">Modern</SelectItem>
-                                    <SelectItem value="corporate">Corporate</SelectItem>
-                                    <SelectItem value="elegant">Elegant</SelectItem>
-                                    <SelectItem value="creative">Creative</SelectItem>
-                                    <SelectItem value="minimalist">Minimalist</SelectItem>
-                                    <SelectItem value="classic">Classic</SelectItem>
-                                </SelectContent>
-                            </Select>
-                        </div>
-                      )}
-                  />
                 </div>
               </Card>
             </div>
