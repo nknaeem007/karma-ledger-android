@@ -58,13 +58,13 @@ const EarningItemDialog: React.FC<{
   onClose: () => void;
 }> = ({ item, onSave, onClose }) => {
   const [name, setName] = React.useState(item.name || '');
-  const [hours, setHours] = React.useState(item.hours || 0);
-  const [rate, setRate] = React.useState(item.rate || 0);
-  const total = hours * rate;
+  const [hours, setHours] = React.useState<number | ''>(item.hours || '');
+  const [rate, setRate] = React.useState<number | ''>(item.rate || '');
+  const total = (Number(hours) || 0) * (Number(rate) || 0);
 
   const handleSave = () => {
     if (name) {
-      onSave({ id: item.id || `earning-${Date.now()}`, name, hours, rate, total });
+      onSave({ id: item.id || `earning-${Date.now()}`, name, hours: Number(hours) || 0, rate: Number(rate) || 0, total });
     }
   };
 
@@ -82,11 +82,11 @@ const EarningItemDialog: React.FC<{
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
             <div className="space-y-2">
               <Label htmlFor="earning-hours">Total Hours</Label>
-              <Input id="earning-hours" type="number" value={hours} onChange={(e) => setHours(Number(e.target.value))} placeholder="0" />
+              <Input id="earning-hours" type="number" value={hours} onChange={(e) => setHours(e.target.value === '' ? '' : Number(e.target.value))} placeholder="0" />
             </div>
             <div className="space-y-2">
               <Label htmlFor="earning-rate">Per Hour Rate</Label>
-              <Input id="earning-rate" type="number" value={rate} onChange={(e) => setRate(Number(e.target.value))} placeholder="0.00" />
+              <Input id="earning-rate" type="number" value={rate} onChange={(e) => setRate(e.target.value === '' ? '' : Number(e.target.value))} placeholder="0.00" />
             </div>
           </div>
           <Separator />
