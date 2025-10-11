@@ -7,7 +7,7 @@ import { Card, CardContent, CardHeader, CardFooter } from '@/components/ui/card'
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Separator } from '@/components/ui/separator';
-import { Plus, Trash2, IndianRupee, ArrowLeft, Download, Save, Copy, Pencil } from 'lucide-react';
+import { Plus, Trash2, IndianRupee, ArrowLeft, Download, Save, Copy, Pencil, LayoutTemplate } from 'lucide-react';
 import { useForm, useFieldArray, Controller } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { z } from 'zod';
@@ -22,6 +22,8 @@ import { StoredCompanyPayslip } from '@/lib/types';
 import { useCompanyPayslipContext } from '@/context/CompanyPayslipContext';
 import { useRouter, useSearchParams } from 'next/navigation';
 import { useToast } from '@/hooks/use-toast';
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
+import Image from 'next/image';
 
 const earningItemSchema = z.object({
   id: z.string(),
@@ -31,12 +33,6 @@ const earningItemSchema = z.object({
   total: z.coerce.number(),
 });
 
-const deductionItemSchema = z.object({
-  id: z.string(),
-  name: z.string().min(1, 'Name is required.'),
-  amount: z.coerce.number().min(0, 'Amount must be non-negative.'),
-});
-
 const payslipSchema = z.object({
   clientName: z.string().min(1, 'Client name is required.'),
   payslipNo: z.string().optional(),
@@ -44,11 +40,15 @@ const payslipSchema = z.object({
   wagesFrom: z.date(),
   wagesTo: z.date(),
   earnings: z.array(earningItemSchema),
-  deductions: z.array(deductionItemSchema),
+  deductions: z.array(z.object({
+    id: z.string(),
+    name: z.string().min(1, 'Name is required.'),
+    amount: z.coerce.number().min(0, 'Amount must be non-negative.'),
+  })),
+  template: z.string().optional(),
 });
 
 type EarningItem = z.infer<typeof earningItemSchema>;
-type DeductionItem = z.infer<typeof deductionItemSchema>;
 type PayslipFormValues = z.infer<typeof payslipSchema>;
 
 const EarningItemDialog: React.FC<{
@@ -107,6 +107,7 @@ export default function CompanyPayslipPage() {
     const searchParams = useSearchParams();
     const { toast } = useToast();
     const { getPayslip, savePayslip } = useCompanyPayslipContext();
+    const { companyDetails } = useSettingsContext();
 
     const [editingEarning, setEditingEarning] = React.useState<Partial<EarningItem> | null>(null);
 
@@ -127,6 +128,7 @@ export default function CompanyPayslipPage() {
             wagesTo: new Date(),
             earnings: [],
             deductions: [],
+            template: 'modern',
         },
     });
 
@@ -158,6 +160,7 @@ export default function CompanyPayslipPage() {
     const grossPay = React.useMemo(() => watchedEarnings.reduce((sum, item) => sum + (item.total || 0), 0), [watchedEarnings]);
     const totalDeductions = React.useMemo(() => watchedDeductions.reduce((sum, item) => sum + (item.amount || 0), 0), [watchedDeductions]);
     const netPay = grossPay - totalDeductions;
+    const selectedTemplate = form.watch('template');
 
     const handleSaveEarning = (data: EarningItem) => {
         const index = earnings.findIndex(item => item.id === data.id);
@@ -171,65 +174,136 @@ export default function CompanyPayslipPage() {
 
     const generatePdf = (data: StoredCompanyPayslip) => {
         const doc = new jsPDF();
-    
-        doc.setFontSize(18);
-        doc.text('Company Payslip', 14, 22);
-    
-        doc.setFontSize(12);
-        doc.text(data.clientName, 14, 32);
+        const template = data.template || 'modern';
+        
+        const templateGenerators: Record<string, (doc: jsPDF, data: StoredCompanyPayslip) => void> = {
+            modern: generateModernPDF,
+            corporate: generateCorporatePDF,
+            elegant: generateElegantPDF,
+            creative: generateCreativePDF,
+            minimalist: generateMinimalistPDF,
+            classic: generateClassicPDF,
+        };
 
-        (doc as any).autoTable({
-            startY: 40,
-            showHead: 'firstPage',
-            body: [
-                ['Payslip No', data.payslipNo || 'N/A'],
-                ['Payslip Date', format(parseISO(data.payslipDate), 'dd-MM-yyyy')],
-                ['Wages Period', `${format(parseISO(data.wagesFrom), 'd MMM')} - ${format(parseISO(data.wagesTo), 'd MMM yyyy')}`]
-            ],
-            theme: 'plain'
-        });
-    
-        const tableStartY = (doc as any).lastAutoTable.finalY + 10;
+        const generator = templateGenerators[template] || generateModernPDF;
+        generator(doc, data);
 
-        doc.setFontSize(14);
-        doc.text('Earnings', 14, tableStartY);
+        doc.save(`Company-Payslip-${data.clientName}-${format(parseISO(data.payslipDate), 'yyyy-MM-dd')}.pdf`);
+    };
+
+    const addCompanyHeader = (doc: jsPDF, data: StoredCompanyPayslip) => {
+        if(companyDetails.logo) {
+            doc.addImage(companyDetails.logo, 'PNG', 14, 15, 20, 20);
+        }
+        doc.setFontSize(16);
+        doc.setFont('helvetica', 'bold');
+        doc.text(companyDetails.name || "Your Company", 40, 22);
+        doc.setFontSize(10);
+        doc.setFont('helvetica', 'normal');
+        doc.text(companyDetails.address || "Your address", 40, 28);
+    };
+    
+    const generateModernPDF = (doc: jsPDF, data: StoredCompanyPayslip) => {
+        addCompanyHeader(doc, data);
+        doc.setFontSize(22);
+        doc.setFont('helvetica', 'bold');
+        doc.text('PAYSLIP', doc.internal.pageSize.width - 14, 28, { align: 'right' });
+        doc.setLineWidth(0.5);
+        doc.line(14, 40, doc.internal.pageSize.width - 14, 40);
+
+        // Details section
+        doc.setFontSize(11);
+        doc.setFont('helvetica', 'bold');
+        doc.text("Bill To:", 14, 50);
+        doc.setFont('helvetica', 'normal');
+        doc.text(data.clientName, 14, 56);
+        
+        doc.setFont('helvetica', 'bold');
+        doc.text("Payslip No:", doc.internal.pageSize.width - 60, 50);
+        doc.setFont('helvetica', 'normal');
+        doc.text(data.payslipNo || 'N/A', doc.internal.pageSize.width - 14, 50, { align: 'right' });
+        
+        doc.setFont('helvetica', 'bold');
+        doc.text("Payslip Date:", doc.internal.pageSize.width - 60, 56);
+        doc.setFont('helvetica', 'normal');
+        doc.text(format(parseISO(data.payslipDate), 'dd-MM-yyyy'), doc.internal.pageSize.width - 14, 56, { align: 'right' });
+
+        doc.setFont('helvetica', 'bold');
+        doc.text("Wages Period:", doc.internal.pageSize.width - 60, 62);
+        doc.setFont('helvetica', 'normal');
+        const wagesPeriod = `${format(parseISO(data.wagesFrom), 'd MMM')} - ${format(parseISO(data.wagesTo), 'd MMM yyyy')}`;
+        doc.text(wagesPeriod, doc.internal.pageSize.width - 14, 62, { align: 'right' });
+
+        // Tables
         (doc as any).autoTable({
-            startY: tableStartY + 2,
-            head: [['Employee', 'Hours', 'Rate', 'Total']],
-            body: data.earnings.map(e => [
-                e.name, 
-                e.hours.toString(), 
-                `₹${e.rate.toLocaleString('en-IN')}`, 
-                `₹${e.total.toLocaleString('en-IN')}`
-            ]),
-            foot: [['Gross Pay', '', '', `₹${grossPay.toLocaleString('en-IN')}`]],
-            footStyles: { fontStyle: 'bold' },
+            startY: 75,
+            head: [['Earnings Description', 'Hours', 'Rate', 'Amount (INR)']],
+            body: data.earnings.map(e => [e.name, e.hours.toFixed(2), e.rate.toFixed(2), e.total.toLocaleString('en-IN')]),
+            theme: 'striped',
             headStyles: { fillColor: [22, 163, 74] },
         });
 
-        const deductionsTableStartY = (doc as any).lastAutoTable.finalY + 10;
-    
         if (data.deductions.length > 0) {
-            doc.setFontSize(14);
-            doc.text('Deductions', 14, deductionsTableStartY);
             (doc as any).autoTable({
-                startY: deductionsTableStartY + 2,
-                head: [['Description', 'Amount']],
-                body: data.deductions.map(d => [d.name, `₹${d.amount.toLocaleString('en-IN')}`]),
-                foot: [['Total Deductions', `₹${totalDeductions.toLocaleString('en-IN')}`]],
-                footStyles: { fontStyle: 'bold' },
+                startY: (doc as any).lastAutoTable.finalY + 5,
+                head: [['Deductions Description', 'Amount (INR)']],
+                body: data.deductions.map(d => [d.name, `-${d.amount.toLocaleString('en-IN')}`]),
+                theme: 'striped',
                 headStyles: { fillColor: [220, 38, 38] },
             });
         }
 
-        const finalY = (doc as any).lastAutoTable.finalY + 15;
-        doc.setFontSize(16);
+        // Totals
+        const finalY = (doc as any).lastAutoTable.finalY;
+        const summaryX = doc.internal.pageSize.width / 2;
+        doc.setFontSize(12);
+        (doc as any).autoTable({
+            startY: finalY + 10,
+            body: [
+                ['Gross Pay', `₹${data.grossPay.toLocaleString('en-IN')}`],
+                ['Total Deductions', `-₹${data.totalDeductions.toLocaleString('en-IN')}`],
+            ],
+            theme: 'plain',
+            styles: { cellPadding: 2 },
+            columnStyles: { 0: { fontStyle: 'bold', halign: 'right' }, 1: { halign: 'right' } },
+            margin: { left: summaryX - 10 },
+        });
+        
+        const finalTotalsY = (doc as any).lastAutoTable.finalY;
+        doc.setDrawColor(0);
+        doc.setFillColor(240, 240, 240);
+        doc.rect(summaryX - 10, finalTotalsY + 2, doc.internal.pageSize.width - summaryX, 12, 'F');
+        doc.setFontSize(14);
         doc.setFont('helvetica', 'bold');
-        doc.text('Net Pay:', 14, finalY);
-        doc.text(`₹${netPay.toLocaleString('en-IN', { minimumFractionDigits: 2 })}`, doc.internal.pageSize.getWidth() - 14, finalY, { align: 'right' });
-
-
-        doc.save(`Company-Payslip-${data.clientName}-${format(parseISO(data.payslipDate), 'yyyy-MM-dd')}.pdf`);
+        doc.text("Net Pay", summaryX, finalTotalsY + 9);
+        doc.text(`₹${data.netPay.toLocaleString('en-IN')}`, doc.internal.pageSize.width - 14, finalTotalsY + 9, { align: 'right' });
+    };
+    
+    // Placeholder for other templates
+    const generateCorporatePDF = (doc: jsPDF, data: StoredCompanyPayslip) => {
+        doc.setFontSize(12);
+        doc.text("Corporate PDF Template - Not implemented", 14, 20);
+        generateModernPDF(doc, data);
+    };
+    const generateElegantPDF = (doc: jsPDF, data: StoredCompanyPayslip) => {
+         doc.setFontSize(12);
+        doc.text("Elegant PDF Template - Not implemented", 14, 20);
+        generateModernPDF(doc, data);
+    };
+    const generateCreativePDF = (doc: jsPDF, data: StoredCompanyPayslip) => {
+         doc.setFontSize(12);
+        doc.text("Creative PDF Template - Not implemented", 14, 20);
+        generateModernPDF(doc, data);
+    };
+    const generateMinimalistPDF = (doc: jsPDF, data: StoredCompanyPayslip) => {
+         doc.setFontSize(12);
+        doc.text("Minimalist PDF Template - Not implemented", 14, 20);
+        generateModernPDF(doc, data);
+    };
+    const generateClassicPDF = (doc: jsPDF, data: StoredCompanyPayslip) => {
+         doc.setFontSize(12);
+        doc.text("Classic PDF Template - Not implemented", 14, 20);
+        generateModernPDF(doc, data);
     };
 
     const handleSave = form.handleSubmit((data) => {
@@ -241,6 +315,7 @@ export default function CompanyPayslipPage() {
             grossPay,
             totalDeductions,
             netPay,
+            template: selectedTemplate,
         };
 
         const isUpdating = editId && !duplicateId;
@@ -267,6 +342,7 @@ export default function CompanyPayslipPage() {
             grossPay,
             totalDeductions,
             netPay,
+            template: selectedTemplate,
         };
 
         const savedSlip = savePayslip(payslipData, undefined);
@@ -351,6 +427,31 @@ export default function CompanyPayslipPage() {
                           render={({ field }) => <DatePicker date={field.value} setDate={field.onChange} className="text-right border-0 bg-transparent shadow-none focus-visible:ring-0 p-0 h-auto justify-end" />}
                       />
                   </div>
+                  <Controller
+                      control={form.control}
+                      name="template"
+                      render={({ field }) => (
+                        <div className="flex items-center col-span-2">
+                             <Label className="w-28 text-muted-foreground">Template</Label>
+                             <Select onValueChange={field.onChange} value={field.value}>
+                                <SelectTrigger>
+                                  <div className="flex items-center gap-2">
+                                      <LayoutTemplate className="h-4 w-4" />
+                                      <SelectValue placeholder="Select template" />
+                                  </div>
+                                </SelectTrigger>
+                                <SelectContent>
+                                    <SelectItem value="modern">Modern</SelectItem>
+                                    <SelectItem value="corporate">Corporate</SelectItem>
+                                    <SelectItem value="elegant">Elegant</SelectItem>
+                                    <SelectItem value="creative">Creative</SelectItem>
+                                    <SelectItem value="minimalist">Minimalist</SelectItem>
+                                    <SelectItem value="classic">Classic</SelectItem>
+                                </SelectContent>
+                            </Select>
+                        </div>
+                      )}
+                  />
                 </div>
               </Card>
             </div>
@@ -420,5 +521,3 @@ export default function CompanyPayslipPage() {
     </>
   );
 }
-
-    

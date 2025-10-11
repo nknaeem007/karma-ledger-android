@@ -39,6 +39,7 @@ export type StoredCompanyPayslip = {
     totalDeductions: number;
     netPay: number;
     createdAt: string; // Stored as ISO string
+    template?: string;
 };
 
 
