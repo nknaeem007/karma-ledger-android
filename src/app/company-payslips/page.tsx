@@ -92,7 +92,7 @@ export default function CompanyPayslipsPage() {
         (doc as any).autoTable({
             startY: 75,
             head: [['Earnings Description', 'Hours', 'Rate', 'Amount (INR)']],
-            body: data.earnings.map(e => [e.name, e.hours.toFixed(2), e.rate.toFixed(2), e.total.toLocaleString('en-IN')]),
+            body: data.earnings.map(e => [e.name, e.hours.toFixed(2), e.rate.toFixed(2), e.total.toLocaleString('en-IN', { style: 'decimal' })]),
             theme: 'striped',
             headStyles: { fillColor: [22, 163, 74] },
         });
@@ -101,7 +101,7 @@ export default function CompanyPayslipsPage() {
             (doc as any).autoTable({
                 startY: (doc as any).lastAutoTable.finalY + 5,
                 head: [['Deductions Description', 'Amount (INR)']],
-                body: data.deductions.map(d => [d.name, `-${d.amount.toLocaleString('en-IN')}`]),
+                body: data.deductions.map(d => [d.name, `-${d.amount.toLocaleString('en-IN', { style: 'decimal' })}`]),
                 theme: 'striped',
                 headStyles: { fillColor: [220, 38, 38] },
             });
@@ -114,8 +114,8 @@ export default function CompanyPayslipsPage() {
         (doc as any).autoTable({
             startY: finalY + 10,
             body: [
-                ['Gross Pay', `₹${data.grossPay.toLocaleString('en-IN')}`],
-                ['Total Deductions', `-₹${data.totalDeductions.toLocaleString('en-IN')}`],
+                ['Gross Pay', `₹${data.grossPay.toLocaleString('en-IN', { style: 'decimal' })}`],
+                ['Total Deductions', `-₹${data.totalDeductions.toLocaleString('en-IN', { style: 'decimal' })}`],
             ],
             theme: 'plain',
             styles: { cellPadding: 2 },
@@ -130,33 +130,23 @@ export default function CompanyPayslipsPage() {
         doc.setFontSize(14);
         doc.setFont('helvetica', 'bold');
         doc.text("Net Pay", summaryX, finalTotalsY + 9);
-        doc.text(`₹${data.netPay.toLocaleString('en-IN')}`, doc.internal.pageSize.width - 14, finalTotalsY + 9, { align: 'right' });
+        doc.text(`₹${data.netPay.toLocaleString('en-IN', { style: 'decimal' })}`, doc.internal.pageSize.width - 14, finalTotalsY + 9, { align: 'right' });
     };
 
     // Placeholder for other templates
     const generateCorporatePDF = (doc: jsPDF, data: StoredCompanyPayslip) => {
-        doc.setFontSize(12);
-        doc.text("Corporate PDF Template - Not implemented", 14, 20);
         generateModernPDF(doc, data);
     };
     const generateElegantPDF = (doc: jsPDF, data: StoredCompanyPayslip) => {
-         doc.setFontSize(12);
-        doc.text("Elegant PDF Template - Not implemented", 14, 20);
         generateModernPDF(doc, data);
     };
     const generateCreativePDF = (doc: jsPDF, data: StoredCompanyPayslip) => {
-         doc.setFontSize(12);
-        doc.text("Creative PDF Template - Not implemented", 14, 20);
         generateModernPDF(doc, data);
     };
     const generateMinimalistPDF = (doc: jsPDF, data: StoredCompanyPayslip) => {
-         doc.setFontSize(12);
-        doc.text("Minimalist PDF Template - Not implemented", 14, 20);
         generateModernPDF(doc, data);
     };
     const generateClassicPDF = (doc: jsPDF, data: StoredCompanyPayslip) => {
-         doc.setFontSize(12);
-        doc.text("Classic PDF Template - Not implemented", 14, 20);
         generateModernPDF(doc, data);
     };
 
