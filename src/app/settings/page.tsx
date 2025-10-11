@@ -33,7 +33,6 @@ import { useAppComponent } from '@/context/AppContext';
 import { Badge } from '@/components/ui/badge';
 import { Tooltip, TooltipProvider, TooltipTrigger, TooltipContent } from '@/components/ui/tooltip';
 import { Tabs, TabsList, TabsTrigger, TabsContent } from '@/components/ui/tabs';
-import { usePaymentSlipContext } from '@/context/PaymentSlipContext';
 import { Slider } from '@/components/ui/slider';
 import { format } from 'date-fns';
 
@@ -448,7 +447,7 @@ export default function SettingsPage() {
         setPaymentSlipTemplate(templateId);
         toast({ title: 'Template Updated', description: `Payment slip template has been changed.`});
     };
-
+    
     const handleCompanyDetailsChange = (e: React.ChangeEvent<HTMLInputElement | HTMLTextAreaElement>) => {
         const { name, value } = e.target;
         setLocalCompanyDetails(prev => ({...prev, [name]: value}));
@@ -1226,5 +1225,3 @@ export default function SettingsPage() {
         </div>
     );
 }
-
-    
