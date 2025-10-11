@@ -388,7 +388,7 @@ export default function SettingsPage() {
         setAppIcon,
         appTheme,
         setAppTheme,
-        paymentSlipTemplate, 
+        paymentSlipTemplate,
         setPaymentSlipTemplate,
     } = useSettingsContext();
 

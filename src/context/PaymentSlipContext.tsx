@@ -1,5 +1,4 @@
 
-
 "use client";
 
 import React, { createContext, useState, ReactNode, useCallback, useMemo, useContext } from 'react';
@@ -14,7 +13,6 @@ interface PaymentSlipContextType {
     saveSlip: (slip: Omit<StoredSlip, 'id'>, overwriteId?: string) => void;
     addSpecialDeduction: (deductionData: Omit<SpecialDeduction, 'id'>) => void;
     updateSlips: (slips: StoredSlip[]) => void;
-    paymentSlipTemplate: string;
 }
 
 export const PaymentSlipContext = createContext<PaymentSlipContextType>({
@@ -24,14 +22,12 @@ export const PaymentSlipContext = createContext<PaymentSlipContextType>({
     saveSlip: () => {},
     addSpecialDeduction: () => {},
     updateSlips: () => {},
-    paymentSlipTemplate: 'template1',
 });
 
 export const usePaymentSlipContext = () => useContext(PaymentSlipContext);
 
 export const PaymentSlipProvider = ({ children }: { children: ReactNode }) => {
     const { _paymentSlips, _setPaymentSlips, _isSlipsLoaded, generateUniqueId, _specialDeductions, _setSpecialDeductions } = useAppComponent();
-    const { paymentSlipTemplate } = useSettingsContext();
 
     const saveSlip = useCallback((slip: Omit<StoredSlip, 'id'>, overwriteId?: string) => {
         if (!_isSlipsLoaded) return;
@@ -66,7 +62,6 @@ export const PaymentSlipProvider = ({ children }: { children: ReactNode }) => {
         saveSlip,
         addSpecialDeduction,
         updateSlips,
-        paymentSlipTemplate,
     };
 
     return (
