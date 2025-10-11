@@ -231,7 +231,7 @@ export default function CompanyPayslipPage() {
         doc.setFont('helvetica', 'bold');
         doc.text("Wages Period:", doc.internal.pageSize.width - 60, 62);
         doc.setFont('helvetica', 'normal');
-        const wagesPeriod = `${format(parseISO(data.wagesFrom), 'd MMM')} - ${format(parseISO(data.wagesTo), 'd MMM yyyy')}`;
+        const wagesPeriod = `${format(parseISO(data.wagesFrom), 'dd MMM yyyy')} - ${format(parseISO(data.wagesTo), 'dd MMM yyyy')}`;
         doc.text(wagesPeriod, doc.internal.pageSize.width - 14, 62, { align: 'right' });
 
         // Tables
@@ -279,7 +279,6 @@ export default function CompanyPayslipPage() {
         doc.text(`₹${data.netPay.toLocaleString('en-IN', { style: 'decimal' })}`, doc.internal.pageSize.width - 14, finalTotalsY + 9, { align: 'right' });
     };
     
-    // Placeholder for other templates
     const generateCorporatePDF = (doc: jsPDF, data: StoredCompanyPayslip) => {
         generateModernPDF(doc, data);
     };

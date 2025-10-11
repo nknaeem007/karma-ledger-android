@@ -85,14 +85,14 @@ export default function CompanyPayslipsPage() {
         doc.setFont('helvetica', 'bold');
         doc.text("Wages Period:", doc.internal.pageSize.width - 60, 62);
         doc.setFont('helvetica', 'normal');
-        const wagesPeriod = `${format(parseISO(data.wagesFrom), 'd MMM')} - ${format(parseISO(data.wagesTo), 'd MMM yyyy')}`;
+        const wagesPeriod = `${format(parseISO(data.wagesFrom), 'dd MMM yyyy')} - ${format(parseISO(data.wagesTo), 'dd MMM yyyy')}`;
         doc.text(wagesPeriod, doc.internal.pageSize.width - 14, 62, { align: 'right' });
 
         // Tables
         (doc as any).autoTable({
             startY: 75,
-            head: [['Earnings Description', 'Hours', 'Rate', 'Amount (INR)']],
-            body: data.earnings.map(e => [e.name, e.hours.toFixed(2), e.rate.toFixed(2), e.total.toLocaleString('en-IN', { style: 'decimal' })]),
+            head: [['Earnings Description', 'Hours', 'Rate', 'Amount']],
+            body: data.earnings.map(e => [e.name, e.hours.toFixed(2), e.rate.toFixed(2), e.total.toLocaleString('en-IN')]),
             theme: 'striped',
             headStyles: { fillColor: [22, 163, 74] },
         });
@@ -100,8 +100,8 @@ export default function CompanyPayslipsPage() {
         if (data.deductions.length > 0) {
             (doc as any).autoTable({
                 startY: (doc as any).lastAutoTable.finalY + 5,
-                head: [['Deductions Description', 'Amount (INR)']],
-                body: data.deductions.map(d => [d.name, `-${d.amount.toLocaleString('en-IN', { style: 'decimal' })}`]),
+                head: [['Deductions Description', 'Amount']],
+                body: data.deductions.map(d => [d.name, `-${d.amount.toLocaleString('en-IN')}`]),
                 theme: 'striped',
                 headStyles: { fillColor: [220, 38, 38] },
             });
@@ -114,8 +114,8 @@ export default function CompanyPayslipsPage() {
         (doc as any).autoTable({
             startY: finalY + 10,
             body: [
-                ['Gross Pay', `₹${data.grossPay.toLocaleString('en-IN', { style: 'decimal' })}`],
-                ['Total Deductions', `-₹${data.totalDeductions.toLocaleString('en-IN', { style: 'decimal' })}`],
+                ['Gross Pay', `₹${data.grossPay.toLocaleString('en-IN')}`],
+                ['Total Deductions', `-₹${data.totalDeductions.toLocaleString('en-IN')}`],
             ],
             theme: 'plain',
             styles: { cellPadding: 2 },
@@ -130,10 +130,9 @@ export default function CompanyPayslipsPage() {
         doc.setFontSize(14);
         doc.setFont('helvetica', 'bold');
         doc.text("Net Pay", summaryX, finalTotalsY + 9);
-        doc.text(`₹${data.netPay.toLocaleString('en-IN', { style: 'decimal' })}`, doc.internal.pageSize.width - 14, finalTotalsY + 9, { align: 'right' });
+        doc.text(`₹${data.netPay.toLocaleString('en-IN')}`, doc.internal.pageSize.width - 14, finalTotalsY + 9, { align: 'right' });
     };
 
-    // Placeholder for other templates
     const generateCorporatePDF = (doc: jsPDF, data: StoredCompanyPayslip) => {
         generateModernPDF(doc, data);
     };
@@ -235,7 +234,7 @@ export default function CompanyPayslipsPage() {
                                                     title="Delete Payslip?"
                                                     description="Are you sure you want to delete this payslip? This action cannot be undone."
                                                     onConfirm={() => handleDelete(slip.id)}
-                                                    action={null} // Or create a specific action if needed
+                                                    action={null}
                                                 >
                                                     <DropdownMenuItem onSelect={(e) => e.preventDefault()} className="text-destructive">
                                                         <Trash2 className="mr-2 h-4 w-4" /> Delete
