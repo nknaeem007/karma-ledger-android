@@ -812,34 +812,22 @@ export default function SettingsPage() {
                             <CardDescription>Choose the layout for generated payment slips.</CardDescription>
                         </CardHeader>
                         <CardContent className="space-y-6">
-                            <div>
-                                <h3 className="font-medium mb-2 text-sm text-muted-foreground">A4 Templates</h3>
-                                <RadioGroup value={paymentSlipTemplate} onValueChange={handleTemplateChange} className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 gap-2">
-                                    {a4Templates.map(template => (
-                                        <Label key={template.id} className="cursor-pointer">
-                                            <RadioGroupItem value={template.id} className="sr-only" />
-                                            <div className={cn("rounded-lg border-2 bg-muted p-1 hover:border-primary", paymentSlipTemplate === template.id && "border-primary")}>
-                                                <Image src={template.preview} alt={template.name} width={150} height={212} className="rounded-md w-full" />
+                            <RadioGroup value={paymentSlipTemplate} onValueChange={handleTemplateChange} className="grid grid-cols-[repeat(auto-fit,minmax(150px,1fr))] gap-4">
+                                {a4Templates.concat(thermalTemplates).map(template => (
+                                    <Label key={template.id} className="cursor-pointer group">
+                                        <RadioGroupItem value={template.id} className="sr-only" />
+                                        <div className={cn("rounded-lg border-2 bg-muted p-1 group-hover:border-primary", paymentSlipTemplate === template.id && "border-primary")}>
+                                            <Image src={template.preview} alt={template.name} width={150} height={212} className="rounded-md w-full" />
+                                        </div>
+                                        <div className="flex items-center justify-center gap-2 mt-2">
+                                            <div className={cn("w-4 h-4 rounded-full border-2 border-muted-foreground flex items-center justify-center", paymentSlipTemplate === template.id && "border-primary")}>
+                                                {paymentSlipTemplate === template.id && <div className="w-2 h-2 rounded-full bg-primary" />}
                                             </div>
-                                            <p className="text-center mt-1 text-xs font-medium">{template.name}</p>
-                                        </Label>
-                                    ))}
-                                </RadioGroup>
-                            </div>
-                            <div>
-                                <h3 className="font-medium mb-2 text-sm text-muted-foreground">Thermal Printer (80mm)</h3>
-                                <RadioGroup value={paymentSlipTemplate} onValueChange={handleTemplateChange} className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 gap-2">
-                                    {thermalTemplates.map(template => (
-                                         <Label key={template.id} className="cursor-pointer">
-                                            <RadioGroupItem value={template.id} className="sr-only" />
-                                            <div className={cn("rounded-lg border-2 bg-muted p-1 hover:border-primary", paymentSlipTemplate === template.id && "border-primary")}>
-                                                <Image src={template.preview} alt={template.name} width={150} height={212} className="rounded-md w-full object-contain aspect-[3/4]" />
-                                            </div>
-                                            <p className="text-center mt-1 text-xs font-medium">{template.name}</p>
-                                        </Label>
-                                    ))}
-                                </RadioGroup>
-                            </div>
+                                            <p className="text-center text-xs font-medium">{template.name}</p>
+                                        </div>
+                                    </Label>
+                                ))}
+                            </RadioGroup>
                         </CardContent>
                     </Card>
                 );

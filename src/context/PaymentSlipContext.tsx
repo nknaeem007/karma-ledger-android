@@ -4,7 +4,6 @@
 import React, { createContext, useState, ReactNode, useCallback, useMemo, useContext } from 'react';
 import type { StoredSlip, SpecialDeduction } from '@/lib/types';
 import { useAppComponent } from './AppContext';
-import { useSettingsContext } from './SettingsContext';
 
 interface PaymentSlipContextType {
     paymentSlips: StoredSlip[];
