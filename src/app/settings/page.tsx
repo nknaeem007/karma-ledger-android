@@ -7,7 +7,7 @@ import { useForm } from 'react-hook-form';
 import { Card, CardHeader, CardTitle, CardDescription, CardContent, CardFooter } from "@/components/ui/card";
 import { Label } from "@/components/ui/label";
 import { RadioGroup, RadioGroupItem } from "@/components/ui/radio-group";
-import { Check, Upload, Download, Clock, Save, Building, PlusCircle, Trash2, Edit, Tag, icons, Search, AlertTriangle, Smartphone, Palette, LayoutTemplate, Shield, Database, Tags, Eye, KeyRound, HelpCircle, FileUp, LogOut, Loader2, LogIn, Text, Wifi } from 'lucide-react';
+import { Check, Upload, Download, Clock, Save, Building, PlusCircle, Trash2, Edit, Tag, icons, Search, AlertTriangle, Smartphone, Palette, LayoutTemplate, Shield, Database, Tags, Eye, KeyRound, HelpCircle, FileUp, LogOut, Loader2, LogIn, Text, Wifi, Sun, Moon, Laptop } from 'lucide-react';
 import { cn } from "@/lib/utils";
 import { Button } from '@/components/ui/button';
 import { useToast } from '@/hooks/use-toast';
@@ -467,7 +467,7 @@ export default function SettingsPage() {
             const reader = new FileReader();
             reader.onload = (e) => {
                 const dataUrl = e.target?.result as string;
-                setLocalCompanyDetails(prev => ({...prev, [name]: dataUrl}));
+                setLocalCompanyDetails(prev => ({...prev, logo: dataUrl}));
                 toast({ title: 'Company Logo Updated', description: 'Click Save to apply your new logo.' });
             };
             reader.readAsDataURL(file);
@@ -672,14 +672,20 @@ export default function SettingsPage() {
                                     onValueChange={handleModeChange}
                                     className="flex gap-2"
                                 >
-                                   <Label className="flex items-center gap-2 border rounded-md p-2 cursor-pointer has-[:checked]:bg-accent has-[:checked]:text-accent-foreground has-[:checked]:border-primary">
-                                        <RadioGroupItem value="light" /> Light
+                                   <Label className="flex items-center gap-2 border rounded-md p-2 cursor-pointer has-[:checked]:bg-accent has-[:checked]:text-accent-foreground has-[:checked]:border-primary flex-1">
+                                        <RadioGroupItem value="light" />
+                                        <Sun className="h-4 w-4" />
+                                        Light
                                     </Label>
-                                     <Label className="flex items-center gap-2 border rounded-md p-2 cursor-pointer has-[:checked]:bg-accent has-[:checked]:text-accent-foreground has-[:checked]:border-primary">
-                                        <RadioGroupItem value="dark" /> Dark
+                                     <Label className="flex items-center gap-2 border rounded-md p-2 cursor-pointer has-[:checked]:bg-accent has-[:checked]:text-accent-foreground has-[:checked]:border-primary flex-1">
+                                        <RadioGroupItem value="dark" />
+                                        <Moon className="h-4 w-4" />
+                                        Dark
                                     </Label>
-                                     <Label className="flex items-center gap-2 border rounded-md p-2 cursor-pointer has-[:checked]:bg-accent has-[:checked]:text-accent-foreground has-[:checked]:border-primary">
-                                        <RadioGroupItem value="system" /> System
+                                     <Label className="flex items-center gap-2 border rounded-md p-2 cursor-pointer has-[:checked]:bg-accent has-[:checked]:text-accent-foreground has-[:checked]:border-primary flex-1">
+                                        <RadioGroupItem value="system" />
+                                        <Laptop className="h-4 w-4" />
+                                        System
                                     </Label>
                                 </RadioGroup>
                             </div>
@@ -816,7 +822,7 @@ export default function SettingsPage() {
                         </CardHeader>
                         <CardContent className="space-y-4">
                             <Select value={paymentSlipTemplate} onValueChange={handleTemplateChange}>
-                                <SelectTrigger className="w-full">
+                                <SelectTrigger className="w-full md:w-1/2">
                                     <SelectValue placeholder="Select a template" />
                                 </SelectTrigger>
                                 <SelectContent>
@@ -830,8 +836,8 @@ export default function SettingsPage() {
                             </Select>
 
                             {paymentSlipTemplate && (
-                                <div className="mt-4 p-2 border bg-muted rounded-lg flex justify-center">
-                                    <div className="relative w-full max-w-md aspect-[1/1.414] flex justify-center">
+                                <div className="mt-4 p-4 border bg-muted rounded-lg flex justify-center">
+                                    <div className="relative w-full max-w-md aspect-[1/1.414]">
                                         <Image
                                             src={allTemplates.find(t => t.id === paymentSlipTemplate)?.preview || ''}
                                             alt={`${allTemplates.find(t => t.id === paymentSlipTemplate)?.name} template preview`}
@@ -1226,3 +1232,5 @@ export default function SettingsPage() {
         </div>
     );
 }
+
+      
