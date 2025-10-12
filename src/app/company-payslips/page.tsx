@@ -337,9 +337,17 @@ export default function CompanyPayslipsPage() {
     const generateMinimalistPDF = (doc: jsPDF, data: StoredCompanyPayslip) => {
         doc.setFontSize(20);
         doc.setFont('helvetica', 'bold');
-        doc.text('Payslip', 14, 20);
-        doc.setFontSize(10);
-        doc.text(companyDetails.name || 'Company', 14, 27);
+        if (companyDetails.logo) {
+            doc.addImage(companyDetails.logo, 'PNG', 14, 15, 12, 12);
+            doc.text('Payslip', 30, 20);
+            doc.setFontSize(10);
+            doc.text(companyDetails.name || 'Company', 30, 27);
+        } else {
+            doc.text('Payslip', 14, 20);
+            doc.setFontSize(10);
+            doc.text(companyDetails.name || 'Company', 14, 27);
+        }
+
 
         doc.text('To:', doc.internal.pageSize.width / 2, 40);
         doc.text(data.clientName, doc.internal.pageSize.width / 2, 45);
@@ -402,22 +410,25 @@ export default function CompanyPayslipsPage() {
     };
 
     const generateClassicPDF = (doc: jsPDF, data: StoredCompanyPayslip) => {
+        if (companyDetails.logo) {
+            doc.addImage(companyDetails.logo, 'PNG', doc.internal.pageSize.width / 2 - 10, 10, 20, 20);
+        }
         doc.setFont('helvetica', 'bold');
         doc.setFontSize(18);
-        doc.text(companyDetails.name || 'Company Name', doc.internal.pageSize.width / 2, 20, { align: 'center' });
+        doc.text(companyDetails.name || 'Company Name', doc.internal.pageSize.width / 2, 40, { align: 'center' });
         doc.setFontSize(10);
         doc.setFont('helvetica', 'normal');
-        doc.text(companyDetails.address || '', doc.internal.pageSize.width / 2, 27, { align: 'center' });
-        doc.text(`Email: ${companyDetails.email} | Phone: ${companyDetails.mobile1}`, doc.internal.pageSize.width / 2, 32, { align: 'center' });
+        doc.text(companyDetails.address || '', doc.internal.pageSize.width / 2, 47, { align: 'center' });
+        doc.text(`Email: ${companyDetails.email} | Phone: ${companyDetails.mobile1}`, doc.internal.pageSize.width / 2, 52, { align: 'center' });
         doc.setLineWidth(0.5);
-        doc.line(14, 40, doc.internal.pageSize.width - 14, 40);
+        doc.line(14, 60, doc.internal.pageSize.width - 14, 60);
 
         doc.setFontSize(14);
         doc.setFont('helvetica', 'bold');
-        doc.text('PAYSLIP', doc.internal.pageSize.width / 2, 50, { align: 'center' });
+        doc.text('PAYSLIP', doc.internal.pageSize.width / 2, 70, { align: 'center' });
 
         (doc as any).autoTable({
-            startY: 60,
+            startY: 80,
             body: [
                 [{content: 'BILL TO:', styles: {fontStyle: 'bold'}}, data.clientName, {content: 'PAYSLIP #:', styles: {fontStyle: 'bold'}}, data.payslipNo || 'N/A'],
                 [{content: 'DATE:', styles: {fontStyle: 'bold'}}, format(parseISO(data.payslipDate), 'dd-MM-yyyy'), {content: 'PERIOD:', styles: {fontStyle: 'bold'}}, `${format(parseISO(data.wagesFrom), 'dd/MM/yy')} - ${format(parseISO(data.wagesTo), 'dd/MM/yy')}`],
