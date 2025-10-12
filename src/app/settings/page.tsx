@@ -670,7 +670,7 @@ export default function SettingsPage() {
                                 <RadioGroup
                                     value={theme}
                                     onValueChange={handleModeChange}
-                                    className="flex gap-2"
+                                    className="grid grid-cols-2 gap-2"
                                 >
                                    <Label className="flex items-center gap-2 border rounded-md p-2 cursor-pointer has-[:checked]:bg-accent has-[:checked]:text-accent-foreground has-[:checked]:border-primary flex-1">
                                         <RadioGroupItem value="light" />
@@ -682,7 +682,7 @@ export default function SettingsPage() {
                                         <Moon className="h-4 w-4" />
                                         Dark
                                     </Label>
-                                     <Label className="flex items-center gap-2 border rounded-md p-2 cursor-pointer has-[:checked]:bg-accent has-[:checked]:text-accent-foreground has-[:checked]:border-primary flex-1">
+                                     <Label className="col-span-2 flex items-center gap-2 border rounded-md p-2 cursor-pointer has-[:checked]:bg-accent has-[:checked]:text-accent-foreground has-[:checked]:border-primary flex-1">
                                         <RadioGroupItem value="system" />
                                         <Laptop className="h-4 w-4" />
                                         System
