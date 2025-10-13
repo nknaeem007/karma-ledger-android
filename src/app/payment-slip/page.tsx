@@ -335,15 +335,15 @@ const PaymentSlipPageComponent = () => {
                             </div>
                             <div className="grid grid-cols-2 gap-4">
                                 <div className="space-y-1.5">
+                                    <Label htmlFor="bonusCaption">Bonus Caption</Label>
+                                    <Input id="bonusCaption" placeholder="e.g. Performance" value={bonusCaption} onChange={e => setBonusCaption(e.target.value)} />
+                                </div>
+                                <div className="space-y-1.5">
                                     <Label htmlFor="bonusAmount">Bonus</Label>
                                     <div className="relative">
                                         <Award className="absolute left-2 top-2.5 h-4 w-4 text-muted-foreground" />
                                         <Input id="bonusAmount" type="number" step="0.01" className="pl-7" value={bonusAmount} onChange={e => setBonusAmount(e.target.value === '' ? '' : parseFloat(e.target.value))} />
                                     </div>
-                                </div>
-                                <div className="space-y-1.5">
-                                    <Label htmlFor="bonusCaption">Bonus Caption</Label>
-                                    <Input id="bonusCaption" placeholder="e.g. Performance" value={bonusCaption} onChange={e => setBonusCaption(e.target.value)} />
                                 </div>
                             </div>
                         </CardContent>
@@ -467,4 +467,5 @@ const formatDate = (dateString: string) => {
 }
 
 export default React.memo(PaymentSlipPageComponent);
+
 
