@@ -7,7 +7,7 @@ import { useForm } from 'react-hook-form';
 import { Card, CardHeader, CardTitle, CardDescription, CardContent, CardFooter } from "@/components/ui/card";
 import { Label } from "@/components/ui/label";
 import { RadioGroup, RadioGroupItem } from "@/components/ui/radio-group";
-import { Check, Upload, Download, Clock, Save, Building, PlusCircle, Trash2, Edit, Tag, icons, Search, AlertTriangle, Smartphone, Palette, LayoutTemplate, Shield, Database, Tags, Eye, KeyRound, HelpCircle, FileUp, LogOut, Loader2, LogIn, Text, Wifi, Sun, Moon, Laptop } from 'lucide-react';
+import { Check, Upload, Download, Clock, Save, Building, PlusCircle, Trash2, Edit, Tag, icons, Search, AlertTriangle, Smartphone, Palette, LayoutTemplate, Shield, Database, Tags, Eye, KeyRound, HelpCircle, FileUp, LogOut, Loader2, LogIn, Text, Wifi, Sun, Moon, Laptop, EyeOff } from 'lucide-react';
 import { cn } from "@/lib/utils";
 import { Button } from '@/components/ui/button';
 import { useToast } from '@/hooks/use-toast';
@@ -416,6 +416,7 @@ export default function SettingsPage() {
     const [restoreFile, setRestoreFile] = useState<File | null>(null);
 
     const [stylusMode, setStylusMode] = useState(false);
+    const [visibleAnswers, setVisibleAnswers] = useState<Record<number, boolean>>({});
 
 
     useEffect(() => {
@@ -672,6 +673,10 @@ export default function SettingsPage() {
     const removeSecurityQuestion = (index: number) => {
         setLocalPasswordSettings(prev => ({ ...prev, securityQuestions: prev.securityQuestions.filter((_, i) => i !== index) }));
     };
+    
+    const toggleAnswerVisibility = (index: number) => {
+        setVisibleAnswers(prev => ({ ...prev, [index]: !prev[index] }));
+    };
 
     const renderContent = (tab: NavItem) => {
         switch (tab) {
@@ -804,12 +809,12 @@ export default function SettingsPage() {
                             </div>
                              <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                                 <div className="space-y-2">
-                                    <Label htmlFor="email">Email</Label>
-                                    <Input id="email" name="email" type="email" value={companyDetails.email} onChange={handleCompanyDetailsChange} placeholder="contact@company.com" />
-                                </div>
-                                <div className="space-y-2">
                                     <Label htmlFor="mobile1">Mobile 1</Label>
                                     <Input id="mobile1" name="mobile1" value={companyDetails.mobile1} onChange={handleCompanyDetailsChange} placeholder="Primary contact number" />
+                                </div>
+                                <div className="space-y-2">
+                                    <Label htmlFor="email">Email</Label>
+                                    <Input id="email" name="email" type="email" value={companyDetails.email} onChange={handleCompanyDetailsChange} placeholder="contact@company.com" />
                                 </div>
                             </div>
                             <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
@@ -1068,7 +1073,24 @@ export default function SettingsPage() {
                                                 </div>
                                                 <div className="space-y-1">
                                                     <Label htmlFor={`sq-a-${index}`}>Answer {index + 1}</Label>
-                                                    <Input id={`sq-a-${index}`} value={sq.answer} onChange={(e) => handleSecurityQuestionChange(index, 'answer', e.target.value)} />
+                                                    <div className="relative">
+                                                        <Input
+                                                          id={`sq-a-${index}`}
+                                                          type={visibleAnswers[index] ? 'text' : 'password'}
+                                                          value={sq.answer}
+                                                          onChange={(e) => handleSecurityQuestionChange(index, 'answer', e.target.value)}
+                                                          className="pr-10"
+                                                        />
+                                                        <Button
+                                                          type="button"
+                                                          variant="ghost"
+                                                          size="icon"
+                                                          className="absolute right-1 top-1/2 -translate-y-1/2 h-7 w-7"
+                                                          onClick={() => toggleAnswerVisibility(index)}
+                                                        >
+                                                            {visibleAnswers[index] ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}
+                                                        </Button>
+                                                    </div>
                                                 </div>
                                                 {localPasswordSettings.securityQuestions.length > 1 && (
                                                     <Button variant="ghost" size="icon" className="absolute top-1 right-1 h-7 w-7" onClick={() => removeSecurityQuestion(index)}>
@@ -1264,3 +1286,4 @@ export default function SettingsPage() {
 }
 
       
+
