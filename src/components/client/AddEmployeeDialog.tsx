@@ -40,6 +40,7 @@ import { Employee, NewEmployeeData } from '@/lib/types';
 import { useIsMobile } from '@/hooks/use-mobile';
 import { ScrollArea } from '../ui/scroll-area';
 import { useEmployeeContext } from '@/context/EmployeeContext';
+import { Avatar, AvatarFallback, AvatarImage } from '../ui/avatar';
 
 const createFormSchema = (employees: Employee[], currentEmployeeId?: string) => {
     return z.object({
@@ -72,7 +73,28 @@ type AddEmployeeDialogProps = {
   employee?: Employee;
 };
 
-const FormFields = React.memo(({ form }: { form: any }) => (
+const FormFields = React.memo(({ form, employee }: { form: any, employee?: Employee }) => {
+    const [avatarPreview, setAvatarPreview] = useState<string | null>(null);
+
+    useEffect(() => {
+        if (employee?.avatarDataUrl) {
+            setAvatarPreview(employee.avatarDataUrl);
+        } else if (employee?.avatar) {
+            setAvatarPreview(employee.avatar);
+        } else {
+            setAvatarPreview(null);
+        }
+    }, [employee]);
+
+    const handleFileChange = (e: React.ChangeEvent<HTMLInputElement>) => {
+        const file = e.target.files?.[0];
+        if (file) {
+            form.setValue('avatarFile', file);
+            setAvatarPreview(URL.createObjectURL(file));
+        }
+    };
+    
+    return (
     <div className="space-y-4">
         <FormField
         control={form.control}
@@ -100,27 +122,27 @@ const FormFields = React.memo(({ form }: { form: any }) => (
             </FormItem>
         )}
         />
-        <FormField
-        control={form.control}
-        name="avatarFile"
-        render={({ field: { onChange, value, ...rest }}) => (
-            <FormItem>
+        <FormItem>
             <FormLabel>Profile Photo (Optional)</FormLabel>
-                <div className="relative">
-                <Paperclip className="absolute left-2.5 top-2.5 h-4 w-4 text-muted-foreground" />
-                <FormControl>
-                    <Input 
-                        type="file" 
-                        className="pl-8 file:text-foreground" 
-                        accept="image/*"
-                        onChange={(e) => onChange(e.target.files?.[0])}
-                    />
-                </FormControl>
+            <div className="flex items-center gap-4">
+                <Avatar className="h-16 w-16">
+                    <AvatarImage src={avatarPreview || undefined} alt={form.getValues('name')} />
+                    <AvatarFallback>{form.getValues('name')?.substring(0, 2).toUpperCase() || 'EM'}</AvatarFallback>
+                </Avatar>
+                <div className="relative flex-1">
+                    <Paperclip className="absolute left-2.5 top-2.5 h-4 w-4 text-muted-foreground" />
+                    <FormControl>
+                        <Input 
+                            type="file" 
+                            className="pl-8 file:text-foreground" 
+                            accept="image/*"
+                            onChange={handleFileChange}
+                        />
+                    </FormControl>
+                </div>
             </div>
             <FormMessage />
-            </FormItem>
-        )}
-        />
+        </FormItem>
         <FormField
         control={form.control}
         name="company"
@@ -166,7 +188,7 @@ const FormFields = React.memo(({ form }: { form: any }) => (
         )}
         />
     </div>
-));
+)});
 FormFields.displayName = 'FormFields';
 
 
@@ -259,7 +281,7 @@ const AddEmployeeDialog = ({ open: openProp, onOpenChange: onOpenChangeProp, tri
   const buttonText = isEditMode ? 'Save Changes' : 'Save Employee';
   const ButtonIcon = isEditMode ? Edit : Users;
 
-  const formContent = <FormFields form={form} />;
+  const formContent = <FormFields form={form} employee={employee} />;
 
   if (isMobile) {
      return (
@@ -331,3 +353,5 @@ const AddEmployeeDialog = ({ open: openProp, onOpenChange: onOpenChangeProp, tri
 }
 
 export default React.memo(AddEmployeeDialog);
+
+    
