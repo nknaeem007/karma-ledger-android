@@ -3,7 +3,7 @@
 
 runConfig:
   # Keep at least one instance running to prevent idle shutdowns.
-  minInstances: 1
+  minInstances: 0
   # Allocate 1 vCPU for better performance and to avoid timeouts.
   cpu: 1
   # Increase this value if you'd like to automatically spin up
