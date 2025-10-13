@@ -661,7 +661,11 @@ export default function SettingsPage() {
     const handleSecurityQuestionChange = (index: number, field: 'question' | 'answer', value: string) => {
         setLocalPasswordSettings(prev => {
             const newQuestions = [...prev.securityQuestions];
-            newQuestions[index] = { ...newQuestions[index], [field]: value };
+            if(field === 'question') {
+                newQuestions[index] = { question: value, answer: '' }; // Reset answer when question changes
+            } else {
+                 newQuestions[index] = { ...newQuestions[index], [field]: value };
+            }
             return { ...prev, securityQuestions: newQuestions };
         });
     };
@@ -1065,7 +1069,9 @@ export default function SettingsPage() {
 
                                     <div className="space-y-2 pt-4 border-t">
                                         <h4 className="font-medium">Security Questions (for password recovery)</h4>
-                                        {localPasswordSettings.securityQuestions.map((sq, index) => (
+                                        {localPasswordSettings.securityQuestions.map((sq, index) => {
+                                            const originalAnswerIsSet = passwordSettings.securityQuestions[index]?.answer;
+                                            return(
                                             <div key={index} className="space-y-2 p-3 border rounded-lg relative">
                                                 <div className="space-y-1">
                                                     <Label htmlFor={`sq-q-${index}`}>Question {index + 1}</Label>
@@ -1076,20 +1082,16 @@ export default function SettingsPage() {
                                                     <div className="relative">
                                                         <Input
                                                           id={`sq-a-${index}`}
-                                                          type={visibleAnswers[index] ? 'text' : 'password'}
+                                                          type="password"
                                                           value={sq.answer}
                                                           onChange={(e) => handleSecurityQuestionChange(index, 'answer', e.target.value)}
-                                                          className="pr-10"
+                                                          disabled={!!originalAnswerIsSet && sq.question === passwordSettings.securityQuestions[index]?.question}
+                                                          placeholder={
+                                                            !!originalAnswerIsSet && sq.question === passwordSettings.securityQuestions[index]?.question 
+                                                            ? "Answer Set. Change question to reset." 
+                                                            : "Enter new answer"
+                                                          }
                                                         />
-                                                        <Button
-                                                          type="button"
-                                                          variant="ghost"
-                                                          size="icon"
-                                                          className="absolute right-1 top-1/2 -translate-y-1/2 h-7 w-7"
-                                                          onClick={() => toggleAnswerVisibility(index)}
-                                                        >
-                                                            {visibleAnswers[index] ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}
-                                                        </Button>
                                                     </div>
                                                 </div>
                                                 {localPasswordSettings.securityQuestions.length > 1 && (
@@ -1098,7 +1100,7 @@ export default function SettingsPage() {
                                                     </Button>
                                                 )}
                                             </div>
-                                        ))}
+                                        )})}
                                         <Button variant="outline" size="sm" onClick={addSecurityQuestion}><PlusCircle className="mr-2 h-4 w-4"/>Add Question</Button>
                                     </div>
                                 </CardContent>
@@ -1286,4 +1288,5 @@ export default function SettingsPage() {
 }
 
       
+
 
