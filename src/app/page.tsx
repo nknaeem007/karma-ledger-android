@@ -22,6 +22,7 @@ import { Calendar } from "@/components/ui/calendar";
 import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover';
 import { useEmployeeContext } from '@/context/EmployeeContext';
 import { useTransactionContext } from '@/context/TransactionContext';
+import { ScrollArea } from '@/components/ui/scroll-area';
 
 
 const DashboardPage = () => {
@@ -127,8 +128,9 @@ const DashboardPage = () => {
           </div>
         </CardHeader>
         <CardContent className="p-2 md:p-4">
-            <div className="space-y-1">
-              {filteredTransactions.length > 0 ? filteredTransactions.slice(0, 15).map((transaction) => {
+          <ScrollArea className="h-[70vh]">
+            <div className="space-y-1 pr-4">
+              {filteredTransactions.length > 0 ? filteredTransactions.map((transaction) => {
                 const employee = getEmployeeInfo(transaction.employeeId);
                 if (!employee) return null;
                 return (
@@ -158,6 +160,7 @@ const DashboardPage = () => {
                   </div>
               )}
             </div>
+          </ScrollArea>
         </CardContent>
       </Card>
   );
