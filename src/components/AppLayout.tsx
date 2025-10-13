@@ -210,7 +210,10 @@ export function AppLayout({ children }: { children: React.ReactNode }) {
       </Sidebar>
       
       <SidebarInset>
-          <div className="flex flex-col h-svh overflow-hidden">
+          <div className={cn(
+            "flex flex-col h-svh overflow-hidden",
+            showBottomNav && "pb-16"
+          )}>
             <header className="flex h-14 shrink-0 items-center justify-between gap-4 border-b bg-background/95 px-4 backdrop-blur-sm sm:px-6 z-10">
                 <div className="flex items-center gap-2">
                     <SidebarTrigger />
@@ -239,7 +242,7 @@ export function AppLayout({ children }: { children: React.ReactNode }) {
                     </Link>
                 </div>
             </header>
-            <main className={cn("flex-1 overflow-y-auto p-4 sm:px-6 sm:py-4 md:py-6", showBottomNav && "mb-28")}>
+            <main className="flex-1 overflow-y-auto p-4 sm:px-6 sm:py-4 md:py-6">
                 {children}
             </main>
           </div>

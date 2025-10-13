@@ -84,7 +84,7 @@ const DashboardPage = () => {
   
 
   return (
-       <Card>
+       <Card className="h-full flex flex-col">
         <CardHeader className="p-3 pb-2 md:p-4">
           <div className="flex flex-col sm:flex-row items-center justify-between gap-2">
             <CardTitle className="text-base md:text-lg">Recent Transactions</CardTitle>
@@ -127,8 +127,8 @@ const DashboardPage = () => {
             </div>
           </div>
         </CardHeader>
-        <CardContent className="p-2 md:p-4">
-          <ScrollArea className="h-[70vh]">
+        <CardContent className="p-2 md:p-4 flex-1">
+          <ScrollArea className="h-full">
             <div className="space-y-1 pr-4">
               {filteredTransactions.length > 0 ? filteredTransactions.map((transaction) => {
                 const employee = getEmployeeInfo(transaction.employeeId);
