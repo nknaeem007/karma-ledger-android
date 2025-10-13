@@ -239,7 +239,7 @@ export function AppLayout({ children }: { children: React.ReactNode }) {
                     </Link>
                 </div>
             </header>
-            <main className="flex-1 overflow-y-auto p-4 sm:px-6 sm:py-4 md:py-6 pb-24">
+            <main className="flex-1 overflow-y-auto p-4 sm:px-6 sm:py-4 md:py-6 pb-28">
                 {children}
             </main>
           </div>
@@ -312,3 +312,5 @@ export function AppLayout({ children }: { children: React.ReactNode }) {
     </SidebarProvider>
   );
 }
+
+    
