@@ -1,5 +1,4 @@
 
-
 "use client";
 
 import { useState, useContext, useCallback, useMemo } from 'react';
@@ -23,6 +22,7 @@ import { SignatureDialog } from '@/components/SignatureDialog';
 import { useEmployeeContext } from '@/context/EmployeeContext';
 import { useTransactionContext } from '@/context/TransactionContext';
 import { useSettingsContext } from '@/context/SettingsContext';
+import { ScrollArea } from '@/components/ui/scroll-area';
 
 type AdvanceEntry = {
     employeeId: string;
@@ -134,68 +134,72 @@ const BulkAdvancePageComponent = () => {
                     </div>
                 </div>
             </CardHeader>
-            <CardContent className="space-y-2">
-                 {filteredEmployees.map((employee) => {
-                    const entry = entries[employee.id];
-                    const hasAdvance = entry?.amount > 0;
-                    const isSubmitting = entry?.isSubmitting;
-                    const isSubmitted = entry?.isSubmitted;
+            <CardContent>
+                <ScrollArea className="h-[70vh] pr-4">
+                    <div className="space-y-2">
+                        {filteredEmployees.map((employee) => {
+                            const entry = entries[employee.id];
+                            const hasAdvance = entry?.amount > 0;
+                            const isSubmitting = entry?.isSubmitting;
+                            const isSubmitted = entry?.isSubmitted;
 
-                    return(
-                    <div 
-                        key={employee.id} 
-                        className={cn(
-                            "flex items-center gap-2 p-2 border rounded-lg transition-colors",
-                            isSubmitted ? "bg-green-100 dark:bg-green-900/30 border-green-500/50" : "bg-card"
-                        )}
-                    >
-                       <Avatar className="h-8 w-8 border">
-                            <AvatarImage src={employee.avatarDataUrl || employee.avatar} alt={employee.name} data-ai-hint="person portrait" />
-                            <AvatarFallback>{employee.initials}</AvatarFallback>
-                        </Avatar>
-                       <div className="flex-1">
-                            <p className="font-medium text-sm">{employee.name}</p>
-                            <p className="text-xs text-muted-foreground">{employee.company}</p>
-                       </div>
-                       <div className="w-28 sm:w-32">
-                            <div className="relative">
-                                <IndianRupee className="absolute left-2.5 top-2.5 h-4 w-4 text-muted-foreground" />
-                                <Input 
-                                    type="number" 
-                                    placeholder="0.00"
-                                    className="pl-8 text-right" 
-                                    step="0.01"
-                                    value={entries[employee.id]?.amount || ''}
-                                    onChange={(e) => handleAmountChange(employee.id, parseFloat(e.target.value) || 0)}
-                                    disabled={isSubmitting || isSubmitted}
-                                />
+                            return(
+                            <div 
+                                key={employee.id} 
+                                className={cn(
+                                    "flex items-center gap-2 p-2 border rounded-lg transition-colors",
+                                    isSubmitted ? "bg-green-100 dark:bg-green-900/30 border-green-500/50" : "bg-card"
+                                )}
+                            >
+                            <Avatar className="h-8 w-8 border">
+                                    <AvatarImage src={employee.avatarDataUrl || employee.avatar} alt={employee.name} data-ai-hint="person portrait" />
+                                    <AvatarFallback>{employee.initials}</AvatarFallback>
+                                </Avatar>
+                            <div className="flex-1">
+                                    <p className="font-medium text-sm">{employee.name}</p>
+                                    <p className="text-xs text-muted-foreground">{employee.company}</p>
                             </div>
-                        </div>
-                        <Button 
-                            variant={isSubmitted ? "secondary" : "default"} 
-                            size="default" 
-                            className="w-20"
-                            onClick={() => setSignatureRequest(employee.id)}
-                            disabled={!hasAdvance || isSubmitting || isSubmitted}
-                        >
-                            {isSubmitting ? <Loader2 className="h-4 w-4 animate-spin"/> :
-                             isSubmitted ? <Check className="h-4 w-4"/> :
-                             (
-                                 <>
-                                    <Signature className="h-4 w-4 sm:mr-1"/>
-                                    <span className="hidden sm:inline">Sign</span>
-                                 </>
-                             )
-                            }
-                        </Button>
+                            <div className="w-28 sm:w-32">
+                                    <div className="relative">
+                                        <IndianRupee className="absolute left-2.5 top-2.5 h-4 w-4 text-muted-foreground" />
+                                        <Input 
+                                            type="number" 
+                                            placeholder="0.00"
+                                            className="pl-8 text-right" 
+                                            step="0.01"
+                                            value={entries[employee.id]?.amount || ''}
+                                            onChange={(e) => handleAmountChange(employee.id, parseFloat(e.target.value) || 0)}
+                                            disabled={isSubmitting || isSubmitted}
+                                        />
+                                    </div>
+                                </div>
+                                <Button 
+                                    variant={isSubmitted ? "secondary" : "default"} 
+                                    size="default" 
+                                    className="w-20"
+                                    onClick={() => setSignatureRequest(employee.id)}
+                                    disabled={!hasAdvance || isSubmitting || isSubmitted}
+                                >
+                                    {isSubmitting ? <Loader2 className="h-4 w-4 animate-spin"/> :
+                                    isSubmitted ? <Check className="h-4 w-4"/> :
+                                    (
+                                        <>
+                                            <Signature className="h-4 w-4 sm:mr-1"/>
+                                            <span className="hidden sm:inline">Sign</span>
+                                        </>
+                                    )
+                                    }
+                                </Button>
+                            </div>
+                        )})}
+                        {filteredEmployees.length === 0 && (
+                            <div className="text-center py-8 text-muted-foreground">
+                                <p>No employees found.</p>
+                                {employees.length > 0 && <p className="text-xs">Try adjusting your search term.</p>}
+                            </div>
+                        )}
                     </div>
-                 )})}
-                 {filteredEmployees.length === 0 && (
-                    <div className="text-center py-8 text-muted-foreground">
-                        <p>No employees found.</p>
-                        {employees.length > 0 && <p className="text-xs">Try adjusting your search term.</p>}
-                    </div>
-                )}
+                </ScrollArea>
             </CardContent>
         </Card>
 
@@ -214,5 +218,3 @@ const BulkAdvancePageComponent = () => {
 }
 
 export default React.memo(BulkAdvancePageComponent);
-
-    
