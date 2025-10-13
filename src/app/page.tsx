@@ -84,7 +84,7 @@ const DashboardPage = () => {
   
 
   return (
-       <Card className="h-full flex flex-col">
+       <Card className="flex flex-col h-full">
         <CardHeader className="p-3 pb-2 md:p-4">
           <div className="flex flex-col sm:flex-row items-center justify-between gap-2">
             <CardTitle className="text-base md:text-lg">Recent Transactions</CardTitle>
@@ -127,7 +127,7 @@ const DashboardPage = () => {
             </div>
           </div>
         </CardHeader>
-        <CardContent className="p-2 md:p-4 flex-1">
+        <CardContent className="p-2 md:p-4 flex-1 min-h-0">
           <ScrollArea className="h-full">
             <div className="space-y-1 pr-4">
               {filteredTransactions.length > 0 ? filteredTransactions.map((transaction) => {
