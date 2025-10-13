@@ -78,8 +78,8 @@ const menuItems = [
   { href: '/company-payslips', label: 'Company Payslips', icon: GalleryVertical },
   { href: '/bulk-payslip', label: 'Bulk Payslip', icon: ListCollapse },
   { href: '/gallery', label: 'Gallery', icon: GalleryVertical },
-  { href: '/bulk-advance', label: 'Bulk Advance', icon: UserPlus },
-  { href: '/bulk-transactions', label: 'Bulk Transactions', icon: Users },
+  { href: '/bulk-advance', label: 'Bulk Advance', icon: Banknote },
+  { href: '/bulk-transactions', label: 'Bulk Transactions', icon: Banknote },
 ];
 
 export function AppLayout({ children }: { children: React.ReactNode }) {
@@ -239,7 +239,7 @@ export function AppLayout({ children }: { children: React.ReactNode }) {
                     </Link>
                 </div>
             </header>
-            <main className={cn("flex-1 overflow-y-auto p-4 sm:px-6 sm:py-4 md:py-6", showBottomNav && "mb-16")}>
+            <main className={cn("flex-1 overflow-y-auto p-4 sm:px-6 sm:py-4 md:py-6", showBottomNav && "mb-28")}>
                 {children}
             </main>
           </div>
