@@ -17,6 +17,8 @@ import { useIsMobile } from '@/hooks/use-mobile';
 import EmployeeTransactionList from '@/components/employees/[id]/EmployeeTransactionList';
 import { useSettingsContext } from '@/context/SettingsContext';
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
+import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger } from '@/components/ui/dialog';
+import Image from 'next/image';
 
 
 const AddTransactionDialog = dynamic(() => import('@/components/client/AddTransactionDialog'), { ssr: false });
@@ -137,10 +139,28 @@ const EmployeeDetailPage = () => {
             <Card>
                 <CardHeader className="p-3">
                     <div className="flex items-start gap-3">
-                        <Avatar className="h-12 w-12 border">
-                            <AvatarImage src={employee.avatarDataUrl || employee.avatar} alt={employee.name} />
-                            <AvatarFallback>{employee.initials}</AvatarFallback>
-                        </Avatar>
+                        <Dialog>
+                            <DialogTrigger asChild>
+                                <Avatar className="h-12 w-12 border cursor-pointer">
+                                    <AvatarImage src={employee.avatarDataUrl || employee.avatar} alt={employee.name} />
+                                    <AvatarFallback>{employee.initials}</AvatarFallback>
+                                </Avatar>
+                            </DialogTrigger>
+                            <DialogContent className="sm:max-w-md">
+                                <DialogHeader>
+                                    <DialogTitle>{employee.name}'s Profile Photo</DialogTitle>
+                                </DialogHeader>
+                                <div className="p-4 bg-muted rounded-lg">
+                                    <Image 
+                                        src={employee.avatarDataUrl || employee.avatar} 
+                                        alt={employee.name}
+                                        width={400}
+                                        height={400}
+                                        className="w-full h-auto rounded-md"
+                                    />
+                                </div>
+                            </DialogContent>
+                        </Dialog>
                         <div className="flex-1 min-w-0">
                             <div className="flex items-start justify-between">
                                 <div>
