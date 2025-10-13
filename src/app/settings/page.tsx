@@ -26,7 +26,7 @@ import type { AutoBackupSettings, CompanyDetails, TransactionCategory, NewCatego
 import { Switch } from '@/components/ui/switch';
 import { PasswordPromptDialog } from '@/components/PasswordPromptDialog';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
-import { useIsMobile } from '@/hooks/use-is-mobile';
+import { useIsMobile } from '@/hooks/use-mobile';
 import { Checkbox } from '@/components/ui/checkbox';
 import { ClientOnly } from '@/components/client/ClientOnly';
 import { useSettingsContext } from '@/context/SettingsContext';
@@ -415,6 +415,8 @@ export default function SettingsPage() {
     
     const [restoreFile, setRestoreFile] = useState<File | null>(null);
 
+    const [stylusMode, setStylusMode] = useState(false);
+
 
     useEffect(() => {
         setLocalPasswordSettings(passwordSettings);
@@ -430,6 +432,22 @@ export default function SettingsPage() {
             setFontSize(parseInt(savedFontSize, 10));
         }
     }, []);
+
+    useEffect(() => {
+        const savedStylusMode = localStorage.getItem('stylusMode') === 'true';
+        setStylusMode(savedStylusMode);
+    }, []);
+
+    const handleStylusModeChange = (checked: boolean) => {
+        setStylusMode(checked);
+        localStorage.setItem('stylusMode', String(checked));
+        // Dispatch a storage event so other components can react
+        window.dispatchEvent(new StorageEvent('storage', { key: 'stylusMode' }));
+        toast({
+            title: 'Stylus Mode Updated',
+            description: `Palm rejection has been ${checked ? 'enabled' : 'disabled'}.`
+        });
+    };
 
     const handleFontSizeChange = (value: number[]) => {
         const newSize = value[0];
@@ -998,6 +1016,18 @@ export default function SettingsPage() {
                                     <CardDescription>Choose which actions require a password. This is only active when an admin password is set.</CardDescription>
                                 </CardHeader>
                                 <CardContent className="space-y-4">
+                                     <div className="flex flex-row items-center justify-between rounded-lg border p-3 shadow-sm">
+                                        <div className="space-y-0.5">
+                                            <Label>Stylus Mode (Palm Rejection)</Label>
+                                            <p className="text-[0.8rem] text-muted-foreground">
+                                                Enable this to only allow stylus input on signature pads.
+                                            </p>
+                                        </div>
+                                        <Switch
+                                            checked={stylusMode}
+                                            onCheckedChange={handleStylusModeChange}
+                                        />
+                                    </div>
                                     <div className="flex flex-row items-center justify-between rounded-lg border p-3 shadow-sm">
                                         <div className="space-y-0.5">
                                             <Label>Auto-Lock Debit on Negative Payslip</Label>
