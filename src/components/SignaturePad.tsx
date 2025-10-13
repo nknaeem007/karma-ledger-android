@@ -1,4 +1,5 @@
 
+
 "use client";
 
 import React, {
@@ -11,7 +12,7 @@ import React, {
 
 const baseStyle: React.CSSProperties = {
   width: '100%',
-  height: '200px',
+  height: '100%',
   touchAction: 'none',
   cursor: 'crosshair',
 };

@@ -88,7 +88,7 @@ export function SignatureDialog({
         </DialogHeader>
         
         <div className="space-y-4 my-4">
-            <div className="p-4 bg-muted rounded-lg border">
+            <div className="p-4 bg-muted rounded-lg border h-[250px] sm:h-[300px]">
                 <SignaturePad ref={signaturePadRef} onSignStart={handleSignStart}/>
             </div>
              <p className="text-center text-xs text-muted-foreground">
