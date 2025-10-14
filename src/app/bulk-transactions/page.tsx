@@ -14,7 +14,7 @@ import {
 } from '@/components/ui/card';
 import { Input } from '@/components/ui/input';
 import { useToast } from '@/hooks/use-toast';
-import { Loader2, IndianRupee, Users, Plus, Minus, Building, Group } from 'lucide-react';
+import { Loader2, IndianRupee, Users, Plus, Minus, Building, Group, Paperclip } from 'lucide-react';
 import { CreateTransactionPayload } from '@/lib/types';
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
 import { cn } from '@/lib/utils';
@@ -41,6 +41,7 @@ const BulkTransactionsPage = () => {
     const [amount, setAmount] = useState(0);
     const [categoryId, setCategoryId] = useState('uncategorized');
     const [note, setNote] = useState('');
+    const [attachmentFile, setAttachmentFile] = useState<File | null>(null);
 
     const [isSubmitting, setIsSubmitting] = useState(false);
 
@@ -92,6 +93,7 @@ const BulkTransactionsPage = () => {
             note,
             date: new Date().toISOString(),
             categoryId: categoryId === 'uncategorized' ? undefined : categoryId,
+            attachmentFile: attachmentFile || undefined,
         };
 
         try {
@@ -103,6 +105,7 @@ const BulkTransactionsPage = () => {
             setSelectedEmployeeIds([]);
             setAmount(0);
             setNote('');
+            setAttachmentFile(null);
         } catch (error) {
             toast({ variant: 'destructive', title: 'Submission Failed' });
         } finally {
@@ -245,6 +248,19 @@ const BulkTransactionsPage = () => {
                             <Label htmlFor="note">Note (Optional)</Label>
                             <Textarea id="note" value={note} onChange={e => setNote(e.target.value)} placeholder="Add a note for this transaction..."/>
                         </div>
+                         <div className="space-y-1.5">
+                            <Label htmlFor="attachment">Attachment (Optional)</Label>
+                             <div className="relative">
+                                <Paperclip className="absolute left-2.5 top-2.5 h-4 w-4 text-muted-foreground" />
+                                <Input 
+                                    id="attachment"
+                                    type="file" 
+                                    className="pl-8 file:text-foreground" 
+                                    accept="image/jpeg,image/png,application/pdf"
+                                    onChange={(e) => setAttachmentFile(e.target.files ? e.target.files[0] : null)}
+                                />
+                            </div>
+                        </div>
                     </CardContent>
                     <CardFooter>
                         <Button className="w-full" onClick={handleSubmit} disabled={isSubmitting || selectedEmployeeIds.length === 0 || amount <= 0}>
@@ -263,3 +279,4 @@ const BulkTransactionsPage = () => {
 }
 
 export default React.memo(BulkTransactionsPage);
+
