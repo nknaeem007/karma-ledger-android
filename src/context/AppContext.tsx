@@ -210,6 +210,35 @@ export const AppProvider = ({ children }: { children: ReactNode }) => {
                     ...prev,
                     ...(data.attachments || {})
                 }));
+
+                if (data.settings) {
+                    setAllSettings(prev => {
+                        const newSettings = { ...prev };
+
+                        // Merge credit categories
+                        const currentCreditCategoryIds = new Set((prev.categories?.credit || []).map(c => c.id));
+                        const newCreditCategories = (data.settings.categories?.credit || []).filter((c: TransactionCategory) => !currentCreditCategoryIds.has(c.id));
+                        if(newCreditCategories.length > 0) {
+                            newSettings.categories.credit = [...(prev.categories?.credit || []), ...newCreditCategories];
+                        }
+
+                        // Merge debit categories
+                        const currentDebitCategoryIds = new Set((prev.categories?.debit || []).map(c => c.id));
+                        const newDebitCategories = (data.settings.categories?.debit || []).filter((c: TransactionCategory) => !currentDebitCategoryIds.has(c.id));
+                         if(newDebitCategories.length > 0) {
+                            newSettings.categories.debit = [...(prev.categories?.debit || []), ...newDebitCategories];
+                        }
+
+                        // Merge client companies
+                        const currentClientCompanyIds = new Set((prev.clientCompanies || []).map(c => c.id));
+                        const newClientCompanies = (data.settings.clientCompanies || []).filter((c: ClientCompany) => !currentClientCompanyIds.has(c.id));
+                        if(newClientCompanies.length > 0) {
+                            newSettings.clientCompanies = [...(prev.clientCompanies || []), ...newClientCompanies];
+                        }
+                        
+                        return newSettings;
+                    });
+                }
             }
             return true;
         } catch (error) {
