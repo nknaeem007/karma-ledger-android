@@ -329,7 +329,7 @@ const EmployeesPage = () => {
                     </DropdownMenu>
                  </div>
             </div>
-            <div className="flex flex-wrap gap-2">
+            <div className="grid grid-cols-2 gap-2 max-w-sm">
               <AddEmployeeDialog open={isAddEmployeeDialogOpen} onOpenChange={setIsAddEmployeeDialogOpen} trigger={
                   <Button>
                       <Plus className="mr-2 h-4 w-4" />
@@ -490,5 +490,3 @@ const EmployeesPage = () => {
   )
 };
 export default React.memo(EmployeesPage);
-
-    
