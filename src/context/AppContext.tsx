@@ -195,12 +195,12 @@ export const AppProvider = ({ children }: { children: ReactNode }) => {
                     return [...existing, ...newItems];
                 };
                 
-                setRawEmployees(prev => mergeById(prev, data.employees || []));
-                setTransactions(prev => mergeById(prev, data.transactions || []));
-                setReminders(prev => mergeById(prev, data.reminders || []));
-                setPaymentSlips(prev => mergeById(prev, data.paymentSlips || []));
-                setSpecialDeductions(prev => mergeById(prev, data.specialDeductions || []));
-                setCompanyPayslips(prev => mergeById(prev, data.companyPayslips || []));
+                setRawEmployees(prev => mergeById(prev || [], data.employees || []));
+                setTransactions(prev => mergeById(prev || [], data.transactions || []));
+                setReminders(prev => mergeById(prev || [], data.reminders || []));
+                setPaymentSlips(prev => mergeById(prev || [], data.paymentSlips || []));
+                setSpecialDeductions(prev => mergeById(prev || [], data.specialDeductions || []));
+                setCompanyPayslips(prev => mergeById(prev || [], data.companyPayslips || []));
                 setAttachments(prev => ({...prev, ...(data.attachments || {})}));
             }
             return true;
