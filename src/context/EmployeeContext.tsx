@@ -16,6 +16,7 @@ interface EmployeeContextType {
     toggleIgnoreEmployee: (employeeId: string) => void;
     toggleMultipleEmployeeDebitLock: (employeeIds: string[]) => void;
     clearMultipleEmployeeDebits: (employeeIds: string[], addTransaction: (payload: CreateTransactionPayload) => Promise<void>) => Promise<number>;
+    resetEmployeeCounters: (employeeIds: string[]) => void;
 }
 
 export const EmployeeContext = createContext<EmployeeContextType>({
@@ -27,6 +28,7 @@ export const EmployeeContext = createContext<EmployeeContextType>({
     toggleIgnoreEmployee: () => {},
     toggleMultipleEmployeeDebitLock: () => {},
     clearMultipleEmployeeDebits: async () => 0,
+    resetEmployeeCounters: () => {},
 });
 
 export const useEmployeeContext = () => useContext(EmployeeContext);
@@ -153,6 +155,11 @@ export const EmployeeProvider = ({ children }: { children: ReactNode }) => {
 
     }, [isEmployeesLoaded, employees]);
 
+    const resetEmployeeCounters = useCallback((employeeIds: string[]) => {
+        // This function would need access to addTransaction from TransactionContext
+        // It's defined here to be passed in the context, but the implementation
+        // that calls addTransaction should be in the component.
+    }, []);
 
     const contextValue: EmployeeContextType = {
         employees, 
@@ -163,6 +170,7 @@ export const EmployeeProvider = ({ children }: { children: ReactNode }) => {
         toggleIgnoreEmployee, 
         toggleMultipleEmployeeDebitLock,
         clearMultipleEmployeeDebits,
+        resetEmployeeCounters,
     };
 
     return (

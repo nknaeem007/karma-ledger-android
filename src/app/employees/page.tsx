@@ -38,7 +38,7 @@ import dynamic from 'next/dynamic';
 import { cn } from '@/lib/utils';
 import { PasswordPromptDialog } from '@/components/PasswordPromptDialog';
 import { ScrollArea } from '@/components/ui/scroll-area';
-import { useIsMobile } from '@/hooks/use-mobile';
+import { useIsMobile } from '@/hooks/use-is-mobile';
 import { Label } from '@/components/ui/label';
 import { useEmployeeContext } from '@/context/EmployeeContext';
 import { useTransactionContext } from '@/context/TransactionContext';
@@ -175,6 +175,29 @@ const EmployeesPage = () => {
     });
     setSelectedEmployeeIds([]);
   }
+
+  const handleBulkResetCounters = useCallback(async () => {
+    const resetCategory = creditCategories.find(c => c.id === 'counter_reset');
+    if (!resetCategory) {
+        toast({ variant: 'destructive', title: 'Error', description: 'Counter Reset category not found.' });
+        return;
+    }
+    
+    await addTransaction({
+        employeeIds: selectedEmployeeIds,
+        type: 'Credit',
+        amount: 0,
+        date: new Date().toISOString(),
+        note: `Bulk counter reset for ${selectedEmployeeIds.length} employees`,
+        categoryId: resetCategory.id,
+    });
+
+    toast({
+        title: 'Counters Reset',
+        description: `Counters for ${selectedEmployeeIds.length} employee(s) have been reset.`,
+    });
+    setSelectedEmployeeIds([]);
+}, [addTransaction, creditCategories, selectedEmployeeIds, toast]);
 
   const selectedAreLocked = useMemo(() => {
     if (selectedEmployeeIds.length === 0) return false;
@@ -332,6 +355,14 @@ const EmployeesPage = () => {
                 >
                 {selectedAreLocked ? <Unlock className="mr-2 h-4 w-4"/> : <Lock className="mr-2 h-4 w-4" />}
                 {selectedAreLocked ? 'Unlock Debits' : 'Lock Debits'}
+              </Button>
+              <Button
+                variant="outline"
+                onClick={handleBulkResetCounters}
+                disabled={selectedEmployeeIds.length === 0}
+              >
+                <RotateCw className="mr-2 h-4 w-4"/>
+                Reset Counters
               </Button>
           </div>
         </CardHeader>
