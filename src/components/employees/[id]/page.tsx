@@ -484,3 +484,5 @@ const EmployeeDetailPage = () => {
 };
 export default React.memo(EmployeeDetailPage);
 
+
+    
