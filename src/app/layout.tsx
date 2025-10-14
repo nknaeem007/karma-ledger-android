@@ -52,8 +52,8 @@ export default function RootLayout({
               defaultTheme="system"
             >
               <ThemeController>
-                <TransactionProvider>
-                  <EmployeeProvider>
+                <EmployeeProvider>
+                  <TransactionProvider>
                     <CompanyPayslipProvider>
                       <ReminderProvider>
                         <PaymentSlipProvider>
@@ -63,8 +63,8 @@ export default function RootLayout({
                         </PaymentSlipProvider>
                       </ReminderProvider>
                     </CompanyPayslipProvider>
-                  </EmployeeProvider>
-                </TransactionProvider>
+                  </TransactionProvider>
+                </EmployeeProvider>
               </ThemeController>
             </NextThemesProvider>
           </SettingsProvider>
