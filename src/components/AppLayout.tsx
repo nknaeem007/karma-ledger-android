@@ -95,10 +95,13 @@ export function AppLayout({ children }: { children: React.ReactNode }) {
   const { appTheme } = useSettingsContext();
 
   const totalDebit = React.useMemo(() => {
-    return (transactions || [])
-        .filter(t => t.type === 'Debit' && !t.isDiscarded)
-        .reduce((sum, t) => sum + t.amount, 0);
-  }, [transactions]);
+    return (employees || []).reduce((sum, employee) => {
+        if (employee.balance < 0) {
+            return sum + Math.abs(employee.balance);
+        }
+        return sum;
+    }, 0);
+  }, [employees]);
   
     useEffect(() => {
     const savedFontSize = localStorage.getItem('fontSize');
@@ -315,5 +318,3 @@ export function AppLayout({ children }: { children: React.ReactNode }) {
     </SidebarProvider>
   );
 }
-
-    
