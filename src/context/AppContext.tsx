@@ -190,8 +190,9 @@ export const AppProvider = ({ children }: { children: ReactNode }) => {
                 setAttachments(data.attachments || {});
             } else { // mode === 'update'
                 const mergeById = <T extends {id: string}>(existing: T[], incoming: T[]): T[] => {
+                    if (!incoming || !Array.isArray(incoming)) return existing;
                     const existingIds = new Set(existing.map(item => item.id));
-                    const newItems = (incoming || []).filter(item => !existingIds.has(item.id));
+                    const newItems = incoming.filter(item => !existingIds.has(item.id));
                     return [...existing, ...newItems];
                 };
                 
