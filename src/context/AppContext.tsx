@@ -1,4 +1,5 @@
 
+
 "use client";
 
 import React, { createContext, useState, ReactNode, useCallback, useMemo, useRef, useContext, Dispatch, SetStateAction, useEffect } from 'react';
@@ -36,8 +37,8 @@ interface AppContextType {
     isLoaded: boolean;
     
     // Functions
-    backupData: (isAutoBackup?: boolean) => Promise<void>;
-    restoreData: (file: File) => Promise<boolean>;
+    backupData: (type: 'full' | 'update' | 'auto') => Promise<void>;
+    restoreData: (file: File, mode: 'full' | 'update') => Promise<boolean>;
     resetAllData: () => Promise<void>;
     generateUniqueId: (prefix: string) => string;
     
@@ -109,8 +110,21 @@ export const AppProvider = ({ children }: { children: ReactNode }) => {
 
     const isLoaded = employeesLoaded && transactionsLoaded && remindersLoaded && slipsLoaded && specialDeductionsLoaded && attachmentsLoaded && iconLoaded && settingsLoaded && companyPayslipsLoaded;
     
-     const backupData = useCallback(async (isAutoBackup = false) => {
-        const dataToBackup = { employees: rawEmployees, transactions, reminders, paymentSlips, specialDeductions, settings: allSettings, appIcon, attachments, companyPayslips };
+     const backupData = useCallback(async (type: 'full' | 'update' | 'auto') => {
+        const backupType = type === 'auto' ? 'full' : type;
+
+        const dataToBackup = {
+            type: backupType,
+            employees: rawEmployees,
+            transactions,
+            reminders,
+            paymentSlips,
+            specialDeductions,
+            companyPayslips,
+            settings: allSettings,
+            appIcon,
+            attachments,
+        };
         const zip = new JSZip();
         zip.file("karma_ledger_backup.json", JSON.stringify(dataToBackup, null, 2));
         const zipBlob = await zip.generateAsync({
@@ -122,7 +136,8 @@ export const AppProvider = ({ children }: { children: ReactNode }) => {
         });
         const url = URL.createObjectURL(zipBlob);
         const link = document.createElement('a');
-        const prefix = isAutoBackup ? 'auto-' : '';
+        
+        const prefix = type === 'auto' ? 'auto-' : (type === 'update' ? 'update-' : 'full-');
         link.download = `kl-${prefix}${format(new Date(), 'yyMMdd-HHmm')}.zip`;
         link.href = url;
         document.body.appendChild(link);
@@ -131,7 +146,7 @@ export const AppProvider = ({ children }: { children: ReactNode }) => {
         URL.revokeObjectURL(url);
     }, [rawEmployees, transactions, reminders, paymentSlips, specialDeductions, allSettings, appIcon, attachments, companyPayslips]);
 
-    const restoreData = useCallback(async (file: File): Promise<boolean> => {
+    const restoreData = useCallback(async (file: File, mode: 'full' | 'update'): Promise<boolean> => {
         try {
             const JSZip = (await import('jszip')).default;
             const zip = new JSZip();
@@ -145,35 +160,49 @@ export const AppProvider = ({ children }: { children: ReactNode }) => {
             
             const dataText = await jsonFile.async("string");
             const data = JSON.parse(dataText);
-            
-            const defaultSettings: Settings = {
-                categories: initialCategories,
-                clientCompanies: [],
-                adminPassword: null,
-                passwordSettings: defaultPasswordSettings,
-                appTheme: 'default',
-                paymentSlipTemplate: 'template1',
-                companyDetails: defaultCompanyDetails,
-                autoBackupSettings: defaultAutoBackupSettings,
-            };
 
-            const restoredSettings: Settings = {
-                ...defaultSettings,
-                ...data.settings,
-                clientCompanies: data.settings?.clientCompanies || [],
-                passwordSettings: { ...defaultPasswordSettings, ...(data.settings?.passwordSettings || {}) },
-                autoBackupSettings: { ...defaultAutoBackupSettings, ...(data.settings?.autoBackupSettings || {}) },
-            };
-            
-            setRawEmployees(data.employees || []);
-            setTransactions(data.transactions || []);
-            setReminders(data.reminders || []);
-            setPaymentSlips(data.paymentSlips || []);
-            setSpecialDeductions(data.specialDeductions || []);
-            setCompanyPayslips(data.companyPayslips || []);
-            setAllSettings(restoredSettings);
-            setAppIcon(data.appIcon || null);
-            setAttachments(data.attachments || {});
+            if (mode === 'full') {
+                 const defaultSettings: Settings = {
+                    categories: initialCategories,
+                    clientCompanies: [],
+                    adminPassword: null,
+                    passwordSettings: defaultPasswordSettings,
+                    appTheme: 'default',
+                    paymentSlipTemplate: 'template1',
+                    companyDetails: defaultCompanyDetails,
+                    autoBackupSettings: defaultAutoBackupSettings,
+                };
+                const restoredSettings: Settings = {
+                    ...defaultSettings,
+                    ...data.settings,
+                    clientCompanies: data.settings?.clientCompanies || [],
+                    passwordSettings: { ...defaultPasswordSettings, ...(data.settings?.passwordSettings || {}) },
+                    autoBackupSettings: { ...defaultAutoBackupSettings, ...(data.settings?.autoBackupSettings || {}) },
+                };
+                setRawEmployees(data.employees || []);
+                setTransactions(data.transactions || []);
+                setReminders(data.reminders || []);
+                setPaymentSlips(data.paymentSlips || []);
+                setSpecialDeductions(data.specialDeductions || []);
+                setCompanyPayslips(data.companyPayslips || []);
+                setAllSettings(restoredSettings);
+                setAppIcon(data.appIcon || null);
+                setAttachments(data.attachments || {});
+            } else { // mode === 'update'
+                const mergeById = <T extends {id: string}>(existing: T[], incoming: T[]): T[] => {
+                    const existingIds = new Set(existing.map(item => item.id));
+                    const newItems = (incoming || []).filter(item => !existingIds.has(item.id));
+                    return [...existing, ...newItems];
+                };
+                
+                setRawEmployees(prev => mergeById(prev, data.employees || []));
+                setTransactions(prev => mergeById(prev, data.transactions || []));
+                setReminders(prev => mergeById(prev, data.reminders || []));
+                setPaymentSlips(prev => mergeById(prev, data.paymentSlips || []));
+                setSpecialDeductions(prev => mergeById(prev, data.specialDeductions || []));
+                setCompanyPayslips(prev => mergeById(prev, data.companyPayslips || []));
+                setAttachments(prev => ({...prev, ...(data.attachments || {})}));
+            }
             return true;
         } catch (error) {
             console.error('Restore failed:', error);
@@ -182,7 +211,7 @@ export const AppProvider = ({ children }: { children: ReactNode }) => {
     }, [setRawEmployees, setTransactions, setReminders, setPaymentSlips, setSpecialDeductions, setCompanyPayslips, setAllSettings, setAppIcon, setAttachments]);
     
     const resetAllData = useCallback(async () => {
-        await backupData();
+        await backupData('full');
         setRawEmployees([]);
         setTransactions([]);
         setReminders([]);
@@ -224,7 +253,7 @@ export const AppProvider = ({ children }: { children: ReactNode }) => {
         const [backupHour, backupMinute] = time.split(':').map(Number);
         if (shouldBackup && now.getHours() >= backupHour && now.getMinutes() >= backupMinute) {
              console.log("Performing automatic backup...");
-             backupData(true).then(() => {
+             backupData('auto').then(() => {
                 setAllSettings(prev => ({
                     ...prev,
                     autoBackupSettings: { ...prev.autoBackupSettings, lastBackup: new Date().toISOString() }

@@ -7,7 +7,7 @@ import { useForm } from 'react-hook-form';
 import { Card, CardHeader, CardTitle, CardDescription, CardContent, CardFooter } from "@/components/ui/card";
 import { Label } from "@/components/ui/label";
 import { RadioGroup, RadioGroupItem } from "@/components/ui/radio-group";
-import { Check, Upload, Download, Clock, Save, Building, PlusCircle, Trash2, Edit, Tag, icons, Search, AlertTriangle, Smartphone, Palette, LayoutTemplate, Shield, Database, Tags, Eye, KeyRound, HelpCircle, FileUp, LogOut, Loader2, LogIn, Text, Wifi, Sun, Moon, Laptop, EyeOff } from 'lucide-react';
+import { Check, Upload, Download, Clock, Save, Building, PlusCircle, Trash2, Edit, Tag, icons, Search, AlertTriangle, Smartphone, Palette, LayoutTemplate, Shield, Database, Tags, Eye, KeyRound, HelpCircle, FileUp, LogOut, Loader2, LogIn, Text, Wifi, Sun, Moon, Laptop, EyeOff, GitMerge } from 'lucide-react';
 import { cn } from "@/lib/utils";
 import { Button } from '@/components/ui/button';
 import { useToast } from '@/hooks/use-toast';
@@ -351,10 +351,10 @@ const protectedActionOptions: { id: ProtectedAction, label: string }[] = [
 ];
 
 const parseBackupDate = (filename: string): string => {
-    const match = filename.match(/kl-.*(\d{6})-(\d{4})\.zip/);
+    const match = filename.match(/kl-(?:(full|update)-)?(\d{6})-(\d{4})\.zip/);
     if (!match) return "Invalid backup file";
-    const datePart = match[1];
-    const timePart = match[2];
+    const datePart = match[2];
+    const timePart = match[3];
     const year = `20${datePart.substring(0, 2)}`;
     const month = datePart.substring(2, 4);
     const day = datePart.substring(4, 6);
@@ -414,6 +414,7 @@ export default function SettingsPage() {
     const [isDataLoading, setIsDataLoading] = useState(false);
     
     const [restoreFile, setRestoreFile] = useState<File | null>(null);
+    const [restoreMode, setRestoreMode] = useState<'full' | 'update'>('full');
 
     const [stylusMode, setStylusMode] = useState(false);
     const [visibleAnswers, setVisibleAnswers] = useState<Record<number, boolean>>({});
@@ -495,10 +496,10 @@ export default function SettingsPage() {
         }
     };
     
-    const handleLocalBackup = async () => {
+    const handleBackup = async (type: 'full' | 'update' | 'auto') => {
         setIsDataLoading(true);
         try {
-            await backupData(false);
+            await backupData(type);
             toast({ title: "Backup Created", description: "Your data has been successfully backed up."});
         } catch (e) {
             toast({ variant: 'destructive', title: 'Backup Failed', description: 'Could not create backup.' });
@@ -513,7 +514,7 @@ export default function SettingsPage() {
         setIsDataLoading(true);
         setRestoreFile(null);
         try {
-            const success = await restoreData(restoreFile);
+            const success = await restoreData(restoreFile, restoreMode);
             if (success) {
                 toast({ title: 'Restore Successful', description: 'Your data has been restored and the page will reload.' });
                 setTimeout(() => window.location.reload(), 2000);
@@ -527,9 +528,10 @@ export default function SettingsPage() {
         }
     };
     
-    const handleRestoreFileSelect = (event: React.ChangeEvent<HTMLInputElement>) => {
+    const handleRestoreFileSelect = (mode: 'full' | 'update') => (event: React.ChangeEvent<HTMLInputElement>) => {
         const file = event.target.files?.[0];
         if (file) {
+            setRestoreMode(mode);
             setRestoreFile(file);
         }
          event.target.value = '';
@@ -1120,17 +1122,36 @@ export default function SettingsPage() {
                         </CardHeader>
                         <CardContent className="space-y-6">
                             <div className="p-4 border rounded-lg space-y-4">
-                                <h3 className="font-medium">Manual Backup & Restore</h3>
+                                <h3 className="font-medium">Full Backup & Restore</h3>
+                                <CardDescription>Creates a complete snapshot of all app data. Restoring from a full backup will overwrite all existing data.</CardDescription>
                                  <div className="flex flex-col sm:flex-row gap-2">
-                                    <Button onClick={handleLocalBackup} disabled={isDataLoading} className="w-full sm:w-auto">
+                                    <Button onClick={() => handleBackup('full')} disabled={isDataLoading} className="w-full sm:w-auto">
                                         {isDataLoading ? <Loader2 className="mr-2 h-4 w-4 animate-spin"/> : <Download className="mr-2 h-4 w-4"/>}
-                                        Backup All Data
+                                        Create Full Backup
                                     </Button>
                                     <Button asChild variant="outline" className="w-full sm:w-auto" disabled={isDataLoading}>
                                         <Label className={cn(isDataLoading && "cursor-not-allowed opacity-50")}>
                                             {isDataLoading ? <Loader2 className="mr-2 h-4 w-4 animate-spin"/> : <Upload className="mr-2 h-4 w-4" />}
-                                            Restore from Backup
-                                            <input type="file" accept=".zip" className="sr-only" onChange={handleRestoreFileSelect} disabled={isDataLoading}/>
+                                            Full Restore
+                                            <input type="file" accept=".zip" className="sr-only" onChange={handleRestoreFileSelect('full')} disabled={isDataLoading}/>
+                                        </Label>
+                                    </Button>
+                                </div>
+                            </div>
+                            
+                            <div className="p-4 border rounded-lg space-y-4">
+                                <h3 className="font-medium">Update from Device</h3>
+                                 <CardDescription>Use this to merge new data from another device (e.g., a phone) into your main device (e.g., a tablet) without overwriting existing data.</CardDescription>
+                                 <div className="flex flex-col sm:flex-row gap-2">
+                                    <Button onClick={() => handleBackup('update')} disabled={isDataLoading} className="w-full sm:w-auto">
+                                        {isDataLoading ? <Loader2 className="mr-2 h-4 w-4 animate-spin"/> : <FileUp className="mr-2 h-4 w-4"/>}
+                                        Create Update File
+                                    </Button>
+                                    <Button asChild variant="outline" className="w-full sm:w-auto" disabled={isDataLoading}>
+                                        <Label className={cn("text-primary border-primary", isDataLoading && "cursor-not-allowed opacity-50")}>
+                                            {isDataLoading ? <Loader2 className="mr-2 h-4 w-4 animate-spin"/> : <GitMerge className="mr-2 h-4 w-4" />}
+                                            Apply Update
+                                            <input type="file" accept=".zip" className="sr-only" onChange={handleRestoreFileSelect('update')} disabled={isDataLoading}/>
                                         </Label>
                                     </Button>
                                 </div>
@@ -1261,9 +1282,12 @@ export default function SettingsPage() {
                 <AlertDialog open={!!restoreFile} onOpenChange={(open) => !open && setRestoreFile(null)}>
                     <AlertDialogContent>
                         <AlertDialogHeader>
-                            <AlertDialogTitle>Confirm Restore</AlertDialogTitle>
+                            <AlertDialogTitle>Confirm Restore ({restoreMode === 'full' ? 'Full' : 'Update'})</AlertDialogTitle>
                             <AlertDialogDescription>
-                                Are you sure you want to restore from this backup file? All current data will be overwritten.
+                                {restoreMode === 'full'
+                                ? 'Are you sure you want to restore from this backup? All current data will be overwritten.'
+                                : 'Are you sure you want to apply this update file? New data will be merged.'
+                                }
                             </AlertDialogDescription>
                         </AlertDialogHeader>
                         {restoreFile && (
@@ -1288,5 +1312,6 @@ export default function SettingsPage() {
 }
 
       
+
 
 
