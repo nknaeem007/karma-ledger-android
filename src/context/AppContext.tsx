@@ -189,20 +189,27 @@ export const AppProvider = ({ children }: { children: ReactNode }) => {
                 setAppIcon(data.appIcon || null);
                 setAttachments(data.attachments || {});
             } else { // mode === 'update'
-                const mergeById = <T extends {id: string}>(existing: T[], incoming: T[]): T[] => {
-                    if (!incoming || !Array.isArray(incoming)) return existing;
-                    const existingIds = new Set(existing.map(item => item.id));
-                    const newItems = incoming.filter(item => !existingIds.has(item.id));
-                    return [...existing, ...newItems];
+                const mergeById = <T extends {id: string}>(
+                    currentData: T[],
+                    incomingData: T[]
+                ): T[] => {
+                    if (!incomingData || !Array.isArray(incomingData)) return currentData;
+                    const existingIds = new Set(currentData.map(item => item.id));
+                    const newItems = incomingData.filter(item => !existingIds.has(item.id));
+                    return [...currentData, ...newItems];
                 };
-                
+
                 setRawEmployees(prev => mergeById(prev || [], data.employees || []));
                 setTransactions(prev => mergeById(prev || [], data.transactions || []));
                 setReminders(prev => mergeById(prev || [], data.reminders || []));
                 setPaymentSlips(prev => mergeById(prev || [], data.paymentSlips || []));
                 setSpecialDeductions(prev => mergeById(prev || [], data.specialDeductions || []));
                 setCompanyPayslips(prev => mergeById(prev || [], data.companyPayslips || []));
-                setAttachments(prev => ({...prev, ...(data.attachments || {})}));
+                
+                setAttachments(prev => ({
+                    ...prev,
+                    ...(data.attachments || {})
+                }));
             }
             return true;
         } catch (error) {
