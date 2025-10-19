@@ -14,7 +14,7 @@ export function downloadFile(data: string | Blob, filename: string, mimeType?: s
     link.href = url;
     link.download = filename;
     
-    // This part is crucial for some browsers like Firefox
+    // This part is crucial for some browsers like Firefox and mobile browsers
     document.body.appendChild(link);
     
     try {
