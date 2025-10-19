@@ -145,7 +145,8 @@ export default function BonusReportPage() {
         });
 
         const pdfBlob = doc.output('blob');
-        downloadFile(pdfBlob, `bonus-report-${format(new Date(), 'yyyy-MM-dd')}.pdf`);
+        const filename = `kl-${format(new Date(), 'yyMMdd-HHmm')}-bonus-report.pdf`;
+        downloadFile(pdfBlob, filename);
     };
     
     const employeeOptions = React.useMemo(() => [

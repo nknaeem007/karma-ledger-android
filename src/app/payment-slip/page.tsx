@@ -1,5 +1,4 @@
 
-
 "use client";
 
 import * as React from 'react';
@@ -158,9 +157,8 @@ const PaymentSlipPageComponent = () => {
 
             canvas.toBlob((blob) => {
               if (blob) {
-                const formattedDate = format(new Date(), 'dd-MMM-yy');
-                const fileName = `payment-slip-${selectedEmployee.name.replace(/ /g, '-')}-${formattedDate}.jpg`;
-                downloadFile(blob, fileName);
+                const filename = `kl-${format(new Date(), 'yyMMdd-HHmm')}-slip-${selectedEmployee.name.replace(/\s/g, '-')}.jpg`;
+                downloadFile(blob, filename);
               }
             }, 'image/jpeg', 0.9);
             

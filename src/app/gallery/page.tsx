@@ -219,10 +219,9 @@ export default function GalleryPage() {
       }
       
       const generationDate = slip.data.generationDate ? new Date(slip.data.generationDate) : new Date(slip.timestamp);
-      const formattedDate = format(generationDate, 'dd,MMM,yy');
-      const fileName = `payment-slip-${slip.data.employee.name.replace(/ /g, '-')}-${formattedDate}.pdf`;
+      const filename = `kl-${format(generationDate, 'yyMMdd-HHmm')}-slip-${slip.data.employee.name.replace(/\s/g, '-')}.pdf`;
       const pdfBlob = pdf.output('blob');
-      downloadFile(pdfBlob, fileName);
+      downloadFile(pdfBlob, filename);
     };
   };
 

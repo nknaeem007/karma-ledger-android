@@ -1,5 +1,4 @@
 
-
 "use client";
 
 import * as React from 'react';
@@ -159,7 +158,8 @@ export default function SpecialReportPage() {
         });
 
         const pdfBlob = doc.output('blob');
-        downloadFile(pdfBlob, `special-report-${format(new Date(), 'yyyy-MM-dd')}.pdf`);
+        const filename = `kl-${format(new Date(), 'yyMMdd-HHmm')}-special-report.pdf`;
+        downloadFile(pdfBlob, filename);
     };
 
     const employeeOptions = React.useMemo(() => [

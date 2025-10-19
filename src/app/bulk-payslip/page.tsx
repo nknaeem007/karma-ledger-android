@@ -185,8 +185,8 @@ const BulkPaymentSlipPage = () => {
             
             canvas.toBlob((blob) => {
               if (blob) {
-                const fileName = `payment-slip-${employee.name.replace(/ /g, '-')}-${format(new Date(entry.payPeriod), 'MMM-yy')}.jpg`;
-                downloadFile(blob, fileName);
+                const filename = `kl-${format(new Date(), 'yyMMdd-HHmm')}-slip-${employee.name.replace(/\s/g, '-')}.jpg`;
+                downloadFile(blob, filename);
               }
             }, 'image/jpeg', 0.9);
 
