@@ -40,6 +40,7 @@ export type StoredCompanyPayslip = {
     netPay: number;
     createdAt: string; // Stored as ISO string
     template?: string;
+    imageData?: string; // To store the JPG data URI
 };
 
 
