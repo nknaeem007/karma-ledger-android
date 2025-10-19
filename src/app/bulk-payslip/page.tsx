@@ -17,7 +17,7 @@ import { usePaymentSlipContext } from '@/context/PaymentSlipContext';
 import { useSettingsContext } from '@/context/SettingsContext';
 import type { PaymentSlipData, DeductionItem } from '@/lib/types';
 import { useToast } from '@/hooks/use-toast';
-import { cn } from '@/lib/utils';
+import { cn, downloadFile } from '@/lib/utils';
 import { PaymentSlipTemplate } from '@/components/PaymentSlipTemplate';
 import html2canvas from 'html2canvas';
 import { format } from 'date-fns';
@@ -183,10 +183,12 @@ const BulkPaymentSlipPage = () => {
 
             saveSlip({ imageData, data: slipData, timestamp: new Date().toISOString(), status: slipStatus });
             
-            const link = document.createElement('a');
-            link.download = `payment-slip-${employee.name.replace(/ /g, '-')}-${format(new Date(entry.payPeriod), 'MMM-yy')}.jpg`;
-            link.href = imageData;
-            link.click();
+            canvas.toBlob((blob) => {
+              if (blob) {
+                const fileName = `payment-slip-${employee.name.replace(/ /g, '-')}-${format(new Date(entry.payPeriod), 'MMM-yy')}.jpg`;
+                downloadFile(blob, fileName);
+              }
+            }, 'image/jpeg', 0.9);
 
             toast({ title: 'Slip Generated', description: `Payslip for ${employee.name} has been saved and downloaded.` });
             setGeneratedSlips(prev => [...prev, employeeId]);

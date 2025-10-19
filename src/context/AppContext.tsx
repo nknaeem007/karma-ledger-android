@@ -10,6 +10,7 @@ import type { Employee, Transaction, Reminder, StoredSlip, AutoBackupSettings, C
 import { Loader2 } from 'lucide-react';
 import { useToast } from '@/hooks/use-toast';
 import { format } from 'date-fns';
+import { downloadFile } from '@/lib/utils';
 
 
 export const defaultPasswordSettings: PasswordSettings = {
@@ -134,16 +135,11 @@ export const AppProvider = ({ children }: { children: ReactNode }) => {
                 level: 9
             }
         });
-        const url = URL.createObjectURL(zipBlob);
-        const link = document.createElement('a');
         
         const prefix = type === 'auto' ? 'auto-' : (type === 'update' ? 'update-' : 'full-');
-        link.download = `kl-${prefix}${format(new Date(), 'yyMMdd-HHmm')}.zip`;
-        link.href = url;
-        document.body.appendChild(link);
-        link.click();
-        document.body.removeChild(link);
-        URL.revokeObjectURL(url);
+        const filename = `kl-${prefix}${format(new Date(), 'yyMMdd-HHmm')}.zip`;
+        downloadFile(zipBlob, filename);
+
     }, [rawEmployees, transactions, reminders, paymentSlips, specialDeductions, allSettings, appIcon, attachments, companyPayslips]);
 
     const restoreData = useCallback(async (file: File, mode: 'full' | 'update'): Promise<boolean> => {

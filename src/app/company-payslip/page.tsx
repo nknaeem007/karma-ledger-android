@@ -17,7 +17,7 @@ import { DatePicker } from '@/components/client/DatePicker';
 import jsPDF from 'jspdf';
 import 'jspdf-autotable';
 import { format, parseISO } from 'date-fns';
-import { cn } from '@/lib/utils';
+import { cn, downloadFile } from '@/lib/utils';
 import { useSettingsContext } from '@/context/SettingsContext';
 import { StoredCompanyPayslip } from '@/lib/types';
 import { useCompanyPayslipContext } from '@/context/CompanyPayslipContext';
@@ -188,8 +188,10 @@ export default function CompanyPayslipPage() {
 
         const generator = templateGenerators[template] || generateModernPDF;
         generator(doc, data);
-
-        doc.save(`Company-Payslip-${data.clientName}-${format(parseISO(data.payslipDate), 'yyyy-MM-dd')}.pdf`);
+        
+        const pdfBlob = doc.output('blob');
+        const fileName = `Company-Payslip-${data.clientName}-${format(parseISO(data.payslipDate), 'yyyy-MM-dd')}.pdf`;
+        downloadFile(pdfBlob, fileName);
     };
 
     const addCompanyHeader = (doc: jsPDF, data: StoredCompanyPayslip) => {

@@ -15,7 +15,7 @@ import { Calendar as CalendarIcon, X, FileDown, Tag, CalendarDays, FileText } fr
 import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover';
 import { Calendar } from '@/components/ui/calendar';
 import type { DateRange } from 'react-day-picker';
-import { cn } from '@/lib/utils';
+import { cn, downloadFile } from '@/lib/utils';
 import dynamic from 'next/dynamic';
 import { ScrollArea } from '@/components/ui/scroll-area';
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger } from '@/components/ui/dialog';
@@ -158,7 +158,8 @@ export default function SpecialReportPage() {
             }
         });
 
-        doc.save(`special-report-${format(new Date(), 'yyyy-MM-dd')}.pdf`);
+        const pdfBlob = doc.output('blob');
+        downloadFile(pdfBlob, `special-report-${format(new Date(), 'yyyy-MM-dd')}.pdf`);
     };
 
     const employeeOptions = React.useMemo(() => [

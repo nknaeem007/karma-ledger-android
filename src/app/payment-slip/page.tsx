@@ -23,7 +23,7 @@ import { useSettingsContext } from '@/context/SettingsContext';
 import { usePaymentSlipContext } from '@/context/PaymentSlipContext';
 import type { Employee, DeductionItem, PaymentSlipData, SlipStatus, Transaction, CreateTransactionPayload } from '@/lib/types';
 import { useToast } from '@/hooks/use-toast';
-import { cn } from '@/lib/utils';
+import { cn, downloadFile } from '@/lib/utils';
 import dynamic from 'next/dynamic';
 import { PaymentSlipTemplate } from '@/components/PaymentSlipTemplate';
 import html2canvas from 'html2canvas';
@@ -156,11 +156,13 @@ const PaymentSlipPageComponent = () => {
             
             saveSlip({ id: '', imageData, data: slipData, timestamp: new Date().toISOString(), status: slipStatus }, overwriteId);
 
-            const link = document.createElement('a');
-            const formattedDate = format(new Date(), 'dd-MMM-yy');
-            link.download = `payment-slip-${selectedEmployee.name.replace(/ /g, '-')}-${formattedDate}.jpg`;
-            link.href = imageData;
-            link.click();
+            canvas.toBlob((blob) => {
+              if (blob) {
+                const formattedDate = format(new Date(), 'dd-MMM-yy');
+                const fileName = `payment-slip-${selectedEmployee.name.replace(/ /g, '-')}-${formattedDate}.jpg`;
+                downloadFile(blob, fileName);
+              }
+            }, 'image/jpeg', 0.9);
             
             toast({ title: 'Slip Generated', description: 'Payment slip saved and downloaded.' });
             
@@ -467,5 +469,6 @@ const formatDate = (dateString: string) => {
 }
 
 export default React.memo(PaymentSlipPageComponent);
+
 
 

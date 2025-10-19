@@ -14,7 +14,7 @@ import { Calendar as CalendarIcon, X, Award, FileDown, CalendarDays, FileText } 
 import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover';
 import { Calendar } from '@/components/ui/calendar';
 import type { DateRange } from 'react-day-picker';
-import { cn } from '@/lib/utils';
+import { cn, downloadFile } from '@/lib/utils';
 import dynamic from 'next/dynamic';
 import { ScrollArea } from '@/components/ui/scroll-area';
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger } from '@/components/ui/dialog';
@@ -144,7 +144,8 @@ export default function BonusReportPage() {
             }
         });
 
-        doc.save(`bonus-report-${format(new Date(), 'yyyy-MM-dd')}.pdf`);
+        const pdfBlob = doc.output('blob');
+        downloadFile(pdfBlob, `bonus-report-${format(new Date(), 'yyyy-MM-dd')}.pdf`);
     };
     
     const employeeOptions = React.useMemo(() => [

@@ -35,6 +35,7 @@ import { useToast } from '@/hooks/use-toast';
 import jsPDF from 'jspdf';
 import 'jspdf-autotable';
 import { useSettingsContext } from '@/context/SettingsContext';
+import { downloadFile } from '@/lib/utils';
 
 export default function CompanyPayslipsPage() {
     const router = useRouter();
@@ -496,7 +497,9 @@ export default function CompanyPayslipsPage() {
         const generator = templateGenerators[template] || generateModernPDF;
         generator(doc, slip);
 
-        doc.save(`Company-Payslip-${slip.clientName}-${format(parseISO(slip.payslipDate), 'yyyy-MM-dd')}.pdf`);
+        const pdfBlob = doc.output('blob');
+        const fileName = `Company-Payslip-${slip.clientName}-${format(parseISO(slip.payslipDate), 'yyyy-MM-dd')}.pdf`;
+        downloadFile(pdfBlob, fileName);
     };
 
     const handleDelete = (id: string) => {

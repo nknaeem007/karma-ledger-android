@@ -37,7 +37,7 @@ import {
 import Image from 'next/image';
 import { Checkbox } from '@/components/ui/checkbox';
 import { useToast } from '@/hooks/use-toast';
-import { cn } from '@/lib/utils';
+import { cn, downloadFile } from '@/lib/utils';
 import { format } from 'date-fns';
 import type { StoredSlip, SlipStatus, PaymentSlipData } from '@/lib/types';
 import { SignatureDialog } from '@/components/SignatureDialog';
@@ -197,25 +197,21 @@ export default function GalleryPage() {
     setSelectedSlips(prev => prev.filter(id => results.some(s => s.id === id)));
   }, [searchTerm, slips, statusFilter, companyFilter, groupFilter]);
 
-  const handleDownloadPdf = (slip: StoredSlip) => {
+  const handleDownloadPdf = async (slip: StoredSlip) => {
     const pdf = new jsPDF('p', 'mm', 'a4');
     const img = new window.Image();
     img.src = slip.imageData;
-    img.onload = () => {
+    
+    img.onload = async () => {
       const imgProps = pdf.getImageProperties(img);
       const pdfWidth = pdf.internal.pageSize.getWidth();
       const pdfHeight = (imgProps.height * pdfWidth) / imgProps.width;
       pdf.addImage(img, 'JPEG', 0, 0, pdfWidth, pdfHeight);
-
-      // The signature is already part of the image, so we don't need to add it again.
-      // But we can add the text details at the bottom if they exist, for clarity in the PDF.
+  
       if (slip.signatureData) {
         pdf.setFontSize(8);
         if (slip.signatureTimestamp) {
-            pdf.text(
-              `Signed on: ${format(new Date(slip.signatureTimestamp), 'dd/MM/yyyy, hh:mm a')}`,
-              15,  pdf.internal.pageSize.getHeight() - 15
-            );
+            pdf.text(`Signed on: ${format(new Date(slip.signatureTimestamp), 'dd/MM/yyyy, hh:mm a')}`, 15,  pdf.internal.pageSize.getHeight() - 15);
         }
         if (slip.remark) {
           pdf.text(`Remark: ${slip.remark}`, 15, pdf.internal.pageSize.getHeight() - 10);
@@ -225,7 +221,8 @@ export default function GalleryPage() {
       const generationDate = slip.data.generationDate ? new Date(slip.data.generationDate) : new Date(slip.timestamp);
       const formattedDate = format(generationDate, 'dd,MMM,yy');
       const fileName = `payment-slip-${slip.data.employee.name.replace(/ /g, '-')}-${formattedDate}.pdf`;
-      pdf.save(fileName);
+      const pdfBlob = pdf.output('blob');
+      downloadFile(pdfBlob, fileName);
     };
   };
 
