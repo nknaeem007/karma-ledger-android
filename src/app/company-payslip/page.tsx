@@ -8,7 +8,7 @@ import { Card, CardContent, CardHeader, CardFooter } from '@/components/ui/card'
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Separator } from '@/components/ui/separator';
-import { Plus, Trash2, IndianRupee, ArrowLeft, Download, Save, Copy, Pencil, LayoutTemplate } from 'lucide-react';
+import { Plus, Trash2, IndianRupee, ArrowLeft, Download, Save, Copy, Pencil, LayoutTemplate, Eye } from 'lucide-react';
 import { useForm, useFieldArray, Controller } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { z } from 'zod';
@@ -111,6 +111,8 @@ export default function CompanyPayslipPage() {
     const { companyDetails } = useSettingsContext();
 
     const [editingEarning, setEditingEarning] = React.useState<Partial<EarningItem> | null>(null);
+    const [previewPdfUrl, setPreviewPdfUrl] = React.useState<string | null>(null);
+
 
     const editId = searchParams.get('id');
     const duplicateId = searchParams.get('duplicate');
@@ -171,6 +173,37 @@ export default function CompanyPayslipPage() {
             appendEarning(data);
         }
         setEditingEarning(null);
+    };
+
+    const generatePdfDoc = (data: PayslipFormValues): jsPDF => {
+        const doc = new jsPDF();
+        const template = data.template || 'modern';
+        
+        const storedData: StoredCompanyPayslip = {
+            id: '', createdAt: new Date().toISOString(),
+            clientName: data.clientName,
+            payslipNo: data.payslipNo,
+            payslipDate: data.payslipDate.toISOString(),
+            wagesFrom: data.wagesFrom.toISOString(),
+            wagesTo: data.wagesTo.toISOString(),
+            earnings: data.earnings,
+            deductions: data.deductions,
+            grossPay, totalDeductions, netPay,
+            template,
+        }
+        
+        const templateGenerators: Record<string, (doc: jsPDF, data: StoredCompanyPayslip) => void> = {
+            modern: generateModernPDF,
+            corporate: generateCorporatePDF,
+            elegant: generateElegantPDF,
+            creative: generateCreativePDF,
+            minimalist: generateMinimalistPDF,
+            classic: generateClassicPDF,
+        };
+
+        const generator = templateGenerators[template] || generateModernPDF;
+        generator(doc, storedData);
+        return doc;
     };
 
     const generatePdf = (data: StoredCompanyPayslip) => {
@@ -723,6 +756,12 @@ export default function CompanyPayslipPage() {
         }
         router.push('/company-payslips');
     });
+    
+    const handlePreview = form.handleSubmit((data) => {
+        const doc = generatePdfDoc(data);
+        const dataUri = doc.output('datauristring');
+        setPreviewPdfUrl(dataUri);
+    });
   
   return (
     <>
@@ -735,6 +774,7 @@ export default function CompanyPayslipPage() {
                   {(editId || duplicateId) && (
                       <Button type="button" variant="outline" size="sm" onClick={handleDuplicate}><Copy className="mr-2"/> Duplicate</Button>
                   )}
+                  <Button type="button" size="sm" variant="outline" onClick={handlePreview}><Eye className="mr-2"/> Preview</Button>
                   <Button type="button" size="sm" onClick={handleSave}><Save className="mr-2"/> Save & Download</Button>
                    <Controller
                       control={form.control}
@@ -880,6 +920,17 @@ export default function CompanyPayslipPage() {
           onClose={() => setEditingEarning(null)}
         />
       )}
+      <Dialog open={!!previewPdfUrl} onOpenChange={() => setPreviewPdfUrl(null)}>
+        <DialogContent className="max-w-4xl h-[90vh]">
+            <DialogHeader>
+                <DialogTitle>Payslip Preview</DialogTitle>
+            </DialogHeader>
+            {previewPdfUrl && (
+                <iframe src={previewPdfUrl} className="w-full h-full border rounded-md" title="Payslip Preview" />
+            )}
+        </DialogContent>
+      </Dialog>
     </>
   );
 }
+
