@@ -228,7 +228,7 @@ export default function CompanyPayslipPage() {
     };
     
     const formatCurrency = (amount: number) => {
-        return `₹${amount.toLocaleString('en-IN', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
+        return amount.toLocaleString('en-IN', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
     };
 
     const addCompanyHeader = (doc: jsPDF) => {
@@ -255,21 +255,17 @@ export default function CompanyPayslipPage() {
         doc.setLineWidth(0.5);
         doc.line(14, 40, doc.internal.pageSize.width - 14, 40);
 
-        // Details section
         doc.setFontSize(11);
         doc.setFont('helvetica', 'bold');
         doc.text("Bill To:", 14, 50);
         doc.setFont('helvetica', 'normal');
         doc.text(data.clientName, 14, 56);
         
-        const detailsX = doc.internal.pageSize.width - 70;
-        const valueX = doc.internal.pageSize.width - 14;
-
         (doc as any).autoTable({
             startY: 45,
             theme: 'plain',
             styles: { fontSize: 10, cellPadding: 1 },
-            margin: { left: detailsX },
+            margin: { left: doc.internal.pageSize.width - 70 },
             body: [
                 [{content: 'Payslip #:', styles: {halign: 'left', fontStyle: 'bold'}}, {content: data.payslipNo || 'N/A', styles: {halign: 'right'}}],
                 [{content: 'Payslip Date:', styles: {halign: 'left', fontStyle: 'bold'}}, {content: format(parseISO(data.payslipDate), 'dd-MM-yyyy'), styles: {halign: 'right'}}],
@@ -277,10 +273,9 @@ export default function CompanyPayslipPage() {
             ]
         });
 
-        // Tables
         (doc as any).autoTable({
             startY: (doc as any).lastAutoTable.finalY + 10,
-            head: [['Earnings Description', 'Hours', 'Rate', 'Amount']],
+            head: [['Earnings Description', 'Hours', 'Rate', {content: 'Amount', styles: {halign: 'right'}}]],
             body: data.earnings.map(e => [e.name, e.hours.toFixed(2), e.rate.toFixed(2), formatCurrency(e.total)]),
             theme: 'striped',
             headStyles: { fillColor: [22, 163, 74] },
@@ -290,7 +285,7 @@ export default function CompanyPayslipPage() {
         if (data.deductions.length > 0) {
             (doc as any).autoTable({
                 startY: (doc as any).lastAutoTable.finalY + 5,
-                head: [['Deductions Description', 'Amount']],
+                head: [['Deductions Description', {content: 'Amount', styles: {halign: 'right'}}]],
                 body: data.deductions.map(d => [d.name, `-${formatCurrency(d.amount)}`]),
                 theme: 'striped',
                 headStyles: { fillColor: [220, 38, 38] },
@@ -298,31 +293,30 @@ export default function CompanyPayslipPage() {
             });
         }
 
-        // Totals
         const finalY = (doc as any).lastAutoTable.finalY;
         const summaryX = doc.internal.pageSize.width / 2;
         doc.setFontSize(12);
         (doc as any).autoTable({
             startY: finalY + 10,
             body: [
-                ['Gross Pay', formatCurrency(data.grossPay)],
-                ['Total Deductions', `-${formatCurrency(data.totalDeductions)}`],
+                ['Gross Pay', '₹', formatCurrency(data.grossPay)],
+                ['Total Deductions', '-₹', formatCurrency(data.totalDeductions)],
             ],
             theme: 'plain',
             styles: { cellPadding: 2, fontSize: 11 },
-            columnStyles: { 0: { fontStyle: 'bold', halign: 'right' }, 1: { halign: 'right' } },
-            margin: { left: summaryX - 10 },
+            columnStyles: { 0: { fontStyle: 'bold', halign: 'right' }, 1: { halign: 'left' }, 2: { halign: 'right' } },
+            margin: { left: summaryX - 20 },
         });
         
         const finalTotalsY = (doc as any).lastAutoTable.finalY;
         doc.setDrawColor(22, 163, 74);
         doc.setFillColor(240, 255, 240);
         doc.setLineWidth(0.5);
-        doc.rect(summaryX - 10, finalTotalsY + 2, doc.internal.pageSize.width - summaryX, 12, 'FD');
+        doc.rect(summaryX - 20, finalTotalsY + 2, doc.internal.pageSize.width - summaryX + 6, 12, 'FD');
         doc.setFontSize(14);
         doc.setFont('helvetica', 'bold');
-        doc.text("Net Pay", summaryX, finalTotalsY + 9);
-        doc.text(formatCurrency(data.netPay), doc.internal.pageSize.width - 14, finalTotalsY + 9, { align: 'right' });
+        doc.text("Net Pay", summaryX - 15, finalTotalsY + 9);
+        doc.text(`₹ ${formatCurrency(data.netPay)}`, doc.internal.pageSize.width - 14, finalTotalsY + 9, { align: 'right' });
     };
     
     const generateCorporatePDF = (doc: jsPDF, data: StoredCompanyPayslip) => {
@@ -361,7 +355,7 @@ export default function CompanyPayslipPage() {
 
         (doc as any).autoTable({
             startY: 80,
-            head: [['Earnings Description', 'Hours', 'Rate', 'Amount']],
+            head: [['Earnings Description', 'Hours', 'Rate', {content: 'Amount', styles: {halign: 'right'}}]],
             body: data.earnings.map(e => [e.name, e.hours.toFixed(2), e.rate.toFixed(2), formatCurrency(e.total)]),
             theme: 'grid',
             headStyles: { fillColor: [236, 240, 241], textColor: [44, 62, 80], fontStyle: 'bold' },
@@ -373,7 +367,7 @@ export default function CompanyPayslipPage() {
         if (data.deductions.length > 0) {
             (doc as any).autoTable({
                 startY: lastY + 5,
-                head: [['Deductions Description', 'Amount']],
+                head: [['Deductions Description', {content: 'Amount', styles: {halign: 'right'}}]],
                 body: data.deductions.map(d => [d.name, `-${formatCurrency(d.amount)}`]),
                 theme: 'grid',
                 headStyles: { fillColor: [236, 240, 241], textColor: [44, 62, 80], fontStyle: 'bold' },
@@ -383,20 +377,21 @@ export default function CompanyPayslipPage() {
         }
         
         const finalY = lastY + 10;
-        doc.setFontSize(11);
-        const totalsX = doc.internal.pageSize.width - 60;
+        const totalsX = doc.internal.pageSize.width - 70;
         const totalsValueX = doc.internal.pageSize.width - 14;
 
+        doc.setFontSize(11);
         doc.text('Gross Pay:', totalsX, finalY);
-        doc.text(formatCurrency(data.grossPay), totalsValueX, finalY, { align: 'right' });
+        doc.text(`₹ ${formatCurrency(data.grossPay)}`, totalsValueX, finalY, { align: 'right' });
         doc.text('Total Deductions:', totalsX, finalY + 7);
-        doc.text(`-${formatCurrency(data.totalDeductions)}`, totalsValueX, finalY + 7, { align: 'right' });
+        doc.text(`-₹ ${formatCurrency(data.totalDeductions)}`, totalsValueX, finalY + 7, { align: 'right' });
         doc.setLineWidth(0.5);
-        doc.line(totalsX, finalY + 10, totalsValueX, finalY + 10);
+        doc.line(totalsX - 5, finalY + 10, totalsValueX, finalY + 10);
+        
         doc.setFontSize(14);
         doc.setFont('helvetica', 'bold');
         doc.text('Net Pay:', totalsX, finalY + 17);
-        doc.text(formatCurrency(data.netPay), totalsValueX, finalY + 17, { align: 'right' });
+        doc.text(`₹ ${formatCurrency(data.netPay)}`, totalsValueX, finalY + 17, { align: 'right' });
     };
 
     const generateElegantPDF = (doc: jsPDF, data: StoredCompanyPayslip) => {
@@ -435,7 +430,7 @@ export default function CompanyPayslipPage() {
 
         (doc as any).autoTable({
             startY: 95,
-            head: [['Earnings', 'Hours', 'Rate', 'Amount']],
+            head: [['Earnings', 'Hours', 'Rate', {content: 'Amount', styles: {halign: 'right'}}]],
             body: data.earnings.map(e => [e.name, e.hours.toFixed(2), e.rate.toFixed(2), formatCurrency(e.total)]),
             theme: 'plain',
             styles: { font: 'times', fontSize: 11 },
@@ -448,7 +443,7 @@ export default function CompanyPayslipPage() {
         if (data.deductions.length > 0) {
             (doc as any).autoTable({
                 startY: lastY + 2,
-                head: [['Deductions', 'Amount']],
+                head: [['Deductions', {content: 'Amount', styles: {halign: 'right'}}]],
                 body: data.deductions.map(d => [d.name, `-${formatCurrency(d.amount)}`]),
                 theme: 'plain',
                 styles: { font: 'times', fontSize: 11 },
@@ -459,22 +454,22 @@ export default function CompanyPayslipPage() {
         }
         
         const finalY = lastY + 10;
-        doc.setFontSize(12);
         const totalsX = doc.internal.pageSize.width - 80;
         const totalsValueX = doc.internal.pageSize.width - 14;
 
-        doc.line(totalsX, finalY - 5, totalsValueX, finalY - 5);
+        doc.line(totalsX - 5, finalY - 5, totalsValueX, finalY - 5);
         
+        doc.setFontSize(12);
         doc.text('Gross:', totalsX, finalY);
-        doc.text(formatCurrency(data.grossPay), totalsValueX, finalY, { align: 'right' });
+        doc.text(`₹ ${formatCurrency(data.grossPay)}`, totalsValueX, finalY, { align: 'right' });
         doc.text('Deductions:', totalsX, finalY + 7);
-        doc.text(`-${formatCurrency(data.totalDeductions)}`, totalsValueX, finalY + 7, { align: 'right' });
+        doc.text(`-₹ ${formatCurrency(data.totalDeductions)}`, totalsValueX, finalY + 7, { align: 'right' });
         
-        doc.line(totalsX, finalY + 10, totalsValueX, finalY + 10);
+        doc.line(totalsX - 5, finalY + 10, totalsValueX, finalY + 10);
         doc.setFont('times', 'bold');
         doc.setFontSize(14);
         doc.text('Net Pay:', totalsX, finalY + 17);
-        doc.text(formatCurrency(data.netPay), totalsValueX, finalY + 17, { align: 'right' });
+        doc.text(`₹ ${formatCurrency(data.netPay)}`, totalsValueX, finalY + 17, { align: 'right' });
     };
     
     const generateCreativePDF = (doc: jsPDF, data: StoredCompanyPayslip) => {
@@ -510,7 +505,7 @@ export default function CompanyPayslipPage() {
 
         (doc as any).autoTable({
             startY: 85,
-            head: [['Description', 'Amount']],
+            head: [['Description', {content: 'Amount', styles: {halign: 'right'}}]],
             body: [
                 ...data.earnings.map(e => [`${e.name} (${e.hours.toFixed(2)}h @ ${e.rate.toFixed(2)})`, formatCurrency(e.total)]),
                 ...(data.deductions.map(d => [d.name, `-${formatCurrency(d.amount)}`]))
@@ -530,14 +525,14 @@ export default function CompanyPayslipPage() {
         const valueX = doc.internal.pageSize.width - 20;
         
         doc.text('Gross Pay:', textX, finalY + 7);
-        doc.text(formatCurrency(data.grossPay), valueX, finalY + 7, {align: 'right'});
+        doc.text(`₹ ${formatCurrency(data.grossPay)}`, valueX, finalY + 7, {align: 'right'});
         doc.text('Deductions:', textX, finalY + 14);
-        doc.text(`-${formatCurrency(data.totalDeductions)}`, valueX, finalY + 14, {align: 'right'});
+        doc.text(`-₹ ${formatCurrency(data.totalDeductions)}`, valueX, finalY + 14, {align: 'right'});
         
         doc.setFontSize(14);
         doc.setFont('helvetica', 'bold');
         doc.text('Net Pay:', textX, finalY + 23);
-        doc.text(formatCurrency(data.netPay), valueX, finalY + 23, {align: 'right'});
+        doc.text(`₹ ${formatCurrency(data.netPay)}`, valueX, finalY + 23, {align: 'right'});
     };
 
     const generateMinimalistPDF = (doc: jsPDF, data: StoredCompanyPayslip) => {
@@ -575,7 +570,7 @@ export default function CompanyPayslipPage() {
         if (data.earnings.length > 0) {
             (doc as any).autoTable({
                 startY: (doc as any).lastAutoTable.finalY + 10,
-                head: [['Earnings', 'Hours', 'Rate', 'Amount']],
+                head: [['Earnings', 'Hours', 'Rate', {content: 'Amount', styles: {halign: 'right'}}]],
                 body: earningsBody,
                 theme: 'plain',
                 styles: { fontSize: 10 },
@@ -589,7 +584,7 @@ export default function CompanyPayslipPage() {
         if (data.deductions.length > 0) {
             (doc as any).autoTable({
                 startY: lastY + 5,
-                head: [['Deductions', 'Amount']],
+                head: [['Deductions', {content: 'Amount', styles: {halign: 'right'}}]],
                 body: data.deductions.map(d => [d.name, `-${formatCurrency(d.amount)}`]),
                 theme: 'plain',
                 styles: { fontSize: 10 },
@@ -600,8 +595,8 @@ export default function CompanyPayslipPage() {
         }
         
         const totalsBody = [
-            ['Gross Pay', formatCurrency(data.grossPay)],
-            ['Total Deductions', `-${formatCurrency(data.totalDeductions)}`],
+            ['Gross Pay', '₹', formatCurrency(data.grossPay)],
+            ['Total Deductions', '-₹', formatCurrency(data.totalDeductions)],
         ];
 
         (doc as any).autoTable({
@@ -609,7 +604,7 @@ export default function CompanyPayslipPage() {
             body: totalsBody,
             theme: 'plain',
             styles: { fontSize: 11, cellPadding: 2 },
-            columnStyles: { 0: { fontStyle: 'bold' } },
+            columnStyles: { 0: { fontStyle: 'bold', halign: 'right' }, 1: { halign: 'left' }, 2: { halign: 'right' } },
         });
 
         const netPayY = (doc as any).lastAutoTable.finalY;
@@ -618,12 +613,10 @@ export default function CompanyPayslipPage() {
         
         (doc as any).autoTable({
             startY: netPayY + 4,
-            body: [['Net Pay', formatCurrency(data.netPay)]],
+            body: [['Net Pay', '₹', formatCurrency(data.netPay)]],
             theme: 'plain',
             styles: { fontSize: 13, cellPadding: 2 },
-            didParseCell: (hookData: any) => {
-                hookData.cell.styles.fontStyle = 'bold';
-            }
+            columnStyles: { 0: { fontStyle: 'bold', halign: 'right'}, 1: { halign: 'left' }, 2: { halign: 'right' } },
         });
     };
 
@@ -656,7 +649,7 @@ export default function CompanyPayslipPage() {
 
         (doc as any).autoTable({
             startY: (doc as any).lastAutoTable.finalY + 5,
-            head: [['Earnings Description', 'Hours', 'Rate', 'Amount']],
+            head: [['Earnings Description', 'Hours', 'Rate', {content: 'Amount', styles: {halign: 'right'}}]],
             body: data.earnings.map(e => [e.name, e.hours.toFixed(2), e.rate.toFixed(2), formatCurrency(e.total)]),
             theme: 'striped',
             headStyles: { fontStyle: 'bold' },
@@ -668,7 +661,7 @@ export default function CompanyPayslipPage() {
         if (data.deductions.length > 0) {
             (doc as any).autoTable({
                 startY: lastY + 5,
-                head: [['Deductions', 'Amount']],
+                head: [['Deductions', {content: 'Amount', styles: {halign: 'right'}}]],
                 body: data.deductions.map(d => [d.name, `-${formatCurrency(d.amount)}`]),
                 theme: 'striped',
                 headStyles: { fontStyle: 'bold' },
@@ -679,25 +672,30 @@ export default function CompanyPayslipPage() {
         
         const finalY = lastY + 10;
         const summary = [
-            ['Gross Pay', formatCurrency(data.grossPay)],
-            ['Total Deductions', `-${formatCurrency(data.totalDeductions)}`],
+            ['Gross Pay', '₹', formatCurrency(data.grossPay)],
+            ['Total Deductions', '-₹', formatCurrency(data.totalDeductions)],
         ];
         (doc as any).autoTable({
             startY: finalY,
             body: summary,
             theme: 'plain',
-            margin: { left: doc.internal.pageSize.width / 1.8 },
+            margin: { left: doc.internal.pageSize.width / 1.8 - 5 },
             styles: {fontSize: 11},
-            columnStyles: { 0: {fontStyle: 'bold'}, 1: {halign: 'right'} }
+            columnStyles: { 0: {fontStyle: 'bold', halign: 'right'}, 1: {halign: 'left'}, 2: { halign: 'right' } }
         });
 
         const netPayY = (doc as any).lastAutoTable.finalY;
         doc.setLineWidth(0.3);
-        doc.line(doc.internal.pageSize.width / 1.8, netPayY + 2, doc.internal.pageSize.width - 14, netPayY + 2);
-        doc.setFontSize(14);
-        doc.setFont('helvetica', 'bold');
-        doc.text('NET PAY', doc.internal.pageSize.width / 1.8, netPayY + 8);
-        doc.text(formatCurrency(data.netPay), doc.internal.pageSize.width - 14, netPayY + 8, {align: 'right'});
+        doc.line(doc.internal.pageSize.width / 1.8 - 5, netPayY + 2, doc.internal.pageSize.width - 14, netPayY + 2);
+        
+        (doc as any).autoTable({
+            startY: netPayY + 4,
+            body: [['NET PAY', '₹', formatCurrency(data.netPay)]],
+            theme: 'plain',
+            margin: { left: doc.internal.pageSize.width / 1.8 - 5 },
+            styles: {fontSize: 14, fontStyle: 'bold'},
+            columnStyles: { 0: { halign: 'right'}, 1: { halign: 'left' }, 2: { halign: 'right' } },
+        });
     };
 
     const handleSave = form.handleSubmit((data) => {
@@ -928,5 +926,6 @@ export default function CompanyPayslipPage() {
     </>
   );
 }
+
 
 
