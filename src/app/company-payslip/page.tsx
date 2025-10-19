@@ -228,12 +228,7 @@ export default function CompanyPayslipPage() {
     };
     
     const formatCurrency = (amount: number) => {
-        return amount.toLocaleString('en-IN', {
-            style: 'currency',
-            currency: 'INR',
-            minimumFractionDigits: 2,
-            maximumFractionDigits: 2,
-        });
+        return `₹${amount.toLocaleString('en-IN', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
     };
 
     const addCompanyHeader = (doc: jsPDF) => {
@@ -933,4 +928,5 @@ export default function CompanyPayslipPage() {
     </>
   );
 }
+
 
