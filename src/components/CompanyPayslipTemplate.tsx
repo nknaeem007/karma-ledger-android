@@ -13,12 +13,11 @@ type CompanyPayslipTemplateProps = {
 }
 
 const currencyFormatter = (amount: number) => {
-    return new Intl.NumberFormat('en-IN', {
-        style: 'currency',
-        currency: 'INR',
+    const formattedAmount = new Intl.NumberFormat('en-IN', {
         minimumFractionDigits: 2,
         maximumFractionDigits: 2,
     }).format(amount);
+    return `₹${formattedAmount}`;
 };
 
 const formatDate = (dateString: string) => {
@@ -78,7 +77,7 @@ export function CompanyPayslipTemplate({ data, companyDetails }: CompanyPayslipT
                     <tbody>
                         {earnings.map((earning, i) => (
                              <tr key={i} className="border-b border-gray-100">
-                                <td className="p-3">{earning.name} ({earning.hours}h @ {earning.rate.toFixed(2)})</td>
+                                <td className="p-3">{earning.name} ({earning.hours}h @ {currencyFormatter(earning.rate)})</td>
                                 <td className="text-right p-3 font-mono">{currencyFormatter(earning.total)}</td>
                             </tr>
                         ))}
