@@ -1,7 +1,7 @@
 
 
 import * as React from 'react';
-import { format, parseISO } from 'date-fns';
+import { format, parseISO, isValid } from 'date-fns';
 import { Wallet } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import type { CompanyDetails, StoredCompanyPayslip } from '@/lib/types';
@@ -20,12 +20,19 @@ const currencyFormatter = (amount: number) => {
     return `₹${formattedAmount}`;
 };
 
-const formatDate = (dateString: string) => {
-    // Input format is "YYYY-MM"
-    const [year, month] = dateString.split('-');
-    const date = new Date(parseInt(year), parseInt(month) - 1);
-    return format(date, 'MMMM yyyy');
-}
+const formatDateSafe = (dateString: string | undefined, formatStr: string) => {
+    if (!dateString) return 'N/A';
+    try {
+        const date = parseISO(dateString);
+        if (isValid(date)) {
+            return format(date, formatStr);
+        }
+    } catch (e) {
+        // Fallback for non-ISO strings if necessary, or just return N/A
+    }
+    return 'N/A';
+};
+
 
 // --- Company Header ---
 const CompanyHeader = ({ company }: { company: CompanyDetails | null }) => {
@@ -58,12 +65,12 @@ export function CompanyPayslipTemplate({ data, companyDetails }: CompanyPayslipT
                 <div>
                     <CompanyHeader company={companyDetails} />
                     <h2 className="text-4xl font-bold text-gray-800 mt-4">Payslip</h2>
-                    <p className="text-gray-500">For {format(parseISO(data.wagesFrom), 'MMMM yyyy')}</p>
+                    <p className="text-gray-500">For {formatDateSafe(data.wagesFrom, 'MMMM yyyy')}</p>
                 </div>
                 <div className="text-right flex-shrink-0 ml-4">
                     <h3 className="text-sm font-semibold text-gray-500 uppercase tracking-wider mb-2">Billed To</h3>
                     <p className="text-lg font-bold text-gray-800">{clientName}</p>
-                    <p className="text-gray-600 mt-2">Pay Date: {format(parseISO(data.payslipDate), 'dd MMMM yyyy')}</p>
+                    <p className="text-gray-600 mt-2">Pay Date: {formatDateSafe(data.payslipDate, 'dd MMMM yyyy')}</p>
                 </div>
             </header>
             <section className="mb-10 flex-grow">
@@ -108,7 +115,7 @@ export function CompanyPayslipTemplate({ data, companyDetails }: CompanyPayslipT
                     </div>
                 </div>
                 <div className="text-xs text-gray-400 mt-4 text-center">
-                    Generated on: {format(parseISO(createdAt), 'dd MMM yyyy, hh:mm a')}
+                    Generated on: {formatDateSafe(createdAt, 'dd MMM yyyy, hh:mm a')}
                 </div>
             </footer>
         </div>

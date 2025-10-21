@@ -211,15 +211,17 @@ export default function CompanyPayslipPage() {
             netPay,
             template: selectedTemplate,
         };
+        
+        const isUpdating = !!(editId && !duplicateId);
+        const createdAt = (isUpdating && payslipToEdit) ? payslipToEdit.createdAt : new Date().toISOString();
 
-        const imageData = await generateImageData({ ...payslipData, id: '', createdAt: '' });
+        const imageData = await generateImageData({ ...payslipData, id: '', createdAt });
         if (!imageData) {
             setIsGenerating(false);
             return;
         }
         
         const finalSlipData = { ...payslipData, imageData };
-        const isUpdating = editId && !duplicateId;
         const savedSlip = savePayslip(finalSlipData, isUpdating ? editId : undefined);
         
         toast({
@@ -248,7 +250,7 @@ export default function CompanyPayslipPage() {
             template: selectedTemplate,
         };
 
-        const imageData = await generateImageData({ ...payslipData, id: '', createdAt: '' });
+        const imageData = await generateImageData({ ...payslipData, id: '', createdAt: new Date().toISOString() });
         if (!imageData) {
             setIsGenerating(false);
             return;
