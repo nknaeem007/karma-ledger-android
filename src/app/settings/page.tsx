@@ -57,19 +57,15 @@ const categoryColors = [
     '#ef4444', '#64748b', '#7c3aed', '#d946ef'
 ];
 
-const a4Templates = [
-    { id: 'template1', name: 'Modern', preview: '/templates/template-modern.png' },
-    { id: 'template2', name: 'Classic', preview: '/templates/template-classic-new.png' },
-    { id: 'template3', name: 'Minimal', preview: '/templates/template-minimal.png' },
-    { id: 'template4', name: 'Corporate', preview: '/templates/template-corporate.png'},
-    { id: 'template6', name: 'Streamline', preview: '/templates/template-streamline.png'},
+const allTemplates = [
+    { id: 'modern', name: 'Modern', preview: '/templates/modern.png' },
+    { id: 'classic', name: 'Classic', preview: '/templates/classic.png' },
+    { id: 'minimalist', name: 'Minimalist', preview: '/templates/minimalist.png' },
+    { id: 'corporate', name: 'Corporate', preview: '/templates/corporate.png'},
+    { id: 'creative', name: 'Creative', preview: '/templates/creative.png'},
+    { id: 'elegant', name: 'Elegant', preview: '/templates/elegant.png'},
 ];
 
-const thermalTemplates = [
-    { id: 'template5', name: 'Standard 80mm', preview: '/templates/template-thermal.png' },
-];
-
-const allTemplates = [...a4Templates, ...thermalTemplates];
 
 const DEFAULT_ICON = "/icon-192x192.png";
 
@@ -847,35 +843,34 @@ export default function SettingsPage() {
                      <Card>
                         <CardHeader>
                             <CardTitle>Payment Slip Templates</CardTitle>
-                            <CardDescription>Choose the layout for generated payment slips.</CardDescription>
+                            <CardDescription>Choose the layout for generated company payment slips.</CardDescription>
                         </CardHeader>
                         <CardContent className="space-y-4">
-                            <Select value={paymentSlipTemplate} onValueChange={handleTemplateChange}>
-                                <SelectTrigger className="w-full md:w-1/2">
-                                    <SelectValue placeholder="Select a template" />
-                                </SelectTrigger>
-                                <SelectContent>
-                                    <SelectItem value="template1">Modern</SelectItem>
-                                    <SelectItem value="template2">Classic</SelectItem>
-                                    <SelectItem value="template3">Minimal</SelectItem>
-                                    <SelectItem value="template4">Corporate</SelectItem>
-                                    <SelectItem value="template6">Streamline</SelectItem>
-                                    <SelectItem value="template5">Standard 80mm (Thermal)</SelectItem>
-                                </SelectContent>
-                            </Select>
-
-                            {paymentSlipTemplate && (
-                                <div className="mt-4 p-4 border bg-muted rounded-lg flex justify-center">
-                                    <div className="relative w-full max-w-md aspect-[1/1.414]">
-                                        <Image
-                                            src={allTemplates.find(t => t.id === paymentSlipTemplate)?.preview || ''}
-                                            alt={`${allTemplates.find(t => t.id === paymentSlipTemplate)?.name} template preview`}
-                                            fill
-                                            className="object-contain rounded-md"
-                                        />
-                                    </div>
-                                </div>
-                            )}
+                            <RadioGroup
+                                value={paymentSlipTemplate}
+                                onValueChange={handleTemplateChange}
+                                className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4"
+                            >
+                                {allTemplates.map((template) => (
+                                    <Label
+                                        key={template.id}
+                                        htmlFor={template.id}
+                                        className="border-2 border-muted bg-popover hover:bg-accent hover:text-accent-foreground rounded-md p-2 flex flex-col items-center gap-2 cursor-pointer has-[:checked]:border-primary"
+                                    >
+                                        <RadioGroupItem value={template.id} id={template.id} className="sr-only" />
+                                        <div className="aspect-[210/297] w-full bg-white rounded-sm shadow-md overflow-hidden">
+                                            <Image
+                                                src={template.preview}
+                                                alt={`${template.name} template preview`}
+                                                width={210}
+                                                height={297}
+                                                className="w-full h-full object-cover"
+                                            />
+                                        </div>
+                                        <span className="font-medium text-sm">{template.name}</span>
+                                    </Label>
+                                ))}
+                            </RadioGroup>
                         </CardContent>
                     </Card>
                 );

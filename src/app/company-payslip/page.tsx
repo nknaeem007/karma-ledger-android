@@ -52,6 +52,16 @@ const payslipSchema = z.object({
 type EarningItem = z.infer<typeof earningItemSchema>;
 type PayslipFormValues = z.infer<typeof payslipSchema>;
 
+const allTemplates = [
+    { id: 'modern', name: 'Modern', preview: '/templates/modern.png' },
+    { id: 'classic', name: 'Classic', preview: '/templates/classic.png' },
+    { id: 'minimalist', name: 'Minimalist', preview: '/templates/minimalist.png' },
+    { id: 'corporate', name: 'Corporate', preview: '/templates/corporate.png'},
+    { id: 'creative', name: 'Creative', preview: '/templates/creative.png'},
+    { id: 'elegant', name: 'Elegant', preview: '/templates/elegant.png'},
+];
+
+
 const EarningItemDialog: React.FC<{
   item: Partial<EarningItem>;
   onSave: (data: EarningItem) => void;
@@ -215,7 +225,7 @@ export default function CompanyPayslipPage() {
         const isUpdating = !!(editId && !duplicateId);
         const createdAt = (isUpdating && payslipToEdit) ? payslipToEdit.createdAt : new Date().toISOString();
 
-        const imageData = await generateImageData({ ...payslipData, id: '', createdAt });
+        const imageData = await generateImageData({ ...payslipData, id: '', createdAt, imageData:'' });
         if (!imageData) {
             setIsGenerating(false);
             return;
@@ -250,7 +260,7 @@ export default function CompanyPayslipPage() {
             template: selectedTemplate,
         };
 
-        const imageData = await generateImageData({ ...payslipData, id: '', createdAt: new Date().toISOString() });
+        const imageData = await generateImageData({ ...payslipData, id: '', createdAt: new Date().toISOString(), imageData: '' });
         if (!imageData) {
             setIsGenerating(false);
             return;
@@ -273,7 +283,8 @@ export default function CompanyPayslipPage() {
     const handlePreview = form.handleSubmit(async (data) => {
         setIsGenerating(true);
         const slipData: StoredCompanyPayslip = {
-            id: '', createdAt: new Date().toISOString(),
+            id: '', 
+            createdAt: new Date().toISOString(),
             clientName: data.clientName,
             payslipNo: data.payslipNo,
             payslipDate: data.payslipDate.toISOString(),
@@ -283,6 +294,7 @@ export default function CompanyPayslipPage() {
             deductions: data.deductions,
             grossPay, totalDeductions, netPay,
             template: selectedTemplate,
+            imageData: '',
         };
         const imageData = await generateImageData(slipData);
         if (imageData) {
@@ -320,12 +332,16 @@ export default function CompanyPayslipPage() {
                                 </div>
                               </SelectTrigger>
                               <SelectContent>
-                                  <SelectItem value="modern">Modern</SelectItem>
-                                  <SelectItem value="classic">Classic</SelectItem>
-                                  <SelectItem value="minimalist">Minimalist</SelectItem>
-                                  <SelectItem value="corporate">Corporate</SelectItem>
-                                  <SelectItem value="creative">Creative</SelectItem>
-                                  <SelectItem value="elegant">Elegant</SelectItem>
+                                {allTemplates.map(template => (
+                                    <SelectItem key={template.id} value={template.id}>
+                                        <div className="flex items-center gap-2">
+                                             <div className="w-5 h-5 rounded-sm bg-muted flex items-center justify-center">
+                                                <Image src={template.preview} alt={template.name} width={20} height={28} />
+                                            </div>
+                                            <span>{template.name}</span>
+                                        </div>
+                                    </SelectItem>
+                                ))}
                               </SelectContent>
                           </Select>
                       )}

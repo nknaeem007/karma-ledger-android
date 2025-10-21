@@ -44,7 +44,7 @@ export const CompanyPayslipProvider = ({ children }: { children: ReactNode }) =>
             const prevSlips = prev || [];
             if (idToUpdate) {
                 const existingSlip = prevSlips.find(s => s.id === idToUpdate);
-                savedSlip = { ...existingSlip!, ...slipData, id: idToUpdate };
+                savedSlip = { ...existingSlip!, ...slipData, id: idToUpdate, createdAt: existingSlip?.createdAt || new Date().toISOString() };
                 return prevSlips.map(s => s.id === idToUpdate ? savedSlip : s);
             } else {
                 const newId = generateUniqueId('cp');

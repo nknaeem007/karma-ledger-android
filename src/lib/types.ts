@@ -1,4 +1,5 @@
 
+
 import type { icons } from 'lucide-react';
 import type { PaymentSlipData as IPaymentSlipData, CompanyDetails as ICompanyDetails, DeductionItem as IDeductionItem } from '@/components/PaymentSlipTemplate';
 
@@ -40,7 +41,7 @@ export type StoredCompanyPayslip = {
     netPay: number;
     createdAt: string; // Stored as ISO string
     template?: string;
-    imageData?: string; // To store the JPG data URI
+    imageData: string; // To store the JPG data URI
 };
 
 
