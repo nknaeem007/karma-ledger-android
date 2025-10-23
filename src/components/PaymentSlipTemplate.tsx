@@ -94,8 +94,8 @@ export function PaymentSlipTemplate({ data, templateId }: PaymentSlipTemplatePro
                 margin: 0;
                 padding: 0;
             }
-            .thermal-80mm {
-                width: 80mm;
+            .thermal-70mm {
+                width: 70mm;
                 font-size: 10px;
                 padding: 5mm;
             }
@@ -104,21 +104,22 @@ export function PaymentSlipTemplate({ data, templateId }: PaymentSlipTemplatePro
                 height: 297mm;
             }
         }
-        .thermal-80mm {
+        .thermal-70mm {
             font-family: 'Courier New', Courier, monospace;
         }
     `;
 
     const templates: { [key: string]: React.ReactNode } = {
-        template1: <ModernTemplate data={data} />,
-        template2: <ClassicTemplate data={data} />,
-        template3: <MinimalTemplate data={data} />,
-        template4: <CorporateTemplate data={data} />,
-        template5: <CompactTemplate data={data} />,
-        template6: <StreamlineTemplate data={data} />,
+        modern: <ModernTemplate data={data} />,
+        classic: <ClassicTemplate data={data} />,
+        minimalist: <MinimalistTemplate data={data} />,
+        corporate: <CorporateTemplate data={data} />,
+        creative: <CreativeTemplate data={data} />,
+        elegant: <ElegantTemplate data={data} />,
+        thermal: <ThermalTemplate data={data} />,
     };
 
-    const isThermal = templateId === 'template5';
+    const isThermal = templateId === 'thermal';
     const isNegative = data.totals.net < 0;
 
     return (
@@ -126,7 +127,7 @@ export function PaymentSlipTemplate({ data, templateId }: PaymentSlipTemplatePro
             <style>{printStyles}</style>
             <div className={cn(
                 "bg-white text-black p-8 font-sans relative",
-                isThermal ? 'thermal-80mm' : 'a4-page'
+                isThermal ? 'thermal-70mm' : 'a4-page'
             )}>
                 {isNegative && !isThermal && <MinusStamp />}
                 {templates[templateId] || <ModernTemplate data={data} />}
@@ -196,8 +197,7 @@ const SignatureFooter = ({ data }: { data: PaymentSlipData }) => {
     );
 };
 
-
-// --- TEMPLATES ---
+// --- A4 Templates ---
 
 const ModernTemplate = ({ data }: { data: PaymentSlipData }) => {
     const { company, employee, payPeriod, earnings, bonus, deductions, totals, generationDate } = data;
@@ -338,7 +338,7 @@ const ClassicTemplate = ({ data }: { data: PaymentSlipData }) => {
     );
 };
 
-const MinimalTemplate = ({ data }: { data: PaymentSlipData }) => {
+const MinimalistTemplate = ({ data }: { data: PaymentSlipData }) => {
     const { company, employee, payPeriod, earnings, bonus, deductions, totals, generationDate } = data;
     const isNegative = totals.net < 0;
     return (
@@ -434,7 +434,7 @@ const CorporateTemplate = ({ data }: { data: PaymentSlipData }) => {
                         <table className="w-full text-sm">
                            <tbody>
                                 <tr>
-                                    <td className="p-2 text-xs"><EarningDetails earnings={earnings} simple /></td>
+                                    <td className="p-2 text-xs"><EarningDetails earnings={earnings} simple/></td>
                                     <td className="p-2 text-right font-mono">{currencyFormatter.format(earnings.total)}</td>
                                 </tr>
                                 {bonus && bonus.amount > 0 && (
@@ -490,21 +490,200 @@ const CorporateTemplate = ({ data }: { data: PaymentSlipData }) => {
     );
 };
 
-const CompactTemplate = ({ data }: { data: PaymentSlipData }) => {
+const CreativeTemplate = ({ data }: { data: PaymentSlipData }) => {
     const { company, employee, payPeriod, earnings, bonus, deductions, totals, generationDate } = data;
     const isNegative = totals.net < 0;
     return (
-        <div className="p-2 font-mono text-xs">
-            <CompanyHeader company={company} className="text-center justify-center" />
-            <p className="text-center mb-2">Pay Slip</p>
-            <hr className="border-dashed my-2" />
+        <div className={cn("p-10 h-full flex flex-col font-sans", isNegative ? "bg-red-50" : "bg-green-50")}>
+            <header className="flex justify-between items-center mb-8">
+                <div>
+                     {company?.logo && <Image src={company.logo} alt="Company Logo" width={50} height={50} className="object-contain mb-2" />}
+                    <h1 className="text-2xl font-bold">{company?.name}</h1>
+                </div>
+                <div className="text-right">
+                    <p className="text-3xl font-light tracking-wider text-gray-500">INVOICE</p>
+                    <p className="text-xs"># {generationDate ? new Date(generationDate).getTime() : ''}</p>
+                </div>
+            </header>
+            
+            <section className="grid grid-cols-2 gap-8 text-sm mb-10">
+                <div>
+                    <h3 className="text-gray-500 uppercase text-xs tracking-widest mb-2">Billed To</h3>
+                    <p className="font-semibold">{employee.name}</p>
+                </div>
+                 <div className="text-right">
+                    <h3 className="text-gray-500 uppercase text-xs tracking-widest mb-1">Pay Date</h3>
+                    <p className="font-medium">{format(new Date(), 'MMMM dd, yyyy')}</p>
+                     <h3 className="text-gray-500 uppercase text-xs tracking-widest mt-2 mb-1">Period</h3>
+                    <p className="font-medium">{formatDate(payPeriod)}</p>
+                </div>
+            </section>
+
+            <section className="flex-grow mb-8">
+                <table className="w-full text-sm">
+                    <thead>
+                        <tr className="border-b-2 border-gray-400">
+                            <th className="text-left font-semibold p-2">Item</th>
+                            <th className="text-right font-semibold p-2">Total</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                         <tr className="border-b border-gray-200">
+                            <td className="p-3">
+                                <p><EarningDetails earnings={earnings} /></p>
+                            </td>
+                            <td className="p-3 text-right font-mono">{currencyFormatter.format(earnings.total)}</td>
+                        </tr>
+                         {bonus && bonus.amount > 0 && (
+                            <tr className="border-b border-gray-200">
+                                <td className="p-3">
+                                    <p>{bonus.caption || 'Bonus'}</p>
+                                </td>
+                                <td className="p-3 text-right font-mono">{currencyFormatter.format(bonus.amount)}</td>
+                            </tr>
+                        )}
+                    </tbody>
+                </table>
+                 {deductions.length > 0 && (
+                    <table className="w-full text-sm mt-4">
+                        <thead>
+                            <tr className="border-b-2 border-gray-400">
+                                <th className="text-left font-semibold p-2">Deductions</th>
+                                <th className="text-right font-semibold p-2"></th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            {deductions.map((d, i) => (
+                                <tr key={i} className="border-b border-gray-200">
+                                    <td className="p-3"><DeductionName deduction={d} /></td>
+                                    <td className="p-3 text-right font-mono text-red-500">({currencyFormatter.format(d.amount)})</td>
+                                </tr>
+                            ))}
+                        </tbody>
+                    </table>
+                )}
+            </section>
+            
+            <footer className="mt-auto flex justify-end">
+                <div className="w-2/3 md:w-1/2 space-y-2 text-sm">
+                    <div className="flex justify-between">
+                        <p className="text-gray-600">Subtotal:</p>
+                        <p className="font-mono">{currencyFormatter.format(totals.earnings + totals.bonus)}</p>
+                    </div>
+                     <div className="flex justify-between">
+                        <p className="text-gray-600">Deductions:</p>
+                        <p className="font-mono">{currencyFormatter.format(totals.deductions)}</p>
+                    </div>
+                     <div className={cn("flex justify-between text-2xl font-bold mt-4 pt-2 border-t-2", isNegative ? "border-red-400 text-red-600" : "border-green-400 text-green-600")}>
+                        <p>{isNegative ? "Due" : "Total"}</p>
+                        <p className="font-mono">{currencyFormatter.format(Math.abs(totals.net))}</p>
+                    </div>
+                </div>
+            </footer>
+        </div>
+    );
+};
+
+const ElegantTemplate = ({ data }: { data: PaymentSlipData }) => {
+    const { company, employee, payPeriod, earnings, bonus, deductions, totals, generationDate } = data;
+    const isNegative = totals.net < 0;
+    return (
+        <div className="p-12 bg-white h-full flex flex-col font-serif" style={{ color: '#3D4852' }}>
+            <header className="text-center mb-12">
+                 {company?.logo && <Image src={company.logo} alt="Company Logo" width={60} height={60} className="object-contain mx-auto mb-4 rounded-full" />}
+                <h1 className="text-4xl font-thin tracking-widest uppercase">{company?.name || 'Company Name'}</h1>
+                <p className="text-sm tracking-wider">{company?.address}</p>
+            </header>
+            
+            <div className="flex justify-between items-start mb-10">
+                <div>
+                    <h2 className="text-lg font-semibold mb-2">Payslip</h2>
+                    <p className="text-sm"><span className="text-gray-500">To:</span> {employee.name}</p>
+                </div>
+                <div className="text-right text-sm">
+                    <p><span className="text-gray-500">Date:</span> {format(new Date(), 'MMMM d, yyyy')}</p>
+                    <p><span className="text-gray-500">Period:</span> {formatDate(payPeriod)}</p>
+                </div>
+            </div>
+
+            <section className="flex-grow mb-10">
+                <table className="w-full text-sm">
+                    <thead>
+                        <tr className="border-b border-gray-300">
+                            <th className="text-left font-semibold p-3 tracking-wider">SERVICE</th>
+                            <th className="text-right font-semibold p-3 tracking-wider">TOTAL</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                         <tr className="border-b border-gray-200">
+                            <td className="p-3">
+                                <p className="font-medium"><EarningDetails earnings={earnings} /></p>
+                            </td>
+                            <td className="p-3 text-right font-mono">{currencyFormatter.format(earnings.total)}</td>
+                        </tr>
+                         {bonus && bonus.amount > 0 && (
+                             <tr className="border-b border-gray-200">
+                                <td className="p-3">
+                                    <p className="font-medium">{bonus.caption || 'Bonus'}</p>
+                                </td>
+                                <td className="p-3 text-right font-mono">{currencyFormatter.format(bonus.amount)}</td>
+                            </tr>
+                        )}
+                         {deductions.map((d, i) => (
+                            <tr key={i} className="border-b border-gray-200">
+                                <td className="p-3">{d.name}</td>
+                                <td className="p-3 text-right font-mono text-red-500">-{currencyFormatter.format(d.amount)}</td>
+                            </tr>
+                        ))}
+                    </tbody>
+                </table>
+            </section>
+            
+            <footer className="mt-auto">
+                <div className="flex justify-end">
+                    <div className="w-2/5 space-y-3 text-sm">
+                        <div className="flex justify-between">
+                            <span className="text-gray-600">Subtotal</span>
+                            <span className="font-mono">{currencyFormatter.format(totals.earnings + totals.bonus)}</span>
+                        </div>
+                        <div className="flex justify-between">
+                            <span className="text-gray-600">Deductions</span>
+                            <span className="font-mono">-{currencyFormatter.format(totals.deductions)}</span>
+                        </div>
+                        <div className="flex justify-between font-bold text-xl border-t-2 border-gray-300 mt-3 pt-3">
+                            <span>{isNegative ? 'Balance Due' : 'Net Total'}</span>
+                            <span className="font-mono">{currencyFormatter.format(Math.abs(totals.net))}</span>
+                        </div>
+                    </div>
+                </div>
+                <p className="text-center text-xs text-gray-400 mt-10">Thank you for your business.</p>
+            </footer>
+        </div>
+    );
+};
+
+
+// --- Thermal Template ---
+
+const ThermalTemplate = ({ data }: { data: PaymentSlipData }) => {
+    const { company, employee, payPeriod, earnings, bonus, deductions, totals, generationDate } = data;
+    const isNegative = totals.net < 0;
+    const hr = () => <hr className="border-dashed my-2 border-black" />;
+    return (
+        <div className="p-2 font-mono text-xs text-black bg-white">
+            {company?.logo && <Image src={company.logo} alt="Company Logo" width={80} height={40} className="object-contain mx-auto mb-2" />}
+            <p className="text-center font-bold text-sm">{company?.name}</p>
+            <p className="text-center text-[10px]">{company?.address}</p>
+            <p className="text-center text-[10px] mb-2">{company?.mobile1}</p>
+            <p className="text-center font-bold text-sm mb-2">Pay Slip</p>
+            {hr()}
             <p><strong>Date:</strong> {format(new Date(), 'dd/MM/yy hh:mm a')}</p>
             <p><strong>Employee:</strong> {employee.name}</p>
             <p><strong>Period:</strong> {formatDate(payPeriod)}</p>
-            <hr className="border-dashed my-2" />
+            {hr()}
             <h2 className="font-bold underline mb-1">EARNINGS</h2>
             <div className="flex justify-between">
-                <span className="text-[9px]"><EarningDetails earnings={earnings} /></span>
+                <span>Work ({earnings.hours}hr)</span>
                 <span>{currencyFormatter.format(totals.earnings)}</span>
             </div>
              {bonus && bonus.amount > 0 && (
@@ -513,7 +692,7 @@ const CompactTemplate = ({ data }: { data: PaymentSlipData }) => {
                     <span>{currencyFormatter.format(bonus.amount)}</span>
                 </div>
             )}
-            <hr className="border-dashed my-2" />
+            {hr()}
             <h2 className="font-bold underline mb-1">DEDUCTIONS</h2>
             {deductions.map((d, i) => (
                 <div key={i} className="flex justify-between">
@@ -521,7 +700,7 @@ const CompactTemplate = ({ data }: { data: PaymentSlipData }) => {
                     <span>{currencyFormatter.format(d.amount)}</span>
                 </div>
             ))}
-            <hr className="border-dashed my-2" />
+            {hr()}
             <div className="flex justify-between font-bold">
                 <span>Total Earnings:</span>
                 <span>{currencyFormatter.format(totals.earnings + totals.bonus)}</span>
@@ -530,14 +709,14 @@ const CompactTemplate = ({ data }: { data: PaymentSlipData }) => {
                 <span>Total Deductions:</span>
                 <span>{currencyFormatter.format(totals.deductions)}</span>
             </div>
-             <hr className="border-dashed my-2" />
-             <div className={cn("flex justify-between font-bold text-sm p-2 mt-2", isNegative ? "bg-red-600 text-white" : "bg-black text-white")}>
+             {hr()}
+             <div className={cn("flex justify-between font-bold text-sm p-2 my-2", isNegative ? "bg-red-600 text-white" : "bg-black text-white")}>
                 <span>{isNegative ? 'AMOUNT DUE:' : 'NET PAY:'}</span>
                 <span>{currencyFormatter.format(Math.abs(totals.net))}</span>
             </div>
             {data.signatureData && (
                 <div className="mt-4 flex flex-col items-center">
-                    <Image src={data.signatureData} alt="Signature" width={80} height={40} />
+                    <Image src={data.signatureData} alt="Signature" width={80} height={40} className="bg-white" />
                      <p className="text-center text-[8px] border-t border-dashed w-full pt-1 mt-1">
                         {data.signatureTimestamp ? format(new Date(data.signatureTimestamp), 'dd/MM/yy hh:mma') : ''}
                         <br/>
@@ -548,103 +727,6 @@ const CompactTemplate = ({ data }: { data: PaymentSlipData }) => {
              <p className="text-center mt-4 text-[8px]">
                 {generationDate ? `Generated: ${format(new Date(generationDate), 'dd/MM/yy hh:mma')}` : 'Thank you!'}
             </p>
-        </div>
-    );
-};
-
-const StreamlineTemplate = ({ data }: { data: PaymentSlipData }) => {
-    const { company, employee, payPeriod, earnings, bonus, deductions, totals, generationDate } = data;
-    const isNegative = totals.net < 0;
-    const tableHeadings = ["Description", "Amount"];
-    return (
-        <div className="p-10 bg-white h-full flex flex-col font-sans">
-            <header className="grid grid-cols-2 items-start mb-10">
-                <div className="flex items-center gap-4">
-                    {company?.logo && <Image src={company.logo} alt="Company Logo" width={48} height={48} className="object-contain rounded-md" />}
-                    <div>
-                        <h1 className="text-2xl font-bold">{company?.name || 'Company Name'}</h1>
-                        <p className="text-sm text-gray-500">Payslip</p>
-                    </div>
-                </div>
-                <div className="text-right text-xs text-gray-600 space-y-1">
-                    <p><strong>Pay Period:</strong> {formatDate(payPeriod)}</p>
-                    <p><strong>Pay Date:</strong> {format(new Date(), 'dd MMMM, yyyy')}</p>
-                </div>
-            </header>
-
-            <section className="border-t border-b py-6 mb-8">
-                <h2 className="text-base font-semibold mb-2">Employee Summary</h2>
-                <div className="text-sm grid grid-cols-2 gap-1">
-                    <p className="text-gray-600">Employee Name:</p><p className="font-medium">{employee.name}</p>
-                    <p className="text-gray-600">Company / Group:</p><p className="font-medium">{employee.company} / {employee.group}</p>
-                </div>
-            </section>
-
-            <section className="flex-grow mb-8">
-                <div className="grid grid-cols-2 gap-8">
-                    {/* Earnings */}
-                    <div>
-                        <h3 className="text-lg font-semibold mb-2 border-b pb-1 text-green-600">Earnings</h3>
-                        <table className="w-full text-sm">
-                            <tbody>
-                                <tr className="border-b">
-                                    <td className="py-2"><EarningDetails earnings={earnings} simple/></td>
-                                    <td className="py-2 text-right font-mono">{currencyFormatter.format(earnings.total)}</td>
-                                </tr>
-                                {bonus && bonus.amount > 0 && (
-                                    <tr className="border-b">
-                                        <td className="py-2">{bonus.caption || 'Bonus'}</td>
-                                        <td className="py-2 text-right font-mono">{currencyFormatter.format(bonus.amount)}</td>
-                                    </tr>
-                                )}
-                            </tbody>
-                        </table>
-                    </div>
-                    {/* Deductions */}
-                    <div>
-                        <h3 className="text-lg font-semibold mb-2 border-b pb-1 text-red-600">Deductions</h3>
-                        <table className="w-full text-sm">
-                            <tbody>
-                                {deductions.map((d, i) => (
-                                    <tr key={i} className="border-b">
-                                        <td className="py-2"><DeductionName deduction={d} /></td>
-                                        <td className="py-2 text-right font-mono">-{currencyFormatter.format(d.amount)}</td>
-                                    </tr>
-                                ))}
-                            </tbody>
-                        </table>
-                    </div>
-                </div>
-            </section>
-            
-            <footer className="mt-auto">
-                 <div className="grid grid-cols-2 items-end">
-                     <div>
-                        <SignatureFooter data={data} />
-                     </div>
-                     <div className="space-y-2 text-sm">
-                        <div className="flex justify-between items-center p-2 bg-gray-100 rounded-md">
-                            <span className="font-semibold">Total Earnings</span>
-                            <span className="font-mono">{currencyFormatter.format(totals.earnings + totals.bonus)}</span>
-                        </div>
-                        <div className="flex justify-between items-center p-2 bg-gray-100 rounded-md">
-                            <span className="font-semibold">Total Deductions</span>
-                            <span className="font-mono text-red-600">-{currencyFormatter.format(totals.deductions)}</span>
-                        </div>
-                         <div className={cn(
-                            "flex justify-between items-center p-3 rounded-md font-bold text-lg",
-                            isNegative ? "bg-red-600 text-white" : "bg-green-600 text-white"
-                        )}>
-                            <span>{isNegative ? 'Amount Due' : 'Net Pay'}</span>
-                            <span className="font-mono">{currencyFormatter.format(Math.abs(totals.net))}</span>
-                        </div>
-                    </div>
-                 </div>
-                 <div className="text-center text-xs text-gray-400 pt-8">
-                     {generationDate && <p>Generated on {format(new Date(generationDate), 'PPp')}</p>}
-                     <p>{company?.address} | {company?.email}</p>
-                 </div>
-            </footer>
         </div>
     );
 };

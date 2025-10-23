@@ -14,7 +14,7 @@ import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Separator } from '@/components/ui/separator';
-import { PlusCircle, Trash2, IndianRupee, FileImage, GalleryVertical, Award, ShieldCheck, Tag, Loader2, Download, GitMerge, Ban, AlertTriangle } from 'lucide-react';
+import { PlusCircle, Trash2, IndianRupee, FileImage, GalleryVertical, Award, ShieldCheck, Tag, Loader2, Download, GitMerge, Ban, AlertTriangle, LayoutTemplate } from 'lucide-react';
 import Link from 'next/link';
 import { useEmployeeContext } from '@/context/EmployeeContext';
 import { useTransactionContext } from '@/context/TransactionContext';
@@ -30,7 +30,8 @@ import { format } from 'date-fns';
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from '@/components/ui/dropdown-menu';
 import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle } from '@/components/ui/alert-dialog';
 import { useAppComponent } from '@/context/AppContext';
-
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
+import Image from 'next/image';
 
 const DynamicEmployeeSelector = dynamic(() => import('@/components/client/EmployeeSelector'), { ssr: false });
 
@@ -41,11 +42,21 @@ const DEDUCTION_TYPE = {
     DUES: 'Dues',
 };
 
+const allTemplates = [
+    { id: 'modern', name: 'Modern', preview: '/templates/modern.png' },
+    { id: 'classic', name: 'Classic', preview: '/templates/classic.png' },
+    { id: 'minimalist', name: 'Minimalist', preview: '/templates/minimalist.png' },
+    { id: 'corporate', name: 'Corporate', preview: '/templates/corporate.png'},
+    { id: 'creative', name: 'Creative', preview: '/templates/creative.png'},
+    { id: 'elegant', name: 'Elegant', preview: '/templates/elegant.png'},
+    { id: 'thermal', name: 'Thermal (70mm)', preview: '/templates/thermal.png' },
+];
+
 const PaymentSlipPageComponent = () => {
     const { employees, toggleMultipleEmployeeDebitLock } = useEmployeeContext();
     const { addTransaction } = useTransactionContext();
     const { paymentSlips, saveSlip, addSpecialDeduction } = usePaymentSlipContext();
-    const { companyDetails, creditCategories, debitCategories, passwordSettings } = useSettingsContext();
+    const { companyDetails, creditCategories, debitCategories, passwordSettings, paymentSlipTemplate, setPaymentSlipTemplate } = useSettingsContext();
     const { generateUniqueId } = useAppComponent();
     const { toast } = useToast();
     
@@ -61,8 +72,6 @@ const PaymentSlipPageComponent = () => {
     const slipTemplateRef = React.useRef<HTMLDivElement>(null);
     const [overwriteConfirmation, setOverwriteConfirmation] = React.useState<{ slipId: string } | null>(null);
 
-
-    
     const employeeOptions = React.useMemo(() => 
         employees.map(e => ({ value: e.id, label: e.name }))
     , [employees]);
@@ -264,7 +273,6 @@ const PaymentSlipPageComponent = () => {
     const rate8Hour = hourlyRate !== '' ? hourlyRate * 8 : '';
     const rate12Hour = hourlyRate !== '' ? hourlyRate * 12 : '';
 
-
     return (
         <div>
              <div className="flex flex-col sm:flex-row justify-between items-start gap-2 mb-4">
@@ -272,12 +280,34 @@ const PaymentSlipPageComponent = () => {
                     <h1 className="text-2xl font-bold font-headline">Generate Payment Slip</h1>
                     <p className="text-sm text-muted-foreground">Create and calculate employee payment slips.</p>
                 </div>
-                <Link href="/gallery" passHref>
-                    <Button variant="outline" size="sm" className="w-full sm:w-auto">
-                        <GalleryVertical className="mr-2 h-4 w-4" />
-                        Gallery
-                    </Button>
-                </Link>
+                 <div className="flex items-center gap-2">
+                    <Select onValueChange={setPaymentSlipTemplate} value={paymentSlipTemplate}>
+                        <SelectTrigger className="w-auto h-9 text-xs">
+                        <div className="flex items-center gap-2">
+                            <LayoutTemplate className="h-4 w-4" />
+                            <SelectValue placeholder="Template" />
+                        </div>
+                        </SelectTrigger>
+                        <SelectContent>
+                        {allTemplates.map(template => (
+                            <SelectItem key={template.id} value={template.id}>
+                                <div className="flex items-center gap-2">
+                                    <div className="w-5 h-5 rounded-sm bg-muted flex items-center justify-center overflow-hidden">
+                                        <Image src={template.preview} alt={template.name} width={20} height={28} />
+                                    </div>
+                                    <span>{template.name}</span>
+                                </div>
+                            </SelectItem>
+                        ))}
+                        </SelectContent>
+                    </Select>
+                    <Link href="/gallery" passHref>
+                        <Button variant="outline" size="sm" className="w-full sm:w-auto">
+                            <GalleryVertical className="mr-2 h-4 w-4" />
+                            Gallery
+                        </Button>
+                    </Link>
+                </div>
             </div>
             
              <div className="max-w-2xl mx-auto">
@@ -430,7 +460,7 @@ const PaymentSlipPageComponent = () => {
              <div className="absolute left-[-9999px] top-[-9999px] w-[210mm]">
                 {slipDataForPreview && (
                     <div ref={slipTemplateRef}>
-                        <PaymentSlipTemplate data={slipDataForPreview} templateId="template1" />
+                        <PaymentSlipTemplate data={slipDataForPreview} templateId={paymentSlipTemplate} />
                     </div>
                 )}
             </div>
@@ -467,6 +497,4 @@ const formatDate = (dateString: string) => {
 }
 
 export default React.memo(PaymentSlipPageComponent);
-
-
 

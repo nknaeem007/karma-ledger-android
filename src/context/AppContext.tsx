@@ -97,7 +97,7 @@ export const AppProvider = ({ children }: { children: ReactNode }) => {
         adminPassword: null,
         passwordSettings: defaultPasswordSettings,
         appTheme: 'default',
-        paymentSlipTemplate: 'template1',
+        paymentSlipTemplate: 'modern',
         companyDetails: defaultCompanyDetails,
         autoBackupSettings: defaultAutoBackupSettings,
     });
@@ -164,7 +164,7 @@ export const AppProvider = ({ children }: { children: ReactNode }) => {
                     adminPassword: null,
                     passwordSettings: defaultPasswordSettings,
                     appTheme: 'default',
-                    paymentSlipTemplate: 'template1',
+                    paymentSlipTemplate: 'modern',
                     companyDetails: defaultCompanyDetails,
                     autoBackupSettings: defaultAutoBackupSettings,
                 };
@@ -247,7 +247,7 @@ export const AppProvider = ({ children }: { children: ReactNode }) => {
             adminPassword: null,
             passwordSettings: defaultPasswordSettings,
             appTheme: 'default',
-            paymentSlipTemplate: 'template1',
+            paymentSlipTemplate: 'modern',
             companyDetails: defaultCompanyDetails,
             autoBackupSettings: defaultAutoBackupSettings,
         });
