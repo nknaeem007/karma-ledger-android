@@ -1,5 +1,4 @@
 
-
 import * as React from 'react';
 import { format } from 'date-fns';
 import { Wallet } from 'lucide-react';
@@ -102,6 +101,10 @@ export function PaymentSlipTemplate({ data, templateId }: PaymentSlipTemplatePro
             .a4-page {
                 width: 210mm;
                 height: 297mm;
+                padding: 15mm;
+                box-sizing: border-box;
+                border: none !important;
+                box-shadow: none !important;
             }
         }
         .thermal-70mm {
@@ -126,8 +129,8 @@ export function PaymentSlipTemplate({ data, templateId }: PaymentSlipTemplatePro
         <>
             <style>{printStyles}</style>
             <div className={cn(
-                "bg-white text-black p-8 font-sans relative",
-                isThermal ? 'thermal-70mm' : 'a4-page'
+                "bg-white text-black font-sans relative",
+                isThermal ? 'thermal-70mm' : 'a4-page border shadow-lg'
             )}>
                 {isNegative && !isThermal && <MinusStamp />}
                 {templates[templateId] || <ModernTemplate data={data} />}
