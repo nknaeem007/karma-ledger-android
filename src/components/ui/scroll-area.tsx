@@ -34,9 +34,9 @@ const ScrollBar = React.forwardRef<
     className={cn(
       "flex touch-none select-none transition-colors",
       orientation === "vertical" &&
-        "h-full w-4 border-l border-l-transparent p-1",
+        "h-full w-6 border-l border-l-transparent p-1.5",
       orientation === "horizontal" &&
-        "h-4 flex-col border-t border-t-transparent p-1",
+        "h-6 flex-col border-t border-t-transparent p-1.5",
       className
     )}
     {...props}
