@@ -14,7 +14,7 @@ import {
 } from '@/components/ui/card';
 import { Input } from '@/components/ui/input';
 import { useToast } from '@/hooks/use-toast';
-import { Loader2, IndianRupee, Users, Plus, Minus, Building, Group, Paperclip } from 'lucide-react';
+import { Loader2, IndianRupee, Users, Plus, Minus, Building, Group, Paperclip, Search } from 'lucide-react';
 import { CreateTransactionPayload } from '@/lib/types';
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
 import { cn } from '@/lib/utils';
@@ -33,6 +33,7 @@ const BulkTransactionsPage = () => {
     const { addTransaction } = useTransactionContext();
     const { creditCategories, debitCategories } = useSettingsContext();
 
+    const [searchTerm, setSearchTerm] = useState('');
     const [companyFilter, setCompanyFilter] = useState('all');
     const [groupFilter, setGroupFilter] = useState('all');
     const [selectedEmployeeIds, setSelectedEmployeeIds] = useState<string[]>([]);
@@ -52,11 +53,12 @@ const BulkTransactionsPage = () => {
 
     const filteredEmployees = useMemo(() => {
         return employees.filter(employee => {
+            const searchMatch = searchTerm === '' || employee.name.toLowerCase().includes(searchTerm.toLowerCase());
             const companyMatch = companyFilter === 'all' || employee.company === companyFilter;
             const groupMatch = groupFilter === 'all' || employee.group === groupFilter;
-            return companyMatch && groupMatch && !employee.isIgnored;
+            return searchMatch && companyMatch && groupMatch && !employee.isIgnored;
         });
-    }, [employees, companyFilter, groupFilter]);
+    }, [employees, searchTerm, companyFilter, groupFilter]);
 
     const handleSelectAll = (checked: boolean) => {
         if (checked) {
@@ -126,6 +128,18 @@ const BulkTransactionsPage = () => {
                         <CardTitle className="text-base">1. Filter Employees</CardTitle>
                         <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 pt-2">
                             <div className="space-y-1.5">
+                                <Label>Search</Label>
+                                <div className="relative">
+                                    <Search className="absolute left-2.5 top-2.5 h-4 w-4 text-muted-foreground" />
+                                    <Input
+                                        placeholder="Search by name..."
+                                        className="pl-8"
+                                        value={searchTerm}
+                                        onChange={(e) => setSearchTerm(e.target.value)}
+                                    />
+                                </div>
+                            </div>
+                            <div className="space-y-1.5">
                                 <Label>Company</Label>
                                 <Select value={companyFilter} onValueChange={setCompanyFilter}>
                                     <SelectTrigger>
@@ -140,7 +154,7 @@ const BulkTransactionsPage = () => {
                                     </SelectContent>
                                 </Select>
                             </div>
-                            <div className="space-y-1.5">
+                            <div className="space-y-1.5 sm:col-span-2">
                                 <Label>Group</Label>
                                 <Select value={groupFilter} onValueChange={setGroupFilter}>
                                     <SelectTrigger>
@@ -279,4 +293,5 @@ const BulkTransactionsPage = () => {
 }
 
 export default React.memo(BulkTransactionsPage);
+
 
