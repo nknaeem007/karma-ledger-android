@@ -30,6 +30,7 @@ import {
   WifiOff,
   Loader2,
   Building,
+  ArrowLeft,
 } from 'lucide-react';
 import {
   Sidebar,
@@ -72,7 +73,6 @@ const menuItems = [
   { href: '/special-report', label: 'Special Report', icon: Star },
   { href: '/bonus-report', label: 'Bonus Report', icon: Award },
   { href: '/reminders', label: 'Reminders', icon: Bell },
-  { href: '/send-sms', label: 'Send SMS', icon: MessageSquareText },
   { href: '/payment-slip', label: 'Generate Slip', icon: Scale },
   { href: '/company-payslip', label: 'Create Company Slip', icon: Building },
   { href: '/company-payslips', label: 'Company Payslips', icon: GalleryVertical },
@@ -219,6 +219,11 @@ export function AppLayout({ children }: { children: React.ReactNode }) {
           )}>
             <header className="flex h-14 shrink-0 items-center justify-between gap-4 border-b bg-background/95 px-4 backdrop-blur-sm sm:px-6 z-10">
                 <div className="flex items-center gap-2">
+                    {!isMobile && (
+                      <Button variant="ghost" size="icon" className="h-7 w-7" onClick={() => window.history.back()}>
+                          <ArrowLeft />
+                      </Button>
+                    )}
                     <SidebarTrigger />
                     <h1 className="text-base font-semibold md:hidden">Karma Ledger</h1>
                 </div>
@@ -263,6 +268,23 @@ export function AppLayout({ children }: { children: React.ReactNode }) {
                   ))}
               </div>
           )}
+
+           <div
+            className={cn(
+                "fixed left-4 z-50 transition-opacity duration-300",
+                showBottomNav ? "bottom-20" : "bottom-4",
+                isFabVisible ? "opacity-100" : "opacity-0 pointer-events-none"
+            )}
+            >
+                <Button
+                    variant="secondary"
+                    className="rounded-full w-12 h-12 shadow-lg"
+                    size="icon"
+                    onClick={() => window.history.back()}
+                >
+                    <ArrowLeft className="h-6 w-6" />
+                </Button>
+            </div>
 
           <div className={cn(
             "fixed right-4 z-50 transition-opacity duration-300",
