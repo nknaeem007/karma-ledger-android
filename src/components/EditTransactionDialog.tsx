@@ -192,7 +192,7 @@ export default function EditTransactionDialog({ transaction, open, onOpenChange 
                             </FormControl>
                             <SelectContent>
                             {categoryOptions.map(cat => {
-                                const IconComponent = cat.icon ? icons[cat.icon as keyof typeof icons] : Tag;
+                                const IconComponent = cat.icon && icons[cat.icon as keyof typeof icons] ? icons[cat.icon as keyof typeof icons] : Tag;
                                 return (
                                     <SelectItem key={cat.id} value={cat.id}>
                                         <div className="flex items-center gap-2">
