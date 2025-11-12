@@ -269,23 +269,6 @@ export function AppLayout({ children }: { children: React.ReactNode }) {
               </div>
           )}
 
-           <div
-            className={cn(
-                "fixed left-4 z-50 transition-opacity duration-300",
-                showBottomNav ? "bottom-20" : "bottom-4",
-                isFabVisible ? "opacity-100" : "opacity-0 pointer-events-none"
-            )}
-            >
-                <Button
-                    variant="secondary"
-                    className="rounded-full w-12 h-12 shadow-lg"
-                    size="icon"
-                    onClick={() => window.history.back()}
-                >
-                    <ArrowLeft className="h-6 w-6" />
-                </Button>
-            </div>
-
           <div className={cn(
             "fixed right-4 z-50 transition-opacity duration-300",
             showBottomNav ? "bottom-20" : "bottom-4",
