@@ -1,11 +1,19 @@
 {
   "name": "Karma Ledger",
   "short_name": "KarmaLedger",
+<<<<<<< HEAD
   "description": "A ledger application to manage employee transactions.",
   "start_url": "/",
   "display": "standalone",
   "background_color": "#ffffff",
   "theme_color": "#1e88e5",
+=======
+  "description": "A ledger app to manage employee transactions.",
+  "start_url": "/",
+  "display": "standalone",
+  "background_color": "#ffffff",
+  "theme_color": "#000000",
+>>>>>>> bb455276e7676b60b6b946828b738852a6e39afd
   "icons": [
     {
       "src": "/icon-192x192.png",
