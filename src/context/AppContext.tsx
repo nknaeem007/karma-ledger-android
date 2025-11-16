@@ -10,11 +10,8 @@ import type { Employee, Transaction, Reminder, StoredSlip, AutoBackupSettings, C
 import { Loader2 } from 'lucide-react';
 import { useToast } from '@/hooks/use-toast';
 import { format } from 'date-fns';
-<<<<<<< HEAD
 import { downloadFile } from '@/lib/utils';
 
-=======
->>>>>>> bb455276e7676b60b6b946828b738852a6e39afd
 
 export const defaultPasswordSettings: PasswordSettings = {
     protectedActions: ['deleteEmployee', 'deleteTransaction', 'clearDebit', 'resetData', 'deleteSlip', 'changeSlipStatus', 'removeAdminPassword'],
@@ -106,19 +103,13 @@ export const AppProvider = ({ children }: { children: ReactNode }) => {
     });
     const { data: attachments, setData: setAttachments, isLoaded: attachmentsLoaded } = useDataPersistence<Record<string, {name: string, dataUrl: string}>>('attachments', {});
     const { data: appIcon, setData: setAppIcon, isLoaded: iconLoaded } = useDataPersistence<string | null>('appIcon', null);
-    const { data: lastBackupDate, setData: setLastBackupDate, isLoaded: lastBackupDateLoaded } = useDataPersistence<string | null>('lastBackupDate', null);
-    const { toast } = useToast();
 
     const generateUniqueId = useCallback((prefix: string) => {
         const newId = Date.now() + Math.random();
         return `${prefix}_${newId.toString(36)}`;
     }, []);
 
-<<<<<<< HEAD
     const isLoaded = employeesLoaded && transactionsLoaded && remindersLoaded && slipsLoaded && specialDeductionsLoaded && attachmentsLoaded && iconLoaded && settingsLoaded && companyPayslipsLoaded;
-=======
-    const isLoaded = employeesLoaded && transactionsLoaded && remindersLoaded && slipsLoaded && specialDeductionsLoaded && attachmentsLoaded && iconLoaded && settingsLoaded && lastBackupDateLoaded;
->>>>>>> bb455276e7676b60b6b946828b738852a6e39afd
     
      const backupData = useCallback(async (type: 'full' | 'update' | 'auto') => {
         const backupType = type === 'auto' ? 'full' : type;
@@ -137,7 +128,6 @@ export const AppProvider = ({ children }: { children: ReactNode }) => {
         };
         const zip = new JSZip();
         zip.file("karma_ledger_backup.json", JSON.stringify(dataToBackup, null, 2));
-<<<<<<< HEAD
         const zipBlob = await zip.generateAsync({
             type: "blob",
             compression: "DEFLATE",
@@ -149,19 +139,6 @@ export const AppProvider = ({ children }: { children: ReactNode }) => {
         const prefix = type === 'auto' ? 'auto-' : (type === 'update' ? 'update-' : 'full-');
         const filename = `kl-${prefix}${format(new Date(), 'yyMMdd-HHmm')}.zip`;
         downloadFile(zipBlob, filename);
-=======
-        const zipBlob = await zip.generateAsync({ type: "blob" });
-        const url = URL.createObjectURL(zipBlob);
-        const link = document.createElement('a');
-        link.download = `karma-ledger-backup-${new Date().toISOString().split('T')[0]}.zip`;
-        link.href = url;
-        document.body.appendChild(link);
-        link.click();
-        document.body.removeChild(link);
-        URL.revokeObjectURL(url);
-        setLastBackupDate(new Date().toISOString());
-    }, [rawEmployees, transactions, reminders, paymentSlips, specialDeductions, allSettings, appIcon, attachments, setLastBackupDate]);
->>>>>>> bb455276e7676b60b6b946828b738852a6e39afd
 
     }, [rawEmployees, transactions, reminders, paymentSlips, specialDeductions, allSettings, appIcon, attachments, companyPayslips]);
 
@@ -276,7 +253,6 @@ export const AppProvider = ({ children }: { children: ReactNode }) => {
         });
         setAppIcon(null);
         setAttachments({});
-<<<<<<< HEAD
     }, [backupData, setRawEmployees, setTransactions, setReminders, setPaymentSlips, setSpecialDeductions, setCompanyPayslips, setAllSettings, setAppIcon, setAttachments]);
     
     // Automatic Backup Effect
@@ -312,57 +288,6 @@ export const AppProvider = ({ children }: { children: ReactNode }) => {
              });
         }
     }, [isLoaded, allSettings.autoBackupSettings, backupData, setAllSettings, toast]);
-=======
-        setLastBackupDate(null);
-    }, [backupData, setRawEmployees, setTransactions, setReminders, setPaymentSlips, setSpecialDeductions, setAllSettings, setAppIcon, setAttachments, setLastBackupDate]);
-
-
-    useEffect(() => {
-        if (!isLoaded || !allSettings.autoBackupSettings.enabled) return;
-
-        const checkAndTriggerBackup = () => {
-            const now = new Date();
-            const lastBackup = lastBackupDate ? new Date(lastBackupDate) : null;
-            const { frequency, time } = allSettings.autoBackupSettings;
-
-            let shouldBackup = false;
-
-            if (!lastBackup) {
-                shouldBackup = true; 
-            } else {
-                const msSinceLastBackup = now.getTime() - lastBackup.getTime();
-                let requiredInterval = 0;
-                if (frequency === 'daily') requiredInterval = 24 * 60 * 60 * 1000;
-                else if (frequency === 'weekly') requiredInterval = 7 * 24 * 60 * 60 * 1000;
-                else if (frequency === 'monthly') {
-                    const nextMonth = new Date(lastBackup);
-                    nextMonth.setMonth(nextMonth.getMonth() + 1);
-                    requiredInterval = nextMonth.getTime() - lastBackup.getTime();
-                }
-                
-                if (msSinceLastBackup >= requiredInterval) {
-                     const [hours, minutes] = time.split(':').map(Number);
-                     if (now.getHours() > hours || (now.getHours() === hours && now.getMinutes() >= minutes)) {
-                        shouldBackup = true;
-                     }
-                }
-            }
-            
-            if (shouldBackup) {
-                backupData().then(() => {
-                    toast({
-                        title: "Automatic Backup Complete",
-                        description: `Your data has been automatically backed up as scheduled on ${format(new Date(), 'PP')}.`,
-                    });
-                });
-            }
-        };
-
-        const intervalId = setInterval(checkAndTriggerBackup, 60 * 60 * 1000); 
-
-        return () => clearInterval(intervalId);
-    }, [isLoaded, allSettings.autoBackupSettings, lastBackupDate, backupData, toast]);
->>>>>>> bb455276e7676b60b6b946828b738852a6e39afd
 
 
     const contextValue: AppContextType = {
@@ -414,3 +339,5 @@ export const AppProvider = ({ children }: { children: ReactNode }) => {
         </AppContext.Provider>
     );
 };
+
+    
