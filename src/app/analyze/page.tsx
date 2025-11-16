@@ -1,5 +1,4 @@
 
-
 "use client";
 
 import * as React from 'react';
@@ -338,6 +337,5 @@ const AnalyzePageComponent = () => {
     );
 };
 export default React.memo(AnalyzePageComponent);
-
 
     

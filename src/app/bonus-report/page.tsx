@@ -139,7 +139,7 @@ export default function BonusReportPage() {
                 const str = `Page ${doc.internal.pages.length - 1}`;
                 doc.setFontSize(10);
                 const pageSize = doc.internal.pageSize;
-                const pageHeight = pageSize.height ? pageSize.height : pageSize.getHeight();
+                const pageHeight = pageSize.height ? pageSize.getHeight();
                 doc.text(str, data.settings.margin.left, pageHeight - 10);
             }
         });
@@ -291,3 +291,5 @@ export default function BonusReportPage() {
         </Card>
     );
 }
+
+    
