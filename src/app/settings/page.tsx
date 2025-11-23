@@ -1,5 +1,4 @@
 
-
 "use client";
 
 import React, { useState, useEffect, useCallback, useMemo } from 'react';
@@ -26,7 +25,7 @@ import type { AutoBackupSettings, CompanyDetails, TransactionCategory, NewCatego
 import { Switch } from '@/components/ui/switch';
 import { PasswordPromptDialog } from '@/components/PasswordPromptDialog';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
-import { useIsMobile } from '@/hooks/use-mobile';
+import { useIsMobile } from '@/hooks/use-is-mobile';
 import { Checkbox } from '@/components/ui/checkbox';
 import { ClientOnly } from '@/components/client/ClientOnly';
 import { useSettingsContext } from '@/context/SettingsContext';
@@ -387,13 +386,8 @@ export default function SettingsPage() {
         setAppIcon,
         appTheme,
         setAppTheme,
-<<<<<<< HEAD
         paymentSlipTemplate,
         setPaymentSlipTemplate,
-=======
-        autoBackupSettings,
-        setAutoBackupSettings,
->>>>>>> bb455276e7676b60b6b946828b738852a6e39afd
     } = useSettingsContext();
 
     const { theme, setTheme } = useTheme();
@@ -544,11 +538,7 @@ export default function SettingsPage() {
     };
 
     const handleAutoBackupSettingsChange = <K extends keyof AutoBackupSettings>(key: K, value: AutoBackupSettings[K]) => {
-<<<<<<< HEAD
         setLocalAutoBackupSettings(prev => ({ ...prev, [key]: value }));
-=======
-        setAutoBackupSettings({ ...autoBackupSettings, [key]: value });
->>>>>>> bb455276e7676b60b6b946828b738852a6e39afd
     };
 
     const handleIconUpload = (event: React.ChangeEvent<HTMLInputElement>) => {
@@ -1223,51 +1213,7 @@ export default function SettingsPage() {
                             </Button>
                         </CardFooter>
                          <CardHeader>
-                                <CardTitle className="text-base">Automatic Backup</CardTitle>
-                                <CardDescription>Automatically download a backup of your data on a schedule. Your browser must be open for this to work.</CardDescription>
-                         </CardHeader>
-                        <CardContent className="space-y-4">
-                            <div className="flex items-center space-x-2">
-                                <Switch
-                                    id="auto-backup-enabled"
-                                    checked={autoBackupSettings.enabled}
-                                    onCheckedChange={(checked) => handleAutoBackupSettingsChange('enabled', checked)}
-                                />
-                                <Label htmlFor="auto-backup-enabled">Enable Automatic Backups</Label>
-                            </div>
-                            {autoBackupSettings.enabled && (
-                                <div className="grid grid-cols-2 gap-4">
-                                    <div className="space-y-2">
-                                        <Label htmlFor="backup-frequency">Frequency</Label>
-                                        <Select
-                                            value={autoBackupSettings.frequency}
-                                            onValueChange={(value) => handleAutoBackupSettingsChange('frequency', value as 'daily' | 'weekly' | 'monthly')}
-                                        >
-                                            <SelectTrigger id="backup-frequency">
-                                                <SelectValue />
-                                            </SelectTrigger>
-                                            <SelectContent>
-                                                <SelectItem value="daily">Daily</SelectItem>
-                                                <SelectItem value="weekly">Weekly</SelectItem>
-                                                <SelectItem value="monthly">Monthly</SelectItem>
-                                            </SelectContent>
-                                        </Select>
-                                    </div>
-                                    <div className="space-y-2">
-                                        <Label htmlFor="backup-time">Time</Label>
-                                        <Input
-                                            id="backup-time"
-                                            type="time"
-                                            value={autoBackupSettings.time}
-                                            onChange={(e) => handleAutoBackupSettingsChange('time', e.target.value)}
-                                        />
-                                    </div>
-                                </div>
-                            )}
-                        </CardContent>
-
-                         <CardHeader>
-                            <CardTitle className="text-base text-destructive flex items-center gap-2">
+                                <CardTitle className="text-base text-destructive flex items-center gap-2">
                                 <AlertTriangle/> Danger Zone
                             </CardTitle>
                          </CardHeader>
@@ -1358,5 +1304,3 @@ export default function SettingsPage() {
         </div>
     );
 }
-
-    
