@@ -161,7 +161,7 @@ export const EmployeeProvider = ({ children }: { children: ReactNode }) => {
         // that calls addTransaction should be in the component.
     }, []);
 
-    const contextValue: EmployeeContextType = {
+    const contextValue: EmployeeContextType = useMemo(() => ({
         employees, 
         isEmployeesLoaded,
         addEmployee, 
@@ -171,7 +171,7 @@ export const EmployeeProvider = ({ children }: { children: ReactNode }) => {
         toggleMultipleEmployeeDebitLock,
         clearMultipleEmployeeDebits,
         resetEmployeeCounters,
-    };
+    }), [employees, isEmployeesLoaded, addEmployee, updateEmployee, deleteEmployee, toggleIgnoreEmployee, toggleMultipleEmployeeDebitLock, clearMultipleEmployeeDebits, resetEmployeeCounters]);
 
     return (
         <EmployeeContext.Provider value={contextValue}>

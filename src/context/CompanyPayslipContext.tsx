@@ -63,13 +63,13 @@ export const CompanyPayslipProvider = ({ children }: { children: ReactNode }) =>
     }, [_setCompanyPayslips]);
 
 
-    const contextValue: CompanyPayslipContextType = {
+    const contextValue: CompanyPayslipContextType = useMemo(() => ({
         companyPayslips: _companyPayslips || [],
         isLoaded: _isCompanyPayslipsLoaded,
         getPayslip,
         savePayslip,
         deletePayslip
-    };
+    }), [_companyPayslips, _isCompanyPayslipsLoaded, getPayslip, savePayslip, deletePayslip]);
 
     return (
         <CompanyPayslipContext.Provider value={contextValue}>

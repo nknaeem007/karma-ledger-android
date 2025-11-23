@@ -204,7 +204,7 @@ export const TransactionProvider = ({ children }: { children: ReactNode }) => {
         });
     }, [isTransactionsLoaded, _transactions, _attachments, creditCategories, debitCategories]);
 
-    const contextValue: TransactionContextType = {
+    const contextValue: TransactionContextType = useMemo(() => ({
         transactions: transactionsWithDetails,
         isTransactionsLoaded,
         addTransaction, 
@@ -212,7 +212,7 @@ export const TransactionProvider = ({ children }: { children: ReactNode }) => {
         deleteTransaction, 
         toggleTransactionDiscard,
         splitTransaction,
-    };
+    }), [transactionsWithDetails, isTransactionsLoaded, addTransaction, updateTransaction, deleteTransaction, toggleTransactionDiscard, splitTransaction]);
 
     return (
         <TransactionContext.Provider value={contextValue}>

@@ -89,14 +89,14 @@ export const ReminderProvider = ({ children }: { children: ReactNode }) => {
         }));
     }, [isRemindersLoaded, _reminders, _attachments]);
 
-    const contextValue: ReminderContextType = {
+    const contextValue: ReminderContextType = useMemo(() => ({
         reminders: remindersWithDetails,
         isRemindersLoaded,
         addReminder, 
         updateReminder, 
         deleteReminder, 
         toggleReminderCompletion,
-    };
+    }), [remindersWithDetails, isRemindersLoaded, addReminder, updateReminder, deleteReminder, toggleReminderCompletion]);
 
     return (
         <ReminderContext.Provider value={contextValue}>

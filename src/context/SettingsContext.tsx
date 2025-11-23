@@ -159,7 +159,7 @@ export const SettingsProvider = ({ children }: { children: ReactNode }) => {
         }));
     }, [isLoaded, _setAllSettings]);
 
-    const contextValue: SettingsContextType = {
+    const contextValue: SettingsContextType = useMemo(() => ({
         creditCategories: credit || [], 
         debitCategories: debit || [],
         addCategory, updateCategory, deleteCategory,
@@ -173,7 +173,7 @@ export const SettingsProvider = ({ children }: { children: ReactNode }) => {
         autoBackupSettings: autoBackupSettings || defaultAutoBackupSettings, setAutoBackupSettings,
         appIcon: _appIcon,
         setAppIcon: _setAppIcon,
-    };
+    }), [credit, debit, addCategory, updateCategory, deleteCategory, clientCompanies, addClientCompany, updateClientCompany, deleteClientCompany, adminPassword, setAdminPassword, passwordSettings, setPasswordSettings, appTheme, setAppTheme, paymentSlipTemplate, setPaymentSlipTemplate, companyDetails, setCompanyDetails, autoBackupSettings, setAutoBackupSettings, _appIcon, _setAppIcon]);
 
     return (
         <SettingsContext.Provider value={contextValue}>

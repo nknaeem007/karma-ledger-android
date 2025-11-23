@@ -54,14 +54,14 @@ export const PaymentSlipProvider = ({ children }: { children: ReactNode }) => {
         _setPaymentSlips(slips)
     }, [_isSlipsLoaded, _setPaymentSlips]);
 
-    const contextValue: PaymentSlipContextType = {
+    const contextValue: PaymentSlipContextType = useMemo(() => ({
         paymentSlips: _paymentSlips || [],
         specialDeductions: _specialDeductions || [],
         isSlipsLoaded: _isSlipsLoaded,
         saveSlip,
         addSpecialDeduction,
         updateSlips,
-    };
+    }), [_paymentSlips, _specialDeductions, _isSlipsLoaded, saveSlip, addSpecialDeduction, updateSlips]);
 
     return (
         <PaymentSlipContext.Provider value={contextValue}>

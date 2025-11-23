@@ -290,7 +290,7 @@ export const AppProvider = ({ children }: { children: ReactNode }) => {
     }, [isLoaded, allSettings.autoBackupSettings, backupData, setAllSettings, toast]);
 
 
-    const contextValue: AppContextType = {
+    const contextValue: AppContextType = useMemo(() => ({
         isLoaded,
         backupData,
         restoreData,
@@ -323,7 +323,18 @@ export const AppProvider = ({ children }: { children: ReactNode }) => {
         _appIcon: appIcon,
         _setAppIcon: setAppIcon,
         _isIconLoaded: iconLoaded,
-    };
+    }), [
+        isLoaded, backupData, restoreData, resetAllData, generateUniqueId,
+        rawEmployees, setRawEmployees, employeesLoaded,
+        transactions, setTransactions, transactionsLoaded,
+        reminders, setReminders, remindersLoaded,
+        paymentSlips, setPaymentSlips, slipsLoaded,
+        specialDeductions, setSpecialDeductions, specialDeductionsLoaded,
+        companyPayslips, setCompanyPayslips, companyPayslipsLoaded,
+        allSettings, setAllSettings, settingsLoaded,
+        attachments, setAttachments, attachmentsLoaded,
+        appIcon, setAppIcon, iconLoaded
+    ]);
     
     if (!isLoaded) {
       return (
@@ -339,5 +350,3 @@ export const AppProvider = ({ children }: { children: ReactNode }) => {
         </AppContext.Provider>
     );
 };
-
-    
