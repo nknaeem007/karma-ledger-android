@@ -63,6 +63,7 @@ const createFormSchema = (employees: Employee[], currentEmployeeId?: string) => 
         group: z.string().optional(),
         notes: z.string().optional(),
         avatarFile: z.any().optional(),
+        aadharFile: z.any().optional(),
     });
 };
 
@@ -137,7 +138,7 @@ const FormFields = React.memo(({ form, employee }: { form: any, employee?: Emplo
         });
     };
 
-    const handleFileChange = async (e: React.ChangeEvent<HTMLInputElement>) => {
+    const handleAvatarFileChange = async (e: React.ChangeEvent<HTMLInputElement>) => {
         const file = e.target.files?.[0];
         if (file) {
             try {
@@ -154,6 +155,23 @@ const FormFields = React.memo(({ form, employee }: { form: any, employee?: Emplo
             }
         }
     };
+    
+    const handleAadharFileChange = async (e: React.ChangeEvent<HTMLInputElement>) => {
+        const file = e.target.files?.[0];
+        if (file) {
+             try {
+                const compressedFile = await compressImage(file);
+                form.setValue('aadharFile', compressedFile);
+            } catch (error) {
+                console.error("Aadhar image compression failed:", error);
+                toast({
+                    variant: 'destructive',
+                    title: 'Image Compression Failed',
+                    description: 'Could not process the Aadhar image.',
+                });
+            }
+        }
+    }
     
     return (
     <div className="space-y-4">
@@ -183,27 +201,44 @@ const FormFields = React.memo(({ form, employee }: { form: any, employee?: Emplo
             </FormItem>
         )}
         />
-        <FormItem>
-            <FormLabel>Profile Photo (Optional)</FormLabel>
-            <div className="flex items-center gap-4">
-                <Avatar className="h-16 w-16">
-                    <AvatarImage src={avatarPreview || undefined} alt={form.getValues('name')} />
-                    <AvatarFallback>{form.getValues('name')?.substring(0, 2).toUpperCase() || 'EM'}</AvatarFallback>
-                </Avatar>
+        <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 items-end">
+            <FormItem>
+                <FormLabel>Profile Photo (Optional)</FormLabel>
+                <div className="flex items-center gap-4">
+                    <Avatar className="h-16 w-16">
+                        <AvatarImage src={avatarPreview || undefined} alt={form.getValues('name')} />
+                        <AvatarFallback>{form.getValues('name')?.substring(0, 2).toUpperCase() || 'EM'}</AvatarFallback>
+                    </Avatar>
+                    <div className="relative flex-1">
+                        <Paperclip className="absolute left-2.5 top-2.5 h-4 w-4 text-muted-foreground" />
+                        <FormControl>
+                            <Input 
+                                type="file" 
+                                className="pl-8 file:text-foreground" 
+                                accept="image/*"
+                                onChange={handleAvatarFileChange}
+                            />
+                        </FormControl>
+                    </div>
+                </div>
+                <FormMessage />
+            </FormItem>
+             <FormItem>
+                <FormLabel>Aadhar Photo (Optional)</FormLabel>
                 <div className="relative flex-1">
                     <Paperclip className="absolute left-2.5 top-2.5 h-4 w-4 text-muted-foreground" />
-                    <FormControl>
+                     <FormControl>
                         <Input 
                             type="file" 
                             className="pl-8 file:text-foreground" 
                             accept="image/*"
-                            onChange={handleFileChange}
+                            onChange={handleAadharFileChange}
                         />
                     </FormControl>
                 </div>
-            </div>
-            <FormMessage />
-        </FormItem>
+                 <FormMessage />
+            </FormItem>
+        </div>
         <FormField
         control={form.control}
         name="company"
@@ -275,6 +310,8 @@ const AddEmployeeDialog = ({ open: openProp, onOpenChange: onOpenChangeProp, tri
       company: '',
       group: '',
       notes: '',
+      avatarFile: undefined,
+      aadharFile: undefined,
     },
   });
 
@@ -287,7 +324,8 @@ const AddEmployeeDialog = ({ open: openProp, onOpenChange: onOpenChangeProp, tri
                 company: employee.company || '',
                 group: employee.group || '',
                 notes: employee.notes || '',
-                avatarFile: undefined
+                avatarFile: undefined,
+                aadharFile: undefined,
              });
         } else {
             form.reset({
@@ -296,7 +334,8 @@ const AddEmployeeDialog = ({ open: openProp, onOpenChange: onOpenChangeProp, tri
               company: '',
               group: '',
               notes: '',
-              avatarFile: undefined
+              avatarFile: undefined,
+              aadharFile: undefined,
             });
         }
     }
@@ -414,5 +453,3 @@ const AddEmployeeDialog = ({ open: openProp, onOpenChange: onOpenChangeProp, tri
 }
 
 export default React.memo(AddEmployeeDialog);
-
-    

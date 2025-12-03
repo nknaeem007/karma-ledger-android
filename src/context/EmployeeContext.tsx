@@ -57,16 +57,17 @@ export const EmployeeProvider = ({ children }: { children: ReactNode }) => {
                 balance,
                 initials: employee.name.trim().split(' ').map(n => n[0]).join('').toUpperCase(),
                 avatarDataUrl: _attachments?.[`avatar_${employee.id}`]?.dataUrl,
+                aadharDataUrl: _attachments?.[`aadhar_${employee.id}`]?.dataUrl,
             };
         });
     }, [isEmployeesLoaded, _rawEmployees, _transactions, _attachments]);
 
     const addEmployee = useCallback(async (newEmployeeData: NewEmployeeData) => {
         if (!isEmployeesLoaded) return;
-        const { avatarFile, ...restData } = newEmployeeData;
+        const { avatarFile, aadharFile, ...restData } = newEmployeeData;
         const employeeId = generateUniqueId('e');
         
-        const newEmployee: Omit<Employee, 'balance' | 'initials' | 'avatarDataUrl'> = {
+        const newEmployee: Omit<Employee, 'balance' | 'initials' | 'avatarDataUrl' | 'aadharDataUrl'> = {
             ...restData,
             id: employeeId,
             lastPayment: new Date().toISOString().split('T')[0],
@@ -74,28 +75,46 @@ export const EmployeeProvider = ({ children }: { children: ReactNode }) => {
             isIgnored: false,
         };
 
+        const fileToDataURL = (file: File): Promise<string> => 
+            new Promise((resolve, reject) => {
+                const reader = new FileReader();
+                reader.onload = e => resolve(e.target?.result as string);
+                reader.onerror = e => reject(e);
+                reader.readAsDataURL(file);
+            });
+
         if (avatarFile) {
-            const reader = new FileReader();
-            reader.onload = (e) => {
-                const avatarDataUrl = e.target?.result as string;
-                _setAttachments(prev => ({...prev, [`avatar_${employeeId}`]: {name: avatarFile.name, dataUrl: avatarDataUrl}}));
-            };
-            reader.readAsDataURL(avatarFile);
+            const avatarDataUrl = await fileToDataURL(avatarFile);
+            _setAttachments(prev => ({...prev, [`avatar_${employeeId}`]: {name: avatarFile.name, dataUrl: avatarDataUrl}}));
         }
+        if (aadharFile) {
+            const aadharDataUrl = await fileToDataURL(aadharFile);
+            _setAttachments(prev => ({...prev, [`aadhar_${employeeId}`]: {name: aadharFile.name, dataUrl: aadharDataUrl}}));
+        }
+
         _setRawEmployees(prev => ([...(prev || []), newEmployee]));
     }, [isEmployeesLoaded, _rawEmployees, _setRawEmployees, _setAttachments, generateUniqueId]);
 
     const updateEmployee = useCallback(async (employeeId: string, employeeData: NewEmployeeData) => {
         if (!isEmployeesLoaded) return;
-        const { avatarFile, ...restData } = employeeData;
+        const { avatarFile, aadharFile, ...restData } = employeeData;
+
+        const fileToDataURL = (file: File): Promise<string> => 
+            new Promise((resolve, reject) => {
+                const reader = new FileReader();
+                reader.onload = e => resolve(e.target?.result as string);
+                reader.onerror = e => reject(e);
+                reader.readAsDataURL(file);
+            });
         
         if (avatarFile) {
-            const reader = new FileReader();
-            reader.onload = (e) => {
-                const avatarDataUrl = e.target?.result as string;
-                _setAttachments(prev => ({...prev, [`avatar_${employeeId}`]: {name: avatarFile.name, dataUrl: avatarDataUrl}}));
-            };
-            reader.readAsDataURL(avatarFile);
+            const avatarDataUrl = await fileToDataURL(avatarFile);
+            _setAttachments(prev => ({...prev, [`avatar_${employeeId}`]: {name: avatarFile.name, dataUrl: avatarDataUrl}}));
+        }
+
+        if (aadharFile) {
+            const aadharDataUrl = await fileToDataURL(aadharFile);
+            _setAttachments(prev => ({...prev, [`aadhar_${employeeId}`]: {name: aadharFile.name, dataUrl: aadharDataUrl}}));
         }
         
         _setRawEmployees(prev => (prev || []).map(e => e.id === employeeId ? { ...e, ...restData } : e));
@@ -108,6 +127,7 @@ export const EmployeeProvider = ({ children }: { children: ReactNode }) => {
         _setAttachments(prev => {
             const newAttachments = {...prev};
             delete newAttachments[`avatar_${employeeId}`];
+            delete newAttachments[`aadhar_${employeeId}`];
             (_transactions || []).forEach(t => {
                 if (t.employeeId === employeeId) {
                     delete newAttachments[`attachment_${t.id}`];

@@ -76,6 +76,7 @@ export type Employee = {
     lastPayment: string;
     avatar: string; // This will now be a placeholder URL
     avatarDataUrl?: string; // This will store the full-resolution image data URL
+    aadharDataUrl?: string;
     initials: string;
     isIgnored?: boolean;
     isDebitLocked?: boolean;
@@ -88,6 +89,7 @@ export type NewEmployeeData = {
     group?: string;
     notes?: string;
     avatarFile?: File;
+    aadharFile?: File;
 };
 
 export type Transaction = {
