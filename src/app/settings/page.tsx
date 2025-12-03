@@ -1241,7 +1241,7 @@ export default function SettingsPage() {
     };
     
     return (
-        <div className="grid grid-cols-[auto_1fr] gap-4">
+        <div className="grid grid-cols-[auto_1fr] gap-4 h-full">
             <nav className="flex flex-col items-center gap-1 p-1 bg-muted/50 rounded-lg sticky top-4 h-fit">
                 {navItems.map((item) => (
                     <TooltipProvider key={item.id}>
@@ -1266,40 +1266,42 @@ export default function SettingsPage() {
                     </TooltipProvider>
                 ))}
             </nav>
-            <div className="min-w-0">
-                 {isDataLoading && (
-                    <div className="fixed inset-0 bg-background/80 flex items-center justify-center z-50">
-                        <Loader2 className="h-10 w-10 animate-spin text-primary" />
+            <div className="min-w-0 h-full">
+                 <ScrollArea className="h-full pr-4 -mr-4">
+                     {isDataLoading && (
+                        <div className="fixed inset-0 bg-background/80 flex items-center justify-center z-50">
+                            <Loader2 className="h-10 w-10 animate-spin text-primary" />
+                        </div>
+                    )}
+
+                    <AlertDialog open={!!restoreFile} onOpenChange={(open) => !open && setRestoreFile(null)}>
+                        <AlertDialogContent>
+                            <AlertDialogHeader>
+                                <AlertDialogTitle>Confirm Restore ({restoreMode === 'full' ? 'Full' : 'Update'})</AlertDialogTitle>
+                                <AlertDialogDescription>
+                                    {restoreMode === 'full'
+                                    ? 'Are you sure you want to restore from this backup? All current data will be overwritten.'
+                                    : 'Are you sure you want to apply this update file? New data will be merged.'
+                                    }
+                                </AlertDialogDescription>
+                            </AlertDialogHeader>
+                            {restoreFile && (
+                                <div className="mt-4 bg-muted p-3 rounded-md text-foreground">
+                                    <div className="font-medium">{restoreFile?.name}</div>
+                                    <div className="text-sm text-muted-foreground">Backup Date: {restoreFile ? parseBackupDate(restoreFile.name) : 'N/A'}</div>
+                                </div>
+                            )}
+                            <AlertDialogFooter>
+                                <AlertDialogCancel>Cancel</AlertDialogCancel>
+                                <AlertDialogAction onClick={handleRestoreConfirm}>Restore</AlertDialogAction>
+                            </AlertDialogFooter>
+                        </AlertDialogContent>
+                    </AlertDialog>
+
+                    <div key={activeTab} className="animate-in fade-in zoom-in-95 duration-300">
+                        {renderContent(activeTab)}
                     </div>
-                )}
-
-                <AlertDialog open={!!restoreFile} onOpenChange={(open) => !open && setRestoreFile(null)}>
-                    <AlertDialogContent>
-                        <AlertDialogHeader>
-                            <AlertDialogTitle>Confirm Restore ({restoreMode === 'full' ? 'Full' : 'Update'})</AlertDialogTitle>
-                            <AlertDialogDescription>
-                                {restoreMode === 'full'
-                                ? 'Are you sure you want to restore from this backup? All current data will be overwritten.'
-                                : 'Are you sure you want to apply this update file? New data will be merged.'
-                                }
-                            </AlertDialogDescription>
-                        </AlertDialogHeader>
-                        {restoreFile && (
-                            <div className="mt-4 bg-muted p-3 rounded-md text-foreground">
-                                <div className="font-medium">{restoreFile?.name}</div>
-                                <div className="text-sm text-muted-foreground">Backup Date: {restoreFile ? parseBackupDate(restoreFile.name) : 'N/A'}</div>
-                            </div>
-                        )}
-                        <AlertDialogFooter>
-                            <AlertDialogCancel>Cancel</AlertDialogCancel>
-                            <AlertDialogAction onClick={handleRestoreConfirm}>Restore</AlertDialogAction>
-                        </AlertDialogFooter>
-                    </AlertDialogContent>
-                </AlertDialog>
-
-                <div key={activeTab} className="animate-in fade-in zoom-in-95 duration-300">
-                    {renderContent(activeTab)}
-                </div>
+                </ScrollArea>
             </div>
         </div>
     );
