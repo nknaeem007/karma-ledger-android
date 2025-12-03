@@ -292,9 +292,6 @@ const PaymentSlipPageComponent = () => {
                         {allTemplates.map(template => (
                             <SelectItem key={template.id} value={template.id}>
                                 <div className="flex items-center gap-2">
-                                    <div className="w-5 h-5 rounded-sm bg-muted flex items-center justify-center overflow-hidden">
-                                        <Image src={template.preview} alt={template.name} width={20} height={28} />
-                                    </div>
                                     <span>{template.name}</span>
                                 </div>
                             </SelectItem>
@@ -498,3 +495,5 @@ const formatDate = (dateString: string) => {
 
 export default React.memo(PaymentSlipPageComponent);
 
+
+    
