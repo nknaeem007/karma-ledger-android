@@ -16,7 +16,7 @@ import {
 } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
-import { Search, FileDown, Eye, Trash2, CheckCircle2, AlertCircle, XCircle, Hourglass, MoreVertical, Share2, Signature, Filter, Flag, ChevronDown, Building, Group } from 'lucide-react';
+import { Search, FileDown, Eye, Trash2, CheckCircle2, AlertCircle, XCircle, Hourglass, MoreVertical, Share2, Signature, Filter, Flag, ChevronDown, Building, Group, Grid, List } from 'lucide-react';
 import {
   Dialog,
   DialogContent,
@@ -48,6 +48,7 @@ import { PasswordPromptDialog } from '@/components/PasswordPromptDialog';
 import { usePaymentSlipContext } from '@/context/PaymentSlipContext';
 import { Collapsible, CollapsibleContent, CollapsibleTrigger } from '@/components/ui/collapsible';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
+import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
 
 
 const statusConfig: { [key in SlipStatus]: { icon: React.ElementType, color: string, label: string } } = {
@@ -75,6 +76,7 @@ export default function GalleryPage() {
   const [statusFilter, setStatusFilter] = React.useState<SlipStatus | 'all'>('all');
   const [companyFilter, setCompanyFilter] = React.useState<string>('all');
   const [groupFilter, setGroupFilter] = React.useState<string>('all');
+  const [viewMode, setViewMode] = React.useState<'grid' | 'list'>('grid');
 
 
   React.useEffect(() => {
@@ -298,6 +300,110 @@ export default function GalleryPage() {
     const parts = name.split(' ');
     return parts[0];
   }
+  
+  const slipActions = (slip: StoredSlip) => (
+    <>
+        <Dialog>
+            <DialogTrigger asChild>
+                <DropdownMenuItem onSelect={(e) => e.preventDefault()}>
+                    <Eye className="mr-2 h-4 w-4" />
+                    <span>View Slip</span>
+                </DropdownMenuItem>
+            </DialogTrigger>
+            <DialogContent className="max-w-3xl h-[90vh] flex flex-col">
+                <DialogHeader>
+                    <DialogTitle>Payment Slip Preview</DialogTitle>
+                </DialogHeader>
+                <ScrollArea className="flex-1">
+                    <div className="pr-6">
+                        <Image
+                            src={slip.imageData}
+                            alt={`Payment slip for ${slip.data.employee.name}`}
+                            width={800}
+                            height={1130}
+                            className="w-full h-auto rounded-lg"
+                        />
+                    </div>
+                </ScrollArea>
+            </DialogContent>
+        </Dialog>
+        {slip.signatureData && (
+             <Dialog>
+                <DialogTrigger asChild>
+                    <DropdownMenuItem onSelect={(e) => e.preventDefault()}>
+                        <Signature className="mr-2 h-4 w-4" />
+                        <span>Show Signature</span>
+                    </DropdownMenuItem>
+                </DialogTrigger>
+                <DialogContent>
+                    <DialogHeader>
+                        <DialogTitle>Payment Signature</DialogTitle>
+                    </DialogHeader>
+                    <div className="space-y-4">
+                        <div className="p-2 bg-muted rounded-lg border">
+                            <Image src={slip.signatureData} alt="Signature" width={400} height={200} className="w-full h-auto rounded" />
+                        </div>
+                        <div className="space-y-2">
+                            {slip.signatureTimestamp && (
+                                <div>
+                                    <p className="text-xs font-semibold text-muted-foreground">TIMESTAMP</p>
+                                    <p className="text-sm">{format(new Date(slip.signatureTimestamp), 'dd MMMM, yyyy - hh:mm a')}</p>
+                                </div>
+                            )}
+                            {slip.remark && (
+                                <div>
+                                    <p className="text-xs font-semibold text-muted-foreground">REMARK</p>
+                                    <p className="text-sm bg-muted/50 p-2 rounded-md">{slip.remark}</p>
+                                </div>
+                            )}
+                        </div>
+                    </div>
+                </DialogContent>
+            </Dialog>
+        )}
+        <DropdownMenuItem onSelect={() => handleDownloadPdf(slip)}>
+            <FileDown className="mr-2 h-4 w-4" />
+            <span>Download PDF</span>
+        </DropdownMenuItem>
+        {isShareSupported && (
+          <DropdownMenuItem onSelect={() => handleShare(slip)}>
+              <Share2 className="mr-2 h-4 w-4" />
+              <span>Share</span>
+          </DropdownMenuItem>
+        )}
+        <DropdownMenuSeparator/>
+        {Object.keys(statusConfig).map(status => {
+            if (slip.status === status) return null;
+            const Icon = statusConfig[status as SlipStatus].icon;
+            const promptAction = 'changeSlipStatus';
+            const isPaymentAction = status === 'Paid' || status === 'Partially Paid';
+            
+            if(isPaymentAction) {
+               return (
+                   <DropdownMenuItem key={status} onSelect={() => handleChangeStatus(slip.id, status as SlipStatus)}>
+                        <Icon className="mr-2 h-4 w-4" />
+                        <span>Mark as {statusConfig[status as SlipStatus].label}</span>
+                    </DropdownMenuItem>
+               )
+            }
+
+            return (
+                <PasswordPromptDialog
+                    key={status}
+                    title="Confirm Status Change"
+                    description={`Are you sure you want to change the status to "${status}"?`}
+                    onConfirm={() => handleChangeStatus(slip.id, status as SlipStatus)}
+                    action={promptAction}
+                >
+                    <DropdownMenuItem onSelect={(e) => e.preventDefault()}>
+                        <Icon className="mr-2 h-4 w-4" />
+                        <span>Mark as {statusConfig[status as SlipStatus].label}</span>
+                    </DropdownMenuItem>
+                </PasswordPromptDialog>
+            )
+        })}
+    </>
+  );
 
   return (
     <>
@@ -376,17 +482,23 @@ export default function GalleryPage() {
                     </DropdownMenuContent>
                 </DropdownMenu>
             </div>
-            <PasswordPromptDialog
-                title="Are you absolutely sure?"
-                description={`This action cannot be undone. This will permanently delete ${selectedSlips.length} payment slip(s).`}
-                onConfirm={handleBulkDelete}
-                action="deleteSlip"
-            >
-                <Button variant="destructive" disabled={selectedSlips.length === 0} className="shrink-0">
-                    <Trash2 className="mr-2 h-4 w-4" />
-                    Delete ({selectedSlips.length})
-                </Button>
-            </PasswordPromptDialog>
+            <div className="flex gap-2">
+              <div className="inline-flex items-center rounded-md bg-muted p-1 text-muted-foreground">
+                    <Button variant={viewMode === 'grid' ? 'secondary' : 'ghost'} size="sm" onClick={() => setViewMode('grid')} className="h-7 px-2"><Grid className="h-4 w-4"/></Button>
+                    <Button variant={viewMode === 'list' ? 'secondary' : 'ghost'} size="sm" onClick={() => setViewMode('list')} className="h-7 px-2"><List className="h-4 w-4"/></Button>
+              </div>
+              <PasswordPromptDialog
+                  title="Are you absolutely sure?"
+                  description={`This action cannot be undone. This will permanently delete ${selectedSlips.length} payment slip(s).`}
+                  onConfirm={handleBulkDelete}
+                  action="deleteSlip"
+              >
+                  <Button variant="destructive" disabled={selectedSlips.length === 0} className="shrink-0">
+                      <Trash2 className="mr-2 h-4 w-4" />
+                      Delete ({selectedSlips.length})
+                  </Button>
+              </PasswordPromptDialog>
+            </div>
           </div>
         </CardHeader>
         <CardContent className="p-0">
@@ -404,197 +516,149 @@ export default function GalleryPage() {
           )}
 
           {filteredSlips.length > 0 ? (
-            <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 xl:grid-cols-6 gap-2 p-2 sm:gap-4 sm:p-4">
-              {filteredSlips.map((slip) => {
-                const StatusIcon = statusConfig[slip.status]?.icon || Hourglass;
-                const statusColor = statusConfig[slip.status]?.color || 'bg-gray-500/80';
-                const statusLabel = statusConfig[slip.status]?.label || 'Unknown';
+            viewMode === 'grid' ? (
+                <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 xl:grid-cols-6 gap-2 p-2 sm:gap-4 sm:p-4">
+                  {filteredSlips.map((slip) => {
+                    const StatusIcon = statusConfig[slip.status]?.icon || Hourglass;
+                    const statusColor = statusConfig[slip.status]?.color || 'bg-gray-500/80';
+                    const statusLabel = statusConfig[slip.status]?.label || 'Unknown';
 
-                return (
-                  <Card key={slip.id} className={cn(
-                      "overflow-hidden group relative transition-all flex flex-col",
-                      selectedSlips.includes(slip.id) && "ring-2 ring-primary ring-offset-2"
-                  )}>
-                    <div className="absolute top-1 left-1 z-10">
-                          <Checkbox
-                              className="bg-white/70 backdrop-blur-sm border-slate-400 data-[state=checked]:bg-primary"
-                              checked={selectedSlips.includes(slip.id)}
-                              onCheckedChange={(checked) => handleSelectSlip(slip.id, Boolean(checked))}
+                    return (
+                      <Card key={slip.id} className={cn(
+                          "overflow-hidden group relative transition-all flex flex-col",
+                          selectedSlips.includes(slip.id) && "ring-2 ring-primary ring-offset-2"
+                      )}>
+                        <div className="absolute top-1 left-1 z-10">
+                              <Checkbox
+                                  className="bg-white/70 backdrop-blur-sm border-slate-400 data-[state=checked]:bg-primary"
+                                  checked={selectedSlips.includes(slip.id)}
+                                  onCheckedChange={(checked) => handleSelectSlip(slip.id, Boolean(checked))}
+                              />
+                          </div>
+                          <DropdownMenu>
+                                <DropdownMenuTrigger asChild>
+                                   <Button variant="ghost" size="icon" className="absolute top-0 right-0 z-10 h-8 w-8 bg-black/30 hover:bg-black/70 text-white hover:text-white">
+                                        <MoreVertical className="h-4 w-4" />
+                                   </Button>
+                                </DropdownMenuTrigger>
+                                <DropdownMenuContent align="end">
+                                    {slipActions(slip)}
+                                </DropdownMenuContent>
+                            </DropdownMenu>
+
+                        <CardContent className="p-0 relative flex-grow aspect-[3/4]">
+                          <Image
+                            src={slip.imageData}
+                            alt={`Payment slip for ${slip.data.employee.name}`}
+                            fill
+                            className="object-cover"
+                            sizes="(max-width: 640px) 50vw, (max-width: 768px) 33vw, 25vw"
+                            data-ai-hint="payment slip"
                           />
-                      </div>
-                      <DropdownMenu>
-                            <DropdownMenuTrigger asChild>
-                               <Button variant="ghost" size="icon" className="absolute top-0 right-0 z-10 h-8 w-8 bg-black/30 hover:bg-black/70 text-white hover:text-white">
-                                    <MoreVertical className="h-4 w-4" />
-                               </Button>
-                            </DropdownMenuTrigger>
-                            <DropdownMenuContent align="end">
+                           <div className="absolute inset-0 bg-black/60 flex items-center justify-center opacity-0 group-hover:opacity-100 transition-opacity">
+                             <div className="mb-4">
                                 <Dialog>
-                                    <DialogTrigger asChild>
-                                        <DropdownMenuItem onSelect={(e) => e.preventDefault()}>
-                                            <Eye className="mr-2 h-4 w-4" />
-                                            <span>View Slip</span>
-                                        </DropdownMenuItem>
-                                    </DialogTrigger>
-                                    <DialogContent className="max-w-3xl h-[90vh] flex flex-col">
-                                        <DialogHeader>
-                                            <DialogTitle>Payment Slip Preview</DialogTitle>
-                                        </DialogHeader>
-                                        <ScrollArea className="flex-1">
-                                            <div className="pr-6">
-                                                <Image
-                                                    src={slip.imageData}
-                                                    alt={`Payment slip for ${slip.data.employee.name}`}
-                                                    width={800}
-                                                    height={1130}
-                                                    className="w-full h-auto rounded-lg"
-                                                />
-                                            </div>
-                                        </ScrollArea>
-                                    </DialogContent>
+                                <DialogTrigger asChild>
+                                    <Button variant="secondary" size="icon" className="m-1 h-9 w-9">
+                                    <Eye className="h-4 w-4" />
+                                    </Button>
+                                </DialogTrigger>
+                                <DialogContent className="max-w-3xl h-[90vh] flex flex-col">
+                                    <DialogHeader>
+                                    <DialogTitle>Payment Slip Preview</DialogTitle>
+                                    </DialogHeader>
+                                    <ScrollArea className="flex-1">
+                                    <div className="pr-6">
+                                        <Image
+                                            src={slip.imageData}
+                                            alt={`Payment slip for ${slip.data.employee.name}`}
+                                            width={800}
+                                            height={1130}
+                                            className="w-full h-auto rounded-lg"
+                                        />
+                                        </div>
+                                    </ScrollArea>
+                                </DialogContent>
                                 </Dialog>
-                                {slip.signatureData && (
-                                     <Dialog>
-                                        <DialogTrigger asChild>
-                                            <DropdownMenuItem onSelect={(e) => e.preventDefault()}>
-                                                <Signature className="mr-2 h-4 w-4" />
-                                                <span>Show Signature</span>
-                                            </DropdownMenuItem>
-                                        </DialogTrigger>
-                                        <DialogContent>
-                                            <DialogHeader>
-                                                <DialogTitle>Payment Signature</DialogTitle>
-                                            </DialogHeader>
-                                            <div className="space-y-4">
-                                                <div className="p-2 bg-muted rounded-lg border">
-                                                    <Image src={slip.signatureData} alt="Signature" width={400} height={200} className="w-full h-auto rounded" />
-                                                </div>
-                                                <div className="space-y-2">
-                                                    {slip.signatureTimestamp && (
-                                                        <div>
-                                                            <p className="text-xs font-semibold text-muted-foreground">TIMESTAMP</p>
-                                                            <p className="text-sm">{format(new Date(slip.signatureTimestamp), 'dd MMMM, yyyy - hh:mm a')}</p>
-                                                        </div>
-                                                    )}
-                                                    {slip.remark && (
-                                                        <div>
-                                                            <p className="text-xs font-semibold text-muted-foreground">REMARK</p>
-                                                            <p className="text-sm bg-muted/50 p-2 rounded-md">{slip.remark}</p>
-                                                        </div>
-                                                    )}
-                                                </div>
-                                            </div>
-                                        </DialogContent>
-                                    </Dialog>
-                                )}
-                                <DropdownMenuItem onSelect={() => handleDownloadPdf(slip)}>
-                                    <FileDown className="mr-2 h-4 w-4" />
-                                    <span>Download PDF</span>
-                                </DropdownMenuItem>
-                                {isShareSupported && (
-                                  <DropdownMenuItem onSelect={() => handleShare(slip)}>
-                                      <Share2 className="mr-2 h-4 w-4" />
-                                      <span>Share</span>
-                                  </DropdownMenuItem>
-                                )}
-                                <DropdownMenuSeparator/>
-                                {Object.keys(statusConfig).map(status => {
-                                    if (slip.status === status) return null;
-                                    const Icon = statusConfig[status as SlipStatus].icon;
-                                    const promptAction = 'changeSlipStatus';
-                                    const isPaymentAction = status === 'Paid' || status === 'Partially Paid';
-                                    
-                                    if(isPaymentAction) {
-                                       return (
-                                           <DropdownMenuItem key={status} onSelect={() => handleChangeStatus(slip.id, status as SlipStatus)}>
-                                                <Icon className="mr-2 h-4 w-4" />
-                                                <span>Mark as {statusConfig[status as SlipStatus].label}</span>
-                                            </DropdownMenuItem>
-                                       )
-                                    }
-
-                                    return (
-                                        <PasswordPromptDialog
-                                            key={status}
-                                            title="Confirm Status Change"
-                                            description={`Are you sure you want to change the status to "${status}"?`}
-                                            onConfirm={() => handleChangeStatus(slip.id, status as SlipStatus)}
-                                            action={promptAction}
-                                        >
-                                            <DropdownMenuItem onSelect={(e) => e.preventDefault()}>
-                                                <Icon className="mr-2 h-4 w-4" />
-                                                <span>Mark as {statusConfig[status as SlipStatus].label}</span>
-                                            </DropdownMenuItem>
-                                        </PasswordPromptDialog>
-                                    )
-                                })}
-                            </DropdownMenuContent>
-                        </DropdownMenu>
-
-                    <CardContent className="p-0 relative flex-grow aspect-[3/4]">
-                      <Image
-                        src={slip.imageData}
-                        alt={`Payment slip for ${slip.data.employee.name}`}
-                        fill
-                        className="object-cover"
-                        sizes="(max-width: 640px) 50vw, (max-width: 768px) 33vw, 25vw"
-                        data-ai-hint="payment slip"
-                      />
-                       <div className="absolute inset-0 bg-black/60 flex items-center justify-center opacity-0 group-hover:opacity-100 transition-opacity">
-                         <div className="mb-4">
-                            <Dialog>
-                            <DialogTrigger asChild>
-                                <Button variant="secondary" size="icon" className="m-1 h-9 w-9">
-                                <Eye className="h-4 w-4" />
+                                <Button variant="secondary" size="icon" className="m-1 h-9 w-9" onClick={() => handleDownloadPdf(slip)}>
+                                <FileDown className="h-4 w-4" />
                                 </Button>
-                            </DialogTrigger>
-                            <DialogContent className="max-w-3xl h-[90vh] flex flex-col">
-                                <DialogHeader>
-                                <DialogTitle>Payment Slip Preview</DialogTitle>
-                                </DialogHeader>
-                                <ScrollArea className="flex-1">
-                                <div className="pr-6">
-                                    <Image
-                                        src={slip.imageData}
-                                        alt={`Payment slip for ${slip.data.employee.name}`}
-                                        width={800}
-                                        height={1130}
-                                        className="w-full h-auto rounded-lg"
-                                    />
-                                    </div>
-                                </ScrollArea>
-                            </DialogContent>
-                            </Dialog>
-                            <Button variant="secondary" size="icon" className="m-1 h-9 w-9" onClick={() => handleDownloadPdf(slip)}>
-                            <FileDown className="h-4 w-4" />
-                            </Button>
-                         </div>
-                      </div>
+                             </div>
+                          </div>
 
-                       <div className={cn(
-                          "absolute bottom-12 left-0 right-0 p-2 transform -rotate-12",
-                          "bg-black/10 backdrop-blur-sm"
-                        )}>
-                            <div className={cn(
-                                "flex items-center justify-center gap-1.5 text-white font-bold text-xs sm:text-sm uppercase tracking-wider p-1 rounded-md",
-                                statusColor
+                           <div className={cn(
+                              "absolute bottom-12 left-0 right-0 p-2 transform -rotate-12",
+                              "bg-black/10 backdrop-blur-sm"
                             )}>
-                                <StatusIcon className="h-3 w-3 sm:h-4 sm:w-4"/>
-                                <span>{statusLabel}</span>
+                                <div className={cn(
+                                    "flex items-center justify-center gap-1.5 text-white font-bold text-xs sm:text-sm uppercase tracking-wider p-1 rounded-md",
+                                    statusColor
+                                )}>
+                                    <StatusIcon className="h-3 w-3 sm:h-4 sm:w-4"/>
+                                    <span>{statusLabel}</span>
+                                </div>
                             </div>
-                        </div>
 
-                    </CardContent>
-                    <CardFooter className="p-2 bg-muted/50 flex flex-col items-start gap-0.5">
-                        <p className="font-semibold truncate text-sm">{slip.data.employee.name}</p>
-                        <p className="text-xs text-muted-foreground">
-                            {format(new Date(slip.timestamp), 'dd MMM, yy, hh:mm a')}
-                        </p>
-                    </CardFooter>
-                  </Card>
-                );
-              })}
-            </div>
+                        </CardContent>
+                        <CardFooter className="p-2 bg-muted/50 flex flex-col items-start gap-0.5">
+                            <p className="font-semibold truncate text-sm">{slip.data.employee.name}</p>
+                            <p className="text-xs text-muted-foreground">
+                                {format(new Date(slip.timestamp), 'dd MMM, yy, hh:mm a')}
+                            </p>
+                        </CardFooter>
+                      </Card>
+                    );
+                  })}
+                </div>
+            ) : (
+                <div className="divide-y">
+                    {filteredSlips.map((slip) => {
+                        const StatusIcon = statusConfig[slip.status]?.icon || Hourglass;
+                        const statusColor = statusConfig[slip.status]?.color || 'bg-gray-500/80';
+                        const statusLabel = statusConfig[slip.status]?.label || 'Unknown';
+                        return (
+                            <div key={slip.id} className="flex items-center p-2 gap-2">
+                                <Checkbox
+                                    className="h-5 w-5"
+                                    checked={selectedSlips.includes(slip.id)}
+                                    onCheckedChange={(checked) => handleSelectSlip(slip.id, Boolean(checked))}
+                                />
+                                <Avatar className="h-10 w-10 border">
+                                    <AvatarImage src={slip.data.employee.avatarDataUrl || slip.data.employee.avatar} />
+                                    <AvatarFallback>{slip.data.employee.initials}</AvatarFallback>
+                                </Avatar>
+                                <div className="flex-1">
+                                    <p className="font-medium text-sm">{slip.data.employee.name}</p>
+                                    <p className="text-xs text-muted-foreground">{slip.data.payPeriod}</p>
+                                </div>
+                                <div className="hidden sm:block">
+                                    <p className="text-xs text-muted-foreground">Net Pay</p>
+                                    <p className={cn("font-mono font-semibold", slip.data.totals.net < 0 ? "text-red-500" : "text-green-600")}>
+                                        ₹{slip.data.totals.net.toLocaleString('en-IN')}
+                                    </p>
+                                </div>
+                                <div className={cn(
+                                    "flex items-center gap-1.5 text-white font-bold text-xs uppercase tracking-wider p-1.5 rounded-md w-28 justify-center",
+                                    statusColor
+                                )}>
+                                    <StatusIcon className="h-3 w-3"/>
+                                    <span>{statusLabel}</span>
+                                </div>
+                                <DropdownMenu>
+                                    <DropdownMenuTrigger asChild>
+                                        <Button variant="ghost" size="icon" className="h-8 w-8">
+                                            <MoreVertical className="h-4 w-4" />
+                                        </Button>
+                                    </DropdownMenuTrigger>
+                                    <DropdownMenuContent align="end">
+                                        {slipActions(slip)}
+                                    </DropdownMenuContent>
+                                </DropdownMenu>
+                            </div>
+                        );
+                    })}
+                </div>
+            )
           ) : (
             <div className="text-center py-16 text-muted-foreground">
               <p>No payment slips found.</p>
